@@ -1,1 +1,0 @@
-function e(e,t){return t===`de`?e.nameDe:e.nameEn}function t(e,t){return e.units.find(e=>e.key===t)??null}export{e as n,t};
