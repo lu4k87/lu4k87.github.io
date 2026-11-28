@@ -1,0 +1,1 @@
+import{r as e,t}from"./BWmsffFR.js";function n(e,n){let r=e.reason===`STALE`?`STALE_NEGOTIATION`:e.reason;return r&&n.tradeErrors[r]||t(e,n.errors)}function r(t,n){let r={};for(let i of t.fields){let t=i.field.replace(/^terms\./,``);r[t]??=n.tradeErrors[i.code]??e(i.code,n.errors)}return r}export{r as n,n as t};

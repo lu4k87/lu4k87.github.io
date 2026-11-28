@@ -1,0 +1,1 @@
+function e(e,t){return e.dimension===t.dimension}function t(t,r,i){return e(r,i)?n(t/r.toBase*i.toBase):null}function n(e){return Math.round(e*1e6)/1e6}export{t};
