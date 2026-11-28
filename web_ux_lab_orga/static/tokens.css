@@ -9,7 +9,7 @@
   --bg:oklch(95% .006 200); --panel:oklch(98.7% .003 200); --surface:#fff; --sunken:oklch(95.6% .005 200); --line:oklch(91.5% .006 200); --line-2:oklch(85% .009 200); --field-line:oklch(62% .012 210);
   --ink:oklch(20% .015 220); --ink-2:oklch(36% .015 220);
   --accent:oklch(50% .12 163); --accent-soft:oklch(95.5% .035 165); --accent-ink:oklch(37% .09 165); --accent-line:oklch(85% .07 165); --on-accent:#fff;
-  --accent-2:oklch(70% .17 50); --on-accent-2:oklch(20% .04 50);
+  --accent-2:oklch(70% .17 50); --on-accent-2:oklch(20% .04 50); --accent-2-ink:oklch(52% .15 48); --logo-glow:none;
   --warn:oklch(49% .1 80); --warn-soft:oklch(96.5% .04 90); --warn-line:oklch(84% .08 88);
   --bad:oklch(47% .16 28); --bad-soft:oklch(95.8% .025 25); --bad-line:oklch(83% .07 25);
   --ok:oklch(45% .1 150); --ok-soft:oklch(95.8% .03 150);
@@ -24,7 +24,7 @@
     --bg:oklch(14% .008 220); --panel:oklch(17.5% .01 220); --surface:oklch(21% .011 220); --sunken:oklch(24% .012 220); --line:oklch(100% 0 0 / .08); --line-2:oklch(100% 0 0 / .14); --field-line:oklch(54% .012 210);
     --ink:oklch(95.5% .005 200); --ink-2:oklch(81% .01 200);
     --accent:oklch(84% .16 160); --accent-soft:oklch(26.5% .04 165); --accent-ink:oklch(90% .1 160); --accent-line:oklch(39% .065 165); --on-accent:oklch(18% .04 165);
-    --accent-2:oklch(77% .16 55); --on-accent-2:oklch(20% .04 50);
+    --accent-2:oklch(77% .16 55); --on-accent-2:oklch(20% .04 50); --accent-2-ink:var(--accent-2); --logo-glow:drop-shadow(0 0 6px oklch(84% .16 160 / .4));
     --warn:oklch(86% .12 92); --warn-soft:oklch(28% .045 88); --warn-line:oklch(46% .07 88);
     --bad:oklch(77% .13 25); --bad-soft:oklch(28% .05 25); --bad-line:oklch(45% .09 25);
     --ok:oklch(79% .11 150); --ok-soft:oklch(27% .035 150);
@@ -38,7 +38,7 @@
   --bg:oklch(14% .008 220); --panel:oklch(17.5% .01 220); --surface:oklch(21% .011 220); --sunken:oklch(24% .012 220); --line:oklch(100% 0 0 / .08); --line-2:oklch(100% 0 0 / .14); --field-line:oklch(54% .012 210);
   --ink:oklch(95.5% .005 200); --ink-2:oklch(81% .01 200);
   --accent:oklch(84% .16 160); --accent-soft:oklch(26.5% .04 165); --accent-ink:oklch(90% .1 160); --accent-line:oklch(39% .065 165); --on-accent:oklch(18% .04 165);
-  --accent-2:oklch(77% .16 55); --on-accent-2:oklch(20% .04 50);
+  --accent-2:oklch(77% .16 55); --on-accent-2:oklch(20% .04 50); --accent-2-ink:var(--accent-2); --logo-glow:drop-shadow(0 0 6px oklch(84% .16 160 / .4));
   --warn:oklch(86% .12 92); --warn-soft:oklch(28% .045 88); --warn-line:oklch(46% .07 88);
   --bad:oklch(77% .13 25); --bad-soft:oklch(28% .05 25); --bad-line:oklch(45% .09 25);
   --ok:oklch(79% .11 150); --ok-soft:oklch(27% .035 150);

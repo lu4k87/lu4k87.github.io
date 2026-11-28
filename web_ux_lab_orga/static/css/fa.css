@@ -1,19 +1,24 @@
 /*! Font Awesome Free 6.4.0 by @fontawesome - https://fontawesome.com · gekürzt von tools/build_icons.py
  * License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License)
  * Copyright 2023 Fonticons, Inc. – nicht von Hand bearbeiten */
-@font-face{font-family:"Font Awesome 6 Free";font-style:normal;font-weight:900;font-display:block;src:url(../webfonts/fa-solid-c47d0626e0.woff2) format("woff2")}
+@font-face{font-family:"Font Awesome 6 Free";font-style:normal;font-weight:900;font-display:block;src:url(../webfonts/fa-solid-9f8c9c1875.woff2) format("woff2")}
 .fa-solid{font-family:"Font Awesome 6 Free";font-weight:900;-moz-osx-font-smoothing:grayscale;-webkit-font-smoothing:antialiased;display:var(--fa-display,inline-block);font-style:normal;font-variant:normal;line-height:1;text-rendering:auto}
 .fa-0:before{content:"\30"}
 .fa-1:before{content:"\31"}
+.fa-2:before{content:"\32"}
+.fa-3:before{content:"\33"}
 .fa-4:before{content:"\34"}
 .fa-9:before{content:"\39"}
 .fa-a:before{content:"\41"}
+.fa-add:before{content:"\2b"}
 .fa-arrow-left:before{content:"\f060"}
 .fa-arrow-right:before{content:"\f061"}
 .fa-arrow-right-from-bracket:before{content:"\f08b"}
 .fa-arrow-right-to-bracket:before{content:"\f090"}
+.fa-b:before{content:"\42"}
 .fa-bars:before{content:"\f0c9"}
 .fa-bell:before{content:"\f0f3"}
+.fa-book:before{content:"\f02d"}
 .fa-bookmark:before{content:"\f02e"}
 .fa-box:before{content:"\f466"}
 .fa-bullseye:before{content:"\f140"}
@@ -33,6 +38,7 @@
 .fa-circle-check:before{content:"\f058"}
 .fa-circle-exclamation:before{content:"\f06a"}
 .fa-circle-info:before{content:"\f05a"}
+.fa-circle-xmark:before{content:"\f057"}
 .fa-clock:before{content:"\f017"}
 .fa-clock-rotate-left:before{content:"\f1da"}
 .fa-close:before{content:"\f00d"}
@@ -87,6 +93,7 @@
 .fa-location:before{content:"\f601"}
 .fa-lock:before{content:"\f023"}
 .fa-lock-open:before{content:"\f3c1"}
+.fa-m:before{content:"\4d"}
 .fa-magnifying-glass:before{content:"\f002"}
 .fa-microchip:before{content:"\f2db"}
 .fa-microphone:before{content:"\f130"}
@@ -95,6 +102,7 @@
 .fa-n:before{content:"\4e"}
 .fa-network-wired:before{content:"\f6ff"}
 .fa-p:before{content:"\50"}
+.fa-pause:before{content:"\f04c"}
 .fa-pen:before{content:"\f304"}
 .fa-person-chalkboard:before{content:"\e53d"}
 .fa-photo-film:before{content:"\f87c"}
@@ -103,10 +111,12 @@
 .fa-r:before{content:"\52"}
 .fa-radio:before{content:"\f8d7"}
 .fa-remove:before{content:"\f00d"}
+.fa-repeat:before{content:"\f363"}
 .fa-right-to-bracket:before{content:"\f2f6"}
 .fa-robot:before{content:"\f544"}
 .fa-rotate-left:before{content:"\f2ea"}
 .fa-route:before{content:"\f4d7"}
+.fa-running:before{content:"\f70c"}
 .fa-s:before{content:"\53"}
 .fa-screwdriver-wrench:before{content:"\f7d9"}
 .fa-scroll:before{content:"\f70e"}
@@ -121,6 +131,7 @@
 .fa-tablet-screen-button:before{content:"\f3fa"}
 .fa-tag:before{content:"\f02b"}
 .fa-th:before{content:"\f00a"}
+.fa-times:before{content:"\f00d"}
 .fa-tint:before{content:"\f043"}
 .fa-toolbox:before{content:"\f552"}
 .fa-trash:before{content:"\f1f8"}

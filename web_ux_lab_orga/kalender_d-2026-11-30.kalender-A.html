@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="static/logo.svg?v=5571a3bf39" type="image/svg+xml">
+<title>Kalender · UX Lab Orga</title>
+<link rel="stylesheet" href="static/fonts.css?v=82c2c220cd">
+<link rel="stylesheet" href="static/tokens.css?v=55716dd601">
+<link rel="stylesheet" href="static/css/fa.css?v=bbd390c60b">
+<link rel="stylesheet" href="static/app.css?v=8dd555aac3">
+<script src="static/app.js?v=2c448f2f58" defer></script>
+<link rel="stylesheet" href="demo.css">
+<script src="demo.js"></script>
+</head>
+<body>
+
+
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<div class="app navA">
+
+  <aside class="side">
+    <a class="brand" href="index.html"><span class="mark"><svg class="logo-ic" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lg-st" d="M15 6.5l8 4.6v9.2l-8 4.6-8-4.6v-9.2z"/><path class="lg-o" d="M33 6.5l8 4.6v9.2l-8 4.6-8-4.6v-9.2z"/><path class="lg-st" d="M24 22.5l8 4.6v9.2l-8 4.6-8-4.6v-9.2z"/><circle class="lg-dot" cx="24" cy="31.7" r="2.4"/></svg></span><span class="logo-wm"><b>UX LAB</b><span class="logo-bar" aria-hidden="true"></span><i>ORGA</i></span></a>
+    <nav aria-label="Hauptnavigation"><div class="grp"><span>Lab</span>
+      <a class="it " href="index.html" ><i class="fa-solid fa-house " aria-hidden="true"></i>Übersicht</a><a class="it on" href="kalender.html" data-demo-area="kalender" aria-current="page"><i class="fa-solid fa-calendar-days " aria-hidden="true"></i>Kalender</a><a class="it " href="stundenplan.html" data-demo-area="plan" ><i class="fa-solid fa-calendar-week " aria-hidden="true"></i>Stundenplan</a><a class="it " href="ux-lab.html" data-demo-area="buchen" ><i class="fa-solid fa-eye " aria-hidden="true"></i>UX Lab buchen</a><a class="it " href="team.html" data-demo-area="team" ><i class="fa-solid fa-users " aria-hidden="true"></i>Team</a><a class="it " href="berichte.html" ><i class="fa-solid fa-file-lines " aria-hidden="true"></i>Berichte</a><a class="it " href="geraete.html" data-demo-area="geraet" ><i class="fa-solid fa-toolbox " aria-hidden="true"></i>Geräte</a><a class="it " href="zugaenge.html" ><i class="fa-solid fa-key " aria-hidden="true"></i>Zugänge</a>
+    </div><div class="grp"><span>Projektarbeit</span>
+      <a class="it " href="projekte.html" data-demo-area="projekte" ><i class="fa-solid fa-folder-open " aria-hidden="true"></i>Projekte</a><a class="it " href="dateien.html" data-demo-area="upload" ><i class="fa-solid fa-photo-film " aria-hidden="true"></i>Dateien</a>
+    </div><div class="grp"><span>Verwaltung</span>
+      <a class="it " href="nutzer.html" data-demo-area="rechte" ><i class="fa-solid fa-user-shield " aria-hidden="true"></i>Nutzer &amp; Rechte</a><a class="it " href="einstellungen.html" ><i class="fa-solid fa-gear " aria-hidden="true"></i>Einstellungen</a>
+    </div></nav>
+    <div class="me">
+      <a href="profil.html" title="Demo-Admin" ><span class="av " aria-hidden="true">D</span><span class="break"><b>Demo-Admin</b><small class="sm2">Admin</small></span></a>
+      <form method="post" action="#"><button class="btn ghost sm" aria-label="Abmelden" title="Abmelden"><i class="fa-solid fa-arrow-right-from-bracket " aria-hidden="true"></i></button></form>
+    </div>
+  </aside>
+
+  <main id="main" class="" tabindex="-1"><div class="demo-bar" role="note"><b>Demo</b><span>Alle Personen, Geräte und Daten sind erfunden · Speichern, Hochladen und Anmelden sind abgeschaltet</span><span class="demo-msg" role="status" aria-live="polite"></span></div>
+  
+    <div class="topbar">
+      <form class="search" role="search" action="#"><i class="fa-solid fa-magnifying-glass " aria-hidden="true"></i><label class="vh" for="q">Suchen</label><input id="q" name="q" type="search" placeholder="Person oder Gerät …" autocomplete="off"></form>
+      <span class="sp"></span>
+      
+
+
+
+
+
+
+
+
+
+
+<div class="hi">
+  
+
+  <button type="button" class="hi-team" popovertarget="hi-onpop">
+    <span class="hi-avs" aria-hidden="true"><span class="av " aria-hidden="true">D</span></span>
+    <span class="hi-on-t">1 online</span><span class="vh"> – wer gerade online ist</span></button>
+  <div class="hi-pop" id="hi-onpop" popover role="dialog" aria-labelledby="hi-onpop-h"><div class="hi-pop-h" id="hi-onpop-h">Gerade online</div>
+    <ul class="hi-list"><li><span class="av " aria-hidden="true">D</span><span>Demo-Admin (du)<small>Admin</small></span></li></ul>
+    <p class="hi-note">aktiv in den letzten 5 Minuten</p></div>
+  
+
+
+  <button type="button" class="hi-bell" popovertarget="hi-bellpop" aria-label="3 fällig"><i class="fa-solid fa-bell " aria-hidden="true"></i><span class="hi-badge" aria-hidden="true">3</span></button>
+  <div class="hi-pop" id="hi-bellpop" popover role="dialog" aria-labelledby="hi-bellpop-h"><div class="hi-pop-h" id="hi-bellpop-h">Fällig</div>
+    <ul class="hi-list"><li><a href="geraete-4.html"><i class="fa-solid fa-box hi-w" aria-hidden="true"></i><span>Rückgabe überfällig<small>Tobii Pro Glasses 3 · Paul Richter</small></span></a></li><li><a href="geraete-6.html"><i class="fa-solid fa-hand-holding " aria-hidden="true"></i><span>Reserviert – heute abholen<small>Sony Alpha 7 IV · Clara Neumann</small></span></a></li><li><a href="ux-lab-8.html"><i class="fa-solid fa-eye " aria-hidden="true"></i><span>UX Lab: Anfrage wartet auf dich<small>1.12. · 10–12 Uhr · Lernplattform · Tim Schröder</small></span></a></li></ul>
+    </div>
+
+
+  <span class="hi-date"><span data-clock="date">Sa, 28. Nov.</span><span class="hi-kw"> · KW <span data-clock="kw">48</span></span></span>
+  <time class="hi-time" data-clock="time">13:01</time>
+  <button type="button" class="hi-net" popovertarget="hi-netpop"><i class="fa-solid fa-wifi " aria-hidden="true"></i><span class="hi-nm">UXLab-WLAN</span><span class="hi-du"><span class="hi-k">du</span><span class="mono">192.0.2.23</span></span><span class="hi-app"><span class="hi-k">App</span><span class="mono">192.0.2.10:8110</span></span><i class="fa-solid fa-chevron-down " aria-hidden="true"></i><span class="vh"> – Netz und Verbindung</span></button>
+  
+
+<form method="post" action="#" class="hi-theme"><input type="hidden" name="area" value="theme"><input type="hidden" name="next" value="/kalender?d=2026-11-30">
+  <button name="variant" value="dark" class="to-dark" aria-label="Dunkles Farbschema" title="Dunkles Farbschema"><i class="fa-solid fa-moon " aria-hidden="true"></i></button>
+  <button name="variant" value="light" class="to-light" aria-label="Helles Farbschema" title="Helles Farbschema"><i class="fa-solid fa-sun " aria-hidden="true"></i></button>
+</form>
+
+<form method="post" action="#" class="hi-lang" role="group" aria-label="Sprache"><input type="hidden" name="area" value="lang"><input type="hidden" name="next" value="/kalender?d=2026-11-30"><button name="variant" value="de" lang="de" aria-pressed="true" title="Deutsch"><span aria-hidden="true">DE</span><span class="vh">Deutsch</span></button><button name="variant" value="en" lang="en" aria-pressed="false" title="English"><span aria-hidden="true">EN</span><span class="vh">English</span></button>
+</form>
+
+  
+<div class="hi-pop" id="hi-netpop" popover role="dialog" aria-labelledby="hi-netpop-h"><div class="hi-pop-h" id="hi-netpop-h">Netz und Verbindung</div>
+  <dl class="hi-dl">
+    <dt>Netz</dt><dd><span>UXLab-WLAN</span><span class="hi-k"><i class="fa-solid fa-check " aria-hidden="true"></i> dein Gerät ist im Lab-Netz</span></dd>
+    <dt>Dein Gerät</dt><dd><span class="mono">192.0.2.23</span></dd>
+    <dt>App für andere Geräte</dt><dd><span class="mono" id="hi-url">https://192.0.2.10:8110</span><button type="button" class="btn sm" data-copy="hi-url"><i class="fa-solid fa-copy " aria-hidden="true"></i><span>Kopieren</span></button><span class="hi-k" id="hi-url-st" role="status"></span></dd>
+    <dt>Verbindung</dt><dd>HTTPS, verschlüsselt</dd>
+    <dt>Server-Zeit</dt><dd class="mono">28.11.2026 · 13:01:09</dd>
+  </dl>
+</div>
+
+</div>
+
+      <a class="btn pri" href="kalender-termin-neu.html"><i class="fa-solid fa-plus " aria-hidden="true"></i><span>Termin</span></a>
+
+    </div>
+  
+    <div class="page">
+
+
+
+
+<div class="ph">
+  <div><h1>Kalender · November 2026</h1><p class="sub">KW 44–49</p></div>
+  <div class="acts">
+<form method="post" action="#" class="seg" aria-label="Ansicht Kalender">
+  <input type="hidden" name="area" value="kalender"><input type="hidden" name="next" value="/kalender?d=2026-11-30">
+  <button name="variant" value="A" class="on" aria-pressed="true">Monat</button><button name="variant" value="B" class="" aria-pressed="false">Woche</button><button name="variant" value="C" class="" aria-pressed="false">Semester</button>
+</form>
+
+    <nav class="row" aria-label="Zeitraum">
+      
+      <a class="btn" href="kalender.html" data-demo-area="kalender">Heute</a>
+      </nav>
+    <a class="btn" href="kalender-semester.html"><i class="fa-solid fa-bookmark " aria-hidden="true"></i><span>Semester &amp; Zeiträume</span></a>
+    </div>
+</div>
+<form method="post" action="#" class="lay" role="group" aria-label="Ebenen im Kalender"><input type="hidden" name="next" value="/kalender?d=2026-11-30">
+  <span class="lbl">Ebenen</span><button class="ltog" name="layer" value="schichten" aria-pressed="true"><i class="fa-solid fa-check " aria-hidden="true"></i><i class="fa-solid fa-users " aria-hidden="true"></i><span>Arbeitszeiten</span></button><button class="ltog" name="layer" value="buchungen" aria-pressed="true"><i class="fa-solid fa-check " aria-hidden="true"></i><i class="fa-solid fa-eye " aria-hidden="true"></i><span>UX-Lab-Buchungen</span></button><button class="ltog" name="layer" value="geraete" aria-pressed="true"><i class="fa-solid fa-check " aria-hidden="true"></i><i class="fa-solid fa-toolbox " aria-hidden="true"></i><span>Geräte</span></button><button class="ltog" name="layer" value="semester" aria-pressed="true"><i class="fa-solid fa-check " aria-hidden="true"></i><i class="fa-solid fa-bookmark " aria-hidden="true"></i><span>Semester</span></button><button class="ltog" name="layer" value="termine" aria-pressed="true"><i class="fa-solid fa-check " aria-hidden="true"></i><i class="fa-solid fa-calendar-days " aria-hidden="true"></i><span>Termine</span></button>
+</form>
+<p class="semline"><span class="chip plain"><i class="fa-solid fa-bookmark " aria-hidden="true"></i> Wintersemester 2026/27</span>
+  <span>Vorlesungszeit · Vorlesungswoche 8 von 15</span><span class="nw">Weihnachtspause ab 21.12.</span></p>
+
+
+<div class="calwrap"><div class="mon">
+  <div class="mh kwh">KW</div><div class="mh">Mo</div><div class="mh">Di</div><div class="mh">Mi</div><div class="mh">Do</div><div class="mh">Fr</div><div class="mh">Sa</div><div class="mh">So</div>
+  <div class="kw"><b class="num">44</b><span class="num" title="Vorlesungswoche 3">VW 3</span></div><div class="md out">
+    <span class="dn num"><span>26.</span></span>
+  </div><div class="md out">
+    <span class="dn num"><span>27.</span></span>
+  </div><div class="md out">
+    <span class="dn num"><span>28.</span></span>
+  </div><div class="md out">
+    <span class="dn num"><span>29.</span></span>
+  </div><div class="md out">
+    <span class="dn num"><span>30.</span></span>
+  </div><div class="md out we">
+    <span class="dn num"><span>31.</span></span>
+  </div><div class="md we">
+    <span class="dn num"><span>1. Nov.</span></span>
+  </div><div class="kw"><b class="num">45</b><span class="num" title="Vorlesungswoche 4">VW 4</span></div><div class="md">
+    <span class="dn num"><span>2.</span></span>
+  </div><div class="md">
+    <span class="dn num"><span>3.</span></span>
+  </div><div class="md">
+    <span class="dn num"><span>4.</span></span>
+  </div><div class="md">
+    <span class="dn num"><span>5.</span></span>
+  </div><div class="md">
+    <span class="dn num"><span>6.</span></span>
+  </div><div class="md we">
+    <span class="dn num"><span>7.</span></span>
+  </div><div class="md we">
+    <span class="dn num"><span>8.</span></span>
+  </div><div class="kw"><b class="num">46</b><span class="num" title="Vorlesungswoche 5">VW 5</span></div><div class="md">
+    <span class="dn num"><span>9.</span></span>
+  </div><div class="md">
+    <span class="dn num"><span>10.</span></span>
+  </div><div class="md">
+    <span class="dn num"><span>11.</span></span>
+  </div><div class="md">
+    <span class="dn num"><span>12.</span></span>
+  </div><div class="md">
+    <span class="dn num"><span>13.</span></span>
+  </div><div class="md we">
+    <span class="dn num"><span>14.</span></span>
+  </div><div class="md we">
+    <span class="dn num"><span>15.</span></span>
+  </div><div class="kw"><b class="num">47</b><span class="num" title="Vorlesungswoche 6">VW 6</span></div><div class="md">
+    <span class="dn num"><span>16.</span></span>
+  </div><div class="md">
+    <span class="dn num"><span>17.</span></span><a class="ev room" href="ux-lab-10.html" title="13–15 Fokusgruppe"><i class="fa-solid fa-eye " aria-hidden="true"></i><span>13–15 Fokusgruppe</span></a>
+  </div><div class="md">
+    <span class="dn num"><span>18.</span></span>
+  </div><div class="md">
+    <span class="dn num"><span>19.</span></span>
+  </div><div class="md">
+    <span class="dn num"><span>20.</span></span>
+  </div><div class="md we">
+    <span class="dn num"><span>21.</span></span>
+  </div><div class="md we">
+    <span class="dn num"><span>22.</span></span>
+  </div><div class="kw"><b class="num">48</b><span class="num" title="Vorlesungswoche 7">VW 7</span></div><div class="md">
+    <span class="dn num"><span>23.</span></span><span class="ev " title="4 im Lab · 8–17"><i class="fa-solid fa-users " aria-hidden="true"></i><span>4 im Lab · 8–17</span></span><a class="ev room" href="ux-lab-1.html" title="10–12 Usability-Test"><i class="fa-solid fa-eye " aria-hidden="true"></i><span>10–12 Usability-Test</span></a><a class="ev room" href="ux-lab-2.html" title="14–16 Pilot-Test / Probelauf"><i class="fa-solid fa-eye " aria-hidden="true"></i><span>14–16 Pilot-Test / Probelauf</span></a>
+  </div><div class="md">
+    <span class="dn num"><span>24.</span></span><span class="ev " title="3 im Lab · 9–18"><i class="fa-solid fa-users " aria-hidden="true"></i><span>3 im Lab · 9–18</span></span><a class="ev due" href="geraete-4.html" title="Rückgabe überfällig: Tobii Pro Glasses 3"><i class="fa-solid fa-toolbox " aria-hidden="true"></i><span>Rückgabe überfällig: Tobii Pro Glasses 3</span></a><a class="ev room" href="ux-lab-3.html" title="9–13 Eye-Tracking"><i class="fa-solid fa-eye " aria-hidden="true"></i><span>9–13 Eye-Tracking</span></a>
+  </div><div class="md">
+    <span class="dn num"><span>25.</span></span><span class="ev " title="2 im Lab · 8–13"><i class="fa-solid fa-users " aria-hidden="true"></i><span>2 im Lab · 8–13</span></span><a class="ev room req" href="ux-lab-4.html" title="13–15 Interview · angefragt"><i class="fa-solid fa-eye " aria-hidden="true"></i><span>13–15 Interview · angefragt</span></a><a class="ev evt" href="kalender-termin-1.html" title="13–14 Lab-Meeting"><i class="fa-solid fa-calendar-days " aria-hidden="true"></i><span>13–14 Lab-Meeting</span></a>
+  </div><div class="md">
+    <span class="dn num"><span>26.</span></span><span class="ev " title="4 im Lab · 9–18"><i class="fa-solid fa-users " aria-hidden="true"></i><span>4 im Lab · 9–18</span></span><a class="ev room" href="ux-lab-5.html" title="10–12 Usability-Test"><i class="fa-solid fa-eye " aria-hidden="true"></i><span>10–12 Usability-Test</span></a><a class="ev room req" href="ux-lab-6.html" title="13–16 Usability-Test · angefragt"><i class="fa-solid fa-eye " aria-hidden="true"></i><span>13–16 Usability-Test · angefragt</span></a>
+  </div><div class="md">
+    <span class="dn num"><span>27.</span></span><span class="ev " title="3 im Lab · 8–17"><i class="fa-solid fa-users " aria-hidden="true"></i><span>3 im Lab · 8–17</span></span><a class="ev evt" href="kalender-termin-3.html" title="Abgabe Poster Kiosk-UI"><i class="fa-solid fa-calendar-days " aria-hidden="true"></i><span>Abgabe Poster Kiosk-UI</span></a><a class="ev room" href="ux-lab-7.html" title="9–11 Fokusgruppe"><i class="fa-solid fa-eye " aria-hidden="true"></i><span>9–11 Fokusgruppe</span></a>
+  </div><div class="md we today">
+    <span class="dn num"><span>28.</span><span class="chipday">heute</span></span><a class="ev dev" href="geraete-6.html" title="Reserviert: Sony Alpha 7 IV"><i class="fa-solid fa-toolbox " aria-hidden="true"></i><span>Reserviert: Sony Alpha 7 IV</span></a>
+  </div><div class="md we">
+    <span class="dn num"><span>29.</span></span>
+  </div><div class="kw"><b class="num">49</b><span class="num" title="Vorlesungswoche 8">VW 8</span></div><div class="md">
+    <span class="dn num"><span>30.</span></span><span class="ev " title="4 im Lab · 8–17"><i class="fa-solid fa-users " aria-hidden="true"></i><span>4 im Lab · 8–17</span></span><a class="ev dev" href="geraete-9.html" title="Rückgabe: Lenovo Legion 7"><i class="fa-solid fa-toolbox " aria-hidden="true"></i><span>Rückgabe: Lenovo Legion 7</span></a>
+  </div><div class="md out">
+    <span class="dn num"><span>1. Dez.</span></span><span class="ev " title="3 im Lab · 9–18"><i class="fa-solid fa-users " aria-hidden="true"></i><span>3 im Lab · 9–18</span></span><a class="ev room req" href="ux-lab-8.html" title="10–12 Usability-Test · angefragt"><i class="fa-solid fa-eye " aria-hidden="true"></i><span>10–12 Usability-Test · angefragt</span></a>
+  </div><div class="md out">
+    <span class="dn num"><span>2.</span></span><span class="ev " title="2 im Lab · 8–13"><i class="fa-solid fa-users " aria-hidden="true"></i><span>2 im Lab · 8–13</span></span><a class="ev dev" href="geraete-1.html" title="Rückgabe: Meta Quest 3 · Nr. 1"><i class="fa-solid fa-toolbox " aria-hidden="true"></i><span>Rückgabe: Meta Quest 3 · Nr. 1</span></a><a class="ev room" href="ux-lab-9.html" title="9–12 Eye-Tracking"><i class="fa-solid fa-eye " aria-hidden="true"></i><span>9–12 Eye-Tracking</span></a><details class="more"><summary>+1 weitere</summary><a class="ev evt" href="kalender-termin-2.html" title="13–14 Lab-Meeting"><i class="fa-solid fa-calendar-days " aria-hidden="true"></i><span>13–14 Lab-Meeting</span></a></details>
+  </div><div class="md out">
+    <span class="dn num"><span>3.</span></span><span class="ev " title="4 im Lab · 9–18"><i class="fa-solid fa-users " aria-hidden="true"></i><span>4 im Lab · 9–18</span></span><a class="ev dev" href="geraete-5.html" title="Reserviert: iPad Pro 12,9″"><i class="fa-solid fa-toolbox " aria-hidden="true"></i><span>Reserviert: iPad Pro 12,9″</span></a>
+  </div><div class="md out">
+    <span class="dn num"><span>4.</span></span><span class="ev " title="3 im Lab · 8–17"><i class="fa-solid fa-users " aria-hidden="true"></i><span>3 im Lab · 8–17</span></span>
+  </div><div class="md out we">
+    <span class="dn num"><span>5.</span></span>
+  </div><div class="md out we">
+    <span class="dn num"><span>6.</span></span>
+  </div>
+</div></div>
+
+
+</div>
+  </main>
+</div>
+</body>
+</html>

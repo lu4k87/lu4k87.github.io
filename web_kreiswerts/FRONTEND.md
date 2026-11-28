@@ -93,7 +93,7 @@ if (!result.ok) {
 - **Content from the database is shown as stored** (offer titles, company names). Names of the material catalogue exist in both languages: `nameOf(item, locale)`.
 - **Numbers, prices, dates, distances** through `makeFormatters(locale, t, units)` in `src/components/offers/format.ts` – the same wording in cards, detail and preview. Unknown stays the word “unknown”, never `0`.
 - **Default language: German**; English must be complete. Plan for long German words: check both languages at the narrowest width.
-- The switch is in the header (`language-switch.tsx`, cookie `locale`). Server components read `const locale = await getLocale()` and pass `t` (and `locale`) down to client components as props.
+- The switch (`language-switch.tsx`, cookie `locale`) is in the header of the public pages and, on the platform, in the account menu of the header. Server components read `const locale = await getLocale()` and pass `t` (and `locale`) down to client components as props.
 - No invisible characters in source files (a no-break space looks like a space): write them as ` ` inside strings. `python3 scripts/escape-invisible.py` converts them.
 
 ## 6. Who sees and may do what
@@ -143,14 +143,16 @@ A status is always written as a word (`Badge`), never shown by colour alone. Whi
 
 ## 9. Styling (Tailwind CSS v4)
 
-- Tokens (colours `canvas`, `surface`, `ink`, `muted`, `line`, `brand`, `mint`, `map`, `notice`, `danger`; font Inter) are in `src/app/globals.css` – reuse them before adding new ones.
-- Page background is white (`surface`); `canvas` (warm beige) is only for inset panels and fields inside cards.
+- Tokens (colours `canvas`, `surface`, `app`, `ink`, `muted`, `line`, `brand`, `mint`, `map`, `notice`, `danger`; font Inter) are in `src/app/globals.css` – reuse them before adding new ones.
+- Page background is white (`surface`); the app area (`<main>` of the platform and the inner public pages) is the class `app-area` (user, 2026-11-28): cream in light (`app` = `canvas` value), a recessed dark well in dark, from `sm` a rounded panel with a gutter. Cards stay `surface` on it; `canvas` (warm beige) is only for inset panels and fields inside cards. New inner pages put `app-area` on their `<main>` (instead of `w-full`).
 - Longer paragraphs in columns of at least 45 characters (page intros, section intros, map notes) use `prose-justify`: justified with hyphenation, left-aligned below 480 px.
 - Map colours are tokens too (`map-offer`, `map-request`, `map-both`, `map-park`, `map-radius`, `map-flow`), shared by the map layers, the markers and the legend. `<LiveMap interactive>` (only `/map` and `/regional-map`, not the start page) adds the layer bar, "show all", park hover and subtle motion: markers rise in once, a selected marker pings once, material flows along the pathways; all off with reduced motion.
 - Type scale: 13 px (notes) · 15 px (body) · 18 px (h3) · 22 px (h2) · 28–32 px (h1). Small notes that can wrap use `leading-normal`.
 - Layout: flex and grid with `gap`; grid tracks `minmax(0, 1fr)` and `min-w-0` on text columns so nothing overflows at 360 px; cards in a row get `items-start` when their content differs. Every scroll area carries `scroll-thin`.
-- Reuse `PageHeader`, `Section`, `Notice`, `Badge`, `Facts`, `EmptyState`, `Field`, `TextInput`, `Select`, `Choice` instead of new one-off markup.
-- **Light and dark** (user, 2026-11-27): every colour token has both values via `light-dark()` in `globals.css`; dark palette "Graphit" (neutral dark grey, green only for buttons, brand cards and map markers). Without a choice the page follows the system setting; the round button next to DE / EN (`ThemeSwitch`) stores `theme=light|dark` in a cookie like the locale, and the root layout puts it on `<html data-theme>`. So: use only tokens – no hex values, no `bg-white`; `text-white` only on `brand`, `map-offer` or `map-both`. The map itself stays light (OpenFreeMap "liberty") in both schemes, its popups and controls take the tokens.
+- **One 12-column grid for the platform pages** (user, 2026-11-28): `grid12` (one column below 1024 px, then 12 columns with a 24 px gap) and `stack` (one column of cards) from `elements.tsx`; a child takes its share with `lg:col-span-*` – content left in 8 columns, a rail of 4 on the right (dashboard, offer, request and match detail), a box of 4 on the left per own listing with its candidates in 8 (matches list), the timeline of the steps in 4 next to the form in 8 (`RegistrationSteps`, both registration pages), or 3 / 6 / 3 (offer and request form from 1280 px: `FormSectionList` from `form-sections.tsx`, the fields, a side column). Where the rail must not end up last on a narrow screen, the stacks dissolve with `max-lg:contents` and `max-lg:order-*` sets the order. The start page is one centred 1120 px column.
+- **Platform header** (`platform-header.tsx`): one row from 1344 px – logo, the main entries as text, bell, "Create" menu, account menu (`HeaderMenu`: a button with a panel of links and buttons, keyboard and focus handling included). A new main entry must still fit at 1344 px in German, otherwise raise the breakpoint in `platform-nav.tsx`.
+- Reuse `PageHeader`, `Section`, `Notice`, `Badge`, `Facts`, `KeyFacts`, `EmptyState`, `Field`, `TextInput`, `Select`, `Choice` instead of new one-off markup. `SearchFilters` has the layouts `panel` (map) and `bar` (offer list), `OfferCard` and `RequestCard` the layouts `card`, `row` (only on their list pages) and `split` (matches list: title and facts left, details right), `RequestFilters` is always a bar, `Facts` the layout `rail` for a narrow side column.
+- **Light and dark** (user, 2026-11-27): every colour token has both values via `light-dark()` in `globals.css`; dark palette "Graphit" (neutral dark grey, green only for buttons, brand cards and map markers). Without a choice the page follows the system setting; the round button next to DE / EN on the public pages (`ThemeSwitch`) and the row "Appearance" in the account menu of the platform (`ThemeMenuEntry`) store `theme=light|dark` in a cookie like the locale, and the root layout puts it on `<html data-theme>`. So: use only tokens – no hex values, no `bg-white`; `text-white` only on `brand`, `map-offer` or `map-both`. The map itself stays light (OpenFreeMap "liberty") in both schemes, its popups and controls take the tokens.
 - Markers that would cover each other on screen are spread on a small circle after every zoom (`spreadOffsets` in `src/components/map/geo.ts`, tested in `geo.test.ts`).
 
 ## 10. Pages and data: what exists
@@ -202,6 +204,7 @@ npm run build    # production build – catches e.g. server/client errors
 ```
 
 - A changed page is measured at 1440, 768 and 360 px before it counts as done (overlap, overflow, type scale), and looked at in German with the longest content.
+- Changed header, form or list layouts: run `node scripts/e2e-ui.mjs --base http://localhost:<own port>` against an own test instance (start as in the header of `scripts/e2e-level1.mjs`). Every bug found in the browser becomes a check there and is seen red once before the fix counts.
 - No real company or contact data: the repository is public, the prototype uses fictional demo data only.
 - Never commit `.env` or `.env.demo`, never show them in screenshots.
 - Agree on new npm packages first (vitest stays on 4.x).

@@ -128,3 +128,20 @@ if (phaseForm) {
     if (pick) show(pick);
   });
 })();
+
+// Doppelklick auf „Speichern“ sendet ein Formular nur einmal – sonst entstehen doppelte Einträge oder die zweite
+// Anfrage zeigt eine Fehlerseite, obwohl die erste gespeichert hat. Frei wird es wieder nach 5 Sekunden (Laden mit
+// Esc/Stop abgebrochen – „Abmelden“ darf nie hängen bleiben) und bei „Zurück“ im Browser (pageshow).
+// Formulare, die ein Skript selbst sendet (vault.js: preventDefault), bleiben frei.
+const SENT_MS = 5000;
+document.addEventListener('submit', (e) => {
+  const form = e.target;
+  // getAttribute: form.method wäre bei einem Feld name="method" das Feld, nicht die Sendeart
+  if (e.defaultPrevented || (form.getAttribute('method') || '').toLowerCase() !== 'post') return;
+  if (form.dataset.sent) { e.preventDefault(); return; }
+  form.dataset.sent = '1';
+  setTimeout(() => { delete form.dataset.sent; }, SENT_MS);
+});
+addEventListener('pageshow', () => {
+  document.querySelectorAll('form[data-sent]').forEach((form) => { delete form.dataset.sent; });
+});
