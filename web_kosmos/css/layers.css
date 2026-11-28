@@ -137,11 +137,11 @@ body.is-flying .tl, body.is-intro .tl { opacity: 0; pointer-events: none; }
   .cfg-tile .st-tab-n { font-size: 10px; }
 }
 @container st (min-width: 530px) {
-  .st-rail { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; padding: 8px 18px; }
+  .st-rail { grid-template-columns: repeat(min(8, var(--tabs, 8)), minmax(0, 1fr)); gap: 4px; padding: 8px 18px; }   /* Breite je echter Zahl der Reiter: 11-px-Namen haben Luft */
   .st-rail .cfg-tile { gap: 3px; padding: 3px 2px; }
   .st-rail .cfg-tile-ico, .st-rail .st-play { width: 16px; height: 16px; }
-  .st-rail .st-tab-name { font-size: 10.5px; line-height: 1.15; }
-  .st-rail .st-tab-n { font-size: 10px; }
+  .st-rail .st-tab-name { font-size: 11px; line-height: 1.15; letter-spacing: -0.01em; }   /* Mindestgröße 11 px */
+  .st-rail .st-tab-n { font-size: 11px; }
 }
 /* Zahl der Einstellungen in der Kachel (Kachel:C), Band über der Liste und Text im Fuß entfallen – Geltung und Summe stehen im Kopf */
 .cfg-jump .st-tab-n { color: var(--ink-soft); }
@@ -208,7 +208,7 @@ body.is-flying .tl, body.is-intro .tl { opacity: 0; pointer-events: none; }
 .st-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0; align-items: stretch; }
 .st-body > .cfg-note { margin: 0; padding: 14px 18px; }
 .st-tab { position: relative; }
-.st-tab-name { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; font-size: 13.5px; font-weight: 600; line-height: 1.25; }   /* Überschriften größer (User 29.10.2026) */
+.st-tab-name { max-width: 100%; overflow-wrap: normal; hyphens: manual; font-size: 13.5px; font-weight: 600; line-height: 1.25; }   /* Überschriften größer (User 29.10.2026) */
 .st-tab-n { flex: none; font: 600 12px/1.2 var(--mono); }
 /* Ereignisse: ▶/⏸-Zustand als kleines Rahmen-Icon */
 .st-play { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 4px; border: 1px solid rgba(var(--accent-rgb), 0.6); color: var(--accent); }
@@ -218,47 +218,48 @@ body.is-flying .tl, body.is-intro .tl { opacity: 0; pointer-events: none; }
 .st-title { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; font: 700 20px/1.25 var(--font); color: var(--ink); grid-column: 1 / -1; }
 .st-title-n { font: 600 13px var(--mono); padding: 2px 8px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
 
-/* Bento:A – 2-Spalten-Raster für Station-Settings links mit Bento-Kacheln, 26 px Kennzahlen & größeren Überschriften */
-/* hidden-Attribut der nicht gewählten Gruppen (layers.js pickTab) gilt trotz display: grid */
+/* Sections (Vorschau 28.11.2026 Anord:A, User: keine unnötigen Freiflächen): je Gruppe ein Abschnitt mit Kopf (Icon, Name, Zahl, feine
+   Linie), darin die Einstellungen als ruhige Kacheln zu zweit (layers.js pairs → .b-half); zwei kleine Sections gleicher Größe
+   nebeneinander (.is-half). Bis 20 Einstellungen eine Seite ohne Reiter (.lay-one): Panel so hoch wie der Inhalt, höchstens bühnenhoch –
+   als size-Container hätte es keine Inhaltshöhe, darum dort nur inline-size */
+#station:has(.lay-one) { height: auto; max-height: calc(100% - 10px); container-type: inline-size; }
+/* mit Reitern (nur Sonne): ebenfalls so hoch wie der gewählte Reiter, aber oben verankert – Kopf und Reiter-Leiste bleiben beim
+   Wechsel an ihrem Platz, nur die Unterkante bewegt sich (keine Freifläche unter kurzen Reitern) */
+#station:has(.st-rail) { align-self: start; height: auto; max-height: calc(100% - 10px); container-type: inline-size; }
+.st-body:has(> .lay-one-wrap) { grid-template-rows: minmax(0, 1fr) auto; }
+/* hidden-Attribut der nicht gewählten Reiter (layers.js pickTab) gilt trotz display: grid */
 #station .lay-panel[hidden] { display: none; }
-#station .lay-panel {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  align-items: stretch;
-  padding: 8px 0 16px;
-}
-#station .lay-panel > * { min-width: 0; }
-#station .lay-panel > :is(.st-title, .b-subh, .lay-hint, .zg, .b-wide) { grid-column: 1 / -1; }
-#station .cfg-label { font-size: 14.5px; font-weight: 600; line-height: 1.35; color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
+#station .lay-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; align-items: start; padding: 4px 0 6px; }
+#station .lay-panel > * { min-width: 0; grid-column: 1 / -1; }
+#station .lay-panel > .lay-sec.is-half { grid-column: auto; }
+#station .lay-panel > .zg { margin: 0; }
+#station .cfg-label { font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
 .lay-param-ico { width: 16px; height: 16px; color: var(--accent); flex: none; vertical-align: -2px; }
-
-#station .lay-panel > .b-item {
-  align-items: stretch;   /* .cfg-pane .b-item setzt start → Zeilen schrumpften auf ihren Text, Schieber und Schalter standen mittendrin */
-  background: var(--glass-tile);
-  border: 1px solid var(--line);
-  box-shadow: var(--glass-tile-edge);
-  border-radius: var(--radius);
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  position: relative;
-  transition: border-color 0.2s, background 0.2s;
-  margin-top: 0;
-}
-#station .lay-panel > .b-item:hover {
-  border-color: rgba(var(--accent-rgb), 0.35);
-  background: linear-gradient(150deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02) 65%);
-}
-/* Raster (User 09.11.2026 „kein verschwendeter Freiraum“): layers.js pairs setzt .b-half auf kurze Nachbarn – auch unter einer
-   Hauptzeile (.b-subs als 2-Spalten-Raster); alles andere über die volle Breite, ≤ 440 px einspaltig */
-#station .lay-panel > .b-item:not(.b-half) { grid-column: 1 / -1; }
-#station .b-subs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; row-gap: 10px; align-items: start; }
+.lay-sec { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.lay-sec-h { display: flex; align-items: center; gap: 8px; margin: 0; font: 700 15px/1.25 var(--font); letter-spacing: 0.01em; color: var(--accent); }
+.lay-sec-h::after { content: ""; flex: 1 1 auto; height: 1px; background: rgba(var(--accent-rgb), 0.3); }
+.lay-sec-ico { width: 18px; height: 18px; flex: none; }
+.lay-sec-t { min-width: 0; text-wrap: balance; }
+.lay-sec-n { flex: none; font: 600 12px/1 var(--mono); padding: 3px 7px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
+.lay-sec .zg, .lay-scope { margin: 0; }
+.lay-sec-b { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
+.lay-sec-b > * { min-width: 0; grid-column: 1 / -1; }
+.lay-sec-b > .b-half { grid-column: auto; }
+.lay-sec.is-half > .lay-sec-b { grid-template-columns: minmax(0, 1fr); }
+.lay-sec.is-half > .lay-sec-b > .b-item { grid-column: 1 / -1; }
+#station .lay-sec-b > .b-item { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin-top: 0; padding: 10px 12px;
+  border-radius: var(--radius); border: 1px solid var(--line); background: var(--glass-tile); box-shadow: var(--glass-tile-edge); transition: border-color 0.2s; }
+#station .lay-sec-b > .b-item:hover { border-color: rgba(var(--accent-rgb), 0.35); }
+/* Unter-Einstellungen eingerückt unter ihrer Hauptzeile, kurze zu zweit (layers.js block → .b-half) */
+#station .b-subs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; row-gap: 10px; align-items: start; margin: 2px 0 0; padding: 8px 0 0 10px; border-left: 1px solid var(--line-strong); }
 #station .b-subs > .b-item { margin-top: 0; padding-top: 0; }
 #station .b-subs > .b-item:not(.b-half) { grid-column: 1 / -1; }
-/* Langer Name in halber Spalte („Trümmerwolken“) trennt an der Silbe, statt über den Schalter zu ragen (User 09.11.2026) */
-#station .b-half .cfg-label { hyphens: auto; }
+#station .b-info { margin: -4px 0 -4px 2px; }
+#station .lay-hint { font-size: 13px; text-align: left; hyphens: manual; }   /* Blocksatz reißt in schmalen Kacheln Lücken (text-format §4) */
+#station .lay-hint[hidden] { display: none; }
+#station .zg > .b-item { margin-top: 0; padding-top: 10px; }
+/* Langer Name in halber Spalte bricht an ganzen Wörtern um (Namen über 30 Zeichen stehen über die volle Breite, layers.js isShort) */
+#station .b-half .cfg-label { hyphens: manual; }
 /* Auswahlfeld in halber Spalte: Feld unter dem Namen über die volle Breite, sonst kappt es den Wert („Filament-…“) */
 #station .b-half .b-pick:has(.b-select) { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 #station .b-half .b-pick .b-select { flex: 1 1 auto; width: 100%; }
@@ -288,31 +289,15 @@ body.is-flying .tl, body.is-intro .tl { opacity: 0; pointer-events: none; }
 .lay-mini { width: 34px; height: 22px; flex: none; border-radius: 3px; object-fit: cover; background: #000; }
 #station :is(.lay-tiles, .lay-minis) button[aria-checked="true"] { border-color: var(--accent); }
 
-/* Wert unter dem Namen darf umbrechen („2026 · Sonne 7,7° südlich“ ragte am Handy aus dem Fenster) */
-#station .b-item .b-stack > .b-top output { white-space: normal; text-align: left; text-wrap: balance; }
-#station .b-item .b-stack > .b-top {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
-#station .b-item output[data-lout] {
-  font-family: var(--mono);
-  font-size: 26px;
-  font-weight: 600;
-  line-height: 1.15;
-  color: var(--ink);
-  letter-spacing: -0.02em;
-  text-shadow: 0 0 16px rgba(var(--accent-rgb), 0.25);
-  margin: 2px 0 4px;
-}
+/* Regler: Name · ⓘ links, Wert 14 px rechts in der Kopfzeile (Anord:A), Schiene darunter; langer Wert bricht um statt zu ragen */
+#station .b-item .b-stack > .b-top { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+#station .b-item output[data-lout] { margin: 0; font: 600 14px/1.2 var(--mono); color: var(--accent); text-align: right; white-space: normal; text-wrap: balance; }
+/* in den Kacheln: Wert nie in sich umbrechen („32 Mpc“), bei wenig Platz rutscht er als Ganzes unter den Namen (tests/settings.py 480 px) */
+#station .lay-sec-b .b-stack > .b-top { flex-wrap: wrap; }
+#station .lay-sec-b .b-top > output[data-lout] { margin-left: auto; white-space: nowrap; }
 /* nur das ↺ der Kachel selbst in die Ecke; Unter-Zeilen behalten ihre Spalte (.cfg-pane-Raster oben) */
-#station .lay-panel > .b-item > .b-dev {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 2;
-}
+#station .lay-sec-b > .b-item > .b-dev { position: absolute; top: 6px; right: 6px; z-index: 2; }
+#station .lay-sec-b > .b-item.is-dev > .b-row :is(.b-top output, .b-pair) { margin-right: 22px; }
 #station .act-chip {
   min-height: 32px;
   padding: 0 12px 0 8px;
@@ -329,7 +314,12 @@ body.is-flying .tl, body.is-intro .tl { opacity: 0; pointer-events: none; }
   box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.3);
 }
 @container st (max-width: 440px) {
-  #station .lay-panel { grid-template-columns: minmax(0, 1fr); }
+  #station .lay-panel > .lay-sec.is-half { grid-column: 1 / -1; }
+  .lay-sec-b { grid-template-columns: minmax(0, 1fr); }
+  .lay-sec-b > .b-half { grid-column: 1 / -1; }
+  /* Reiter in einer wischbaren Reihe, jede Kachel breit genug für das längste Wort („Oberfläche“) */
+  .st-rail { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(84px, 1fr); }
+  .st-rail .cfg-tile { aspect-ratio: auto; min-height: 76px; }
   #station .b-subs { grid-template-columns: minmax(0, 1fr); }
   .seg.b-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #station .seg.lay-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }

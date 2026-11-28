@@ -22,6 +22,7 @@
 //   tools/layer_thumbs.py, nie live gerendert): thumbs = Bild je Stufe einer Knopf-Wahl (buttons: true) → ab 6 Stufen Bild-Kacheln,
 //   sonst Mini-Bild im Knopf; darüber Großbild der gewählten Stufe, Zeigen oder Fokus auf eine Stufe teilt es in „Jetzt“ |
 //   „Beim Zeigen“, erst der Klick übernimmt (Touch: Tippen übernimmt sofort). thumb = Bild statt Linien-Icon vor dem Namen.
+//   Sections (Vorschau 28.11.2026 Anord:A): je Gruppe ein Abschnitt, bis 24 Einstellungen alles auf einer Seite ohne Reiter, Hinweise hinter ⓘ.
 //   Raster (User 09.11.2026 „kein verschwendeter Freiraum“): kurze Zeilen (Schalter, Zahlen-Regler, Auswahlfeld, Knopf; Karte
 //   mit einer kurzen Unter-Zeile) stehen zu zweit nebeneinander, wenn die Nachbarin auch kurz ist (pairs), auch unter einer
 //   Hauptzeile; alles andere über die volle Breite – Reihenfolge der Ebenen so wählen, dass kurze Zeilen paarweise folgen.
@@ -33,6 +34,12 @@ import { prose, nbsp } from './figs.js';
 import { tabOf, tabIcon } from './tabs.js';
 
 const KEY = 'kosmos.layers.v1';
+// Anordnung (Vorschau 28.11.2026 „Panel Station: Einstellungen je Station neu ordnen“ Anord:A + F1 „hinter ⓘ“, User: keine unnötigen
+// Freiflächen): je Gruppe eine Section (Kopf mit Icon, Name, Zahl), darin Kacheln zu zweit; bis ONE_MAX Einstellungen alles auf einer
+// Seite ohne Reiter, Panel so hoch wie der Inhalt; darüber Reiter, kleine Nachbar-Reiter zusammengelegt (packTabs)
+const ONE_MAX = 24;   // Spinnennebel (22) und Sonnensystem passen auf eine Seite; nur die Sonne (56) behält Reiter
+// Hinweise hinter ⓘ neben dem Namen (wie Allgemeine Einstellungen, Zeile:A) → Regler passen zu zweit in eine Reihe
+const INFO_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" fill="currentColor"/></svg>';
 const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5h3.4v13H7zM13.6 5.5H17v13h-3.4z" fill="currentColor"/></svg>';
 // Linien-Icons (24er Raster) für Karten-Plaketten und Themenliste – auch für den Reiter Global (settings.js)
@@ -98,10 +105,10 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // Namen unter den Rasten und dem Wert rechts oben (Stufe:B), sonst Auswahlfeld rechts in der Zeile (Name:A).
 // opts = [[wert, name]], lid = Id des Namens; data-pick = Schlüssel bzw. Ebene, Werte im DOM als Text (pickOf liest, showPick zeigt)
 const OFF = /^aus$/i;
-export function pickHtml(key, label, opts, { ordered = false, lid, cls = '', ico = '' } = {}) {
+export function pickHtml(key, label, opts, { ordered = false, lid, cls = '', ico = '', info = '' } = {}) {
   const vals = opts.map(([v]) => String(v)), names = opts.map(([, n]) => String(n));
   const data = `data-pick="${esc(key)}" data-vals="${esc(JSON.stringify(vals))}" data-names="${esc(JSON.stringify(names))}"`;
-  const lab = `${ico}${prose(label)}`;
+  const lab = `${ico}${prose(label)}${info}`;
   if (opts.length === 2) {
     const on = OFF.test(names[1]) && !OFF.test(names[0]) ? 0 : 1;
     return `<label class="b-row b-pick cfg-toggle${cls}"><span class="cfg-label">${lab}</span><span class="b-pair"><span class="b-word" data-word></span><input type="checkbox" role="switch" ${data} data-on="${esc(vals[on])}" data-off="${esc(vals[1 - on])}"><span class="switch switch--word" aria-hidden="true"></span></span></label>`;
@@ -253,12 +260,13 @@ const heroHtml = (l) => {
   return `<div class="lay-hero" data-hero="${l.id}" aria-hidden="true">${fig('Gewählt')}${fig('Beim Zeigen', true)}</div>`;
 };
 
+const infoBtn = (l) => (l.hint ? `<button type="button" class="b-info" data-hint="${l.id}" aria-expanded="false" aria-controls="lay-h-${l.id}" aria-label="Hinweis zu ${esc(l.label)}">${INFO_ICO}</button>` : '');
 const rowHtml = (l) => {
   const ico = paramIcon(l);
-  const lab = `${ico}${prose(l.label)}`;
+  const lab = `${ico}${prose(l.label)}${infoBtn(l)}`;
   let row;
   if (l.type === 'toggle') row = `<label class="b-row cfg-toggle lay"><span class="cfg-label">${lab}</span><input type="checkbox" data-lay="${l.id}"><span class="switch" aria-hidden="true"></span></label>`;
-  else if (isPick(l)) row = pickHtml(l.id, l.label, choicesOf(l), { ordered: l.ordered, lid: `lay-${l.id}`, cls: ' lay', ico });
+  else if (isPick(l)) row = pickHtml(l.id, l.label, choicesOf(l), { ordered: l.ordered, lid: `lay-${l.id}`, cls: ' lay', ico, info: infoBtn(l) });
   else if (isChoice(l)) {
     const th = picsOf(l), tiles = th && l.max - l.min > 4, cls = tiles ? ' lay-tiles' : th ? ' lay-minis' : l.max - l.min > 4 ? ' b-grid' : '';
     const name = (v) => (th ? `${pic(th[v - l.min], tiles ? 'lay-tile-img' : 'lay-mini')}<span>${esc(l.fmt(v))}</span>` : esc(l.fmt(v)));
@@ -273,7 +281,7 @@ const rowHtml = (l) => {
   }
   return row + (l.marks ? `<div class="zg-rail zg-rail--y" data-ymarks="${l.id}">${l.marks.map(([v, n]) => `<button type="button" class="zg-mark" data-ymark="${l.id}" data-val="${v}" style="--x:${((v - l.min) / (l.max - l.min)).toFixed(4)}">${esc(n)}</button>`).join('')}</div>` : '')
     + (l.detail ? `<div class="sw-detail" data-swd="${l.id}"></div>` : '')
-    + (l.hint ? `<p class="cfg-note lay-hint">${prose(l.hint)}</p>` : '') + (l.only ? `<p class="cfg-note lay-hint" data-only="${l.id}" hidden>${prose(l.only)}</p>` : '');
+    + (l.hint ? `<p class="cfg-note lay-hint" id="lay-h-${l.id}" hidden>${prose(l.hint)}</p>` : '') + (l.only ? `<p class="cfg-note lay-hint" data-only="${l.id}" hidden>${prose(l.only)}</p>` : '');
 };
 
 // Gruppen nach Kurzname (tabs.js): gleicher Kurzname = ein Reiter, je voller Name ein Abschnitt (segs) darin. Zeilen für den
@@ -302,10 +310,11 @@ const count = (g) => g.items.reduce((n, it) => n + 1 + it.subs.length, 0);
 // Zeit-Regler im Block „Zeigen“ laufen mit der Station mit – kein ↺, zählen nicht als geändert
 const resettable = (l) => ['toggle', 'range', 'seg', 'swatch'].includes(l.type) && !shows.includes(l);
 const rowDev = (l) => rowHtml(l) + (resettable(l) ? devLine(l.id, l.label) : '');
-const isWide = (l, subs) => subs.length > 0 || !!picsOf(l) || l.type === 'swatch' || l.type === 'seg' || l.marks || (l.fmt && choicesOf(l).length > 2 && !isPick(l));
-// kurz = passt in eine halbe Spalte: Schalter, Knopf, Auswahlfeld, Zahlen-Regler; ohne Zeitmarken, Detailbild, langen Hinweis
+const isWide = (l, subs) => subs.length > 0 || !!picsOf(l) || l.type === 'swatch' || l.type === 'seg' || l.marks || (isChoice(l) && choicesOf(l).length > 2 && !isPick(l));
+// kurz = passt in eine halbe Spalte: Schalter, Knopf, Auswahlfeld, Zahlen-Regler; ohne Zeitmarken, Detailbild; Name höchstens 30 Zeichen
+// (längere brechen in der halben Kachel auf 4–5 Zeilen um); der Hinweis steht hinter ⓘ und zählt nicht
 // Stufen-Regler mit 3+ benannten Stufen braucht die volle Breite, sonst ragen die Namen („Niedrig“) über den Rand
-const isShort = (l) => !l.marks && !l.detail && (!l.hint || l.hint.length <= 90) && !(l.ordered && choicesOf(l).length > 2)
+const isShort = (l) => !l.marks && !l.detail && String(l.label || '').length <= 30 && !(l.ordered && choicesOf(l).length > 2)
   && (l.type === 'toggle' || l.type === 'action' || isPick(l) || (l.type === 'range' && !isWide(l, [])));
 const shortItem = ({ l, subs }) => isShort(l) && (subs.length === 0 || (subs.length === 1 && isShort(subs[0])));
 // Paare von vorn: zwei kurze Nachbarn → beide halb; eine kurze Zeile allein bleibt voll (keine Lücke im Raster)
@@ -338,13 +347,31 @@ function showHtml(items) {
 const isPlay = (g) => g.items[0].l.type === 'play';
 const changed = (l) => resettable(l) && l.value !== l.def;
 const itemsOf = (g) => g.items.flatMap(({ l, subs }) => [l, ...subs]);
-// Inhalt eines Reiters; Zwischenüberschrift je vollem Gruppen-Namen, wenn er vom Kurznamen abweicht oder mehrere zusammenliegen
-// Gemeinsame Gruppe: Überschrift immer, darunter ihre Geltung (scope)
-const tabBody = (g) => g.segs.map((s) => {
-  const scope = s.items[0] && s.items[0].l.scope;
-  const half = pairs(s.items, shortItem);
-  return `${g.segs.length > 1 || s.title !== g.title || scope ? `<h5 class="b-subh">${esc(s.title)}</h5>` : ''}${scope ? `<p class="cfg-note lay-hint">${prose(scope)}</p>` : ''}${s.items.map((it) => block(it, half.has(it))).join('')}`;
-}).join('');
+// Section je vollem Gruppen-Namen: Kopf mit Icon (der Gruppe), Name und Zahl, darunter das Raster der Einstellungen
+const secHtml = (title, ico, n, body, cls = '') => `<section class="lay-sec${cls}"><h4 class="lay-sec-h">${icon(ico, 'lay-sec-ico')}<span class="lay-sec-t">${esc(title)}</span>${n ? `<span class="lay-sec-n">${n}</span>` : ''}</h4><div class="lay-sec-b">${body}</div></section>`;
+const secList = (g) => g.segs.map((s) => {
+  const scope = s.items[0] && s.items[0].l.scope, n = s.items.reduce((k, it) => k + 1 + it.subs.length, 0);
+  const small = !scope && n <= 2 && s.items.every(shortItem);
+  const half = pairs(s.items, shortItem), none = new Set();
+  // als halbe Section stehen ihre Einstellungen untereinander, über die volle Breite paarweise
+  const body = (h) => `${scope ? `<p class="cfg-note lay-hint lay-scope">${prose(scope)}</p>` : ''}${s.items.map((it) => block(it, h.has(it))).join('')}`;
+  return { small, n, html: (cls) => secHtml(s.title, tabIcon(s.g.title), n, body(cls ? none : half), cls) };
+});
+// Sections im Raster: zwei kleine Nachbarn mit gleich vielen Einstellungen nebeneinander (sonst Lücke unter der kürzeren)
+const secsHtml = (list) => {
+  const half = new Set();
+  for (let i = 0; i + 1 < list.length; i++) { const [x, y] = [list[i], list[i + 1]]; if (x.small && y.small && x.n === y.n) { half.add(x); half.add(y); i++; } }
+  return list.map((x) => x.html(half.has(x) ? ' is-half' : '')).join('');
+};
+const secsOf = (g) => secsHtml(secList(g));
+// Reiter (über ONE_MAX): benachbarte kleine Reiter (≤ 4 Einstellungen) zusammen, solange die Summe ≤ 8 bleibt – kein fast leerer Reiter
+const packTabs = (list) => list.reduce((out, g) => {
+  const last = out[out.length - 1];
+  if (last && count(last) <= 4 && count(g) <= 4 && count(last) + count(g) <= 8 && !last.merged) {
+    out[out.length - 1] = { title: `${last.title} & ${g.title}`, ico: tabIcon(last.title), merged: true, items: [...last.items, ...g.items], segs: [...last.segs, ...g.segs] };
+  } else out.push(g);
+  return out;
+}, []);
 // Leiste unter dem Kopf (Menü:C): quadratische Kacheln im selben Raster wie Allgemeine Einstellungen (cfg-jump/cfg-tile, User 29.10.2026),
 // je Gruppe Icon, Kurzname und Zahl; „Ereignisse“ (Block „Zeigen“) als erster Eintrag mit
 // ▶/⏸-Zustand, Zahl der Ereignisse und Punkt bei anstehendem Ereignis. Index -1 = Ereignisse; Punkt an Gruppen = Wert geändert
@@ -352,7 +379,7 @@ const tid = (i) => (i < 0 ? 'z' : i);
 const evN = () => shows.filter((l) => l.type === 'action').length;
 const tabBtn = (i, on) => {
   const z = i < 0, name = z ? 'Ereignisse' : gs[i].title, n = z ? evN() : count(gs[i]);
-  const ico = z ? `<span class="st-play" data-rail-play aria-hidden="true">${PLAY}</span>` : icon(tabIcon(gs[i].title), 'cfg-tile-ico');
+  const ico = z ? `<span class="st-play" data-rail-play aria-hidden="true">${PLAY}</span>` : icon(gs[i].ico || tabIcon(gs[i].title), 'cfg-tile-ico');
   return `<button type="button" role="tab" class="cfg-tile st-tab lay-tab" id="lay-t${tid(i)}" data-ltab="${i}" aria-controls="lay-p${tid(i)}" aria-selected="${on}" tabindex="${on ? 0 : -1}">${ico}<span class="st-tab-name">${esc(name)}</span>${n ? `<span class="st-tab-n">${n}</span>` : ''}<span class="lay-tab-dot" aria-hidden="true"></span></button>`;
 };
 
@@ -360,10 +387,17 @@ function gearHtml(layers) {
   gs = groups(layers);
   // Ereignisse: Gruppe der ▶-Ebene (mit Unter-Zeilen) + alle show-Zeilen in ihrer Reihenfolge
   shows = [...gs.filter(isPlay).flatMap(itemsOf), ...layers.filter((l) => l.show)];
+  const own = gs.filter((g) => !isPlay(g));
+  if (own.reduce((n, g) => n + count(g), 0) <= ONE_MAX) {
+    tabs = [];
+    const body = (shows.length ? secHtml('Ereignisse', 'time', evN(), showHtml(shows), ' lay-sec--z') : '') + secsHtml(own.flatMap(secList));
+    return `<div class="st-stage lay-scroll lay-one-wrap"><div class="lay-panel lay-one b-body" id="lay-pall">${body}</div></div><div class="cfg-foot">${devBar()}</div>`;
+  }
+  gs = [...gs.filter(isPlay), ...packTabs(own)];
   tabs = [...(shows.length ? [-1] : []), ...gs.map((g, i) => (isPlay(g) ? -1 : i)).filter((i) => i >= 0)];
   const saved = (openStore[currentId] || [])[0], cur = tabs.includes(saved) ? saved : tabs[0];
-  const rail = `<div class="cfg-jump st-rail" role="tablist" aria-label="Gruppen der Station">${tabs.map((i) => tabBtn(i, i === cur)).join('')}</div>`;
-  const panels = tabs.map((i) => `<div class="lay-panel b-body" id="lay-p${tid(i)}" role="tabpanel" aria-labelledby="lay-t${tid(i)}"${i === cur ? '' : ' hidden'}>${i < 0 ? showHtml(shows) : tabBody(gs[i])}</div>`).join('');
+  const rail = `<div class="cfg-jump st-rail" role="tablist" aria-label="Gruppen der Station" style="--tabs:${tabs.length}">${tabs.map((i) => tabBtn(i, i === cur)).join('')}</div>`;
+  const panels = tabs.map((i) => `<div class="lay-panel b-body" id="lay-p${tid(i)}" role="tabpanel" aria-labelledby="lay-t${tid(i)}"${i === cur ? '' : ' hidden'}>${i < 0 ? showHtml(shows) : secsOf(gs[i])}</div>`).join('');
   return `${rail}<div class="st-stage lay-scroll">${panels}</div><div class="cfg-foot">${devBar()}</div>`;
 }
 // Eintrag wählen (Klick, ↑/↓, ←/→, Pos1/Ende) und merken; Bühne beginnt oben
@@ -607,6 +641,15 @@ function onInput(e) {
   sync();
 }
 function onClick(e) {
+  // ⓘ: Hinweis auf-/zuklappen (preventDefault: der Knopf steht im <label> eines Schalters, der sonst mit umschaltet)
+  const hb = e.target.closest('[data-hint]');
+  if (hb && gearEl && gearEl.contains(hb)) {
+    e.preventDefault();
+    const p = gearEl.querySelector(`#lay-h-${CSS.escape(hb.dataset.hint)}`), open = hb.getAttribute('aria-expanded') !== 'true';
+    if (p) p.hidden = !open;
+    hb.setAttribute('aria-expanded', String(open));
+    return;
+  }
   const t = e.target.closest('[data-ltab]');
   if (t && gearEl && gearEl.contains(t)) { pickTab(+t.dataset.ltab); return; }
   const r = e.target.closest('[data-reset]');
