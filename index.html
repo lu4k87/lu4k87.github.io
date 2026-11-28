@@ -92,18 +92,14 @@ code { font-family: var(--f-mono); font-size: .875rem; overflow-wrap: anywhere; 
   animation: net-wave calc(3 * var(--t-pulse)) var(--ease-out) infinite; }
 @keyframes net-breathe { to { opacity: .55; } }
 @keyframes net-wave { 8% { opacity: 1; } 70% { opacity: 0; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
-/* Netz folgt der Maus (Wunsch User 2026-11-28): .net-spot = Lichtkegel läuft dem Zeiger weich nach (JS lerpt translate),
-   .net-ripple = dieselbe Lichtwelle wie ::after, klein und einmal je Bewegungsstück (gedrosselt, max. 6 gleichzeitig).
-   Beide liegen in .net-glow → die Netz-Maske gilt, nur Linien + Knoten leuchten; nur transform/opacity animiert. */
-.net-spot { position: absolute; left: -240px; top: -240px; width: 480px; aspect-ratio: 1; border-radius: 50%; opacity: 0; will-change: transform, opacity;
-  background: radial-gradient(closest-side, var(--net-wave), color-mix(in srgb, var(--net-wave) 40%, transparent) 45%, transparent);
-  transition: opacity var(--t-xfade) var(--ease-out); }
-.net-spot.on { opacity: 1; transition-duration: var(--t-slow); }
-.net-ripple { position: absolute; left: -210px; top: -210px; width: 420px; aspect-ratio: 1; border-radius: 50%; pointer-events: none; opacity: 0;
-  background: radial-gradient(closest-side, transparent 58%, var(--net-wave) 66%, transparent 74%);
-  animation: net-ripple calc(.6 * var(--t-pulse)) var(--ease-out) forwards; }
-@keyframes net-ripple { from { transform: translate(var(--x), var(--y)) scale(.05); } 10% { opacity: 1; } to { opacity: 0; transform: translate(var(--x), var(--y)) scale(1); } }
-@media (prefers-reduced-motion: reduce) { .net-glow::before { animation: none; opacity: .4; } .net-glow::after, .net-spot, .net-ripple { display: none; } }
+/* Netz folgt der Maus als Schweif (Wunsch User 2026-11-28: kein Aufploppen, Schweif hinter dem Zeiger):
+   .net-trail i = Kette weicher Lichtpunkte, jeder läuft dem vorderen nach (JS lerpt translate) → Kopf groß/hell, Ende klein/schwach;
+   steht die Maus, holt der Schweif auf und blendet aus. Liegt in .net-glow → Netz-Maske gilt, nur Linien + Knoten leuchten. */
+.net-trail { position: absolute; inset: 0; opacity: 0; transition: opacity var(--t-xfade) var(--ease-out); }
+.net-trail.on { opacity: 1; transition-duration: var(--t-slow); }
+.net-trail i { position: absolute; left: 0; top: 0; width: var(--s); aspect-ratio: 1; margin: calc(var(--s) * -.5) 0 0 calc(var(--s) * -.5);
+  border-radius: 50%; opacity: var(--o); will-change: transform; background: radial-gradient(closest-side, var(--net-wave), transparent); }
+@media (prefers-reduced-motion: reduce) { .net-glow::before { animation: none; opacity: .4; } .net-glow::after, .net-trail { display: none; } }
 
 .wrap { max-width: 1200px; margin-inline: auto; padding-inline: 16px; }
 @media (min-width: 720px) { .wrap { padding-inline: 32px; } }
@@ -805,7 +801,7 @@ footer p { margin: 0; }
 </style>
 </head>
 <body>
-<div class="backdrop" aria-hidden="true"><div class="net-glow"><i class="net-spot"></i></div></div>
+<div class="backdrop" aria-hidden="true"><div class="net-glow"><div class="net-trail"></div></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-github" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
   <symbol id="i-go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
@@ -1579,31 +1575,38 @@ footer p { margin: 0; }
 })();
 </script>
 <script>
-// Netz folgt der Maus (2026-11-28): Lichtkegel lerpt zum Zeiger, Lichtwelle je ~110 px Weg; nur Maus/Stift (Touch scrollt), aus bei reduzierter Bewegung.
+// Netz folgt der Maus als Schweif (2026-11-28): Punkt 0 lerpt zum Zeiger, jeder weitere zum vorderen → Kometenschweif;
+// nur Maus/Stift (Touch scrollt), aus bei reduzierter Bewegung; rAF läuft nur, solange sich etwas bewegt.
 (() => {
-  const net = document.querySelector('.net-glow'), spot = net && net.querySelector('.net-spot');
-  if (!spot || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const STEP = 110, GAP = 140, MAX = 6, IDLE = 1200;   // px Weg · ms zwischen Wellen · Wellen gleichzeitig · ms bis der Kegel ausblendet
-  let tx = 0, ty = 0, x = 0, y = 0, lx = -1e4, ly = 0, lt = 0, raf = 0, idle = 0, fresh = true;
-  const put = () => { spot.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`; };
-  const tick = () => { x += (tx - x) * .16; y += (ty - y) * .16; put();
-    raf = Math.abs(tx - x) + Math.abs(ty - y) > .5 ? requestAnimationFrame(tick) : 0; };
-  const ripple = (px, py) => {
-    if (net.querySelectorAll('.net-ripple').length >= MAX) return;
-    const r = document.createElement('i'); r.className = 'net-ripple';
-    r.style.setProperty('--x', px + 'px'); r.style.setProperty('--y', py + 'px');
-    r.addEventListener('animationend', () => r.remove(), { once: true }); net.append(r);
+  const trail = document.querySelector('.net-trail');
+  if (!trail || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const N = 20, IDLE = 900;   // Punkte im Schweif · ms Stillstand bis zum Ausblenden
+  const pts = Array.from({ length: N }, (_, i) => {
+    const k = i / (N - 1), el = document.createElement('i');
+    el.style.setProperty('--s', Math.round(240 - 180 * k) + 'px');   // Kopf 240 px → Ende 60 px
+    el.style.setProperty('--o', (1 - .9 * k).toFixed(2));           // Kopf hell → Ende schwach
+    trail.append(el); return { el, x: 0, y: 0 };
+  });
+  let tx = 0, ty = 0, raf = 0, idle = 0, fresh = true;
+  const tick = () => {
+    let moving = false, px = tx, py = ty;
+    pts.forEach((p, i) => {
+      const f = i ? .32 : .35;   // Kopf folgt weich, Glieder ziehen spürbar nach → langer Schweif
+      p.x += (px - p.x) * f; p.y += (py - p.y) * f;
+      if (Math.abs(px - p.x) + Math.abs(py - p.y) > .3) moving = true;
+      p.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
+      px = p.x; py = p.y;
+    });
+    raf = moving ? requestAnimationFrame(tick) : 0;
   };
   addEventListener('pointermove', e => {
     if (e.pointerType === 'touch') return;
     tx = e.clientX; ty = e.clientY;
-    if (fresh) { x = tx; y = ty; put(); fresh = false; }
-    spot.classList.add('on'); clearTimeout(idle); idle = setTimeout(() => spot.classList.remove('on'), IDLE);
+    if (fresh) { pts.forEach(p => { p.x = tx; p.y = ty; }); fresh = false; }
+    trail.classList.add('on'); clearTimeout(idle); idle = setTimeout(() => trail.classList.remove('on'), IDLE);
     if (!raf) raf = requestAnimationFrame(tick);
-    const now = e.timeStamp;
-    if (Math.hypot(tx - lx, ty - ly) >= STEP && now - lt >= GAP) { lx = tx; ly = ty; lt = now; ripple(tx, ty); }
   }, { passive: true });
-  document.documentElement.addEventListener('pointerleave', () => { spot.classList.remove('on'); fresh = true; });
+  document.documentElement.addEventListener('pointerleave', () => { trail.classList.remove('on'); fresh = true; });
 })();
 </script>
 </body>
