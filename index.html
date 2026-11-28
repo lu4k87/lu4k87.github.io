@@ -179,6 +179,7 @@ main > section .intro { margin: 8px 0 28px; max-width: 68ch; color: var(--fg-2);
 .plate, .shot { background-color: var(--surface-2);
   background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 14px 14px; background-position: -1px -1px; }
+.card.row .plate, .card.row .shot { background-image: none; }   /* Projekt-Zeilen ohne Netz (Wunsch User 2026-11-28) */
 .plate { display: flex; align-items: center; gap: 18px; padding: 20px; border-bottom: 1px solid var(--line); }
 .qr-code { flex: none; display: grid; place-items: center; width: 116px; aspect-ratio: 1; padding: 10px; background: var(--qr-bg);
   border-radius: var(--radius-sm); box-shadow: 0 1px 0 var(--line-strong), 0 8px 24px -12px rgba(0, 0, 0, .35);
