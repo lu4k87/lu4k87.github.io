@@ -128,7 +128,6 @@ body.is-flying .tl, body.is-intro .tl { opacity: 0; pointer-events: none; }
    quadratisch bleibt Pflicht (User 29.10.2026: nie flache Knöpfe); unter 530 px Breite tragen 8 Spalten „Oberfläche“ nicht mehr
    (tests/settings.py bei 480 px) → 440–529 px wie bisher 5 × 2, schmaler 4 × 2 */
 @container cfg (min-width: 440px) { .cfg-jump { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; } .cfg-tile { gap: 5px; } .cfg-tile-ico { width: 20px; height: 20px; } }
-@container st (min-width: 440px) { .st-rail { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; } .st-rail .cfg-tile { gap: 5px; } .st-rail .cfg-tile-ico { width: 20px; height: 20px; } }
 @container cfg (min-width: 530px) {
   .cfg-jump { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; padding: 8px 18px; }
   .cfg-tile { gap: 3px; padding: 3px 2px; }
@@ -136,12 +135,6 @@ body.is-flying .tl, body.is-intro .tl { opacity: 0; pointer-events: none; }
   .cfg-tile > span { font-size: 10.5px; line-height: 1.15; }
   .cfg-tile .st-tab-n { font-size: 10px; }
 }
-@container st (min-width: 530px) {
-  .st-rail { grid-template-columns: repeat(min(8, var(--tabs, 8)), minmax(0, 1fr)); gap: 4px; padding: 8px 18px; }   /* Breite je echter Zahl der Reiter: 11-px-Namen haben Luft */
-  .st-rail .cfg-tile { gap: 3px; padding: 3px 2px; }
-  .st-rail .cfg-tile-ico, .st-rail .st-play { width: 16px; height: 16px; }
-  .st-rail .st-tab-name { font-size: 11px; line-height: 1.15; letter-spacing: -0.01em; }   /* Mindestgröße 11 px */
-  .st-rail .st-tab-n { font-size: 11px; }
 }
 /* Zahl der Einstellungen in der Kachel (Kachel:C), Band über der Liste und Text im Fuß entfallen – Geltung und Summe stehen im Kopf */
 .cfg-jump .st-tab-n { color: var(--ink-soft); }
@@ -159,8 +152,6 @@ body.is-flying .tl, body.is-intro .tl { opacity: 0; pointer-events: none; }
 /* Überschrift der Gruppe als dezentes Band, trennt die Bereiche (User 28.10.2026) */
 .b-list { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
 .cfg-pane .b-card { padding: 0; gap: 0; border: 0; border-radius: 0; border-bottom: 1px solid var(--line); background: none; box-shadow: none; }
-.lay-tab-dot { display: none; position: absolute; top: 7px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-.lay-tab.has-dev .lay-tab-dot { display: block; }
 
 .lay-panel > .b-subh:first-child { margin-top: 2px; }
 /* Zwischenüberschrift in beiden Reitern gleich: Cyan, feine Linie bis zum Rand (Vorschau 01.11.2026 „Zwischenüberschriften“ Unter:C) */
@@ -223,9 +214,6 @@ body.is-flying .tl, body.is-intro .tl { opacity: 0; pointer-events: none; }
    nebeneinander (.is-half). Bis 20 Einstellungen eine Seite ohne Reiter (.lay-one): Panel so hoch wie der Inhalt, höchstens bühnenhoch –
    als size-Container hätte es keine Inhaltshöhe, darum dort nur inline-size */
 #station:has(.lay-one) { height: auto; max-height: calc(100% - 10px); container-type: inline-size; }
-/* mit Reitern (nur Sonne): ebenfalls so hoch wie der gewählte Reiter, aber oben verankert – Kopf und Reiter-Leiste bleiben beim
-   Wechsel an ihrem Platz, nur die Unterkante bewegt sich (keine Freifläche unter kurzen Reitern) */
-#station:has(.st-rail) { align-self: start; height: auto; max-height: calc(100% - 10px); container-type: inline-size; }
 .st-body:has(> .lay-one-wrap) { grid-template-rows: minmax(0, 1fr) auto; }
 /* hidden-Attribut der nicht gewählten Reiter (layers.js pickTab) gilt trotz display: grid */
 #station .lay-panel[hidden] { display: none; }
@@ -317,9 +305,6 @@ body.is-flying .tl, body.is-intro .tl { opacity: 0; pointer-events: none; }
   #station .lay-panel > .lay-sec.is-half { grid-column: 1 / -1; }
   .lay-sec-b { grid-template-columns: minmax(0, 1fr); }
   .lay-sec-b > .b-half { grid-column: 1 / -1; }
-  /* Reiter in einer wischbaren Reihe, jede Kachel breit genug für das längste Wort („Oberfläche“) */
-  .st-rail { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(84px, 1fr); }
-  .st-rail .cfg-tile { aspect-ratio: auto; min-height: 76px; }
   #station .b-subs { grid-template-columns: minmax(0, 1fr); }
   .seg.b-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #station .seg.lay-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -387,3 +372,36 @@ body.is-flying .tl, body.is-intro .tl { opacity: 0; pointer-events: none; }
 .act-chip:hover { border-color: var(--accent); color: var(--accent); }
 .act-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .act-ico { width: 14px; height: 14px; flex: none; color: var(--accent); }
+
+/* Bänder (Vorschau 30.11.2026 „Panel Station: neues Design“ Design:C): je Gruppe ein Glas-Band, Kopf = Icon · Name · Kurzstand · Pfeil,
+   Klick klappt auf (höchstens eins offen, layers.js pickTab); offen mit cyanem Rand; im Band flache Zeilen mit feiner Linie statt Kacheln.
+   Farbe nur für Abweichung: Kurzstand weiß, „n geändert“ und „Nächstes: …“ cyan */
+.lay-bands { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 4px; }
+.lay-band { min-width: 0; border-radius: 12px; border: 1px solid var(--line); background: var(--glass-tile);
+  box-shadow: var(--glass-tile-edge), 0 12px 28px -14px rgba(0, 0, 0, 0.6); transition: border-color 0.2s; }
+.lay-band.is-open { border-color: rgba(var(--accent-rgb), 0.45); }
+.lay-band-h { margin: 0; line-height: 1.25; }
+.lay-band-btn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 14px; border: 0; border-radius: inherit; background: none; color: var(--ink);
+  font: 600 15px/1.25 var(--font); text-align: left; text-wrap: balance; cursor: pointer; }
+.lay-band-btn:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.lay-band-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.lay-band-ico { width: 18px; height: 18px; flex: none; }
+.lay-band-t { min-width: 0; text-wrap: balance; }
+.lay-band-sum { margin-left: auto; min-width: 0; font: 500 12.5px/1.35 var(--mono); color: var(--ink-soft); text-align: right; text-wrap: balance; }
+.lay-band-sum b { font-weight: 600; color: var(--accent); white-space: nowrap; }
+.lay-band-chev { width: 16px; height: 16px; flex: none; color: var(--ink-soft); transform: rotate(-90deg); transition: transform 0.2s var(--ease-out); }
+.lay-band.is-open .lay-band-chev { transform: none; color: var(--accent); }
+#station .lay-band-b { padding: 0 14px 12px; }
+#station .lay-band-b > .zg { border: 0; background: none; box-shadow: none; padding: 0; }
+#station .lay-band .lay-sec-b > .b-item { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; padding: 9px 0; }
+#station .lay-band .lay-sec-b > .b-item:hover { border-color: var(--line); }
+#station .lay-band .lay-sec-b > .b-half:nth-child(odd of .b-half) { padding-right: 6px; }
+#station .lay-band .lay-sec-b > .b-item > .b-dev { top: 8px; right: 0; }
+/* Zwischenüberschrift im Band (mehrere volle Gruppen-Namen unter einem Kurznamen, z. B. Sonne „Bögen“) */
+#station .lay-band .lay-sec-h { font-size: 13.5px; }
+@media (prefers-reduced-motion: reduce) { .lay-band, .lay-band-chev { transition: none; } }
+@container st (max-width: 440px) {
+  .lay-band-btn { flex-wrap: wrap; row-gap: 2px; }
+  .lay-band-sum { order: 3; flex-basis: 100%; margin-left: 28px; text-align: left; }
+  .lay-band-chev { margin-left: auto; }
+}

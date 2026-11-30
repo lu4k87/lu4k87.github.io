@@ -181,8 +181,9 @@ body.ui-off .qg--view::before { display: none !important; }
   .top-actions .icon-btn { width: 36px; min-width: 36px; }
   .qg-row { gap: 0; }
 }
-/* schmal: die sechs Zusatz-Knöpfe und die Gruppen-Überschriften weichen, alles bleibt im Mehr-Menü erreichbar */
-@media (max-width: 760px) {
+/* schmal: die sechs Zusatz-Knöpfe und die Gruppen-Überschriften weichen, alles bleibt im Mehr-Menü erreichbar – schon ab 1020 px,
+   sonst schiebt sich die Leiste (eigener Grid-Bereich) über das Suchfeld (layout_audit 768 px, 30.11.2026) */
+@media (max-width: 1020px) {
   #qk-bars, #qk-motion, .qk-anchor, #qk-timeline, #qk-scale, #qk-quality, #qk-fps, .qg-t { display: none; }
   .top-actions { align-items: center; padding: 4px; }
 }
@@ -406,11 +407,11 @@ body:is(.st-open, .cfg-open) .stage > .hint { left: calc(50% + (var(--st-w) + 16
 .u-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .u-tabs--sub .u-tab { min-height: 36px; padding: 9px 9px 8px; font-size: 12.5px; }
 /* Scrollbereiche: schmaler, dezenter Balken statt Standard-Scrollbar (RULES.md §3) */
-.panel-body, #cfg-global, .lay-scroll, .st-rail { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.22) transparent; }
-:is(.panel-body, #cfg-global, .lay-scroll, .st-rail)::-webkit-scrollbar { width: 6px; height: 6px; }
-:is(.panel-body, #cfg-global, .lay-scroll, .st-rail)::-webkit-scrollbar-track { background: transparent; }
-:is(.panel-body, #cfg-global, .lay-scroll, .st-rail)::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 3px; }
-:is(.panel-body, #cfg-global, .lay-scroll, .st-rail)::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.38); }
+.panel-body, #cfg-global, .lay-scroll { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.22) transparent; }
+:is(.panel-body, #cfg-global, .lay-scroll)::-webkit-scrollbar { width: 6px; height: 6px; }
+:is(.panel-body, #cfg-global, .lay-scroll)::-webkit-scrollbar-track { background: transparent; }
+:is(.panel-body, #cfg-global, .lay-scroll)::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 3px; }
+:is(.panel-body, #cfg-global, .lay-scroll)::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.38); }
 /* Fuß der Infotafel steht unter dem Scrollbereich (Tafel:C, Fehler „Fuß abgeschnitten“): Zustand der Station */
 .panel-foot { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 18px 14px; border-top: 1px solid var(--line); }
 .panel-foot[hidden] { display: none; }
@@ -438,9 +439,9 @@ body:is(.st-open, .cfg-open) .stage > .hint { left: calc(50% + (var(--st-w) + 16
   border-bottom: 1px solid var(--line-strong);
 }
 .ed-hero-kicker {
-  font: 600 10.5px/1.2 var(--mono);
+  font: 600 11px/1.2 var(--mono);   /* Mindestgröße 11 px (layout_audit 30.11.2026, vorher 10,5 px) */
   color: var(--accent);
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 .ed-hero-num {
@@ -489,11 +490,10 @@ body:is(.st-open, .cfg-open) .stage > .hint { left: calc(50% + (var(--st-w) + 16
   background: var(--line);
 }
 .ed-col-cat {
-  font: 600 9.5px/1.2 var(--mono);
+  font: 600 11px/1.2 var(--mono);   /* Mindestgröße 11 px, keine Abblassung (layout_audit 30.11.2026, vorher 9,5 px + opacity 0.85) */
   color: var(--ink-soft);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  opacity: 0.85;
+  letter-spacing: 0.04em;
 }
 .ed-col-val {
   margin: 0;
@@ -1082,6 +1082,14 @@ body.fatal-webgl .fatal-webgl, body.fatal-start .fatal-start { display: block; }
   .measure div:nth-child(3) { border-left: 0; }
   .measure div:nth-child(n+3) { border-top: 1px solid var(--line); }
 }
+/* mittel (761–1180 px): Messleiste und Zeitraffer je in eigener Zeile über Einstellungen + Navigation – in einer Zeile blieben
+   ihnen unter 200 px, Beschriftungen und „10 min/s“ ragten über den Rand (layout_audit 768 px, 30.11.2026) */
+@media (min-width: 761px) and (max-width: 1180px) {
+  .bottombar > .measure, .bottombar:has(> .tl[hidden]) > .measure { grid-column: 1 / -1; grid-row: 1; justify-self: end; }
+  .bottombar > .tl { grid-column: 1 / -1; grid-row: 2; justify-self: end; width: min(560px, 100%); }
+  .bottombar > :is(.dock, .nav-buttons) { grid-row: 3; }
+  .bottombar:has(> .tl[hidden]) > :is(.dock, .nav-buttons) { grid-row: 2; }
+}
 @media (max-width: 760px) {
   :root { --panel-w: 0px; }
   .hud {
@@ -1176,8 +1184,8 @@ body.fatal-webgl .fatal-webgl, body.fatal-start .fatal-start { display: block; }
 :root[data-theme="light"] :is(.zb-search, .zb-found, .dock .icon-btn:not([aria-expanded="true"])) { background: var(--glass); }
 :root[data-theme="light"] :is(.icon-btn, .nav-btn, .u-tab, .zb-hit, .explore button, .seg button, .cfg-tile):hover:not([aria-checked="true"], [aria-selected="true"]) { background: rgba(var(--ink-rgb), 0.06); }
 :root[data-theme="light"] .zb-hit[aria-selected="true"] { background: rgba(var(--ink-rgb), 0.08); }
-:root[data-theme="light"] :is(.panel-body, #cfg-global, .lay-scroll, .st-rail, .zb-res) { scrollbar-color: rgba(var(--ink-rgb), 0.25) transparent; }
-:root[data-theme="light"] :is(.panel-body, #cfg-global, .lay-scroll, .st-rail, .zb-res)::-webkit-scrollbar-thumb { background: rgba(var(--ink-rgb), 0.25); }
+:root[data-theme="light"] :is(.panel-body, #cfg-global, .lay-scroll, .zb-res) { scrollbar-color: rgba(var(--ink-rgb), 0.25) transparent; }
+:root[data-theme="light"] :is(.panel-body, #cfg-global, .lay-scroll, .zb-res)::-webkit-scrollbar-thumb { background: rgba(var(--ink-rgb), 0.25); }
 /* Infografiken und Kartengrafiken: weiße Linien → Tinte */
 :root[data-theme="light"] .hf-body { fill: rgba(var(--ink-rgb), 0.06); stroke: rgba(var(--ink-rgb), 0.5); }
 :root[data-theme="light"] :is(.hf-zone, .hf-layer) { fill: rgba(var(--ink-rgb), 0.07); stroke: rgba(var(--ink-rgb), 0.45); }

@@ -257,6 +257,12 @@
       transform: translateY(var(--lift));
     }
 
+    /* Vollbild-Knopf: Icon zeigt, was ein Klick tut (rein / raus) */
+    .fullscreen-btn[hidden] { display: none; }
+    .fullscreen-btn .fs-exit,
+    .fullscreen-btn[aria-pressed="true"] .fs-enter { display: none; }
+    .fullscreen-btn[aria-pressed="true"] .fs-exit { display: block; }
+
     /* ═══ FILTER & SUB-BAR ═══ */
     .filter-bar {
       margin-top: 24px;
@@ -410,14 +416,24 @@
       overflow: hidden;
     }
 
+    /* Kennzahl-Karte: Zahl links, Bezeichnung + Unterzeile rechts daneben (flach);
+       zu schmal für beides → Text rutscht unter die Zahl (flex-wrap) */
     .kpi-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 16px;
       background: var(--bg-surface);
-      padding: 20px 24px;
+      padding: 16px 20px;
       transition: background-color var(--t-base) var(--ease-out);
     }
 
     .kpi-card:hover {
       background: var(--bg-surface-elevated);
+    }
+
+    .kpi-text {
+      min-width: 0;
     }
 
     .kpi-label {
@@ -426,15 +442,18 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      margin-bottom: 4px;
     }
 
     .kpi-value {
+      flex: none;
+      min-width: 2ch; /* einstellige Zahl so breit wie zweistellige → Bezeichnungen fluchten */
       font-size: 28px;
+      line-height: 1.1;
       font-weight: 650;
       color: var(--text-main);
       letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     .kpi-sub {
@@ -1873,6 +1892,10 @@
         top: 0;
         margin-bottom: 24px;
       }
+
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
     }
 
     @media (max-width: 860px) {
@@ -1883,9 +1906,6 @@
       .nav-tab-btn {
         flex: 1;
         justify-content: center;
-      }
-      .kpi-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
 
@@ -1995,6 +2015,10 @@
       </nav>
 
       <div class="header-actions">
+      <button class="theme-toggle-btn fullscreen-btn" id="btnFullscreen" type="button" aria-pressed="false" title="Vollbild" aria-label="Vollbild" onclick="toggleFullscreen()" hidden>
+        <svg class="fs-enter" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        <svg class="fs-exit" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+      </button>
       <button class="theme-toggle-btn" id="btnThemeToggle" title="Theme wechseln (Hell / Dunkel)" aria-label="Theme wechseln (Hell / Dunkel)" onclick="toggleTheme()">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg>
       </button>
@@ -2050,24 +2074,32 @@
 
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-label">Phasen</div>
         <div class="kpi-value">6</div>
-        <div class="kpi-sub">Okt 2026 – Okt 2027</div>
+        <div class="kpi-text">
+          <div class="kpi-label">Phasen</div>
+          <div class="kpi-sub">Okt 2026 – Okt 2027</div>
+        </div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Übergabedokumente</div>
         <div class="kpi-value">14</div>
-        <div class="kpi-sub">PDF, je Phase 2–3</div>
+        <div class="kpi-text">
+          <div class="kpi-label">Übergabedokumente</div>
+          <div class="kpi-sub">PDF, je Phase 2–3</div>
+        </div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Studiengänge</div>
         <div class="kpi-value">12</div>
-        <div class="kpi-sub">8 Bachelor · 4 Master</div>
+        <div class="kpi-text">
+          <div class="kpi-label">Studiengänge</div>
+          <div class="kpi-sub">8 Bachelor · 4 Master</div>
+        </div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Geltungsdauer</div>
         <div class="kpi-value">8 Jahre</div>
-        <div class="kpi-sub">§ 26 StudakVO NRW</div>
+        <div class="kpi-text">
+          <div class="kpi-label">Geltungsdauer</div>
+          <div class="kpi-sub">§ 26 StudakVO NRW</div>
+        </div>
       </div>
     </div>
 
@@ -4013,6 +4045,32 @@ Vorschau wird geladen …
       html.setAttribute('data-theme', next);
       try { localStorage.setItem('accredo_theme', next); } catch (e) { /* ohne Speicher: gilt bis zum Neuladen */ }
     }
+
+    /* ═══ VOLLBILD (Knopf oben rechts; Esc beendet auch, Icon folgt per fullscreenchange) ═══ */
+    function fullscreenElement() {
+      return document.fullscreenElement || document.webkitFullscreenElement || null;
+    }
+    function toggleFullscreen() {
+      const root = document.documentElement;
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      const p = fullscreenElement() ? exit.call(document) : req.call(root);
+      if (p && p.catch) p.catch(() => { /* vom Browser abgelehnt: Seite bleibt, wie sie ist */ });
+    }
+    (function initFullscreen() {
+      const btn = document.getElementById('btnFullscreen');
+      if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) return; // z. B. iPhone: Knopf bleibt versteckt
+      btn.hidden = false;
+      const sync = () => {
+        const on = !!fullscreenElement();
+        const label = on ? 'Vollbild beenden' : 'Vollbild';
+        btn.setAttribute('aria-pressed', String(on));
+        btn.title = label;
+        btn.setAttribute('aria-label', label);
+      };
+      document.addEventListener('fullscreenchange', sync);
+      document.addEventListener('webkitfullscreenchange', sync);
+    })();
 
     /* ═══ SOFT MOTION (Skill soft-motion: einmal je Ereignis) ═══ */
     function revealOnce(selector, className, threshold) {

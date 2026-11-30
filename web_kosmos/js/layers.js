@@ -1,8 +1,7 @@
 // Einstellungen je Station (Muster Biochar): Panel „Station“ links am Rand (settings.js, Vorschau 28.10.2026 Menü:C) und
-// Zeitleiste (Player) in der Fußzeile. Panel: Leiste links (erster Eintrag „Ereignisse“ = Block „Zeigen“, darunter die Gruppen
-// mit Icon, Name und Zahl, Punkt bei geändertem Wert, ↑/↓ wie Reiter), Bühne rechts mit Titel der Gruppe + Inhalt, scrollt allein;
-// Fuß „Diese Station · n Einstellungen · Alle zurücksetzen“ steht. Genau ein Eintrag sichtbar (je Station gemerkt in
-// `kosmos.cfgopen.v1`). Block „Zeigen“ (Vorschau 28.10.2026 „Regler der Infotafel in den Reiter Station“ Reiter:C): ▶/⏸ + Stand,
+// Zeitleiste (Player) in der Fußzeile. Panel: Glas-Bänder (Vorschau 30.11.2026 Design:C) – erstes Band „Ereignisse“ = Block „Zeigen“,
+// darunter je Gruppe ein Band mit Icon, Name und Kurzstand; höchstens eins offen (je Station gemerkt in `kosmos.cfgopen.v1`,
+// null = alle zu), ↑/↓ springt zwischen den Köpfen; Fuß „n geändert · Alle zurücksetzen“ steht. Block „Zeigen“ (Vorschau 28.10.2026 „Regler der Infotafel in den Reiter Station“ Reiter:C): ▶/⏸ + Stand,
 // Zeitachse mit Spielkopf und Ereignismarken, Tempo, „Nächstes · Springen“, Zeit-Regler und Ereignis-Knöpfe.
 // Die Schalter der Station (`lv.controls`, früher in der Infotafel; hud.js meldet sie mit setControls) stehen als erste Gruppe
 // „Ansicht“; Knöpfe ('action') und Regler mit show: true (Jahr, Stelle im Film …) gehören in den Block „Zeigen“, ebenso Ebenen
@@ -34,10 +33,9 @@ import { prose, nbsp } from './figs.js';
 import { tabOf, tabIcon } from './tabs.js';
 
 const KEY = 'kosmos.layers.v1';
-// Anordnung (Vorschau 28.11.2026 „Panel Station: Einstellungen je Station neu ordnen“ Anord:A + F1 „hinter ⓘ“, User: keine unnötigen
-// Freiflächen): je Gruppe eine Section (Kopf mit Icon, Name, Zahl), darin Kacheln zu zweit; bis ONE_MAX Einstellungen alles auf einer
-// Seite ohne Reiter, Panel so hoch wie der Inhalt; darüber Reiter, kleine Nachbar-Reiter zusammengelegt (packTabs)
-const ONE_MAX = 24;   // Spinnennebel (22) und Sonnensystem passen auf eine Seite; nur die Sonne (56) behält Reiter
+// Anordnung (Vorschau 30.11.2026 „Panel Station: neues Design“ Design:C, ersetzt Anord:A und die Reiter der Sonne): je Gruppe ein
+// Glas-Band mit Kurzstand („3 von 4 an · 2 Regler · 1 geändert“), Klick klappt auf, immer höchstens eins offen (je Station gemerkt);
+// darin die Einstellungen zu zweit (pairs), mehrere volle Gruppen-Namen eines Kurznamens als Zwischenüberschriften
 // Hinweise hinter ⓘ neben dem Namen (wie Allgemeine Einstellungen, Zeile:A) → Regler passen zu zweit in eine Reihe
 const INFO_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" fill="currentColor"/></svg>';
@@ -349,13 +347,14 @@ const changed = (l) => resettable(l) && l.value !== l.def;
 const itemsOf = (g) => g.items.flatMap(({ l, subs }) => [l, ...subs]);
 // Section je vollem Gruppen-Namen: Kopf mit Icon (der Gruppe), Name und Zahl, darunter das Raster der Einstellungen
 const secHtml = (title, ico, n, body, cls = '') => `<section class="lay-sec${cls}"><h4 class="lay-sec-h">${icon(ico, 'lay-sec-ico')}<span class="lay-sec-t">${esc(title)}</span>${n ? `<span class="lay-sec-n">${n}</span>` : ''}</h4><div class="lay-sec-b">${body}</div></section>`;
+const segBody = (s, half) => { const scope = s.items[0] && s.items[0].l.scope;
+  return `${scope ? `<p class="cfg-note lay-hint lay-scope">${prose(scope)}</p>` : ''}${s.items.map((it) => block(it, half.has(it))).join('')}`; };
 const secList = (g) => g.segs.map((s) => {
   const scope = s.items[0] && s.items[0].l.scope, n = s.items.reduce((k, it) => k + 1 + it.subs.length, 0);
   const small = !scope && n <= 2 && s.items.every(shortItem);
   const half = pairs(s.items, shortItem), none = new Set();
   // als halbe Section stehen ihre Einstellungen untereinander, über die volle Breite paarweise
-  const body = (h) => `${scope ? `<p class="cfg-note lay-hint lay-scope">${prose(scope)}</p>` : ''}${s.items.map((it) => block(it, h.has(it))).join('')}`;
-  return { small, n, html: (cls) => secHtml(s.title, tabIcon(s.g.title), n, body(cls ? none : half), cls) };
+  return { small, n, html: (cls) => secHtml(s.title, tabIcon(s.g.title), n, segBody(s, cls ? none : half), cls) };
 });
 // Sections im Raster: zwei kleine Nachbarn mit gleich vielen Einstellungen nebeneinander (sonst Lücke unter der kürzeren)
 const secsHtml = (list) => {
@@ -364,52 +363,53 @@ const secsHtml = (list) => {
   return list.map((x) => x.html(half.has(x) ? ' is-half' : '')).join('');
 };
 const secsOf = (g) => secsHtml(secList(g));
-// Reiter (über ONE_MAX): benachbarte kleine Reiter (≤ 4 Einstellungen) zusammen, solange die Summe ≤ 8 bleibt – kein fast leerer Reiter
-const packTabs = (list) => list.reduce((out, g) => {
-  const last = out[out.length - 1];
-  if (last && count(last) <= 4 && count(g) <= 4 && count(last) + count(g) <= 8 && !last.merged) {
-    out[out.length - 1] = { title: `${last.title} & ${g.title}`, ico: tabIcon(last.title), merged: true, items: [...last.items, ...g.items], segs: [...last.segs, ...g.segs] };
-  } else out.push(g);
-  return out;
-}, []);
-// Leiste unter dem Kopf (Menü:C): quadratische Kacheln im selben Raster wie Allgemeine Einstellungen (cfg-jump/cfg-tile, User 29.10.2026),
-// je Gruppe Icon, Kurzname und Zahl; „Ereignisse“ (Block „Zeigen“) als erster Eintrag mit
-// ▶/⏸-Zustand, Zahl der Ereignisse und Punkt bei anstehendem Ereignis. Index -1 = Ereignisse; Punkt an Gruppen = Wert geändert
+// Bänder (Design:C): Index -1 = Ereignisse (Block „Zeigen“), sonst Gruppe gs[i]; Kopf = Knopf mit Icon, Name, Kurzstand und Pfeil
 const tid = (i) => (i < 0 ? 'z' : i);
 const evN = () => shows.filter((l) => l.type === 'action').length;
-const tabBtn = (i, on) => {
-  const z = i < 0, name = z ? 'Ereignisse' : gs[i].title, n = z ? evN() : count(gs[i]);
-  const ico = z ? `<span class="st-play" data-rail-play aria-hidden="true">${PLAY}</span>` : icon(gs[i].ico || tabIcon(gs[i].title), 'cfg-tile-ico');
-  return `<button type="button" role="tab" class="cfg-tile st-tab lay-tab" id="lay-t${tid(i)}" data-ltab="${i}" aria-controls="lay-p${tid(i)}" aria-selected="${on}" tabindex="${on ? 0 : -1}">${ico}<span class="st-tab-name">${esc(name)}</span>${n ? `<span class="st-tab-n">${n}</span>` : ''}<span class="lay-tab-dot" aria-hidden="true"></span></button>`;
+const bandTitle = (i) => (i < 0 ? 'Ereignisse' : gs[i].segs.length === 1 ? gs[i].segs[0].title : gs[i].title);
+const bandBody = (i) => {
+  if (i < 0) return showHtml(shows);
+  const g = gs[i];
+  // eine Gruppe mit einem Namen: Einstellungen direkt im Band; mehrere volle Namen (Sonne „Bögen“): je Name eine Zwischenüberschrift
+  return g.segs.length === 1 ? `<div class="lay-sec-b">${segBody(g.segs[0], pairs(g.segs[0].items, shortItem))}</div>` : secsOf(g);
 };
+const bandHtml = (i, open) => `<section class="lay-band${open ? ' is-open' : ''}"><h4 class="lay-band-h"><button type="button" class="lay-band-btn" id="lay-t${tid(i)}" data-ltab="${i}" aria-expanded="${open}" aria-controls="lay-p${tid(i)}">`
+  + `${icon(i < 0 ? 'time' : gs[i].ico || tabIcon(gs[i].title), 'lay-band-ico')}<span class="lay-band-t">${esc(bandTitle(i))}</span><span class="lay-band-sum" data-bsum="${i}"></span>${icon('chev', 'lay-band-chev')}</button></h4>`
+  + `<div class="lay-panel lay-band-b b-body" id="lay-p${tid(i)}" role="region" aria-labelledby="lay-t${tid(i)}"${open ? '' : ' hidden'}>${bandBody(i)}</div></section>`;
+// Kurzstand im Kopf: Schalter an/gesamt, Zahl der Regler, geänderte Werte; Ereignisse: läuft/angehalten · Tempo · nächstes Ereignis
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+function bandSum(i) {
+  if (i < 0) {
+    const p = shows.find((l) => l.type === 'play');
+    if (!p) return plural(evN(), 'Ereignis', 'Ereignisse');
+    const nx = gearEl.querySelector('[data-anext]'), name = nx && !nx.hidden ? nx.querySelector('[data-next-name]').textContent : '';
+    return `${playing(p) ? 'läuft' : 'angehalten'} · ${esc(nbsp(fmtVal(p, p.get ? p.get().value : p.value)))}${name ? ` · Nächstes: <b>${esc(name)}</b>` : ''}`;
+  }
+  const its = itemsOf(gs[i]), tg = its.filter((l) => l.type === 'toggle'), rg = its.filter((l) => l.type === 'range' && !isChoice(l)), dev = its.filter(changed).length;
+  const parts = [tg.length ? `${tg.filter((l) => l.value).length} von ${tg.length} an` : '', rg.length ? plural(rg.length, 'Regler', 'Regler') : ''].filter(Boolean);
+  return `${parts.length ? parts.join(' · ') : plural(its.length, 'Einstellung', 'Einstellungen')}${dev ? ` · <b>${dev} geändert</b>` : ''}`;
+}
 
 function gearHtml(layers) {
   gs = groups(layers);
   // Ereignisse: Gruppe der ▶-Ebene (mit Unter-Zeilen) + alle show-Zeilen in ihrer Reihenfolge
   shows = [...gs.filter(isPlay).flatMap(itemsOf), ...layers.filter((l) => l.show)];
-  const own = gs.filter((g) => !isPlay(g));
-  if (own.reduce((n, g) => n + count(g), 0) <= ONE_MAX) {
-    tabs = [];
-    const body = (shows.length ? secHtml('Ereignisse', 'time', evN(), showHtml(shows), ' lay-sec--z') : '') + secsHtml(own.flatMap(secList));
-    return `<div class="st-stage lay-scroll lay-one-wrap"><div class="lay-panel lay-one b-body" id="lay-pall">${body}</div></div><div class="cfg-foot">${devBar()}</div>`;
-  }
-  gs = [...gs.filter(isPlay), ...packTabs(own)];
   tabs = [...(shows.length ? [-1] : []), ...gs.map((g, i) => (isPlay(g) ? -1 : i)).filter((i) => i >= 0)];
-  const saved = (openStore[currentId] || [])[0], cur = tabs.includes(saved) ? saved : tabs[0];
-  const rail = `<div class="cfg-jump st-rail" role="tablist" aria-label="Gruppen der Station" style="--tabs:${tabs.length}">${tabs.map((i) => tabBtn(i, i === cur)).join('')}</div>`;
-  const panels = tabs.map((i) => `<div class="lay-panel b-body" id="lay-p${tid(i)}" role="tabpanel" aria-labelledby="lay-t${tid(i)}"${i === cur ? '' : ' hidden'}>${i < 0 ? showHtml(shows) : secsOf(gs[i])}</div>`).join('');
-  return `${rail}<div class="st-stage lay-scroll">${panels}</div><div class="cfg-foot">${devBar()}</div>`;
+  // gemerktes Band, sonst alle zu: das Panel zeigt zuerst nur die Köpfe mit Kurzstand und passt ohne Scrollen
+  const saved = (openStore[currentId] || [])[0], cur = tabs.includes(saved) ? saved : null;
+  return `<div class="st-stage lay-scroll lay-one-wrap"><div class="lay-bands lay-one">${tabs.map((i) => bandHtml(i, i === cur)).join('')}</div></div><div class="cfg-foot">${devBar()}</div>`;
 }
-// Eintrag wählen (Klick, ↑/↓, ←/→, Pos1/Ende) und merken; Bühne beginnt oben
-function pickTab(i, focus) {
-  gearEl.querySelectorAll('[data-ltab]').forEach((t) => { const on = +t.dataset.ltab === i; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
-  gearEl.querySelectorAll('.lay-panel').forEach((p) => { p.hidden = p.id !== `lay-p${tid(i)}`; });
-  const st = gearEl.querySelector('.st-stage');
-  if (st) st.scrollTop = 0;
-  openStore[currentId] = [i];
+// Band auf-/zuklappen (Klick auf den Kopf): ein anderes offenes schließt sich; offenes Band wieder zu = alle zu; je Station gemerkt
+function pickTab(i) {
+  const open = gearEl.querySelector(`[data-ltab="${i}"]`).getAttribute('aria-expanded') === 'true' ? null : i;
+  gearEl.querySelectorAll('[data-ltab]').forEach((t) => { const on = +t.dataset.ltab === open && open !== null; t.setAttribute('aria-expanded', String(on)); t.closest('.lay-band').classList.toggle('is-open', on); });
+  gearEl.querySelectorAll('.lay-band-b').forEach((p) => { p.hidden = open === null || p.id !== `lay-p${tid(open)}`; });
+  if (open !== null) gearEl.querySelector(`#lay-t${tid(open)}`).closest('.lay-band').scrollIntoView({ block: 'nearest' });
+  openStore[currentId] = [open];
   try { localStorage.setItem(OPEN_KEY, JSON.stringify(openStore)); } catch { /* privates Fenster */ }
-  sync();   // Zeitachse braucht die Breite der sichtbaren Bühne
+  sync();   // Zeitachse braucht die Breite des offenen Bands
 }
+// ↑/↓ (auch ←/→), Pos1/Ende: Fokus zum nächsten Band-Kopf, ohne aufzuklappen (Muster Akkordeon)
 const PREV = ['ArrowUp', 'ArrowLeft'], NEXT = ['ArrowDown', 'ArrowRight'];
 function onKey(e) {
   const t = e.target.closest && e.target.closest('[data-ltab]');
@@ -417,7 +417,8 @@ function onKey(e) {
   e.preventDefault();
   e.stopPropagation();   // sonst fliegt main.js mit ←/→ zur Nachbarstation
   const k = tabs.indexOf(+t.dataset.ltab), n = tabs.length;
-  pickTab(tabs[e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (k + (NEXT.includes(e.key) ? 1 : n - 1)) % n], true);
+  const to = tabs[e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (k + (NEXT.includes(e.key) ? 1 : n - 1)) % n];
+  gearEl.querySelector(`[data-ltab="${to}"]`).focus();
 }
 
 function render() {
@@ -609,17 +610,9 @@ function sync() {
     syncAxis(gearEl);
     syncYears(gearEl);
     markDevs(gearEl, (id) => { const l = find(id); return !!l && changed(l); });
-    // Punkt am Eintrag: in dieser Gruppe weicht ein Wert vom Standard ab (Vorschau 27.10.2026 F3); Ereignisse: eins steht an
-    const p = shows.find((l) => l.type === 'play'), on = !!p && playing(p), soon = !!gearEl.querySelector('[data-amarks] [data-mark]');
-    gearEl.querySelectorAll('[data-ltab]').forEach((t) => {
-      const i = +t.dataset.ltab, g = gs[i], z = i < 0, dev = z ? soon : !!g && itemsOf(g).some(changed);
-      t.classList.toggle('has-dev', dev);
-      const lab = z ? `Ereignisse, ${evN()}${p ? `, ${on ? 'läuft' : 'angehalten'}` : ''}${soon ? ', Ereignis steht an' : ''}`
-        : `${g ? g.title : ''}, ${g ? count(g) : 0} Einstellungen${dev ? ', geändert' : ''}`;
-      if (t.getAttribute('aria-label') !== lab) t.setAttribute('aria-label', lab);
-    });
-    const rp = gearEl.querySelector('[data-rail-play]');
-    if (rp && rp.dataset.on !== String(on)) { rp.dataset.on = String(on); rp.innerHTML = on ? PAUSE : PLAY; }
+    // Kurzstand im Kopf; has-dev = in diesem Band weicht ein Wert vom Standard ab (Kurzstand zeigt „n geändert“)
+    gearEl.querySelectorAll('[data-bsum]').forEach((el) => { const i = +el.dataset.bsum, h = bandSum(i); if (el.innerHTML !== h) el.innerHTML = h;
+      el.closest('[data-ltab]').classList.toggle('has-dev', i >= 0 && itemsOf(gs[i]).some(changed)); });
   }
 }
 
