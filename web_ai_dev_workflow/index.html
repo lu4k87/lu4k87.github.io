@@ -1352,11 +1352,11 @@ pre.cmd .c { color: var(--green); }
     </ol></div>
   <div class="blk"><h3><span class="bic"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span data-en="Set up, check, coordinate">Einrichten, prüfen, abstimmen</span></h3>
     <pre class="cmd"><code><span class="c"><span data-en="# New computer with dev_ws (clones tooling repo + all projects)"># Neuer Rechner mit dev_ws (klont Werkzeug-Repo + alle Projekte)</span></span>
-git clone git@github.com:lu4k87/ux_robot.git ~/dev_ws
-~/dev_ws/tools/ws_sync.sh --setup
+git clone git@github.com:lu4k87/ux_robot.git ~/mk_dev/dev_ws
+~/mk_dev/dev_ws/tools/ws_sync.sh --setup
 <span class="c"><span data-en="# Without dev_ws: tooling repo + projects only"># Ohne dev_ws: nur Werkzeug-Repo + Projekte</span></span>
-git clone git@github.com:lu4k87/ai_dev_workflow_global.git ~/ai_dev_workflow_global
-~/ai_dev_workflow_global/bin/sync.sh
+git clone git@github.com:lu4k87/ai_dev_workflow_global.git ~/mk_dev/ai_dev_workflow_global
+~/mk_dev/ai_dev_workflow_global/bin/sync.sh
 <span class="c"><span data-en="# What is missing on this computer (read only)"># Was fehlt auf diesem Rechner (nur lesen)</span></span>
 tools/ws_sync.sh --check
 <span class="c"><span data-en="# Every day: fetch, set up, build changed packages"># Jeden Tag: holen, einrichten, geänderte Pakete bauen</span></span>

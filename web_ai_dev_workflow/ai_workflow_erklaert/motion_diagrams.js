@@ -1,4 +1,4 @@
-/* motion_diagrams.js – animierte Diagramm-Arten (Skill ~/ai_dev_workflow_global/skills/motion-diagrams, Regeln in SKILL.md).
+/* motion_diagrams.js – animierte Diagramm-Arten (Skill ~/mk_dev/ai_dev_workflow_global/skills/motion-diagrams, Regeln in SKILL.md).
    Kein Framework, keine Bibliothek, läuft per file:// und über die UX | Nexus Launcher.
    MotionDiagram.create(figure, SPEC, { lang, fx, autoplay }) → { seek(t), play(), pause(), step(i), setLang(l), setFx(list), duration, intro, destroy() }
    Eine Uhr: jedes Bild ist eine reine Funktion der Zeit t (seek in beliebiger Reihenfolge) → Video-Export per ?render + window.seek(s). */
