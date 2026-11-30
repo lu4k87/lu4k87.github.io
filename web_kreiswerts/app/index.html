@@ -7,7 +7,7 @@
 <title>KreiswertS – statische Demo</title>
 <style>
   /* Start page of the static demo: same colours as the app (src/app/globals.css). */
-  :root { color-scheme: light dark; --surface: light-dark(#ffffff, #141414); --canvas: light-dark(#f5f2eb, #1f1f1f); --ink: light-dark(#1d3127, #ededed); --line: light-dark(#e1dcd1, #333333); --brand: light-dark(#22392e, #4f9a76); }
+  :root { color-scheme: light dark; --surface: light-dark(#ffffff, #141414); --canvas: light-dark(#f8f5ef, #1f1f1f); --ink: light-dark(#1d3127, #ededed); --line: light-dark(#e1dcd1, #333333); --brand: light-dark(#22392e, #4f9a76); }
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--surface); color: var(--ink); font: 16px/1.55 ui-sans-serif, system-ui, sans-serif; }
   main { display: grid; gap: 16px; width: 100%; max-width: 30rem; padding: 32px; border: 1px solid var(--line); border-radius: 16px; background: var(--canvas); }
@@ -29,7 +29,7 @@
 </main>
 <script>
   // Fetches the database files once (with progress), starts the service worker that plays the server, then opens the app.
-  const base = "/web_kreiswerts/app", files = [{"name":"pglite.wasm","bytes":9465583},{"name":"initdb.wasm","bytes":299102},{"name":"pglite.data","bytes":6298042},{"name":"demo-db.tar.gz","bytes":4944910}], cacheName = "kreiswerts-demo-files-6fde37342b7c";
+  const base = "/web_kreiswerts/app", files = [{"name":"pglite.wasm","bytes":9465583},{"name":"initdb.wasm","bytes":299102},{"name":"pglite.data","bytes":6298042},{"name":"demo-db.tar.gz","bytes":4945041}], cacheName = "kreiswerts-demo-files-81f1a558f9e2";
   // same language as the app: English unless the DE / EN switch stored German (cookie of language-switch.tsx)
   const de = /(?:^|;\s*)locale=de(?:;|$)/.test(document.cookie);
   const text = de
