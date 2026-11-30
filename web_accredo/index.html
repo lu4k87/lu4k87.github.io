@@ -3651,11 +3651,23 @@ Vorschau wird geladen …
       renderLiveStore(currentActiveStep);
     }
 
+    /* Vorauswahl per Link, z. B. Moodle-Gruppe: ?sg=mi&rolle=sgl oder #sg=mi&rolle=sgl
+       (Hash, weil Moodle an eine Datei-Ressource keine Query anhängt). Nur Kürzel, nie Personendaten. */
+    function linkParam(key) {
+      return new URLSearchParams(location.search).get(key)
+        || new URLSearchParams(location.hash.slice(1)).get(key);
+    }
+
     function initPrograms() {
       try {
         const saved = localStorage.getItem('accredo_program');
         if (programById(saved)) currentProgramId = saved;
       } catch (e) { /* ohne Speicher: erster Studiengang */ }
+      const fromLink = linkParam('sg');
+      if (programById(fromLink)) {
+        currentProgramId = fromLink;
+        try { localStorage.setItem('accredo_program', fromLink); } catch (e) { /* ohne Speicher: gilt bis zum Neuladen */ }
+      }
       renderProgramSelect();
       renderProgramContext();
     }
@@ -4046,6 +4058,8 @@ Vorschau wird geladen …
       initScrollObserver();
       initSoftMotion();
       initPrograms();
+      const rolePill = document.querySelector(`.filter-pill[data-role="${CSS.escape(linkParam('rolle') || '')}"]`);
+      if (rolePill) filterByRole(rolePill.dataset.role, rolePill);
       updateLiveRadar(1);
 
       // Sticky-Header-Höhe für scroll-padding-top (wächst mobil auf 2 Zeilen)
