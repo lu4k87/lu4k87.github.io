@@ -1,5 +1,5 @@
 // Inhalt des Agenten-Büros: der AI Dev Workflow als Daten.
-// Quellen: ~/ai_dev_workflow_global/rules/{RULES,ROLES}.md, docs/ai_dev_workflow.html,
+// Quellen: ~/mk_dev/ai_dev_workflow_global/rules/{RULES,ROLES}.md, docs/ai_dev_workflow.html,
 // dev_ws AGENTS.md, .claude/README.md, .claude/ROLES.md, .claude/settings.json, .mcp.json, config/projects.yaml.
 // Stand 2026-10-13. Zahlen wie auf der Workflow-Seite: 51 Skills (32 + 19), 16 Agenten (5 + 11), 6 Prüfstellen.
 
@@ -80,7 +80,7 @@ export const AGENTS = [
   { id: 'print-reviewer', scope: 'global', model: 'Opus', edits: false, home: 'agents', does: '3D-Druckteile auf Druckbarkeit, Passungen, Festigkeit prüfen.' },
 ];
 
-// 51 Skills: 32 allgemein (~/ai_dev_workflow_global/skills) + 19 dev_ws (.claude/skills)
+// 51 Skills: 32 allgemein (~/mk_dev/ai_dev_workflow_global/skills) + 19 dev_ws (.claude/skills)
 export const SKILLS = {
   global: [
     ['answer-page', 'Antwortformat jeder Antwort'], ['text-format', 'Typografie, Umbruch, Zeilenlänge'],
@@ -120,7 +120,7 @@ export const HOOKS = [
   { n: 7, event: 'git commit', file: 'tools/pre-commit', zone: 'post', does: 'Prüft nur Vorgemerktes, meist < 10 s; erinnert bei Sicherheitspfaden an den safety-reviewer.', result: 'Prüfung' },
 ];
 export const HOOK_EXTRA = [
-  'Globale Hooks (alle Projekte): ~/ai_dev_workflow_global/hooks/global_hook.py – start · prompt · pre · post · stop',
+  'Globale Hooks (alle Projekte): ~/mk_dev/ai_dev_workflow_global/hooks/global_hook.py – start · prompt · pre · post · stop',
   'Codex: .codex/hooks.json → codex_bridge.py (harte Gründe als deny) · Antigravity/Gemini: .agents/hooks.json → antigravity_bridge.py',
   'Datei-Register paralleler Chats: file_register.py (jedes Git-Repo, alle Werkzeuge) → Lagebild beim Chat-Start',
   'git push: pre-push lädt Chat-Verläufe hoch (chat_sync.py), Projekt-Repos veröffentlichen ihre Seiten',
@@ -136,13 +136,13 @@ export const MCP_RULE = 'MCP nur, wo kein Befehl im Terminal hinkommt (Live-Zugr
 export const MEMORY = {
   rule: 'Eine Datei je Erkenntnis (Frontmatter name, description, metadata.type) + eine Zeile im Index MEMORY.md; vorher prüfen, ob eine Datei das Thema schon abdeckt.',
   types: ['user – wer der User ist', 'feedback – Hinweise zur Arbeitsweise (mit Grund)', 'project – laufende Arbeit, Entscheidungen', 'reference – Verweise nach außen'],
-  global: { where: '~/ai_dev_workflow_global/memory/', count: 10, items: ['Parallele Chats: 3-Wege-Merge', 'Cut: nur echte Reste', 'Tabellenspalten eindeutig', 'Vorschau-Link 404 = falsches Konto', 'Vorschau, Dialoge, Neuer Chat', 'Agenten-Modell Opus/Sonnet', 'Audio: PulseAudio ohne Geräte', 'Projekte neben dev_ws', 'Varianten-Key Bereich:A', 'Modell/Effort je Rechner'] },
+  global: { where: '~/mk_dev/ai_dev_workflow_global/memory/', count: 10, items: ['Parallele Chats: 3-Wege-Merge', 'Cut: nur echte Reste', 'Tabellenspalten eindeutig', 'Vorschau-Link 404 = falsches Konto', 'Vorschau, Dialoge, Neuer Chat', 'Agenten-Modell Opus/Sonnet', 'Audio: PulseAudio ohne Geräte', 'Projekte neben dev_ws', 'Varianten-Key Bereich:A', 'Modell/Effort je Rechner'] },
   project: { where: 'dev_ws/.claude/memory/', count: 7, items: ['Nexus popup-only integration', 'Nexus WebKit CPU painting', 'TODOS aktuell halten', 'project_docs.html Hub', 'Projektseiten dezent gerundet', 'Projektname UX Robot', 'Codex-Integration'] },
   loop: ['Korrektur im Chat', 'Festhalten: Memory · AGENTS.md · Skill', 'Durchsetzen: Hook, Prüfskript, Test', 'Verteilen: Git, ws_sync.sh, agents_sync.py', 'Jeder Chat befolgt sie', 'Belege sammeln: Workflow-Check, Team-Briefing'],
 };
 
 export const RULES = {
-  layers: ['RULES.md – gemeinsame Regeln aller Projekte (Quelle ~/ai_dev_workflow_global/rules/)', 'AGENTS.md des Projekts – ergänzt mit gleichen Abschnittsnummern, geht bei Widerspruch vor', '§0 Sicherheit hat immer Vorrang'],
+  layers: ['RULES.md – gemeinsame Regeln aller Projekte (Quelle ~/mk_dev/ai_dev_workflow_global/rules/)', 'AGENTS.md des Projekts – ergänzt mit gleichen Abschnittsnummern, geht bei Widerspruch vor', '§0 Sicherheit hat immer Vorrang'],
   links: ['~/.claude/CLAUDE.md (Claude)', '~/.codex/AGENTS.md (Codex)', '~/.gemini/config/rules/common_rules.md (Gemini)'],
   sections: ['§0 Sicherheit', '§0b Aufwand zuerst prüfen', '§0c Skill-Finder', '§1 Namen (UX | …)', '§2 Haltung & Sprache, Antwortformat', '§3 Rollen + UI-Grundregeln', '§4 Workspace-Karte', '§5 Arbeitsweise, DoD, Commit'],
   ui: ['Zero Overlap: Flow-Layout statt absolute', 'Farbe nur für Abweichung, rot nur Fehler/Stopp', 'Verboten: Hilfe-Cursor, graue Schrift, Mini-Schrift, Akzent-Rand ≥ 2 px', 'Neue UI-Elemente: erst Vorschau'],

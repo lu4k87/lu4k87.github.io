@@ -502,7 +502,7 @@ export default {
    "scope": "global",
    "title": "Projekte neben dev_ws",
    "file": "project-folder-prefix.md",
-   "hook": "jedes Nicht-Roboter-Projekt = eigenes Repo ~/__project_<Name>, Liste config/projects.yaml; Umzug + Teil B (globales Werkzeug, Memory je Projekt, projects.py new) fertig 2026-10-12, Teil 3 (Übersicht/QR, Web-Doku) offen"
+   "hook": "jedes Nicht-Roboter-Projekt = eigenes Repo ~/mk_dev/__project_<Name>, Liste config/projects.yaml; Umzug + Teil B (globales Werkzeug, Memory je Projekt, projects.py new) fertig 2026-10-12, Teil 3 (Übersicht/QR, Web-Doku) offen"
   },
   {
    "scope": "global",
