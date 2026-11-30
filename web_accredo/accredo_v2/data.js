@@ -10,7 +10,7 @@
    Leer lassen → Links öffnen die Moodle-Kurssuche „ACCREDO“. Echte ID eintragen, sobald der Kurs steht. */
 const STORAGE = {
   moodleBase: 'https://moodle.hochschule-rhein-waal.de',
-  moodleCourseId: '',
+  moodleCourseId: '20445',
   moodleCourseName: 'ACCREDO',
   xRoot: 'X:\\ACCREDO'
 };
