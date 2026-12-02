@@ -170,7 +170,7 @@ A status is always written as a word (`Badge`), never shown by colour alone. Whi
 | Notifications (function no. 19) | `/notifications` · bell in the header | `listNotifications()`, `listSavedSearches()`, `unreadNotificationCount()` (layout) · `GET /api/my/notifications` · `POST /api/my/notifications/read` · `GET /api/my/saved-searches` · `DELETE /api/my/saved-searches/[id]` |
 | Individual offer | `/offers/[id]` | `getOffer()`, `ownRequestsForOffer()` · `POST /api/offers/[id]/enquiries` |
 | My offers | `/my-offers` | `listMyOffers()` · `POST /api/my/offers/[id]/publish · /renew · /close` · `DELETE /api/my/offers/[id]` |
-| Create / edit offer | `/my-offers/new` · `/my-offers/[id]/edit` | `getCatalogue()`, `getMyOffer()` · `POST /api/my/offers` · `PUT /api/my/offers/[id]` |
+| Create / edit offer | `/my-offers/new` · `/my-offers/[id]/edit` | `getCatalogue()`, `getMyOffer()` · `POST /api/my/offers` · `PUT /api/my/offers/[id]` · `PUT /api/my/offers/[id]/photo` (button top right on the picture of the live preview) |
 | Preview before publishing | `/my-offers/[id]/preview` | `getOffer()`, `getPublishProblems()` |
 | Company directory · site profile | `/companies` · `/sites/[id]` | `listSites()`, `getSiteProfile()`, `listActiveOffersOfSite()` |
 | Industrial map | `/map` | `memberMap()` · `GET /api/map` (offers, requests, collection groups) |

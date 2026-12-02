@@ -183,7 +183,7 @@ Currency EUR; VAT basis net, gross or unspecified; the entered price unit is kep
 
 ### Evidence (L1-010, D09 fallback)
 
-Metadata only: evidence status (self-declared, document provided, tested, unknown), datasheet available (to members or on enquiry), photographs available, sample available (yes, no, unknown). **No file upload and no file storage.** Offer images are example pictures per material form (`src/components/ui/material-photo.tsx`) and labelled as such; the guide shows one picture per legal status above the title. All pictures – material forms, categories, legal statuses, kinds of company and the brand-card flakes – are own 3D renders (`scripts/images/render.py`, Blender, decision of 2026-11-28: no third-party photos, no licence terms). The same pictures are used in the category filter of the offer search, on request cards (all accepted forms with a “wanted” band), on company cards (kind of company), in empty lists (with three steps) and in the trade band of a negotiation.
+Metadata only: evidence status (self-declared, document provided, tested, unknown), datasheet available (to members or on enquiry), photographs available, sample available (yes, no, unknown). No file upload for documents. **Own photo of the batch (prototype, 2026-12-02):** the offer form takes one real photo (button top right on the picture of the live preview); the browser re-encodes it as JPEG (≤ 1280 px, without EXIF/GPS), it is stored in `offer_photos` after the offer is saved and served by `GET /api/offers/[id]/photo` to whoever may open the offer. Without an own photo, offer images are example pictures per material form (`src/components/ui/material-photo.tsx`) and labelled as such; the guide shows one picture per legal status above the title. All pictures – material forms, categories, legal statuses, kinds of company and the brand-card flakes – are own 3D renders (`scripts/images/render.py`, Blender, decision of 2026-11-28: no third-party photos, no licence terms). The same pictures are used in the category filter of the offer search, on request cards (all accepted forms with a “wanted” band), on company cards (kind of company), in empty lists (with three steps) and in the trade band of a negotiation.
 
 ### Visibility (D08, D12)
 
@@ -259,7 +259,7 @@ Taken by the user on 2026-11-26:
 | F1 | New sites are pending; a demo administrator verifies them. Pending sites may edit their profile and drafts only. Eleven verified demo sites and one pending are seeded |
 | F2 | ~~An own drawn map, no tile server~~ – replaced on 2026-11-27 by the user: interactive MapLibre map with OpenFreeMap tiles, also on the start page |
 | F3 | Built in this repository; tests run against the database `kreiswerts_e2e` on an own port |
-| F4 | Evidence as metadata plus example photos per form (2026-11-28, before: illustrations); no upload |
+| F4 | Evidence as metadata plus example photos per form (2026-11-28, before: illustrations); own batch photo as optional upload (2026-12-02, prototype), documents still without upload |
 
 Derived from the sources while building – open for review:
 
