@@ -21,7 +21,7 @@ All company data is fictional demo data. Nothing in the prototype is a real offe
 | L1-002 | Login, logout, password recovery | `/login`, `/forgot-password`, `/reset-password` | Better Auth (`/api/auth/*`) |
 | L1-003 | Site verification by an administrator | `/admin/verification`, `/account` | `GET /api/admin/sites`, `POST /api/admin/sites/[id]/verification` |
 | L1-004 | Dashboard and ownership | `/dashboard`, `/my-offers` | `GET /api/my/offers`, `GET /api/my/enquiries` |
-| L1-005 – 010 | Publish an offer: material, properties, availability, price, delivery, evidence | `/my-offers/new`, `/my-offers/[id]/edit`, `/my-offers/[id]/preview` | `POST /api/my/offers`, `PUT /api/my/offers/[id]`, `POST …/publish` |
+| L1-005 – 010 | Publish an offer: material, properties, availability, price, delivery, evidence, cover photo | `/my-offers/new`, `/my-offers/[id]/edit`, `/my-offers/[id]/preview` | `POST /api/my/offers`, `PUT /api/my/offers/[id]`, `PUT · DELETE …/photo`, `POST …/publish` |
 | L1-011 | Edit an offer with stale-edit detection | `/my-offers/[id]/edit` | `PUT /api/my/offers/[id]` (`expectedRevision`) |
 | L1-012 | Close an offer (idempotent), renew an expired one | `/my-offers` | `POST …/close`, `POST …/renew` |
 | L1-013 – 015 | Search in the own park, widen to a radius, result cards | `/offers` | `GET /api/offers` |
@@ -184,7 +184,7 @@ Currency EUR; VAT basis net, gross or unspecified; the entered price unit is kep
 
 ### Evidence (L1-010, D09 fallback)
 
-Metadata only: evidence status (self-declared, document provided, tested, unknown), datasheet available (to members or on enquiry), photographs available, sample available (yes, no, unknown). **No file upload and no file storage.** Offer images are example pictures per material form (`src/components/ui/material-photo.tsx`) and labelled as such; the guide shows one picture per legal status above the title. All pictures – material forms, categories, legal statuses, kinds of company and the brand-card flakes – are own 3D renders (`scripts/images/render.py`, Blender, decision of 2026-11-28: no third-party photos, no licence terms). The same pictures are used in the category filter of the offer search, on request cards (all accepted forms with a “wanted” band), on company cards (kind of company), in empty lists (with three steps) and in the trade band of a negotiation.
+Metadata only: evidence status (self-declared, document provided, tested, unknown), datasheet available (to members or on enquiry), photographs available, sample available (yes, no, unknown). **No document upload.** The one exception is the **cover photo** (user decision 2026-12-06, F4): one real photo per offer, chosen in the picture area of the live preview next to the offer form and sent when the offer is saved (`PUT · DELETE /api/my/offers/[id]/photo`, JSON with the file as base64 – the route frame accepts writes only as JSON). The server accepts JPG, PNG and WebP up to 5 MB, checks the type by the first bytes, refuses pictures over 40 megapixels, and stores only a picture it drew anew (sharp: upright, at most 1600 px, WebP; the static demo draws it with the browser's canvas) – camera data, location and anything hidden in the file are gone. At most 20 uploads per site and hour and two re-encodings at a time (429 otherwise; security review 2026-12-06). It lives in `offer_photos` (one row per offer, deleted with the offer and when the offer is closed – nobody sees it then; the owner may remove it in every state); `GET /api/offers/[id]/photo` serves it to exactly those who may see the offer (the owner always; others only an active listing of a verified site). It replaces the example picture on the card, the detail page (caption “photo of this batch, provided by the supplier”) and in the form; without one the example picture stays. Example pictures per material form (`src/components/ui/material-photo.tsx`) are labelled as such; the guide shows one picture per legal status above the title. All pictures – material forms, categories, legal statuses, kinds of company and the brand-card flakes – are own 3D renders (`scripts/images/render.py`, Blender, decision of 2026-11-28: no third-party photos, no licence terms). The same pictures are used in the category filter of the offer search, on request cards (all accepted forms with a “wanted” band), on company cards (kind of company), in empty lists (with three steps) and in the trade band of a negotiation.
 
 ### Visibility (D08, D12)
 
@@ -260,7 +260,7 @@ Taken by the user on 2026-11-26:
 | F1 | New sites are pending; a demo administrator verifies them. Pending sites may edit their profile and drafts only. Eleven verified demo sites and one pending are seeded |
 | F2 | ~~An own drawn map, no tile server~~ – replaced on 2026-11-27 by the user: interactive MapLibre map with OpenFreeMap tiles, also on the start page |
 | F3 | Built in this repository; tests run against the database `kreiswerts_e2e` on an own port |
-| F4 | Evidence as metadata plus example photos per form (2026-11-28, before: illustrations); no upload |
+| F4 | Evidence as metadata plus example photos per form (2026-11-28, before: illustrations); no document upload. Since 2026-12-06 (user, preview variant “Bild:B”) one optional cover photo per offer replaces the example picture |
 
 Derived from the sources while building – open for review:
 
@@ -297,7 +297,7 @@ Derived from the sources while building – open for review:
 | Check | Command | Covers |
 |---|---|---|
 | Unit tests | `npm run check` | Rules, validation, access, projections, form state, map geometry, volume aggregation – named after the test register (AT-L1-…, NT-L1-…, AT-L2-…) |
-| Acceptance run | `node scripts/e2e-level1.mjs`, `node scripts/e2e-level2.mjs` (with `PAYMENT_WEBHOOK_SECRET` set for server and script) and `node scripts/e2e-map.mjs` (header of the files: how to start the test instance) | The four user scenarios, ownership, the verification gate, registration, password recovery, expiry, and one check per finding of the security review – against an own instance and the database `kreiswerts_e2e`; the script refuses any other target |
+| Acceptance run | `node scripts/e2e-level1.mjs`, `node scripts/e2e-level2.mjs` (with `PAYMENT_WEBHOOK_SECRET` set for server and script), `node scripts/e2e-map.mjs` and `node scripts/e2e-photo.mjs` (cover photo, against a freshly started server) (header of the files: how to start the test instance) | The four user scenarios, ownership, the verification gate, registration, password recovery, expiry, and one check per finding of the security review – against an own instance and the database `kreiswerts_e2e`; the script refuses any other target |
 | Layout | `layout_audit.py` per page at 1440, 768 and 360 px | Overlap, overflow, type scale, spacing |
 
 ### Security review of 2026-11-27
