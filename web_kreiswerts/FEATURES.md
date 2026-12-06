@@ -83,7 +83,7 @@ material_categories ─┬─▶ material_types          units ──▶ categor
 | `material_categories` · `material_types` · `material_forms` | Catalogue; a category is `enabled` or not. Types and forms belong to a category |
 | `units` · `category_units` | Unit, dimension (mass, count, volume, area), factor to the base unit; permitted units per category |
 | `attribute_definitions` | Per category: key, names, data type, unit, limits, forms it applies to, flags `required` / `critical`, `required_with` (e.g. test conditions when a melt flow rate is given) |
-| `offers` | Owner site, status, title, description, category/type/form, origin, legal status, waste code, quantity + unit, minimum lot, frequency + period + expected quantity, dates, price fields, logistics fields, evidence fields, provenance, `revision` |
+| `offers` | Owner site, status, title, description, category/type/form (+ names of a chosen "other" type/form), origin, legal status, waste code, quantity + unit, minimum lot, frequency + period + expected quantity, dates, price fields, logistics fields (+ name of "other" loading equipment), evidence fields, provenance, `revision` |
 | `offer_delivery_options` | One row per accepted arrangement: EXW, FCA, DAP, DPU or custom, with named place and Incoterms version for formal terms |
 | `offer_attribute_values` | The values entered for an offer; no row = unknown |
 | `offer_revisions` | Snapshot of every saved state with actor and status – history and stale-edit evidence |
@@ -99,11 +99,12 @@ The former tables `users` and `agreements` of the 2026-11-18 diagram are gone: B
 
 | Category (enabled) | Types | Forms | Key attributes |
 |---|---|---|---|
-| Plastics | HDPE … PS, other, mixed, unknown | sheets, granulate, regrind, film, components, mixed | grade, MFR, contamination, dimensions |
-| Metals (2026-11-28) | steel, stainless steel, aluminium, copper, brass, mixed, unknown | sheets, swarf, profiles, components, mixed scrap | alloy/grade (critical), oil residue on swarf (critical), foreign material |
-| Wood (2026-11-28) | softwood, hardwood, particleboard, MDF, plywood, mixed | offcuts, panel residues, pallets, chips, sawdust | waste wood class A I–A IV after the German AltholzV (critical), moisture, pallet type |
-| Paper and cardboard (2026-11-28) | corrugated, folding boxboard, office, print, coated, mixed | bales, loose, reel ends, sheets, used packaging | grade after EN 643 (critical), moisture, non-paper components, bale weight |
+| Plastics | HDPE … PS, other, mixed, unknown | sheets, granulate, regrind, film, components, mixed, other | grade, MFR, contamination, dimensions |
+| Metals (2026-11-28) | steel, stainless steel, aluminium, copper, brass, other, mixed, unknown | sheets, swarf, profiles, components, mixed scrap, other | alloy/grade (critical), oil residue on swarf (critical), foreign material |
+| Wood (2026-11-28) | softwood, hardwood, particleboard, MDF, plywood, other, mixed | offcuts, panel residues, pallets, chips, sawdust, other | waste wood class A I–A IV after the German AltholzV (critical), moisture, pallet type |
+| Paper and cardboard (2026-11-28) | corrugated, folding boxboard, office, print, coated, other, mixed | bales, loose, reel ends, sheets, used packaging, other | grade after EN 643 (critical), moisture, non-paper components, bale weight |
 
+- **"Other" with a name** (testers' wish, user decision 2026-12-06 "Sonst:B"): every enabled category has a type and a form with the key `other`, and the loading equipment has `other` too. Choosing one opens a field "Name the …" right under the list – required to publish (a draft may leave it empty), at most 80 characters, at least one letter or digit. Stored in `offers.type_other`, `form_other`, `loading_equipment_other`; a name without "other" chosen is refused (rules in `publish.ts`, the database checks the loading equipment). Offer page, result card, live preview and match page show "Other: <name>" ("Sonstiges: …"). Requests can accept "other" as a type or form, but name nothing. A free-text search over these names does not exist yet – a preview of a search field comes first (user 2026-12-06).
 - A non-plastics listing shows the picture of its category, not of its form (a metal sheet must not look like a plastic one).
 - An existing database keeps the switch made on the admin page; `npm run db:seed -- --demo` / `--reset-demo` switches on the categories the demo listings use. Otherwise switch them on in `/admin/reference-data`.
 
