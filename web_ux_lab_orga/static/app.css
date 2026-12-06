@@ -23,7 +23,7 @@ h1,h2,h3{text-wrap:balance}
 /* Grundbausteine */
 .page{padding:26px 32px 40px;display:flex;flex-direction:column;gap:16px;min-width:0}
 .ph{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:4px}
-.ph h1{font:700 25px/1.2 var(--font-display);letter-spacing:-.03em}
+.ph h1{font:600 25px/1.2 var(--font-display);letter-spacing:-.03em}
 .ph .sub{font-size:14px;color:var(--ink-2);margin-top:3px}
 .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border:1px solid var(--line-2);background:var(--surface);border-radius:var(--r);font-weight:500;font-size:13.5px;white-space:nowrap;text-decoration:none;color:var(--ink);transition:background-color .15s cubic-bezier(.2,.7,.2,1),border-color .15s cubic-bezier(.2,.7,.2,1)}
@@ -110,11 +110,16 @@ h1,h2,h3{text-wrap:balance}
 .app.navB{padding:0 10px 10px}
 .app>main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-2);overflow:hidden}
 .brand{display:flex;align-items:center;gap:10px;font-size:15px;white-space:nowrap;color:var(--ink);text-decoration:none}
-/* Logo Usability Lab (_macros.html logo/logo_ic): Bild je Theme aus --logo (161:50), das Symbol ist dessen linker Teil (76:50) */
-.mark{display:grid;place-items:center;flex:none;text-decoration:none}
-.logo,.logo-ic{display:block;flex:none;background:var(--logo) 0 0/auto 100% no-repeat}
-.logo{width:161px;height:50px}
-.logo-ic{width:46px;height:30px}
+/* Logo „Waben“ (_macros.html logo/logo_ic): Farben nur aus tokens.css */
+.mark{width:30px;height:30px;display:grid;place-items:center;flex:none;text-decoration:none}
+.logo-ic{width:30px;height:30px;flex:none;overflow:visible;filter:var(--logo-glow)}
+.lg-st{fill:none;stroke:var(--accent);stroke-width:3;stroke-linejoin:round}
+.lg-o{fill:var(--accent-2)}
+.lg-dot{fill:var(--accent)}
+.logo-wm{display:inline-flex;align-items:center;gap:.5em;font-family:var(--font-display);line-height:1.25}
+.logo-wm b{font-weight:600;letter-spacing:.08em}
+.logo-bar{width:1px;height:1.1em;background:var(--line-2)}
+.logo-wm i{font:500 12px/1.25 var(--font-mono);font-style:normal;letter-spacing:.18em;color:var(--accent-2-ink)}
 .side{width:240px;flex:none;display:flex;flex-direction:column;padding:14px 12px 4px 16px;position:sticky;top:10px;height:calc(100vh - 20px);overflow-y:auto}
 .side nav{margin-top:22px;display:flex;flex-direction:column;gap:18px}
 .side .grp>span{display:block;font-size:13px;font-weight:600;color:var(--ink-2);padding:0 10px 6px}
@@ -153,7 +158,7 @@ h1,h2,h3{text-wrap:balance}
 
 /* Übersicht */
 .tile{padding:18px;display:flex;flex-direction:column;gap:10px}
-.tile .big{font:700 29px/1.1 var(--font-display);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.tile .big{font:600 29px/1.1 var(--font-display);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
 /* Kalender (Stundenplan, Belegung): „heute“ in Orange, Mischung in oklab */
 .wk .dh.today,.cal .td{background:color-mix(in oklab,var(--accent-2) var(--today-mix,18%),var(--surface));color:var(--ink)}
 .tl .now{background:var(--accent-2)}
@@ -195,7 +200,7 @@ select.lvl{height:30px;width:auto;min-width:150px;padding:0 8px}
 /* Anmelden, Einladung */
 .auth{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
 .auth .card{width:min(420px,100%);padding:28px;display:flex;flex-direction:column;gap:18px}
-.auth h1{font:700 22px/1.25 var(--font-display);letter-spacing:-.02em}
+.auth h1{font:600 22px/1.25 var(--font-display);letter-spacing:-.02em}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))} .split{grid-template-columns:minmax(0,1fr)} .choice{grid-template-columns:minmax(0,1fr)}}
@@ -704,12 +709,12 @@ a.blk.free:hover,a.blk.free.sel{background:var(--accent-soft);border:1px solid v
 .band.lec{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-ink)}
 .band.exam{background:var(--warn-soft);border-color:var(--warn-line);color:var(--warn)}
 .band.free,.band.pause,.band.other{border-style:dashed;background:var(--sunken)}
-.h2{font:700 20px/1.25 var(--font-display);letter-spacing:-.02em;text-wrap:balance}
+.h2{font:600 20px/1.25 var(--font-display);letter-spacing:-.02em;text-wrap:balance}
 .split.wideside{grid-template-columns:minmax(0,1fr) 400px}
 .stage{display:flex;flex-direction:column;gap:18px;min-width:0}
 .next{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 20px;border-radius:var(--r-lg);background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-ink)}
 .next .lbl,.nowbar .lbl{color:inherit;display:block;margin-bottom:4px}
-.next .big,.nowbar .big{display:block;font:700 22px/1.25 var(--font-display);letter-spacing:-.02em;text-wrap:balance}
+.next .big,.nowbar .big{display:block;font:600 22px/1.25 var(--font-display);letter-spacing:-.02em;text-wrap:balance}
 .btn.lg{min-height:46px;padding:0 20px;font-size:15.5px}
 .slots{display:flex;flex-direction:column}
 .srow{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
