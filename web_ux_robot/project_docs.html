@@ -696,7 +696,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
 .tm-done .tm-shared rect { stroke: var(--accent); }
 .tm-done .tm-arm-j { stroke: var(--blue); }
 /* Ausführung (2D-Fallback): Vision sucht → rastet ein; Plan als Ghost; Chip = Bestätigung im UI (ask → yes), Blick per Fixation (dwell),
-   direkte Wege live mit Totmann; dann Befehl über .tm-cmd zum Arm, greifen und heben. Ablauf + Arm-Posen im Skript (seq) */
+   direkte Wege live (User steuert); dann Befehl über .tm-cmd zum Arm, greifen und heben. Ablauf + Arm-Posen im Skript (seq) */
 .tm-target { transition: transform .5s var(--ease-out); }
 .tm-bbox { transform-box: fill-box; transform-origin: center; transition: transform .45s var(--ease-out), opacity .45s var(--ease-out); }
 .tm-vis.seek .tm-bbox { transform: scale(1.3); opacity: .35; }
@@ -1217,7 +1217,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
             <g class="tm-shared"><rect x="286" y="562" width="148" height="28" rx="4"/><text x="360" y="580.5" text-anchor="middle">SHARED CONTROL</text></g>
             
             <path class="tm-cmd" d="M434 576 H440 Q456 576 456 592 V643"/>
-            <g class="tm-ok" aria-hidden="true"><line x1="262" y1="576" x2="286" y2="576"/><rect class="tm-ok-b" x="90" y="562" width="172" height="28" rx="4"/><rect class="tm-ok-bar" x="94" y="586" width="164" height="2" rx="1"/><use class="tm-ok-i" href="#i-touch" x="98" y="568" width="16" height="16"/><text class="tm-ok-t" x="122" y="580.5"></text><circle class="tm-ok-rip" cx="190" cy="576" r="24"/></g>
+            <g class="tm-ok" aria-hidden="true"><line x1="262" y1="576" x2="286" y2="576"/><rect class="tm-ok-b" x="70" y="562" width="192" height="28" rx="4"/><rect class="tm-ok-bar" x="74" y="586" width="184" height="2" rx="1"/><use class="tm-ok-i" href="#i-touch" x="78" y="568" width="16" height="16"/><text class="tm-ok-t" x="102" y="580.5"></text><circle class="tm-ok-rip" cx="180" cy="576" r="24"/></g>
             <g class="tm-ghost" aria-hidden="true"><path class="tm-arm-l"/><path class="tm-arm-l s"/><path class="tm-arm-l t"/><circle r="13"/><circle r="9"/><rect width="16" height="6" rx="1"/></g>
             <g class="tm-arm"><rect class="tm-arm-b" x="404" y="716" width="104" height="12" rx="2"/><rect class="tm-arm-p" x="430" y="668" width="52" height="50" rx="4"/><path class="tm-arm-l" d="M456 660 L388 626"/><path class="tm-arm-l s" d="M388 626 L326 652"/><path class="tm-arm-l t" d="M326 652 L326 676"/><circle class="tm-arm-j" cx="456" cy="660" r="17"/><circle class="tm-arm-j" cx="388" cy="626" r="13"/><circle class="tm-arm-j" cx="326" cy="652" r="9"/><rect class="tm-arm-c" x="318" y="676" width="16" height="6" rx="1"/><text class="tm-t" x="528" y="686">xArm Lite 6</text><text class="tm-d" x="528" y="705" data-en="TWIN · HARDWARE">TWIN · HARDWARE</text></g>
             <g class="tm-vis" style="--hue: var(--green)"><g class="tm-target"><rect class="tm-obj" x="308" y="694" width="36" height="28" rx="2"/><path class="tm-bbox" d="M300 698v-12h12 M340 686h12v12 M352 718v12h-12 M312 730h-12v-12"/></g><line class="tm-vline" x1="226" y1="708" x2="296" y2="708"/><circle class="tm-dot" cx="200" cy="708" r="26"/><use href="#i-scan" x="188" y="696" width="24" height="24"/><text class="tm-k" x="162" y="682" text-anchor="end" data-en="ASSISTANCE">ASSISTENZ</text><text class="tm-t" x="162" y="706" text-anchor="end">Vision</text><text class="tm-d" x="162" y="725" text-anchor="end">ZED MINI · YOLOV8</text></g>
@@ -3154,9 +3154,10 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
     });
     const moveArm = (my, to, dur, lift) => { const from = at; return tween(my, dur, e => { at = mix(from, to, e); put(at, armP); if (lift) tgt.style.transform = `translateY(${(-12 * e).toFixed(1)}px)`; }); };
     const TXT = {
-      ask: ['UI · EXECUTE?', 'UI · EXECUTE?', '#i-touch'], yes: ['BESTÄTIGT', 'CONFIRMED', '#i-check'],
-      dwell: ['FIXATION 1 S', 'FIXATION 1 S', '#i-eye'], fired: ['AUSGELÖST', 'TRIGGERED', '#i-check'],
-      gamepad: ['LIVE · TOTMANN', 'LIVE · DEAD-MAN', '#i-pad'], vr: ['LIVE · TOTMANN', 'LIVE · DEAD-MAN', '#i-vr']
+      // „User“ macht sichtbar, dass der Mensch handelt bzw. im Loop ist (Wunsch User 07.12.2026, statt Fachwort „Totmann“)
+      ask: ['USER · EXECUTE?', 'USER · EXECUTE?', '#i-touch'], yes: ['USER BESTÄTIGT', 'USER CONFIRMED', '#i-check'],
+      dwell: ['USER FIXIERT 1 S', 'USER FIXATES 1 S', '#i-eye'], fired: ['USER LÖST AUS', 'USER TRIGGERED', '#i-check'],
+      gamepad: ['USER STEUERT LIVE', 'USER STEERS LIVE', '#i-pad'], vr: ['USER STEUERT LIVE', 'USER STEERS LIVE', '#i-vr']
     };
     const chip = (key, cls) => { okKey = key; const [de, en, ico] = TXT[key]; okT.textContent = T(de, en); okI.setAttribute('href', ico); ok.setAttribute('class', `tm-ok on ${cls}`); };
     document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => requestAnimationFrame(() => { if (okKey) okT.textContent = T(...TXT[okKey]); })));
@@ -3183,7 +3184,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
         chip('dwell', 'ask'); bar(0);
         await tween(my, 1000, (e, t) => bar(t)); if (!alive()) return;
         chip('fired', 'yes');
-      } else { chip(m, ''); bar(0); }   // direkte Wege: keine Bestätigung, Arm folgt der Eingabe, solange der Totmann gehalten wird
+      } else { chip(m, ''); bar(0); }   // direkte Wege: keine Bestätigung, Arm folgt der Eingabe, solange der User steuert (Totmann gehalten)
       await wait(250); if (!alive()) return;
       const len = cmd.getTotalLength();   // Befehl läuft von Shared Control zum Arm
       pk.style.setProperty('--hue', ok.style.getPropertyValue('--hue'));
