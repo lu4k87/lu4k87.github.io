@@ -37,6 +37,7 @@
   /* Motion-Tokens (Skill motion-viz §2) */
   --ease-out: cubic-bezier(.2, .7, .2, 1); --ease-io: cubic-bezier(.65, 0, .35, 1);
   --t-fast: 150ms; --t-base: 250ms; --t-slow: 450ms; --t-story: 700ms; --stagger: 50ms; --rise: 12px;
+  --t-xfade: 900ms; --t-pulse: 2.6s; --t-ping: 1.2s;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
@@ -655,7 +656,8 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
 .tm-k { font: 700 13px/1 var(--mono); letter-spacing: .12em; fill: var(--hue); }
 /* Speichen, Routen, Sicherheitsring, Mensch */
 .tm-spoke { stroke: var(--line-strong); stroke-width: 1; }
-.tm-route { fill: none; stroke: var(--hue); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0; filter: drop-shadow(0 0 6px var(--hue)); }
+.tm-route { fill: none; stroke: var(--hue); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--hue) var(--glow-mix), transparent)); transition: filter var(--t-xfade) var(--ease-out); }
+.tm-done .tm-route { filter: none; }   /* Anim:C: Schein nur unterwegs, danach trägt der Arm den Blick */
 .tm-ring { fill: color-mix(in srgb, var(--gold) 5%, transparent); stroke: color-mix(in srgb, var(--gold) 60%, transparent); stroke-width: 1.5; stroke-dasharray: 4 5; }
 .tm-ring-outer { fill: none; stroke: color-mix(in srgb, var(--gold) 30%, transparent); stroke-width: 1; stroke-dasharray: 2 6; }
 .tm-ring-t { font: 700 12.5px/1 var(--mono); letter-spacing: .08em; fill: var(--gold); }
@@ -675,9 +677,9 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
 .tm-halo { fill: none; stroke: var(--hue); stroke-width: 1; opacity: 0; transition: opacity var(--t-base) var(--ease-out), stroke-width var(--t-base) var(--ease-out); }
 .tm-t { font-size: 17px; font-weight: 800; letter-spacing: -.01em; fill: var(--fg); }
 .tm-d { font: 600 12.5px/1 var(--mono); letter-spacing: .06em; fill: var(--fg-2); }
-.tm-node:hover .tm-dot { fill: color-mix(in srgb, var(--hue) 26%, var(--surface)); stroke: var(--hue); filter: drop-shadow(0 0 10px var(--hue)); }
+.tm-node:hover .tm-dot { fill: color-mix(in srgb, var(--hue) 26%, var(--surface)); stroke: var(--hue); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--hue) var(--glow-mix), transparent)); }
 .tm-node:hover .tm-halo { opacity: .45; }
-.tm-node.on .tm-dot { fill: var(--hue); stroke: var(--hue); filter: drop-shadow(0 0 12px var(--hue)); }
+.tm-node.on .tm-dot { fill: var(--hue); stroke: var(--hue); filter: drop-shadow(0 0 7px color-mix(in srgb, var(--hue) var(--glow-mix), transparent)); }
 .tm-node.on use { color: var(--surface); }
 .tm-node.on .tm-halo { opacity: .65; stroke-width: 1.5; }
 /* Shared Control, Arm, Vision */
@@ -688,40 +690,56 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
 .tm-arm-l { fill: none; stroke: var(--line-strong); stroke-width: 22; stroke-linecap: round; }
 .tm-arm-l.s { stroke-width: 16; }
 .tm-arm-l.t { stroke-width: 8; }
-.tm-arm-j { stroke: color-mix(in srgb, var(--blue) 60%, var(--line-strong)); transition: stroke var(--t-base); }
+.tm-arm-j { fill: color-mix(in srgb, var(--fg) 4%, var(--surface)); stroke: color-mix(in srgb, var(--blue) 60%, var(--line-strong)); transition: stroke var(--t-base); }
+/* Anim:C (Wahl User 07.12.2026): Glied = Kontur (.tm-arm-l) + Innenfläche (.tm-arm-f) wie Sockel und Gelenke, Nabe je Gelenk, Greifer färbt sich beim Halten */
+.tm-arm-f { fill: none; stroke: var(--arm); stroke-width: 19; stroke-linecap: round; }
+.tm-arm-f.s { stroke-width: 13; }
+.tm-arm-f.t { stroke-width: 5; }
+.tm-arm-hub { fill: color-mix(in srgb, var(--blue) 55%, var(--line-strong)); transition: fill var(--t-base); }
+.tm-arm-c.held { fill: color-mix(in srgb, var(--hue) 45%, var(--surface)); stroke: var(--hue); }
 .tm-obj { fill: color-mix(in srgb, var(--fg) 14%, var(--surface)); stroke: var(--line-strong); stroke-width: 1; }
+/* Objekt als Quader (Deckfläche + Seite); Schatten bleibt beim Heben auf dem Tisch und wird schwächer (Skript) */
+.tm-obj-top { fill: color-mix(in srgb, var(--fg) 7%, var(--surface)); stroke: var(--line-strong); stroke-width: 1; stroke-linejoin: round; }
+.tm-obj-side { fill: color-mix(in srgb, var(--fg) 22%, var(--surface)); stroke: var(--line-strong); stroke-width: 1; stroke-linejoin: round; }
+.tm-shadow { fill: var(--fg); opacity: .16; transform-box: fill-box; transform-origin: center; }
 .tm-bbox { fill: none; stroke: var(--hue); stroke-width: 2; }
 .tm-vline { stroke: var(--hue); stroke-width: 1.5; stroke-dasharray: 4 5; }
-.tm-pk { fill: var(--hue, var(--accent)); opacity: 0; filter: drop-shadow(0 0 8px var(--hue, var(--accent))); }
+.tm-pk { fill: var(--hue, var(--accent)); opacity: 0; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--hue, var(--accent)) var(--glow-mix), transparent)); }
 .tm-done .tm-shared rect { stroke: var(--accent); }
 .tm-done .tm-arm-j { stroke: var(--blue); }
+.tm-done .tm-arm-hub { fill: var(--blue); }
 /* Ausführung (2D-Fallback): Vision sucht → rastet ein; Plan als Ghost; Chip = Bestätigung im UI (ask → yes), Blick per Fixation (dwell),
    direkte Wege live (User steuert); dann Befehl über .tm-cmd zum Arm, greifen und heben. Ablauf + Arm-Posen im Skript (seq) */
 .tm-target { transition: transform .5s var(--ease-out); }
-.tm-bbox { transform-box: fill-box; transform-origin: center; transition: transform .45s var(--ease-out), opacity .45s var(--ease-out); }
-.tm-vis.seek .tm-bbox { transform: scale(1.3); opacity: .35; }
-.tm-vis.scan .tm-vline { animation: tm-dash .6s linear infinite; }
-.tm-target.held .tm-obj { stroke: var(--hue); }
+.tm-bbox { transform-box: fill-box; transform-origin: center; transition: transform var(--t-slow) var(--ease-out), opacity var(--t-slow) var(--ease-out); }
+.tm-vis.seek .tm-bbox { transform: scale(1.12); opacity: .45; }
+.tm-vis.scan .tm-vline { animation: tm-dash 1.8s linear infinite; }
+.tm-target.held :is(.tm-obj, .tm-obj-top, .tm-obj-side) { stroke: var(--hue); }
+.tm-v-ping { fill: none; stroke: var(--hue); stroke-width: 1; opacity: 0; transform-box: fill-box; transform-origin: center; pointer-events: none; }
+.tm-v-ping.go { animation: tm-ping var(--t-ping) var(--ease-out); }
+@keyframes tm-ping { from { transform: scale(.85); opacity: .7; } to { transform: scale(1.6); opacity: 0; } }
 @keyframes tm-dash { to { stroke-dashoffset: -9; } }
 .tm-cmd { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-dasharray: 3 5; }
-.tm-ghost { --hue: var(--accent); opacity: 0; transition: opacity var(--t-base) var(--ease-out); }
+.tm-ghost { --hue: var(--accent); opacity: 0; transition: opacity var(--t-xfade) var(--ease-out); }
 .tm-ghost.on { opacity: .6; }   /* Ghost = geplante Greifstellung: gefüllt mit Kontur, als Ganzes durchsichtig (Wunsch User 07.12.2026, Vorschau Ghost:A) */
 .tm-ghost .tm-arm-o { fill: none; stroke: var(--hue); stroke-width: 25; stroke-linecap: round; }   /* Kontur = Glied + 3 px */
 .tm-ghost .tm-arm-o.s { stroke-width: 19; }
 .tm-ghost .tm-arm-o.t { stroke-width: 11; }
 .tm-ghost .tm-arm-l { stroke: color-mix(in srgb, var(--hue) 30%, var(--surface)); }
 .tm-ghost :is(circle, rect) { fill: color-mix(in srgb, var(--hue) 30%, var(--surface)); stroke: var(--hue); stroke-width: 1.5; }
-.tm-ok { --hue: var(--accent); color: var(--hue); opacity: 0; transition: opacity var(--t-base) var(--ease-out); }
+.tm-ok { --hue: var(--accent); color: var(--hue); opacity: 0; transition: opacity var(--t-slow) var(--ease-out); }
 .tm-ok.on { opacity: 1; }
 .tm-ok line { stroke: var(--line-strong); stroke-width: 1.5; stroke-dasharray: 3 5; }
-.tm-ok-b { fill: var(--surface); stroke: color-mix(in srgb, var(--hue) 55%, var(--line)); stroke-width: 1.5; transition: fill var(--t-base), stroke var(--t-base); }
-.tm-ok.ask .tm-ok-b { animation: tm-ask 1.2s ease-in-out infinite; }
+.tm-ok-b { fill: var(--surface); stroke: color-mix(in srgb, var(--hue) 55%, var(--line)); stroke-width: 1.5; transition: fill var(--t-slow) var(--ease-out), stroke var(--t-slow) var(--ease-out); }
+.tm-ok.ask .tm-ok-b { animation: tm-ask var(--t-pulse) var(--ease-io) infinite alternate; }
+.tm-ok-ib { fill: color-mix(in srgb, var(--hue) 14%, var(--surface)); }
+.tm-ok-tr { fill: color-mix(in srgb, var(--hue) 18%, var(--line)); }
 .tm-ok.yes .tm-ok-b { fill: color-mix(in srgb, var(--hue) 16%, var(--surface)); stroke: var(--hue); }
 .tm-ok-t { font: 700 12.5px/1 var(--mono); letter-spacing: .08em; fill: var(--fg); }
 .tm-ok-bar { fill: var(--hue); transform-box: fill-box; transform-origin: left center; transform: scaleX(0); }
 .tm-ok-rip { fill: none; stroke: var(--hue); stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
 .tm-ok-rip.tap { animation: tm-tap .55s var(--ease-out); }
-@keyframes tm-ask { 50% { filter: drop-shadow(0 0 6px var(--hue)); } }
+@keyframes tm-ask { from { stroke: color-mix(in srgb, var(--hue) 40%, var(--line)); } to { stroke: var(--hue); } }
 @keyframes tm-tap { from { transform: scale(.15); opacity: .9; } to { transform: scale(1); opacity: 0; } }
 /* Begriffe (Vorschau Begriff:C, 07.12.2026): DETECTED an der Vision-Linie erst nach dem Einrasten, OBJECT am Objekt;
    Schrittleiste Pick and Place unter der Grafik läuft mit (erledigt ✓, aktuell hervorgehoben, PLAN entfällt bei Blick und Live-Wegen) */
@@ -732,11 +750,11 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
 .tm-pp-t { color: var(--accent); letter-spacing: .12em; text-transform: uppercase; }
 .tm-pp ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 26px; margin: 0; padding: 0; list-style: none; }
 .tm-pp li { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1.5px solid var(--line-strong); border-radius: 4px; color: var(--fg-2); background: var(--surface);
-  transition: background-color var(--t-base) var(--ease-out), border-color var(--t-base) var(--ease-out), color var(--t-base) var(--ease-out); }
+  transition: background-color var(--t-slow) var(--ease-out), border-color var(--t-slow) var(--ease-out), color var(--t-slow) var(--ease-out); }
 .tm-pp li + li::after { content: "→" / ""; position: absolute; right: calc(100% + 5px); font: 700 16px/1 var(--font); color: var(--accent); }   /* Pfeil = Reihenfolge (Wunsch User 07.12.2026) */
-.tm-pp li.done { color: var(--fg); border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+.tm-pp li.done { color: var(--fg); border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
 .tm-pp li.done::before { content: "✓" / ""; color: var(--accent); }
-.tm-pp li.cur { color: var(--fg); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--surface)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.tm-pp li.cur { color: var(--fg); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .tm-pp li.skip { border-style: dashed; text-decoration: line-through; }
 .tm-pp small { font: 600 11px/1 var(--mono); letter-spacing: .04em; color: var(--fg-2); }
 .tm-3d .tm-pp { display: none; }   /* 3D-Bühne zeigt ihre eigenen Schritte */
@@ -1238,10 +1256,10 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
             <g class="tm-shared"><rect x="286" y="562" width="148" height="28" rx="4"/><text x="360" y="580.5" text-anchor="middle">SHARED CONTROL</text></g>
             
             <path class="tm-cmd" d="M434 568 H500 Q512 568 512 580 V648 Q512 660 500 660 H473"/>
-            <g class="tm-ok" aria-hidden="true"><line x1="262" y1="576" x2="286" y2="576"/><rect class="tm-ok-b" x="70" y="562" width="192" height="28" rx="4"/><rect class="tm-ok-bar" x="74" y="586" width="184" height="2" rx="1"/><use class="tm-ok-i" href="#i-touch" x="78" y="568" width="16" height="16"/><text class="tm-ok-t" x="102" y="580.5"></text><circle class="tm-ok-rip" cx="180" cy="576" r="24"/></g>
+            <g class="tm-ok" aria-hidden="true"><line x1="262" y1="576" x2="286" y2="576"/><rect class="tm-ok-b" x="70" y="562" width="192" height="28" rx="4"/><rect class="tm-ok-ib" x="74" y="565" width="22" height="22" rx="3"/><rect class="tm-ok-tr" x="74" y="586" width="184" height="2" rx="1"/><rect class="tm-ok-bar" x="74" y="586" width="184" height="2" rx="1"/><use class="tm-ok-i" href="#i-touch" x="77" y="568" width="16" height="16"/><text class="tm-ok-t" x="104" y="580.5"></text><circle class="tm-ok-rip" cx="180" cy="576" r="24"/></g>
             <g class="tm-ghost" aria-hidden="true"><path class="tm-arm-o"/><path class="tm-arm-o s"/><path class="tm-arm-o t"/><path class="tm-arm-l"/><path class="tm-arm-l s"/><path class="tm-arm-l t"/><circle r="13"/><circle r="9"/><rect width="16" height="6" rx="1"/></g>
-            <g class="tm-arm"><rect class="tm-arm-b" x="404" y="716" width="104" height="12" rx="2"/><rect class="tm-arm-p" x="430" y="668" width="52" height="50" rx="4"/><path class="tm-arm-l" d="M456 660 L388 626"/><path class="tm-arm-l s" d="M388 626 L326 652"/><path class="tm-arm-l t" d="M326 652 L326 676"/><circle class="tm-arm-j" cx="456" cy="660" r="17"/><circle class="tm-arm-j" cx="388" cy="626" r="13"/><circle class="tm-arm-j" cx="326" cy="652" r="9"/><rect class="tm-arm-c" x="318" y="676" width="16" height="6" rx="1"/><text class="tm-t" x="528" y="686">xArm Lite 6</text><text class="tm-d" x="528" y="705" data-en="TWIN · HARDWARE">TWIN · HARDWARE</text></g>
-            <g class="tm-vis" style="--hue: var(--green)"><g class="tm-target"><rect class="tm-obj" x="308" y="694" width="36" height="28" rx="2"/><path class="tm-bbox" d="M300 698v-12h12 M340 686h12v12 M352 718v12h-12 M312 730h-12v-12"/><text class="tm-lab" x="358" y="713">OBJECT</text></g><line class="tm-vline" x1="226" y1="708" x2="296" y2="708"/><text class="tm-lab tm-lab-det" x="261" y="700" text-anchor="middle">DETECTED</text><circle class="tm-dot" cx="200" cy="708" r="26"/><use href="#i-scan" x="188" y="696" width="24" height="24"/><text class="tm-k" x="162" y="682" text-anchor="end" data-en="ASSISTANCE">ASSISTENZ</text><text class="tm-t" x="162" y="706" text-anchor="end">Vision</text><text class="tm-d" x="162" y="725" text-anchor="end">ZED MINI · YOLOV8</text></g>
+            <g class="tm-arm"><rect class="tm-arm-b" x="404" y="716" width="104" height="12" rx="2"/><rect class="tm-arm-p" x="430" y="668" width="52" height="50" rx="4"/><path class="tm-arm-l" d="M456 660 L388 626"/><path class="tm-arm-l s" d="M388 626 L326 652"/><path class="tm-arm-l t" d="M326 652 L326 676"/><path class="tm-arm-f" d="M456 660 L388 626"/><path class="tm-arm-f s" d="M388 626 L326 652"/><path class="tm-arm-f t" d="M326 652 L326 676"/><circle class="tm-arm-j" cx="456" cy="660" r="17"/><circle class="tm-arm-j" cx="388" cy="626" r="13"/><circle class="tm-arm-j" cx="326" cy="652" r="9"/><circle class="tm-arm-hub" cx="456" cy="660" r="4.5"/><circle class="tm-arm-hub" cx="388" cy="626" r="3.5"/><circle class="tm-arm-hub" cx="326" cy="652" r="2.5"/><rect class="tm-arm-c" x="318" y="676" width="16" height="6" rx="1"/><text class="tm-t" x="528" y="686">xArm Lite 6</text><text class="tm-d" x="528" y="705" data-en="TWIN · HARDWARE">TWIN · HARDWARE</text></g>
+            <g class="tm-vis" style="--hue: var(--green)"><ellipse class="tm-shadow" cx="328" cy="724" rx="22" ry="3.5"/><g class="tm-target"><path class="tm-obj-top" d="M308 694 L314 688 H350 L344 694 Z"/><path class="tm-obj-side" d="M344 694 L350 688 V716 L344 722 Z"/><rect class="tm-obj" x="308" y="694" width="36" height="28" rx="1"/><path class="tm-bbox" d="M300 698v-12h12 M340 686h12v12 M352 718v12h-12 M312 730h-12v-12"/><text class="tm-lab" x="358" y="713">OBJECT</text></g><line class="tm-vline" x1="226" y1="708" x2="296" y2="708"/><circle class="tm-v-ping" cx="326" cy="708" r="30"/><text class="tm-lab tm-lab-det" x="261" y="700" text-anchor="middle">DETECTED</text><circle class="tm-dot" cx="200" cy="708" r="26"/><use href="#i-scan" x="188" y="696" width="24" height="24"/><text class="tm-k" x="162" y="682" text-anchor="end" data-en="ASSISTANCE">ASSISTENZ</text><text class="tm-t" x="162" y="706" text-anchor="end">Vision</text><text class="tm-d" x="162" y="725" text-anchor="end">ZED MINI · YOLOV8</text></g>
             <circle class="tm-pk" r="6" cx="0" cy="0"/>
             </svg>
             <div class="tm-pp" role="group" aria-label="Pick and Place"><span class="tm-pp-t" aria-hidden="true">Pick and Place</span><ol>
@@ -3151,8 +3169,9 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
     const arm = svg.querySelector('.tm-arm'), vis = svg.querySelector('.tm-vis'), tgt = svg.querySelector('.tm-target');
     const ok = svg.querySelector('.tm-ok'), okT = ok.querySelector('.tm-ok-t'), okI = ok.querySelector('.tm-ok-i');
     const okBar = ok.querySelector('.tm-ok-bar'), okRip = ok.querySelector('.tm-ok-rip'), cmd = svg.querySelector('.tm-cmd');
-    const gh = svg.querySelector('.tm-ghost');
-    const parts = g => [...$$('.tm-arm-l', g), ...$$('circle', g).slice(-2), g.querySelector(g === arm ? '.tm-arm-c' : 'rect')];
+    const gh = svg.querySelector('.tm-ghost'), shd = svg.querySelector('.tm-shadow'), ping = svg.querySelector('.tm-v-ping');
+    const parts = g => [...$$('.tm-arm-l', g), ...$$('circle:not(.tm-arm-hub)', g).slice(-2), g.querySelector(g === arm ? '.tm-arm-c' : 'rect')];
+    const armF = $$('.tm-arm-f', arm), hubs = $$('.tm-arm-hub', arm), grip = arm.querySelector('.tm-arm-c');
     const armP = parts(arm), ghP = parts(gh), ghO = $$('.tm-arm-o', gh);
     const J1 = [456, 660], L1 = Math.hypot(68, 34), L2 = Math.hypot(62, 26);
     const pose = (x, y) => {   // Ellbogen oben; Winkel beider Glieder, damit Bewegungen als Gelenkdrehung interpoliert werden
@@ -3167,6 +3186,10 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
       l3.setAttribute('d', `M${f(x3)} ${f(y3)} L${f(x3)} ${f(y3 + 24)}`);   // Werkzeug bleibt senkrecht
       j2.setAttribute('cx', f(x2)); j2.setAttribute('cy', f(y2)); j3.setAttribute('cx', f(x3)); j3.setAttribute('cy', f(y3));
       c.setAttribute('x', f(x3 - 8)); c.setAttribute('y', f(y3 + 24));
+      if (c === grip) {   // Innenflächen und Naben folgen dem Arm (Ghost hat keine)
+        armF.forEach((p, i) => p.setAttribute('d', [l1, l2, l3][i].getAttribute('d')));
+        hubs[1].setAttribute('cx', f(x2)); hubs[1].setAttribute('cy', f(y2)); hubs[2].setAttribute('cx', f(x3)); hubs[2].setAttribute('cy', f(y3));
+      }
     };
     const ghost = p => { put(p, ghP); ghO.forEach((o, i) => o.setAttribute('d', ghP[i].getAttribute('d'))); };   // Kontur folgt den Gliedern
     const mix = (p, q, e) => p.map((v, i) => { const d = Math.atan2(Math.sin(q[i] - v), Math.cos(q[i] - v)); return v + d * e; });   // kürzester Winkelweg (atan2 springt bei ±180°)
@@ -3177,7 +3200,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
       const tick = now => { if (my !== tok) return res(); const k = Math.min(1, (now - t0) / dur); f(ease(k), k); if (k < 1) requestAnimationFrame(tick); else res(); };
       requestAnimationFrame(tick);
     });
-    const moveArm = (my, to, dur, lift) => { const from = at; return tween(my, dur, e => { at = mix(from, to, e); put(at, armP); if (lift) tgt.style.transform = `translateY(${(-12 * e).toFixed(1)}px)`; }); };
+    const moveArm = (my, to, dur, lift) => { const from = at; return tween(my, dur, e => { at = mix(from, to, e); put(at, armP); if (lift) { tgt.style.transform = `translateY(${(-12 * e).toFixed(1)}px)`; shd.style.opacity = (.16 - .1 * e).toFixed(3); shd.style.transform = `scaleX(${(1 - .25 * e).toFixed(3)})`; } }); };
     const TXT = {
       // „User“ macht sichtbar, dass der Mensch handelt bzw. im Loop ist (Wunsch User 07.12.2026, statt Fachwort „Totmann“)
       ask: ['USER · EXECUTE?', 'USER · EXECUTE?', '#i-touch'], yes: ['USER BESTÄTIGT', 'USER CONFIRMED', '#i-check'],
@@ -3194,7 +3217,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
     const reset = () => {   // neue Eingabe: Chip + Ghost weg, Objekt zurück auf den Tisch, Arm in Grundstellung, Vision sucht
       const my = ++tok; okKey = '';
       ok.setAttribute('class', 'tm-ok'); gh.classList.remove('on'); vis.classList.remove('scan'); vis.classList.add('seek');
-      tgt.classList.remove('held'); tgt.style.transform = ''; pp(-1);
+      tgt.classList.remove('held'); grip.classList.remove('held'); tgt.style.transform = ''; shd.style.opacity = shd.style.transform = ''; pp(-1);
       moveArm(my, HOME, 1700);
     };
     const seq = async m => {
@@ -3202,6 +3225,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
       [ok, gh].forEach(el => el.style.setProperty('--hue', routes.get(m).style.getPropertyValue('--hue')));
       if (reduce) { chip(k === 'plan' ? 'yes' : k === 'dwell' ? 'fired' : m, k === 'live' ? '' : 'yes'); bar(k === 'live' ? 0 : 1); pp(5, skip); return; }
       vis.classList.add('scan'); vis.classList.remove('seek'); pp(0, skip);   // Vision rastet auf dem Objekt ein
+      setTimeout(() => { if (alive()) { ping.classList.remove('go'); void ping.getBoundingClientRect(); ping.classList.add('go'); } }, 450);   // ein feiner Ring, sobald die Box sitzt
       await wait(2000); if (!alive()) return;
       if (k === 'plan') {   // Plan als Ghost, Arm wartet; Bestätigungsfenster (real 15 s) läuft ab, bis der Mensch Execute klickt
         ghost(GRASP); gh.classList.add('on'); pp(1);
@@ -3221,7 +3245,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
       await tween(my, 1600, e => { const p = cmd.getPointAtLength(len * e); pk.setAttribute('cx', p.x); pk.setAttribute('cy', p.y); pk.style.opacity = e < 1 ? 1 : 0; });
       if (!alive()) return;
       pp(3, skip); await moveArm(my, GRASP, k === 'live' ? 2700 : 3000); if (!alive()) return;
-      gh.classList.remove('on'); tgt.classList.add('held');
+      gh.classList.remove('on'); tgt.classList.add('held'); grip.style.setProperty('--hue', ok.style.getPropertyValue('--hue')); grip.classList.add('held');
       await wait(1000); if (!alive()) return;
       pp(4, skip); await moveArm(my, LIFT, 2200, true); if (alive()) { vis.classList.remove('scan'); pp(5, skip); }
     };
