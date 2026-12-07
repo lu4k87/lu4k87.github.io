@@ -1,1 +1,0 @@
-import{b as e}from"./BU-RhpOs.js";import{t}from"./23R1jrNo.js";e(`f9189f509748`,{get ProposalForm(){return t}});
