@@ -3195,19 +3195,19 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
       const my = ++tok; okKey = '';
       ok.setAttribute('class', 'tm-ok'); gh.classList.remove('on'); vis.classList.remove('scan'); vis.classList.add('seek');
       tgt.classList.remove('held'); tgt.style.transform = ''; pp(-1);
-      moveArm(my, HOME, 1400);
+      moveArm(my, HOME, 1700);
     };
     const seq = async m => {
       const my = tok, k = kind(m), alive = () => my === tok, skip = k !== 'plan';
       [ok, gh].forEach(el => el.style.setProperty('--hue', routes.get(m).style.getPropertyValue('--hue')));
       if (reduce) { chip(k === 'plan' ? 'yes' : k === 'dwell' ? 'fired' : m, k === 'live' ? '' : 'yes'); bar(k === 'live' ? 0 : 1); pp(5, skip); return; }
       vis.classList.add('scan'); vis.classList.remove('seek'); pp(0, skip);   // Vision rastet auf dem Objekt ein
-      await wait(1600); if (!alive()) return;
+      await wait(2000); if (!alive()) return;
       if (k === 'plan') {   // Plan als Ghost, Arm wartet; Bestätigungsfenster (real 15 s) läuft ab, bis der Mensch Execute klickt
         ghost(GRASP); gh.classList.add('on'); pp(1);
-        await wait(1800); if (!alive()) return;
+        await wait(2200); if (!alive()) return;
         chip('ask', 'ask'); bar(1); pp(2);
-        await tween(my, 3500, (e, t) => bar(1 - .35 * t)); if (!alive()) return;
+        await tween(my, 4400, (e, t) => bar(1 - .35 * t)); if (!alive()) return;
         okRip.classList.remove('tap'); void okRip.getBoundingClientRect(); okRip.classList.add('tap');
         chip('yes', 'yes');
       } else if (k === 'dwell') {   // Blick hält ≈ 1 s auf der Schaltfläche = Klick
@@ -3215,15 +3215,15 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
         await tween(my, 1000, (e, t) => bar(t)); if (!alive()) return;
         chip('fired', 'yes');
       } else { chip(m, ''); bar(0); pp(2, true); }   // direkte Wege: keine Bestätigung, Arm folgt der Eingabe, solange der User steuert (Totmann gehalten)
-      await wait(900); if (!alive()) return;
+      await wait(1100); if (!alive()) return;
       const len = cmd.getTotalLength();   // Befehl läuft von Shared Control zum Arm
       pk.style.setProperty('--hue', ok.style.getPropertyValue('--hue'));
-      await tween(my, 1300, e => { const p = cmd.getPointAtLength(len * e); pk.setAttribute('cx', p.x); pk.setAttribute('cy', p.y); pk.style.opacity = e < 1 ? 1 : 0; });
+      await tween(my, 1600, e => { const p = cmd.getPointAtLength(len * e); pk.setAttribute('cx', p.x); pk.setAttribute('cy', p.y); pk.style.opacity = e < 1 ? 1 : 0; });
       if (!alive()) return;
-      pp(3, skip); await moveArm(my, GRASP, k === 'live' ? 2200 : 2400); if (!alive()) return;
+      pp(3, skip); await moveArm(my, GRASP, k === 'live' ? 2700 : 3000); if (!alive()) return;
       gh.classList.remove('on'); tgt.classList.add('held');
-      await wait(800); if (!alive()) return;
-      pp(4, skip); await moveArm(my, LIFT, 1800, true); if (alive()) { vis.classList.remove('scan'); pp(5, skip); }
+      await wait(1000); if (!alive()) return;
+      pp(4, skip); await moveArm(my, LIFT, 2200, true); if (alive()) { vis.classList.remove('scan'); pp(5, skip); }
     };
     const run = m => {
       cancelAnimationFrame(raf);
@@ -3236,7 +3236,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
       r.style.strokeDasharray = r.style.strokeDashoffset = len;
       pk.style.setProperty('--hue', r.style.getPropertyValue('--hue'));
       hit(0);
-      const t0 = performance.now(), dur = 3200;   // Weg ~ 520 px: ruhig genug, um der Eingabe zu folgen (Wunsch User 07.12.2026: langsamer)
+      const t0 = performance.now(), dur = 4000;   // Weg ~ 520 px: ruhig genug, um der Eingabe zu folgen (Wunsch User 07.12.2026: langsamer)
       const step = now => {
         const k = Math.min(1, (now - t0) / dur), e = ease(k), p = r.getPointAtLength(len * e);
         r.style.strokeDashoffset = len * (1 - e);
@@ -3262,7 +3262,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
     tabs.forEach(b => b.addEventListener('click', () => pick(b.dataset.m)));
     pick(cur, false);
     new IntersectionObserver(([en], obs) => { if (!en.isIntersecting) return; obs.disconnect(); seen = true; run(cur); }, { threshold: .4 }).observe(svg);
-    // 2D-Fallback: Steuerwege laufen alle 21 s reihum (Ablauf ≈ 17 s + 4 s Endzustand; Wunsch User 07.12.2026: zweimal langsamer); Pause bei Zeiger/Fokus, aus nach eigener Wahl
+    // 2D-Fallback: Steuerwege laufen alle 26 s reihum (Ablauf ≈ 21,5 s + 4,5 s Endzustand; Wunsch User 07.12.2026: dreimal langsamer); Pause bei Zeiger/Fokus, aus nach eigener Wahl
     if (!reduce) {
       const order = tabs.map(b => b.dataset.m);
       let auto = true, held = false, inView = false;
@@ -3270,7 +3270,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
       tm.addEventListener('pointerenter', () => { held = true; }); tm.addEventListener('pointerleave', () => { held = false; });
       tm.addEventListener('focusin', () => { held = true; }); tm.addEventListener('focusout', () => { held = false; });
       new IntersectionObserver(([en]) => { inView = en.isIntersecting; }, { threshold: .3 }).observe(svg);
-      setInterval(() => { if (auto && seen && inView && !held && !document.hidden && !tm.classList.contains('tm-3d')) pick(order[(order.indexOf(cur) + 1) % order.length], false); }, 21000);
+      setInterval(() => { if (auto && seen && inView && !held && !document.hidden && !tm.classList.contains('tm-3d')) pick(order[(order.indexOf(cur) + 1) % order.length], false); }, 26000);
     }
   }
 
@@ -3477,7 +3477,7 @@ if (tm && tm.tmPick && window.Hero3D && !matchMedia('(prefers-reduced-motion: re
     document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { label(); fit(); }));
     document.querySelectorAll('[data-theme-btn]').forEach(b => b.addEventListener('click', () => requestAnimationFrame(label)));
     let paused = false, seen = false;
-    const iv = setInterval(() => { if (!paused && seen && !document.hidden) tm.tmPick(ORDER[(ORDER.indexOf(cur) + 1) % ORDER.length], false); }, 8500);
+    const iv = setInterval(() => { if (!paused && seen && !document.hidden) tm.tmPick(ORDER[(ORDER.indexOf(cur) + 1) % ORDER.length], false); }, 11500);   // 3D etwas ruhiger (Wunsch User 07.12.2026)
     tm.addEventListener('tm-pick', e => {
       cur = e.detail.m;
       label();

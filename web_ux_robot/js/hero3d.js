@@ -500,7 +500,7 @@ function build(L, wrap, host, o) {
 
     extra = (dt, t) => {
       if (reduce) return;
-      const k = 1 - Math.exp(-dt * 4.2);
+      const k = 1 - Math.exp(-dt * 3.0);   // Ghost-Szene etwas ruhiger (Wunsch User 07.12.2026, vorher 4.2)
       gq = gq.map((v, i) => v + (gGoal[i] - v) * k);
       ghost.setJoints(gq);
       ghost.tcp.getWorldPosition(gtcp);
@@ -535,14 +535,14 @@ function build(L, wrap, host, o) {
           tg.computeBoundingSphere(); trailLine.computeLineDistances();
         }
         const settled = gq.every((v, i) => Math.abs(v - gGoal[i]) < 0.01);
-        const minT = curMode === 'blick' ? 850 : (curMode === 'vla' ? 1000 : 800);
+        const minT = curMode === 'blick' ? 1150 : (curMode === 'vla' ? 1350 : 1100);
         if (settled && t - tPhase > minT && (!follow || t - rest > 700)) {
           setPhase('ok', t);
           flash.position.set(gtcp.x, gtcp.y, 0.003);
           flashGlow.position.set(gtcp.x, gtcp.y, 0.002);
         }
       } else if (phase === 'ok') {
-        const u = (t - tPhase) / 600;
+        const u = (t - tPhase) / 800;
         flash.material.opacity = Math.max(0, 1 - u);
         flash.scale.setScalar(1 + u * 2.2);
         flashGlow.material.opacity = Math.max(0, (1 - u) * 0.65);
@@ -553,7 +553,7 @@ function build(L, wrap, host, o) {
         }
       } else if (phase === 'run') {
         const arrived = q.every((v, i) => Math.abs(v - goal[i]) < 0.008);
-        if (arrived && !follow && t - tPhase > 1500) {
+        if (arrived && !follow && t - tPhase > 2100) {
           if (curMode === 'gamepad' && subStep < 2) {
             subStep++;
             const sNext = MODE_ACTIONS.gamepad.steps[subStep];
@@ -583,8 +583,8 @@ function build(L, wrap, host, o) {
         }
       }
 
-      damp(dt, 2.4);
-      trailLine.material.opacity = phase === 'run' ? Math.max(0.12, 0.85 - (t - tPhase) / 2200) : 0.85;
+      damp(dt, 1.8);   // vorher 2.4
+      trailLine.material.opacity = phase === 'run' ? Math.max(0.12, 0.85 - (t - tPhase) / 3000) : 0.85;
     };
   }
 
