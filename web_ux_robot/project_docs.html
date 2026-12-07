@@ -730,10 +730,10 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
 .tm-vis.seek .tm-lab-det { opacity: 0; }
 .tm-pp { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; font: 700 12px/1 var(--mono); letter-spacing: .08em; }
 .tm-pp-t { color: var(--accent); letter-spacing: .12em; text-transform: uppercase; }
-.tm-pp ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; margin: 0; padding: 0; list-style: none; }
+.tm-pp ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 26px; margin: 0; padding: 0; list-style: none; }
 .tm-pp li { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1.5px solid var(--line-strong); border-radius: 4px; color: var(--fg-2); background: var(--surface);
   transition: background-color var(--t-base) var(--ease-out), border-color var(--t-base) var(--ease-out), color var(--t-base) var(--ease-out); }
-.tm-pp li + li::after { content: "›" / ""; position: absolute; right: calc(100% + 7px); color: var(--fg-2); }
+.tm-pp li + li::after { content: "→" / ""; position: absolute; right: calc(100% + 5px); font: 700 16px/1 var(--font); color: var(--accent); }   /* Pfeil = Reihenfolge (Wunsch User 07.12.2026) */
 .tm-pp li.done { color: var(--fg); border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
 .tm-pp li.done::before { content: "✓" / ""; color: var(--accent); }
 .tm-pp li.cur { color: var(--fg); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--surface)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
@@ -847,8 +847,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
 @media (max-width: 560px) {
   .tm-svg :is(.tm-t, .tm-d, .tm-k, .tm-lab, .tm-st text, .tm-ring-t) { display: none; }  /* zu klein; Name steht in der Karte und auf der Bühne */
   .tm-ok { display: none; }  /* Chip-Text zu klein; Ghost + Warten zeigen die Bestätigung weiter */
-  .tm-pp ol { gap: 8px; }
-  .tm-pp li + li::after { content: none; }  /* Leiste bricht um: Pfeil stünde sonst am Zeilenanfang; USER-Schritt ersetzt hier den Chip */
+  .tm-pp ol { gap: 8px 26px; }  /* Leiste bricht um: Pfeil am Zeilenanfang zeigt die Fortsetzung; USER-Schritt ersetzt hier den Chip */
   .tm-eval { grid-template-columns: minmax(0, 1fr); padding: 16px; }
   .tm-eval .bi-l { display: none; }
   .tm-eval :is(.chips, .more) { grid-column: auto; grid-row: auto; }
@@ -3196,19 +3195,19 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
       const my = ++tok; okKey = '';
       ok.setAttribute('class', 'tm-ok'); gh.classList.remove('on'); vis.classList.remove('scan'); vis.classList.add('seek');
       tgt.classList.remove('held'); tgt.style.transform = ''; pp(-1);
-      moveArm(my, HOME, 1000);
+      moveArm(my, HOME, 1400);
     };
     const seq = async m => {
       const my = tok, k = kind(m), alive = () => my === tok, skip = k !== 'plan';
       [ok, gh].forEach(el => el.style.setProperty('--hue', routes.get(m).style.getPropertyValue('--hue')));
       if (reduce) { chip(k === 'plan' ? 'yes' : k === 'dwell' ? 'fired' : m, k === 'live' ? '' : 'yes'); bar(k === 'live' ? 0 : 1); pp(5, skip); return; }
       vis.classList.add('scan'); vis.classList.remove('seek'); pp(0, skip);   // Vision rastet auf dem Objekt ein
-      await wait(1100); if (!alive()) return;
+      await wait(1600); if (!alive()) return;
       if (k === 'plan') {   // Plan als Ghost, Arm wartet; Bestätigungsfenster (real 15 s) läuft ab, bis der Mensch Execute klickt
         ghost(GRASP); gh.classList.add('on'); pp(1);
-        await wait(1200); if (!alive()) return;
+        await wait(1800); if (!alive()) return;
         chip('ask', 'ask'); bar(1); pp(2);
-        await tween(my, 2600, (e, t) => bar(1 - .35 * t)); if (!alive()) return;
+        await tween(my, 3500, (e, t) => bar(1 - .35 * t)); if (!alive()) return;
         okRip.classList.remove('tap'); void okRip.getBoundingClientRect(); okRip.classList.add('tap');
         chip('yes', 'yes');
       } else if (k === 'dwell') {   // Blick hält ≈ 1 s auf der Schaltfläche = Klick
@@ -3216,15 +3215,15 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
         await tween(my, 1000, (e, t) => bar(t)); if (!alive()) return;
         chip('fired', 'yes');
       } else { chip(m, ''); bar(0); pp(2, true); }   // direkte Wege: keine Bestätigung, Arm folgt der Eingabe, solange der User steuert (Totmann gehalten)
-      await wait(600); if (!alive()) return;
+      await wait(900); if (!alive()) return;
       const len = cmd.getTotalLength();   // Befehl läuft von Shared Control zum Arm
       pk.style.setProperty('--hue', ok.style.getPropertyValue('--hue'));
-      await tween(my, 900, e => { const p = cmd.getPointAtLength(len * e); pk.setAttribute('cx', p.x); pk.setAttribute('cy', p.y); pk.style.opacity = e < 1 ? 1 : 0; });
+      await tween(my, 1300, e => { const p = cmd.getPointAtLength(len * e); pk.setAttribute('cx', p.x); pk.setAttribute('cy', p.y); pk.style.opacity = e < 1 ? 1 : 0; });
       if (!alive()) return;
-      pp(3, skip); await moveArm(my, GRASP, k === 'live' ? 1500 : 1700); if (!alive()) return;
+      pp(3, skip); await moveArm(my, GRASP, k === 'live' ? 2200 : 2400); if (!alive()) return;
       gh.classList.remove('on'); tgt.classList.add('held');
-      await wait(500); if (!alive()) return;
-      pp(4, skip); await moveArm(my, LIFT, 1200, true); if (alive()) { vis.classList.remove('scan'); pp(5, skip); }
+      await wait(800); if (!alive()) return;
+      pp(4, skip); await moveArm(my, LIFT, 1800, true); if (alive()) { vis.classList.remove('scan'); pp(5, skip); }
     };
     const run = m => {
       cancelAnimationFrame(raf);
@@ -3237,7 +3236,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
       r.style.strokeDasharray = r.style.strokeDashoffset = len;
       pk.style.setProperty('--hue', r.style.getPropertyValue('--hue'));
       hit(0);
-      const t0 = performance.now(), dur = 2400;   // Weg ~ 520 px: ruhig genug, um der Eingabe zu folgen (Wunsch User 07.12.2026: langsamer)
+      const t0 = performance.now(), dur = 3200;   // Weg ~ 520 px: ruhig genug, um der Eingabe zu folgen (Wunsch User 07.12.2026: langsamer)
       const step = now => {
         const k = Math.min(1, (now - t0) / dur), e = ease(k), p = r.getPointAtLength(len * e);
         r.style.strokeDashoffset = len * (1 - e);
@@ -3263,7 +3262,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
     tabs.forEach(b => b.addEventListener('click', () => pick(b.dataset.m)));
     pick(cur, false);
     new IntersectionObserver(([en], obs) => { if (!en.isIntersecting) return; obs.disconnect(); seen = true; run(cur); }, { threshold: .4 }).observe(svg);
-    // 2D-Fallback: Steuerwege laufen alle 15 s reihum (Ablauf ≈ 12 s + 3 s Endzustand; Wunsch User 07.12.2026: langsamer); Pause bei Zeiger/Fokus, aus nach eigener Wahl
+    // 2D-Fallback: Steuerwege laufen alle 21 s reihum (Ablauf ≈ 17 s + 4 s Endzustand; Wunsch User 07.12.2026: zweimal langsamer); Pause bei Zeiger/Fokus, aus nach eigener Wahl
     if (!reduce) {
       const order = tabs.map(b => b.dataset.m);
       let auto = true, held = false, inView = false;
@@ -3271,7 +3270,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
       tm.addEventListener('pointerenter', () => { held = true; }); tm.addEventListener('pointerleave', () => { held = false; });
       tm.addEventListener('focusin', () => { held = true; }); tm.addEventListener('focusout', () => { held = false; });
       new IntersectionObserver(([en]) => { inView = en.isIntersecting; }, { threshold: .3 }).observe(svg);
-      setInterval(() => { if (auto && seen && inView && !held && !document.hidden && !tm.classList.contains('tm-3d')) pick(order[(order.indexOf(cur) + 1) % order.length], false); }, 15000);
+      setInterval(() => { if (auto && seen && inView && !held && !document.hidden && !tm.classList.contains('tm-3d')) pick(order[(order.indexOf(cur) + 1) % order.length], false); }, 21000);
     }
   }
 
