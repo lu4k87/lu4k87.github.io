@@ -938,7 +938,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
    ═══════════════════════════════════════════════════════════════════════════ */
 .chapter { padding-block: 96px; }
 .sec { padding-block: 72px 64px; }
-.sec.alt { background: var(--band); border-block: 1px solid var(--line); }
+.sec.alt { border-image: linear-gradient(var(--line) 0 1px, var(--band) 0 calc(100% - 1px), var(--line) 0) fill 0 // 0 100vmax; }   /* Band volle Breite, Text bündig mit dem Raster (vorher endete die Fläche an der Textkante) */
 
 /* Human-in-the-Loop Prozessleiste */
 .hitl-banner { display: grid; gap: 16px; margin-top: 32px; padding: 24px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: var(--radius-lg); background: radial-gradient(85% 120% at 50% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%), var(--surface); box-shadow: var(--shadow); }
