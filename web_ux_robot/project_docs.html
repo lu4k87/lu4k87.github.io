@@ -705,9 +705,12 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
 @keyframes tm-dash { to { stroke-dashoffset: -9; } }
 .tm-cmd { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-dasharray: 3 5; }
 .tm-ghost { --hue: var(--accent); opacity: 0; transition: opacity var(--t-base) var(--ease-out); }
-.tm-ghost.on { opacity: 1; }
-.tm-ghost .tm-arm-l { stroke: color-mix(in srgb, var(--hue) 22%, transparent); }
-.tm-ghost :is(circle, rect) { fill: color-mix(in srgb, var(--hue) 10%, var(--surface)); stroke: var(--hue); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.tm-ghost.on { opacity: .6; }   /* Ghost = geplante Greifstellung: gefüllt mit Kontur, als Ganzes durchsichtig (Wunsch User 07.12.2026, Vorschau Ghost:A) */
+.tm-ghost .tm-arm-o { fill: none; stroke: var(--hue); stroke-width: 25; stroke-linecap: round; }   /* Kontur = Glied + 3 px */
+.tm-ghost .tm-arm-o.s { stroke-width: 19; }
+.tm-ghost .tm-arm-o.t { stroke-width: 11; }
+.tm-ghost .tm-arm-l { stroke: color-mix(in srgb, var(--hue) 30%, var(--surface)); }
+.tm-ghost :is(circle, rect) { fill: color-mix(in srgb, var(--hue) 30%, var(--surface)); stroke: var(--hue); stroke-width: 1.5; }
 .tm-ok { --hue: var(--accent); color: var(--hue); opacity: 0; transition: opacity var(--t-base) var(--ease-out); }
 .tm-ok.on { opacity: 1; }
 .tm-ok line { stroke: var(--line-strong); stroke-width: 1.5; stroke-dasharray: 3 5; }
@@ -720,6 +723,23 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
 .tm-ok-rip.tap { animation: tm-tap .55s var(--ease-out); }
 @keyframes tm-ask { 50% { filter: drop-shadow(0 0 6px var(--hue)); } }
 @keyframes tm-tap { from { transform: scale(.15); opacity: .9; } to { transform: scale(1); opacity: 0; } }
+/* Begriffe (Vorschau Begriff:C, 07.12.2026): DETECTED an der Vision-Linie erst nach dem Einrasten, OBJECT am Objekt;
+   Schrittleiste Pick and Place unter der Grafik läuft mit (erledigt ✓, aktuell hervorgehoben, PLAN entfällt bei Blick und Live-Wegen) */
+.tm-lab { font: 700 12.5px/1 var(--mono); letter-spacing: .06em; fill: var(--fg); }
+.tm-lab-det { fill: var(--hue); transition: opacity var(--t-base) var(--ease-out); }
+.tm-vis.seek .tm-lab-det { opacity: 0; }
+.tm-pp { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; font: 700 12px/1 var(--mono); letter-spacing: .08em; }
+.tm-pp-t { color: var(--accent); letter-spacing: .12em; text-transform: uppercase; }
+.tm-pp ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; margin: 0; padding: 0; list-style: none; }
+.tm-pp li { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1.5px solid var(--line-strong); border-radius: 4px; color: var(--fg-2); background: var(--surface);
+  transition: background-color var(--t-base) var(--ease-out), border-color var(--t-base) var(--ease-out), color var(--t-base) var(--ease-out); }
+.tm-pp li + li::after { content: "›" / ""; position: absolute; right: calc(100% + 7px); color: var(--fg-2); }
+.tm-pp li.done { color: var(--fg); border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+.tm-pp li.done::before { content: "✓" / ""; color: var(--accent); }
+.tm-pp li.cur { color: var(--fg); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--surface)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.tm-pp li.skip { border-style: dashed; text-decoration: line-through; }
+.tm-pp small { font: 600 11px/1 var(--mono); letter-spacing: .04em; color: var(--fg-2); }
+.tm-3d .tm-pp { display: none; }   /* 3D-Bühne zeigt ihre eigenen Schritte */
 /* Auswahl: zwei Ebenen mit je drei Knöpfen */
 .tm-node:focus { outline: none; }
 .tm-node:focus-visible .tm-halo { opacity: 1; stroke-width: 3; filter: drop-shadow(0 0 10px var(--hue)); }
@@ -825,8 +845,10 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
 .tm-eval .chips { list-style: none; margin: 0; padding: 0; grid-column: 2 / -1; }
 .tm-eval .more { grid-column: 3; grid-row: 1; color: var(--hue); }
 @media (max-width: 560px) {
-  .tm-svg :is(.tm-t, .tm-d, .tm-k, .tm-st text, .tm-ring-t) { display: none; }  /* zu klein; Name steht in der Karte und auf der Bühne */
+  .tm-svg :is(.tm-t, .tm-d, .tm-k, .tm-lab, .tm-st text, .tm-ring-t) { display: none; }  /* zu klein; Name steht in der Karte und auf der Bühne */
   .tm-ok { display: none; }  /* Chip-Text zu klein; Ghost + Warten zeigen die Bestätigung weiter */
+  .tm-pp ol { gap: 8px; }
+  .tm-pp li + li::after { content: none; }  /* Leiste bricht um: Pfeil stünde sonst am Zeilenanfang; USER-Schritt ersetzt hier den Chip */
   .tm-eval { grid-template-columns: minmax(0, 1fr); padding: 16px; }
   .tm-eval .bi-l { display: none; }
   .tm-eval :is(.chips, .more) { grid-column: auto; grid-row: auto; }
@@ -1216,13 +1238,16 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
             <g class="tm-node" data-m="ui" tabindex="0" role="button" aria-pressed="false" aria-label="User Interface" data-en-aria="User interface" style="--hue: var(--accent)"><circle class="tm-halo" cx="470.6" cy="431.8" r="39"/><circle class="tm-dot" cx="470.6" cy="431.8" r="30"/><use href="#i-touch" x="457.6" y="418.8" width="26" height="26"/><text class="tm-t" x="512.6" y="427.8" text-anchor="start" data-en="User interface">User Interface</text><text class="tm-d" x="512.6" y="446.8" text-anchor="start">UX | CONTROL INTERFACE</text></g>
             <g class="tm-shared"><rect x="286" y="562" width="148" height="28" rx="4"/><text x="360" y="580.5" text-anchor="middle">SHARED CONTROL</text></g>
             
-            <path class="tm-cmd" d="M434 576 H440 Q456 576 456 592 V643"/>
+            <path class="tm-cmd" d="M434 568 H500 Q512 568 512 580 V648 Q512 660 500 660 H473"/>
             <g class="tm-ok" aria-hidden="true"><line x1="262" y1="576" x2="286" y2="576"/><rect class="tm-ok-b" x="70" y="562" width="192" height="28" rx="4"/><rect class="tm-ok-bar" x="74" y="586" width="184" height="2" rx="1"/><use class="tm-ok-i" href="#i-touch" x="78" y="568" width="16" height="16"/><text class="tm-ok-t" x="102" y="580.5"></text><circle class="tm-ok-rip" cx="180" cy="576" r="24"/></g>
-            <g class="tm-ghost" aria-hidden="true"><path class="tm-arm-l"/><path class="tm-arm-l s"/><path class="tm-arm-l t"/><circle r="13"/><circle r="9"/><rect width="16" height="6" rx="1"/></g>
+            <g class="tm-ghost" aria-hidden="true"><path class="tm-arm-o"/><path class="tm-arm-o s"/><path class="tm-arm-o t"/><path class="tm-arm-l"/><path class="tm-arm-l s"/><path class="tm-arm-l t"/><circle r="13"/><circle r="9"/><rect width="16" height="6" rx="1"/></g>
             <g class="tm-arm"><rect class="tm-arm-b" x="404" y="716" width="104" height="12" rx="2"/><rect class="tm-arm-p" x="430" y="668" width="52" height="50" rx="4"/><path class="tm-arm-l" d="M456 660 L388 626"/><path class="tm-arm-l s" d="M388 626 L326 652"/><path class="tm-arm-l t" d="M326 652 L326 676"/><circle class="tm-arm-j" cx="456" cy="660" r="17"/><circle class="tm-arm-j" cx="388" cy="626" r="13"/><circle class="tm-arm-j" cx="326" cy="652" r="9"/><rect class="tm-arm-c" x="318" y="676" width="16" height="6" rx="1"/><text class="tm-t" x="528" y="686">xArm Lite 6</text><text class="tm-d" x="528" y="705" data-en="TWIN · HARDWARE">TWIN · HARDWARE</text></g>
-            <g class="tm-vis" style="--hue: var(--green)"><g class="tm-target"><rect class="tm-obj" x="308" y="694" width="36" height="28" rx="2"/><path class="tm-bbox" d="M300 698v-12h12 M340 686h12v12 M352 718v12h-12 M312 730h-12v-12"/></g><line class="tm-vline" x1="226" y1="708" x2="296" y2="708"/><circle class="tm-dot" cx="200" cy="708" r="26"/><use href="#i-scan" x="188" y="696" width="24" height="24"/><text class="tm-k" x="162" y="682" text-anchor="end" data-en="ASSISTANCE">ASSISTENZ</text><text class="tm-t" x="162" y="706" text-anchor="end">Vision</text><text class="tm-d" x="162" y="725" text-anchor="end">ZED MINI · YOLOV8</text></g>
+            <g class="tm-vis" style="--hue: var(--green)"><g class="tm-target"><rect class="tm-obj" x="308" y="694" width="36" height="28" rx="2"/><path class="tm-bbox" d="M300 698v-12h12 M340 686h12v12 M352 718v12h-12 M312 730h-12v-12"/><text class="tm-lab" x="358" y="713">OBJECT</text></g><line class="tm-vline" x1="226" y1="708" x2="296" y2="708"/><text class="tm-lab tm-lab-det" x="261" y="700" text-anchor="middle">DETECTED</text><circle class="tm-dot" cx="200" cy="708" r="26"/><use href="#i-scan" x="188" y="696" width="24" height="24"/><text class="tm-k" x="162" y="682" text-anchor="end" data-en="ASSISTANCE">ASSISTENZ</text><text class="tm-t" x="162" y="706" text-anchor="end">Vision</text><text class="tm-d" x="162" y="725" text-anchor="end">ZED MINI · YOLOV8</text></g>
             <circle class="tm-pk" r="6" cx="0" cy="0"/>
             </svg>
+            <div class="tm-pp" role="group" aria-label="Pick and Place"><span class="tm-pp-t" aria-hidden="true">Pick and Place</span><ol>
+              <li>DETECTED</li><li>PLAN</li><li>USER <small>HUMAN-IN-THE-LOOP</small></li><li>GRASP</li><li>LIFT</li>
+            </ol></div>
             <figcaption class="tm-hint"><svg class="ico" aria-hidden="true"><use href="#i-pointer"/></svg><span data-en="Pick a control mode: the relevant checks accompany the command to the arm">Steuerweg wählen: Die jeweils relevanten Prüfungen begleiten den Befehl zum Arm</span></figcaption>
           </figure>
           <div class="tm-main">
@@ -3129,14 +3154,14 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
     const okBar = ok.querySelector('.tm-ok-bar'), okRip = ok.querySelector('.tm-ok-rip'), cmd = svg.querySelector('.tm-cmd');
     const gh = svg.querySelector('.tm-ghost');
     const parts = g => [...$$('.tm-arm-l', g), ...$$('circle', g).slice(-2), g.querySelector(g === arm ? '.tm-arm-c' : 'rect')];
-    const armP = parts(arm), ghP = parts(gh);
+    const armP = parts(arm), ghP = parts(gh), ghO = $$('.tm-arm-o', gh);
     const J1 = [456, 660], L1 = Math.hypot(68, 34), L2 = Math.hypot(62, 26);
     const pose = (x, y) => {   // Ellbogen oben; Winkel beider Glieder, damit Bewegungen als Gelenkdrehung interpoliert werden
       const dx = x - J1[0], dy = y - J1[1], d = Math.hypot(dx, dy);
       const a1 = Math.atan2(dy, dx) + Math.acos((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d));
       return [a1, Math.atan2(y - J1[1] - L1 * Math.sin(a1), x - J1[0] - L1 * Math.cos(a1))];
     };
-    const HOME = pose(338, 636), GRASP = pose(326, 664), LIFT = pose(326, 652);   // LIFT = Zeichnung im Markup
+    const HOME = pose(420, 604), GRASP = pose(326, 664), LIFT = pose(326, 652);   // LIFT = Zeichnung im Markup; HOME oben rechts, damit der Ghost nicht hinter dem Arm verschwindet
     const put = ([a1, a2], [l1, l2, l3, j2, j3, c]) => {
       const x2 = J1[0] + L1 * Math.cos(a1), y2 = J1[1] + L1 * Math.sin(a1), x3 = x2 + L2 * Math.cos(a2), y3 = y2 + L2 * Math.sin(a2), f = v => v.toFixed(1);
       l1.setAttribute('d', `M${J1[0]} ${J1[1]} L${f(x2)} ${f(y2)}`); l2.setAttribute('d', `M${f(x2)} ${f(y2)} L${f(x3)} ${f(y3)}`);
@@ -3144,6 +3169,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
       j2.setAttribute('cx', f(x2)); j2.setAttribute('cy', f(y2)); j3.setAttribute('cx', f(x3)); j3.setAttribute('cy', f(y3));
       c.setAttribute('x', f(x3 - 8)); c.setAttribute('y', f(y3 + 24));
     };
+    const ghost = p => { put(p, ghP); ghO.forEach((o, i) => o.setAttribute('d', ghP[i].getAttribute('d'))); };   // Kontur folgt den Gliedern
     const mix = (p, q, e) => p.map((v, i) => { const d = Math.atan2(Math.sin(q[i] - v), Math.cos(q[i] - v)); return v + d * e; });   // kürzester Winkelweg (atan2 springt bei ±180°)
     let tok = 0, at = LIFT, okKey = '';
     const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -3162,38 +3188,43 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
     const chip = (key, cls) => { okKey = key; const [de, en, ico] = TXT[key]; okT.textContent = T(de, en); okI.setAttribute('href', ico); ok.setAttribute('class', `tm-ok on ${cls}`); };
     document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => requestAnimationFrame(() => { if (okKey) okT.textContent = T(...TXT[okKey]); })));
     const bar = v => { okBar.style.transform = `scaleX(${v.toFixed(3)})`; };
+    // Schrittleiste: 0 DETECTED · 1 PLAN · 2 USER · 3 GRASP · 4 LIFT; i = aktueller Schritt (5 = alle erledigt), PLAN entfällt ohne Ghost
+    const ppS = $$('.tm-pp li', tm);
+    const pp = (i, skip = false) => ppS.forEach((li, j) => { const s = skip && j === 1; li.classList.toggle('skip', s); li.classList.toggle('done', j < i && !s); li.classList.toggle('cur', j === i); });
     const kind = m => (m === 'gamepad' || m === 'vr' ? 'live' : m === 'blick' ? 'dwell' : 'plan');
     const reset = () => {   // neue Eingabe: Chip + Ghost weg, Objekt zurück auf den Tisch, Arm in Grundstellung, Vision sucht
       const my = ++tok; okKey = '';
       ok.setAttribute('class', 'tm-ok'); gh.classList.remove('on'); vis.classList.remove('scan'); vis.classList.add('seek');
-      tgt.classList.remove('held'); tgt.style.transform = '';
-      moveArm(my, HOME, 700);
+      tgt.classList.remove('held'); tgt.style.transform = ''; pp(-1);
+      moveArm(my, HOME, 1000);
     };
     const seq = async m => {
-      const my = tok, k = kind(m), alive = () => my === tok;
+      const my = tok, k = kind(m), alive = () => my === tok, skip = k !== 'plan';
       [ok, gh].forEach(el => el.style.setProperty('--hue', routes.get(m).style.getPropertyValue('--hue')));
-      if (reduce) { chip(k === 'plan' ? 'yes' : k === 'dwell' ? 'fired' : m, k === 'live' ? '' : 'yes'); bar(k === 'live' ? 0 : 1); return; }
-      vis.classList.add('scan'); vis.classList.remove('seek');   // Vision rastet auf dem Objekt ein
-      await wait(650); if (!alive()) return;
+      if (reduce) { chip(k === 'plan' ? 'yes' : k === 'dwell' ? 'fired' : m, k === 'live' ? '' : 'yes'); bar(k === 'live' ? 0 : 1); pp(5, skip); return; }
+      vis.classList.add('scan'); vis.classList.remove('seek'); pp(0, skip);   // Vision rastet auf dem Objekt ein
+      await wait(1100); if (!alive()) return;
       if (k === 'plan') {   // Plan als Ghost, Arm wartet; Bestätigungsfenster (real 15 s) läuft ab, bis der Mensch Execute klickt
-        put(GRASP, ghP); gh.classList.add('on'); chip('ask', 'ask'); bar(1);
-        await tween(my, 1500, (e, t) => bar(1 - .35 * t)); if (!alive()) return;
+        ghost(GRASP); gh.classList.add('on'); pp(1);
+        await wait(1200); if (!alive()) return;
+        chip('ask', 'ask'); bar(1); pp(2);
+        await tween(my, 2600, (e, t) => bar(1 - .35 * t)); if (!alive()) return;
         okRip.classList.remove('tap'); void okRip.getBoundingClientRect(); okRip.classList.add('tap');
         chip('yes', 'yes');
       } else if (k === 'dwell') {   // Blick hält ≈ 1 s auf der Schaltfläche = Klick
-        chip('dwell', 'ask'); bar(0);
+        chip('dwell', 'ask'); bar(0); pp(2, true);
         await tween(my, 1000, (e, t) => bar(t)); if (!alive()) return;
         chip('fired', 'yes');
-      } else { chip(m, ''); bar(0); }   // direkte Wege: keine Bestätigung, Arm folgt der Eingabe, solange der User steuert (Totmann gehalten)
-      await wait(250); if (!alive()) return;
+      } else { chip(m, ''); bar(0); pp(2, true); }   // direkte Wege: keine Bestätigung, Arm folgt der Eingabe, solange der User steuert (Totmann gehalten)
+      await wait(600); if (!alive()) return;
       const len = cmd.getTotalLength();   // Befehl läuft von Shared Control zum Arm
       pk.style.setProperty('--hue', ok.style.getPropertyValue('--hue'));
-      await tween(my, 450, e => { const p = cmd.getPointAtLength(len * e); pk.setAttribute('cx', p.x); pk.setAttribute('cy', p.y); pk.style.opacity = e < 1 ? 1 : 0; });
+      await tween(my, 900, e => { const p = cmd.getPointAtLength(len * e); pk.setAttribute('cx', p.x); pk.setAttribute('cy', p.y); pk.style.opacity = e < 1 ? 1 : 0; });
       if (!alive()) return;
-      await moveArm(my, GRASP, k === 'live' ? 900 : 1000); if (!alive()) return;
+      pp(3, skip); await moveArm(my, GRASP, k === 'live' ? 1500 : 1700); if (!alive()) return;
       gh.classList.remove('on'); tgt.classList.add('held');
-      await wait(250); if (!alive()) return;
-      await moveArm(my, LIFT, 650, true); if (alive()) vis.classList.remove('scan');
+      await wait(500); if (!alive()) return;
+      pp(4, skip); await moveArm(my, LIFT, 1200, true); if (alive()) { vis.classList.remove('scan'); pp(5, skip); }
     };
     const run = m => {
       cancelAnimationFrame(raf);
@@ -3206,7 +3237,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
       r.style.strokeDasharray = r.style.strokeDashoffset = len;
       pk.style.setProperty('--hue', r.style.getPropertyValue('--hue'));
       hit(0);
-      const t0 = performance.now(), dur = 1600;   // Weg ~ 520 px: langsam genug, um der Eingabe zu folgen (--t-story × 2,3)
+      const t0 = performance.now(), dur = 2400;   // Weg ~ 520 px: ruhig genug, um der Eingabe zu folgen (Wunsch User 07.12.2026: langsamer)
       const step = now => {
         const k = Math.min(1, (now - t0) / dur), e = ease(k), p = r.getPointAtLength(len * e);
         r.style.strokeDashoffset = len * (1 - e);
@@ -3232,7 +3263,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
     tabs.forEach(b => b.addEventListener('click', () => pick(b.dataset.m)));
     pick(cur, false);
     new IntersectionObserver(([en], obs) => { if (!en.isIntersecting) return; obs.disconnect(); seen = true; run(cur); }, { threshold: .4 }).observe(svg);
-    // 2D-Fallback: Steuerwege laufen alle 8,5 s reihum (wie die 3D-Bühne); Pause bei Zeiger/Fokus, aus nach eigener Wahl
+    // 2D-Fallback: Steuerwege laufen alle 15 s reihum (Ablauf ≈ 12 s + 3 s Endzustand; Wunsch User 07.12.2026: langsamer); Pause bei Zeiger/Fokus, aus nach eigener Wahl
     if (!reduce) {
       const order = tabs.map(b => b.dataset.m);
       let auto = true, held = false, inView = false;
@@ -3240,7 +3271,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
       tm.addEventListener('pointerenter', () => { held = true; }); tm.addEventListener('pointerleave', () => { held = false; });
       tm.addEventListener('focusin', () => { held = true; }); tm.addEventListener('focusout', () => { held = false; });
       new IntersectionObserver(([en]) => { inView = en.isIntersecting; }, { threshold: .3 }).observe(svg);
-      setInterval(() => { if (auto && seen && inView && !held && !document.hidden && !tm.classList.contains('tm-3d')) pick(order[(order.indexOf(cur) + 1) % order.length], false); }, 8500);
+      setInterval(() => { if (auto && seen && inView && !held && !document.hidden && !tm.classList.contains('tm-3d')) pick(order[(order.indexOf(cur) + 1) % order.length], false); }, 15000);
     }
   }
 
