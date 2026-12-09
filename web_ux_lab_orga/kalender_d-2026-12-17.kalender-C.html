@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="static/favicon.png?v=eb5e560819" type="image/png">
+<title>Kalender · UX Lab Orga</title>
+<link rel="stylesheet" href="static/fonts.css?v=eb5e56b9fc">
+<link rel="stylesheet" href="static/tokens.css?v=e17d0ef808">
+<link rel="stylesheet" href="static/css/fa.css?v=d745c0ce88">
+<link rel="stylesheet" href="static/app.css?v=eb5e54181f">
+<script src="static/app.js?v=d745c0c7fb" defer></script>
+<link rel="stylesheet" href="demo.css">
+<script src="demo.js"></script>
+</head>
+<body>
+
+
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<div class="app navA">
+
+  <aside class="side">
+    <a class="brand" href="index.html"><span class="logo" role="img" aria-label="Usability Lab"></span></a>
+    <nav aria-label="Hauptnavigation"><div class="grp"><span>Lab</span>
+      <a class="it " href="index.html" ><i class="fa-solid fa-house " aria-hidden="true"></i>Übersicht</a><a class="it on" href="kalender.html" data-demo-area="kalender" aria-current="page"><i class="fa-solid fa-calendar-days " aria-hidden="true"></i>Kalender</a><a class="it " href="stundenplan.html" data-demo-area="plan" ><i class="fa-solid fa-calendar-week " aria-hidden="true"></i>Stundenplan</a><a class="it " href="ux-lab.html" data-demo-area="buchen" ><i class="fa-solid fa-eye " aria-hidden="true"></i>UX Lab buchen</a><a class="it " href="team.html" data-demo-area="team" ><i class="fa-solid fa-users " aria-hidden="true"></i>Team</a><a class="it " href="berichte.html" ><i class="fa-solid fa-file-lines " aria-hidden="true"></i>Berichte</a><a class="it " href="geraete.html" data-demo-area="geraet" ><i class="fa-solid fa-toolbox " aria-hidden="true"></i>Geräte</a><a class="it " href="zugaenge.html" ><i class="fa-solid fa-key " aria-hidden="true"></i>Zugänge</a>
+    </div><div class="grp"><span>Projektarbeit</span>
+      <a class="it " href="projekte.html" data-demo-area="projekte" ><i class="fa-solid fa-folder-open " aria-hidden="true"></i>Projekte</a><a class="it " href="dateien.html" data-demo-area="upload" ><i class="fa-solid fa-photo-film " aria-hidden="true"></i>Dateien</a>
+    </div><div class="grp"><span>Verwaltung</span>
+      <a class="it " href="nutzer.html" data-demo-area="rechte" ><i class="fa-solid fa-user-shield " aria-hidden="true"></i>Nutzer &amp; Rechte</a><a class="it " href="einstellungen.html" ><i class="fa-solid fa-gear " aria-hidden="true"></i>Einstellungen</a>
+    </div></nav>
+    <div class="me">
+      <a href="profil.html" title="Demo-Admin" ><span class="av " aria-hidden="true">D</span><span class="break"><b>Demo-Admin</b><small class="sm2">Admin</small></span></a>
+      <form method="post" action="#"><button class="btn ghost sm" aria-label="Abmelden" title="Abmelden"><i class="fa-solid fa-arrow-right-from-bracket " aria-hidden="true"></i></button></form>
+    </div>
+  </aside>
+
+  <main id="main" class="" tabindex="-1"><div class="demo-bar" role="note"><b>Demo</b><span>Alle Personen, Geräte und Daten sind erfunden · Speichern, Hochladen und Anmelden sind abgeschaltet</span><span class="demo-msg" role="status" aria-live="polite"></span></div>
+  
+    <div class="topbar">
+      <form class="search" role="search" action="#"><i class="fa-solid fa-magnifying-glass " aria-hidden="true"></i><label class="vh" for="q">Suchen</label><input id="q" name="q" type="search" placeholder="Person oder Gerät …" autocomplete="off"></form>
+      <span class="sp"></span>
+      
+
+
+
+
+
+
+
+
+
+
+<div class="hi">
+  
+
+  <button type="button" class="hi-team" popovertarget="hi-onpop">
+    <span class="hi-avs" aria-hidden="true"><span class="av " aria-hidden="true">D</span></span>
+    <span class="hi-on-t">1 online</span><span class="vh"> – wer gerade online ist</span></button>
+  <div class="hi-pop" id="hi-onpop" popover role="dialog" aria-labelledby="hi-onpop-h"><div class="hi-pop-h" id="hi-onpop-h">Gerade online</div>
+    <ul class="hi-list"><li><span class="av " aria-hidden="true">D</span><span>Demo-Admin (du)<small>Admin</small></span></li></ul>
+    <p class="hi-note">aktiv in den letzten 5 Minuten</p></div>
+  
+
+
+  <button type="button" class="hi-bell" popovertarget="hi-bellpop" aria-label="5 fällig"><i class="fa-solid fa-bell " aria-hidden="true"></i><span class="hi-badge" aria-hidden="true">5</span></button>
+  <div class="hi-pop" id="hi-bellpop" popover role="dialog" aria-labelledby="hi-bellpop-h"><div class="hi-pop-h" id="hi-bellpop-h">Fällig</div>
+    <ul class="hi-list"><li><a href="geraete-4.html"><i class="fa-solid fa-box hi-w" aria-hidden="true"></i><span>Rückgabe überfällig<small>Tobii Pro Glasses 3 · Paul Richter</small></span></a></li><li><a href="ux-lab-4.html"><i class="fa-solid fa-eye hi-w" aria-hidden="true"></i><span>UX Lab: Anfrage wartet auf dich<small>9.12. · 13–15 Uhr · Pflege-App · Lena Hoffmann</small></span></a></li><li><a href="ux-lab-6.html"><i class="fa-solid fa-eye hi-w" aria-hidden="true"></i><span>UX Lab: Anfrage wartet auf dich<small>10.12. · 13–16 Uhr · Kiosk-UI Runde 2 · Paul Richter</small></span></a></li><li><a href="geraete-6.html"><i class="fa-solid fa-hand-holding " aria-hidden="true"></i><span>Reserviert – heute abholen<small>Sony Alpha 7 IV · Clara Neumann</small></span></a></li><li><a href="ux-lab-8.html"><i class="fa-solid fa-eye " aria-hidden="true"></i><span>UX Lab: Anfrage wartet auf dich<small>15.12. · 10–12 Uhr · Lernplattform · Tim Schröder</small></span></a></li></ul>
+    </div>
+
+
+  <span class="hi-date"><span data-clock="date">Mi, 9. Dez.</span><span class="hi-kw"> · KW <span data-clock="kw">50</span></span></span>
+  <time class="hi-time" data-clock="time">20:36</time>
+  <button type="button" class="hi-net" popovertarget="hi-netpop"><i class="fa-solid fa-wifi " aria-hidden="true"></i><span class="hi-nm">UXLab-WLAN</span><span class="hi-du"><span class="hi-k">du</span><span class="mono">192.0.2.23</span></span><span class="hi-app"><span class="hi-k">App</span><span class="mono">192.0.2.10:8110</span></span><i class="fa-solid fa-chevron-down " aria-hidden="true"></i><span class="vh"> – Netz und Verbindung</span></button>
+  
+
+<form method="post" action="#" class="hi-theme"><input type="hidden" name="area" value="theme"><input type="hidden" name="next" value="/kalender?d=2026-12-17">
+  <button name="variant" value="dark" class="to-dark" aria-label="Dunkles Farbschema" title="Dunkles Farbschema"><i class="fa-solid fa-moon " aria-hidden="true"></i></button>
+  <button name="variant" value="light" class="to-light" aria-label="Helles Farbschema" title="Helles Farbschema"><i class="fa-solid fa-sun " aria-hidden="true"></i></button>
+</form>
+
+<form method="post" action="#" class="hi-lang" role="group" aria-label="Sprache"><input type="hidden" name="area" value="lang"><input type="hidden" name="next" value="/kalender?d=2026-12-17"><button name="variant" value="de" lang="de" aria-pressed="true" title="Deutsch"><span aria-hidden="true">DE</span><span class="vh">Deutsch</span></button><button name="variant" value="en" lang="en" aria-pressed="false" title="English"><span aria-hidden="true">EN</span><span class="vh">English</span></button>
+</form>
+
+  
+<div class="hi-pop" id="hi-netpop" popover role="dialog" aria-labelledby="hi-netpop-h"><div class="hi-pop-h" id="hi-netpop-h">Netz und Verbindung</div>
+  <dl class="hi-dl">
+    <dt>Netz</dt><dd><span>UXLab-WLAN</span><span class="hi-k"><i class="fa-solid fa-check " aria-hidden="true"></i> dein Gerät ist im Lab-Netz</span></dd>
+    <dt>Dein Gerät</dt><dd><span class="mono">192.0.2.23</span></dd>
+    <dt>App für andere Geräte</dt><dd><span class="mono" id="hi-url">https://192.0.2.10:8110</span><button type="button" class="btn sm" data-copy="hi-url"><i class="fa-solid fa-copy " aria-hidden="true"></i><span>Kopieren</span></button><span class="hi-k" id="hi-url-st" role="status"></span></dd>
+    <dt>Verbindung</dt><dd>HTTPS, verschlüsselt</dd>
+    <dt>Server-Zeit</dt><dd class="mono">09.12.2026 · 20:36:49</dd>
+  </dl>
+</div>
+
+</div>
+
+      <a class="btn pri" href="kalender-termin-neu.html"><i class="fa-solid fa-plus " aria-hidden="true"></i><span>Termin</span></a>
+
+    </div>
+  
+    <div class="page">
+
+
+
+
+<div class="ph">
+  <div><h1>Kalender · Wintersemester 2026/27</h1><p class="sub">01.10.2026 – 31.03.2027</p></div>
+  <div class="acts">
+<form method="post" action="#" class="seg" aria-label="Ansicht Kalender">
+  <input type="hidden" name="area" value="kalender"><input type="hidden" name="next" value="/kalender?d=2026-12-17">
+  <button name="variant" value="A" class="" aria-pressed="false">Monat</button><button name="variant" value="B" class="" aria-pressed="false">Woche</button><button name="variant" value="C" class="on" aria-pressed="true">Semester</button>
+</form>
+
+    <nav class="row" aria-label="Zeitraum">
+      
+      <a class="btn" href="kalender.html" data-demo-area="kalender">Heute</a>
+      </nav>
+    <a class="btn" href="kalender-semester.html"><i class="fa-solid fa-bookmark " aria-hidden="true"></i><span>Semester &amp; Zeiträume</span></a>
+    </div>
+</div>
+<form method="post" action="#" class="lay" role="group" aria-label="Ebenen im Kalender"><input type="hidden" name="next" value="/kalender?d=2026-12-17">
+  <span class="lbl">Ebenen</span><button class="ltog" name="layer" value="schichten" aria-pressed="true"><i class="fa-solid fa-check " aria-hidden="true"></i><i class="fa-solid fa-users " aria-hidden="true"></i><span>Arbeitszeiten</span></button><button class="ltog" name="layer" value="buchungen" aria-pressed="true"><i class="fa-solid fa-check " aria-hidden="true"></i><i class="fa-solid fa-eye " aria-hidden="true"></i><span>UX-Lab-Buchungen</span></button><button class="ltog" name="layer" value="geraete" aria-pressed="true"><i class="fa-solid fa-check " aria-hidden="true"></i><i class="fa-solid fa-toolbox " aria-hidden="true"></i><span>Geräte</span></button><button class="ltog" name="layer" value="semester" aria-pressed="true"><i class="fa-solid fa-check " aria-hidden="true"></i><i class="fa-solid fa-bookmark " aria-hidden="true"></i><span>Semester</span></button><button class="ltog" name="layer" value="termine" aria-pressed="true"><i class="fa-solid fa-check " aria-hidden="true"></i><i class="fa-solid fa-calendar-days " aria-hidden="true"></i><span>Termine</span></button>
+</form>
+
+
+
+
+<h2 class="h3 semh">Wintersemester 2026/27 <span class="chip acc">läuft · Vorlesungswoche 9 von 15</span></h2>
+<div class="calwrap"><div class="semt nw27">
+  <div class="rl">Monat</div><div class="mo c1 e6">Okt.</div><div class="mo c6 e10">Nov.</div><div class="mo c10 e15">Dez.</div><div class="mo c15 e19">Jan.</div><div class="mo c19 e23">Feb.</div><div class="mo c23 e27">März</div><div class="mo c27 e28">Apr.</div>
+  <div class="rl">KW</div><div class="wkc num c1">40</div><div class="wkc num c2">41</div><div class="wkc num c3">42</div><div class="wkc num c4">43</div><div class="wkc num c5">44</div><div class="wkc num c6">45</div><div class="wkc num c7">46</div><div class="wkc num c8">47</div><div class="wkc num c9">48</div><div class="wkc num c10">49</div><div class="wkc num c11 now">50</div><div class="wkc num c12">51</div><div class="wkc num c13">52</div><div class="wkc num c14">53</div><div class="wkc num c15">1</div><div class="wkc num c16">2</div><div class="wkc num c17">3</div><div class="wkc num c18">4</div><div class="wkc num c19">5</div><div class="wkc num c20">6</div><div class="wkc num c21">7</div><div class="wkc num c22">8</div><div class="wkc num c23">9</div><div class="wkc num c24">10</div><div class="wkc num c25">11</div><div class="wkc num c26">12</div><div class="wkc num c27">13</div>
+  <div class="rl">Zeiträume</div><div class="band lec c3 e20" title="Vorlesungszeit · 12.10.–5.2."><span>Vorlesungszeit</span></div><div class="band exam c20 e23" title="Prüfungsphase · 8.2.–26.2."><span>Prüfungsphase</span></div><div class="band free c23 e28" title="Vorlesungsfreie Zeit · 1.3.–31.3."><span>Vorlesungsfreie Zeit</span></div>
+  <div class="rl"></div><div class="band pause c13 e15" title="Weihnachtspause · 21.12.–3.1."><span>Weihnachtspause</span></div>
+  
+  <div class="rl">UX Lab gebucht</div><div class="cnt num c1 zero">–</div><div class="cnt num c2 zero">–</div><div class="cnt num c3 zero">–</div><div class="cnt num c4 zero">–</div><div class="cnt num c5 zero">–</div><div class="cnt num c6 zero">–</div><div class="cnt num c7 zero">–</div><div class="cnt num c8 zero">–</div><div class="cnt num c9 zero">–</div><div class="cnt num c10">1</div><div class="cnt num c11 now">7</div><div class="cnt num c12">2</div><div class="cnt num c13 zero">–</div><div class="cnt num c14 zero">–</div><div class="cnt num c15 zero">–</div><div class="cnt num c16 zero">–</div><div class="cnt num c17 zero">–</div><div class="cnt num c18 zero">–</div><div class="cnt num c19 zero">–</div><div class="cnt num c20 zero">–</div><div class="cnt num c21 zero">–</div><div class="cnt num c22 zero">–</div><div class="cnt num c23 zero">–</div><div class="cnt num c24 zero">–</div><div class="cnt num c25 zero">–</div><div class="cnt num c26 zero">–</div><div class="cnt num c27 zero">–</div>
+</div></div>
+<div class="split">
+  <div class="stack"><h2 class="h3">Diese und die nächsten Wochen</h2>
+    <div class="tblwrap"><table class="tbl"><thead><tr><th scope="col">KW</th><th scope="col">Tage</th><th scope="col">Semester</th><th scope="col">UX Lab gebucht</th><th scope="col">Termine</th></tr></thead>
+      <tbody><tr><th scope="row" class="num">50</th><td class="num nw">7.12.–11.12.</td><td>Vorlesungswoche 9</td><td class="num">7 Buchungen</td><td>Lab-Meeting · Abgabe Poster Kiosk-UI</td></tr><tr><th scope="row" class="num">51</th><td class="num nw">14.12.–18.12.</td><td>Vorlesungswoche 10</td><td class="num">2 Buchungen</td><td>Lab-Meeting</td></tr><tr><th scope="row" class="num">52</th><td class="num nw">21.12.–25.12.</td><td>Weihnachtspause</td><td class="num">0 Buchungen</td><td>—</td></tr><tr><th scope="row" class="num">53</th><td class="num nw">28.12.–1.1.</td><td>Weihnachtspause</td><td class="num">0 Buchungen</td><td>—</td></tr><tr><th scope="row" class="num">1</th><td class="num nw">4.1.–8.1.</td><td>Vorlesungswoche 11</td><td class="num">0 Buchungen</td><td>—</td></tr></tbody></table></div></div>
+  <div class="stack"><section class="card pad"><h2 class="h3">Nächste Stichtage</h2>
+    <ul class="list"><li><b class="num nw">21.12.</b><span>Beginn: Weihnachtspause</span><span class="r nw">in 12 Tagen</span></li><li><b class="num nw">3.1.</b><span>Ende: Weihnachtspause</span><span class="r nw">in 3 Wochen</span></li><li><b class="num nw">5.2.</b><span>Ende: Vorlesungszeit</span><span class="r nw">in 8 Wochen</span></li><li><b class="num nw">8.2.</b><span>Beginn: Prüfungsphase</span><span class="r nw">in 8 Wochen</span></li><li><b class="num nw">26.2.</b><span>Ende: Prüfungsphase</span><span class="r nw">in 11 Wochen</span></li><li><b class="num nw">1.3.</b><span>Beginn: Vorlesungsfreie Zeit</span><span class="r nw">in 11 Wochen</span></li></ul>
+    </section></div>
+</div>
+
+
+</div>
+  </main>
+</div>
+</body>
+</html>

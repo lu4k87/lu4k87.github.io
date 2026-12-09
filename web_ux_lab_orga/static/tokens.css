@@ -1,14 +1,14 @@
 /* UX Lab Orga – alle Design-Tokens: Look „Usability Lab“ nach dem Brand Book in Figma (User-Wahl 2026-12-03). Komponenten in app.css nutzen nur var().
    Usability Blue = Akzent, Signal Lime (--accent-2) nur „heute“ (nie Warnung, nie Schriftfarbe auf Hell), Ink = Text und Dunkel-Modus. Schrift: Archivo.
    Theme: <html data-theme="light|dark"> aus Profil › Darstellung; ohne Attribut („System“) folgt es prefers-color-scheme.
-   --field-line = Feldrahmen ≥ 3:1 (WCAG 1.4.11) · Logo: logo-light.png / logo-dark.png, Zwischenstand bis zur SVG aus Figma */
+   --field-line = Feldrahmen ≥ 3:1 (WCAG 1.4.11) · Logo: logo-light.svg / logo-dark.svg aus Figma */
 :root{color-scheme:light;
   --font-ui:"Archivo",system-ui,sans-serif; --font-mono:"JetBrains Mono",ui-monospace,monospace;
   --font-display:var(--font-ui);
   --bg:#f2f3f7; --panel:#fbfbfd; --surface:#fff; --sunken:#eceefb; --line:#e0e2ec; --line-2:#c6c8da; --field-line:#7d7f98;
   --ink:#0b0d1a; --ink-2:#3f4057;
   --accent:#4472c2; --accent-soft:#e3ecfb; --accent-ink:#35579e; --accent-line:#aac1e9; --on-accent:#fff;
-  --accent-2:#d4ff3b; --on-accent-2:#0b0d1a; --logo:url(logo-light.png);
+  --accent-2:#d4ff3b; --on-accent-2:#0b0d1a; --logo:url(logo-light.svg);
   --warn:oklch(49% .1 80); --warn-soft:oklch(96.5% .04 90); --warn-line:oklch(84% .08 88);
   --bad:oklch(47% .16 28); --bad-soft:oklch(95.8% .025 25); --bad-line:oklch(83% .07 25);
   --ok:oklch(45% .1 150); --ok-soft:oklch(95.8% .03 150);
@@ -23,7 +23,7 @@
     --bg:#0b0d1a; --panel:#121424; --surface:#1b1c30; --sunken:#2c2f47; --line:rgb(255 255 255 / .09); --line-2:rgb(255 255 255 / .16); --field-line:#7d7f98;
     --ink:#f2f3f7; --ink-2:#c6c8da;
     --accent:#aac1e9; --accent-soft:#22304f; --accent-ink:#d7e3f8; --accent-line:#35579e; --on-accent:#0b0d1a;
-    --accent-2:#d4ff3b; --on-accent-2:#0b0d1a; --logo:url(logo-dark.png);
+    --accent-2:#d4ff3b; --on-accent-2:#0b0d1a; --logo:url(logo-dark.svg);
     --warn:oklch(86% .12 92); --warn-soft:oklch(28% .045 88); --warn-line:oklch(46% .07 88);
     --bad:oklch(77% .13 25); --bad-soft:oklch(28% .05 25); --bad-line:oklch(45% .09 25);
     --ok:oklch(79% .11 150); --ok-soft:oklch(27% .035 150);
@@ -37,7 +37,7 @@
   --bg:#0b0d1a; --panel:#121424; --surface:#1b1c30; --sunken:#2c2f47; --line:rgb(255 255 255 / .09); --line-2:rgb(255 255 255 / .16); --field-line:#7d7f98;
   --ink:#f2f3f7; --ink-2:#c6c8da;
   --accent:#aac1e9; --accent-soft:#22304f; --accent-ink:#d7e3f8; --accent-line:#35579e; --on-accent:#0b0d1a;
-  --accent-2:#d4ff3b; --on-accent-2:#0b0d1a; --logo:url(logo-dark.png);
+  --accent-2:#d4ff3b; --on-accent-2:#0b0d1a; --logo:url(logo-dark.svg);
   --warn:oklch(86% .12 92); --warn-soft:oklch(28% .045 88); --warn-line:oklch(46% .07 88);
   --bad:oklch(77% .13 25); --bad-soft:oklch(28% .05 25); --bad-line:oklch(45% .09 25);
   --ok:oklch(79% .11 150); --ok-soft:oklch(27% .035 150);
