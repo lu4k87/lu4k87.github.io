@@ -58,19 +58,18 @@ guest ──register──▶ member without site ──site step──▶ membe
 - **Verification is about identity, not about material quality:** a verified site with a self-declared grade shows both statuses side by side.
 - **Duplicate claims** (same company and same normalised address as an existing site) stay `pending`, carry a reference to the existing site and are resolved by the administrator. The answer of the registration does not say whether an address is already registered.
 - **A VAT ID is only a claim until verification:** a pending site sees nothing of the company's other sites, and the name of a company becomes binding with its first verified site. After the site step an account can no longer change its company name or VAT ID.
-- Every status change of a site is a row in `site_verification_events` (who, when, from → to, note).
+- Every status change of a site is a row in `history` with `entity = 'site'` (who, when, from → to, note).
 
 ## Data model
 
 Defined in `src/server/db/schema.ts`; the login tables of Better Auth are in `auth-schema.ts`.
 
 ```text
-companies ─┬─▶ sites ─┬─▶ offers ─┬─▶ offer_delivery_options
-           │          │           ├─▶ offer_attribute_values ──▶ attribute_definitions
-industrial_parks ─────┘           ├─▶ offer_revisions (history)
-                                  └─▶ enquiries (from site → to site)
-auth_users ──▶ sites (1 : 1)      site_verification_events
-material_categories ─┬─▶ material_types          units ──▶ category_units
+companies ─┬─▶ sites ─┬─▶ offers ─┬─ delivery_options · attributes (JSON on the row)
+           │          │           ├─▶ offer_photos (cover photo)
+industrial_parks ─────┘           └─▶ enquiries (from site → to site)
+auth_users ──▶ sites (1 : 1)      history (every saved state: offers, requests, exchanges, contracts, site checks)
+material_categories ─┬─▶ material_types          units ◀── material_categories.unit_keys (JSON)
                      ├─▶ material_forms          demo_cases (A–E, simulated pathways)
                      └─▶ attribute_definitions
 ```
@@ -80,15 +79,13 @@ material_categories ─┬─▶ material_types          units ──▶ categor
 | `companies` | Name, VAT ID (unique when given) |
 | `industrial_parks` | Name, city, approximate centre, radius, source note, provenance |
 | `sites` | Company, branch name, industry, address, park (optional), coordinates (optional – unknown stays `NULL`), contact, capabilities, verification status + reviewer + time + note, duplicate reference, visibility switches, provenance |
-| `material_categories` · `material_types` · `material_forms` | Catalogue; a category is `enabled` or not. Types and forms belong to a category |
-| `units` · `category_units` | Unit, dimension (mass, count, volume, area), factor to the base unit; permitted units per category |
+| `material_categories` · `material_types` · `material_forms` | Catalogue; a category is `enabled` or not and lists its permitted units (`unit_keys`, JSON). Types and forms belong to a category |
+| `units` | Unit, dimension (mass, count, volume, area), factor to the base unit |
 | `attribute_definitions` | Per category: key, names, data type, unit, limits, forms it applies to, flags `required` / `critical`, `required_with` (e.g. test conditions when a melt flow rate is given) |
-| `offers` | Owner site, status, title, description, category/type/form (+ names of a chosen "other" type/form), origin, legal status, waste code, quantity + unit, minimum lot, frequency + period + expected quantity, dates, price fields, logistics fields (+ name of "other" loading equipment), evidence fields, provenance, `revision` |
-| `offer_delivery_options` | One row per accepted arrangement: EXW, FCA, DAP, DPU or custom, with named place and Incoterms version for formal terms |
-| `offer_attribute_values` | The values entered for an offer; no row = unknown |
-| `offer_revisions` | Snapshot of every saved state with actor and status – history and stale-edit evidence |
+| `offers` | Owner site, status, title, description, category/type/form (+ names of a chosen "other" type/form), origin, legal status, waste code, quantity + unit, minimum lot, frequency + period + expected quantity, dates, price fields, logistics fields (+ name of "other" loading equipment), evidence fields, provenance, `revision`; `delivery_options` (JSON: one entry per accepted arrangement – EXW, FCA, DAP, DPU or custom, with named place and Incoterms version for formal terms) and `attributes` (JSON by attribute key; a missing key = unknown) |
+| `offer_photos` | One cover photo per offer, re-encoded by the server (WebP, no metadata), kept apart so lists never load it; goes with the offer |
+| `history` | One row per saved state of an offer, request, exchange or contract and per site verification: entity + id, revision, actor, action, status, snapshot – history and stale-edit evidence |
 | `enquiries` | Offer, sending site, receiving site, topic, message, one optional response |
-| `site_verification_events` | Audit trail of verification |
 | `demo_cases` | The five illustrative cases A–E with pathway label; always marked as simulated |
 
 The former tables `users` and `agreements` of the 2026-11-18 diagram are gone: Better Auth owns the logins, and agreements belong to Level 2.
@@ -287,7 +284,7 @@ Derived from the sources while building – open for review:
 | Stale edits rejected | The revision sent by the browser must equal the one just read (`requireCurrentRevision`), and the write is applied to exactly that revision (`UPDATE … WHERE revision = <read>`), HTTP 409 otherwise – what was validated is what gets changed |
 | Names cannot look alike | Text fields reject control characters and every invisible format character (`validation/common.ts`) |
 | Limits hold under parallel requests | Enquiry limits are counted and written under a row lock of the sending site |
-| Audit trail | `offer_revisions`, `site_verification_events` |
+| Audit trail | `history` (offers, requests, exchanges, contracts, site verifications) |
 | Public data as an allow-list | `publicMap()` in `dal/map.ts` |
 | Structured errors with a request ID, no internals | `src/server/http.ts` |
 | Cross-site requests rejected on writes | Origin check + JSON-only bodies in `http.ts` |
@@ -328,10 +325,9 @@ Decided by the user on 2026-11-27: build requests (PG-17 – PG-20) and matching
 ### Data model
 
 ```text
-requests ─┬─▶ request_types ──▶ material_types        sites ──▶ requests (owner)
-          ├─▶ request_forms ──▶ material_forms
-          ├─▶ request_criteria ──▶ attribute_definitions
-          ├─▶ request_revisions (history)
+requests ─┬─ type_ids · form_ids (JSON, catalogue ids)   sites ──▶ requests (owner)
+          ├─ criteria (JSON by attribute key)
+          ├─ history (entity = 'request')
           └─▶ request_responses (from site → to site, optional offer, answered revision)
 ```
 
@@ -382,7 +378,7 @@ Decided by the user on 2026-11-27: build PG-23 – PG-26 now; the freight-adjust
 offers ◀── negotiations ──▶ requests (optional)          sites ──▶ negotiations (offerer, requester)
               ├─▶ proposal_revisions (insert only: one row per proposal, terms + validity)
               └─▶ exchanges ──▶ proposal_revisions (the accepted one)
-                     └─▶ exchange_events (history)
+                     └─ history (entity = 'exchange')
 ```
 
 - **Parties come from the server:** the owner of the offer is the offerer. If the viewer owns the offer, the request names the requester (an open request of another verified site); otherwise the viewer is the requester and a request given must be its own open one. A site never negotiates with itself. At most one **open** negotiation per offer and requesting site (partial unique index).
@@ -489,7 +485,7 @@ Decided by the user on 2026-11-27: build the rest of Level 2. No real payment pr
 ### Data model
 
 ```text
-negotiations ──▶ contracts (snapshot + hash, signatures) ──▶ contract_events
+negotiations ──▶ contracts (snapshot + hash, signatures) ── history (entity = 'contract')
 exchanges ──▶ payments (amount, lines, provider ref, keys) ──▶ payment_events (site or provider, event id once)
 negotiations ──▶ chain_consents (site, assessment + revision, proposal revision)
 impact_factors + source_url (required unless example)
