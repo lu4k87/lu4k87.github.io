@@ -135,6 +135,9 @@ draft ──publish──▶ active ──close──▶ closed
 - Default validity 30 days (1–90 selectable). Renewal runs the publish validation again and sets a new expiry date.
 - Closing is idempotent, keeps the offer under My offers, removes it from search and map and disables contact. **Closing never records an exchange.**
 - A draft may be incomplete (only a title is required). It becomes active only when `publishProblems` returns no problem.
+- The listing description is optional for offers and requests (user 2026-12-10, “why do I have to describe the material?”); the form calls it “Listing description”.
+- **Form order** (user 2026-12-10, “erst die zwingenden Felder, weiter unten die optionalen”): the offer form shows the four sections with required fields first – material; quantity and availability; origin, evidence and price; handover and delivery – and below the heading “Optional details” three closed sections – description and technical values; minimum lot and timing; logistics, waste code and documents. The request form: material and quantity first, then description and technical requirements, minimum lot and timing, origin and evidence, commercial requirements. When editing every section is open; a problem opens its section.
+- The preview page (offer) and the page of an own request draft show the Publish button below the listing too, not only at the top.
 
 ### Quantity and units (L1-007)
 
@@ -142,6 +145,7 @@ draft ──publish──▶ active ──close──▶ closed
 - Minimum lot and expected recurring quantity use the offer's unit; the minimum lot may not exceed the current stock.
 - **Current stock and expected future output are separate fields** and are shown separately.
 - Only kg and t are converted into each other. Mass, count, volume and area are never converted across dimensions.
+- **Upper limits** (user 2026-12-10, “999 999 kg is possible – set sensible limits”), checked in drafts already, in the browser and on the server (`units.ts`, `listing.ts`): at most 500 t (500 000 kg), 100 000 items, 5 000 m³ or 50 000 m² per listing – for stock, minimum lot and expected output, and for the need and minimum lot of a request (`QUANTITY_TOO_LARGE`); a price or price ceiling of at most 100 000 € per unit (`PRICE_TOO_HIGH`); dates at most two years ahead (`DATE_TOO_FAR`).
 
 ### Price (L1-008, D06)
 
