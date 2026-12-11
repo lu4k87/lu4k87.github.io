@@ -54,7 +54,7 @@
 <g class="node">
 <rect x='560' y='230' width='280' height='96' rx='9' fill='#f1f5f9' stroke='#475569' stroke-width='1.6'/>
 <text x='700.0' y='266.0' font-family='Inter, Segoe UI, Helvetica, Arial, sans-serif' font-size='13.5' font-weight='700' text-anchor='middle' fill='#0f172a'>Workstation (server PC)</text>
-<text x='700.0' y='282.0' font-family='Inter, Segoe UI, Helvetica, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#334155'>Ubuntu 22.04 · ROS 2 Humble</text>
+<text x='700.0' y='282.0' font-family='Inter, Segoe UI, Helvetica, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#334155'>Ubuntu 24.04 · ROS 2 Jazzy</text>
 <text x='700.0' y='298.0' font-family='Inter, Segoe UI, Helvetica, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#334155'>RTX A5000 · Nexus, UIs, MoveIt</text>
 </g>
 <g class="node">

@@ -102,8 +102,6 @@ Im Popup **RUN DEV SETUP** den Modus **Robot | Digital Twin** wählen und **EXEC
 
 Alle Ports: [7.4 Netzwerk & Ports](de/running.html#74-netzwerk---port-architektur).
 
-**Mac (Apple Silicon):** bauen, testen und simulieren in einer getrennten Docker-VM ohne Kameras und GPU – docker/mac/README.md.
-
 ## 📚 Dokumentation
 
 | Seite | Kapitel | Inhalt |
