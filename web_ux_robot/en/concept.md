@@ -114,7 +114,7 @@ Mostly affordable off-the-shelf components (COTS) – without sacrificing precis
 - **Reliability check:** scientific comparison of low-cost hardware with expensive industrial systems.
 
 ### 🧩 Modular & Industry Standard
-Fully integrated into ROS 2 Humble; standard communication primitives keep the platform interoperable with industrial ecosystems:
+Fully integrated into ROS 2 Jazzy; standard communication primitives keep the platform interoperable with industrial ecosystems:
 
 - **Native ROS 2:** nodes, topics, services and actions – compatible with MoveIt 2 and current sensor SDKs.
 - **Encapsulated subsystems:** modules such as VLA pipelines or gaze control drivers can be replaced or extended on their own.

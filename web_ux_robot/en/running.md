@@ -15,7 +15,7 @@
 
 ### 1. Build & Source Workspace
 ```bash
-cd ~/dev_ws
+cd ~/mk_dev/dev_ws
 colcon build --symlink-install
 source install/setup.bash
 ```
@@ -73,12 +73,12 @@ Normally in robotics, multiple terminals must be opened to execute a multitude o
 ```bash
 ./ros2_nexus/ros2_nexus_web_start.sh
 ```
-The script checks Flask, sources ROS 2 Humble and the workspace, starts the Nexus Web Backend (Flask, port 8080) unless it is already running, and opens the UX | Nexus Launcher: as a frameless WebKitGTK window (`ros2_nexus_popup_window.py`, centered, about 70 % × 95 % of the screen; needs `gir1.2-webkit2-4.1`, on 22.04 `gir1.2-webkit2-4.0`), otherwise Chrome / Chromium in `--app` mode or the default browser. Keep the terminal open: closing the Nexus window also stops the backend and the terminal, and closing the terminal stops the backend. If the backend crashes, the terminal stays open with the traceback.
+The script checks Flask, sources ROS 2 Jazzy (via `tools/ros_env.sh`, including `~/venv`) and the workspace, starts the Nexus Web Backend (Flask, port 8080) unless it is already running, and opens the UX | Nexus Launcher: as a frameless WebKitGTK window (`ros2_nexus_popup_window.py`, centered, about 70 % × 95 % of the screen; needs `gir1.2-webkit2-4.1`), otherwise Chrome / Chromium in `--app` mode or the default browser. Keep the terminal open: closing the Nexus window also stops the backend and the terminal, and closing the terminal stops the backend. If the backend crashes, the terminal stays open with the traceback.
 
 **Start Page = Start Popup:** `http://localhost:8080/` only shows the start popup (RUN DEV SETUP in three steps ① Robot › ② Components › ③ Start with the choice Robot | Digital Twin / Robot | Hardware, see below and 7.7). In the frameless window you drag the window by the popup header, a double-click on the header maximizes it and the popup's X closes the app; in a normal browser tab, closing the popup (X, Cancel, Esc) brings it back. The environment sits in one line below the title (user @ host, IP, domain, RMW, DDS scope, LAN traffic); **Details** or the arrow on the right of the popup header opens the full network bar (network interface, traffic sparkline, the DDS *Localhost only* switch, scope with guide link); the state is stored in the browser (collapsed by default).
 
 **Robot profiles (step ①):** every arm is one YAML in `src/robot_profiles/profiles/<id>.yaml` (package `robot_profiles`): URDF/xacro, MoveIt planning group, base/flange/TCP frame, IK solver (`kdl`, `pick_ik`, `trac_ik`), start launch per mode, home pose and release `safety.real`. Joints and limits always come from the URDF.
-- **Profiles:** xArm Lite 6 (default, the only one with *Robot | Hardware released*), xArm 5, xArm 7, ABB IRB 1100 (`src/abb_irb1100_support`), Franka FR3 (`src/franka_fr3_support`, profile `franka_fr3.yaml`, needs the apt package `ros-humble-franka-description`, no libfranka) – *Robot | Digital Twin only*; UR5e, Kinova Gen3 – *Draft* (packages missing, *Install* copies the command).
+- **Profiles:** xArm Lite 6 (default, the only one with *Robot | Hardware released*), xArm 5, xArm 7, ABB IRB 1100 (`src/abb_irb1100_support`), Franka FR3 (`src/franka_fr3_support`, profile `franka_fr3.yaml`, needs `franka_description`, which has no Jazzy apt package → build it from source; no libfranka) – *Robot | Digital Twin only*; UR5e, Kinova Gen3 – *Draft* (packages missing, *Install* copies the command).
 - **Section ① Robot:** one card per profile with joints, payload, reach and release badge; below it the check list of the marked card (URDF chain, joint limits, meshes, SRDF group, IK samples), *Check again* reruns it (`POST /api/robot/validate`). *Select* sets the active profile (`POST /api/robot/active`) – locked while a stack runs, while `ROBOT_PROFILE` is set for the Nexus backend, for a *Draft*, with missing ROS packages or a broken profile YAML.
 - **Active profile:** environment variable `ROBOT_PROFILE` → `config/robot.local.yaml` (`active: <id>`, per computer, not in Git, written by the UX | Nexus Launcher) → default `xarm_lite6`.
 - **Start:** `ros2 launch robot_profiles robot_bringup.launch.py mode:=fake|real [robot_profile:=<id>]` includes the profile's start launch; **Robot | Hardware** only with `safety.real: allowed` – otherwise the launch aborts before anything starts, and the UX | Nexus Launcher also blocks the start in its backend.
@@ -86,7 +86,7 @@ The script checks Flask, sources ROS 2 Humble and the workspace, starts the Nexu
 
 **Launch via Terminal (backend only):**
 ```bash
-cd ~/dev_ws
+cd ~/mk_dev/dev_ws
 python3 ros2_nexus/ros2_nexus_web.py
 # → Opens at http://localhost:8080 (accessible in LAN, e.g., http://192.168.x.x:8080)
 ```
@@ -98,7 +98,7 @@ python3 ros2_nexus/ros2_nexus_web.py
 
 **Ubuntu App Integration (One-Click Installer):** Both the **UX | Nexus Launcher** and the **UX | Control Interface** can be registered as native Ubuntu applications with custom high-resolution icons. The Nexus entry runs `ros2_nexus_web_start.sh` in a terminal (frameless window, see above), the UX | Control Interface entry opens its own Chrome `--app` profile. Simply run the automated installer script:
 ```bash
-cd ~/dev_ws/ros2_nexus && bash install_app.sh
+cd ~/mk_dev/dev_ws/ros2_nexus && bash install_app.sh
 ```
 This automatically configures the paths, copies desktop shortcuts to `~/.local/share/applications/`, and updates the desktop database. Afterwards, you can launch the UX | Nexus Launcher (menu entry **"UX | Nexus Launcher"**) and the UX | Control Interface (menu entry **"UX | Control Interface"**) directly from the Ubuntu Activities application menu or pin them to the Ubuntu dock.
 
@@ -219,7 +219,7 @@ Execute the following in **every** terminal before launching nodes:
 export ROS_DOMAIN_ID=66
 export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 export ROS_LOCALHOST_ONLY=0
-source ~/dev_ws/install/setup.bash
+source ~/mk_dev/dev_ws/install/setup.bash
 ```
 
 
@@ -261,8 +261,8 @@ sudo systemctl start lo-multicast.service
 **Alternative without `sudo` (`ros2_nexus/cyclonedds.xml`):** Where you cannot enable multicast on `lo`, the participant limit itself can be lifted instead. Without multicast CycloneDDS falls back to unicast discovery, where `MaxAutoParticipantIndex` (default 9) caps a domain at roughly eight participants - the xArm servo launch alone brings twelve nodes, so everything started afterwards dies. `ros2_nexus/cyclonedds.xml` raises that cap, and the UX | Nexus Launcher exports `CYCLONEDDS_URI` for it automatically (the generated scripts do source `~/.bashrc`, but that returns early in non-interactive shells, so the variable would never arrive). For plain terminals, add this to your `~/.bashrc` - ideally at the very top, next to the other ROS variables:
 
 ```bash
-[ -f "$HOME/dev_ws/ros2_nexus/cyclonedds.xml" ] && \
-    export CYCLONEDDS_URI="file://$HOME/dev_ws/ros2_nexus/cyclonedds.xml"
+[ -f "$HOME/mk_dev/dev_ws/ros2_nexus/cyclonedds.xml" ] && \
+    export CYCLONEDDS_URI="file://$HOME/mk_dev/dev_ws/ros2_nexus/cyclonedds.xml"
 ```
 
 > Note that this only raises a limit - it does not restore multicast. The systemd service above remains the better fix; use the config where you have no root access.
@@ -341,7 +341,7 @@ sudo sysctl -p /etc/sysctl.d/60-cyclonedds.conf
 | **Robot motion stops abruptly / Servo refuses jogging** | Hard table barrier or Singularity collision guard engaged. | Check `/ui/collision_msg` for active boundary alerts. Inspect `/servo_server/status` codes (`0` = no warning, `1` = approaching singularity, `2` = halt: singularity, `3` = approaching collision, `4` = halt: collision, `5` = halt: joint bound). Drive the arm upwards using the LT trigger to clear the caution zone. |
 | **Stereolabs ZED Mini camera fails to initialize** | Camera connected to USB 2.0 port or insufficient USB bandwidth. | Plug the ZED Mini strictly into a blue **USB 3.0 / 3.1** port directly on the PC motherboard (avoid unpowered USB extension hubs). Check detection via `lsusb` and `ZED_Diagnostic`. |
 | **Voice command listener fails with missing IDL** | Custom ROS 2 IDL package not sourced in environment. | Execute `source install/setup.bash` in the terminal to expose the `whisper_idl/action/Inference` interface definition. |
-| **A node started in a terminal is invisible to the web UIs (e.g. VLA-M stays `OFFLINE` while `vla_bridge` runs)** | Different DDS environment. The UX \| Nexus Launcher sets it per sequence with the **Localhost only** switch in the popup: on = `ROS_LOCALHOST_ONLY=1` + `CYCLONEDDS_URI=file://$HOME/dev_ws/ros2_nexus/cyclonedds.xml`, off = `ROS_LOCALHOST_ONLY=0` without URI. A plain terminal often differs. | Start the node from the UX \| Nexus Launcher or export the same variables first. Compare: `tr '\0' '\n' < /proc/$(pgrep -f rosbridge_websocket)/environ \| grep -E 'ROS_\|CYCLONE'`. |
+| **A node started in a terminal is invisible to the web UIs (e.g. VLA-M stays `OFFLINE` while `vla_bridge` runs)** | Different DDS environment. The UX \| Nexus Launcher sets it per sequence with the **Localhost only** switch in the popup: on = `ROS_LOCALHOST_ONLY=1` + `CYCLONEDDS_URI=file://$HOME/mk_dev/dev_ws/ros2_nexus/cyclonedds.xml`, off = `ROS_LOCALHOST_ONLY=0` without URI. A plain terminal often differs. | Start the node from the UX \| Nexus Launcher or export the same variables first. Compare: `tr '\0' '\n' < /proc/$(pgrep -f rosbridge_websocket)/environ \| grep -E 'ROS_\|CYCLONE'`. |
 | **UX \| Control Interface shows `Mode WAIT`, rosbridge RTT `–` and no robot in the twin although simulation and rosbridge run** | Orphaned duplicate `rosapi_node` processes from earlier sessions (same node name) or a second `move_group` – `/rosapi/nodes` calls hang. `rosapi_health` only restarts a hanging `/rosapi` of its own launch, not orphans – but it reports duplicates on `/diagnostics` (UX \| Compact Interface › System). | Kill the orphans by PID and restart rosbridge. Test: `ros2 service call /rosapi/nodes rosapi_msgs/srv/Nodes`. |
 
 </details>

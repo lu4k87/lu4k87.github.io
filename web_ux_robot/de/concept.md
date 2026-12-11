@@ -114,7 +114,7 @@ Die Dokumentation macht Architektur, Konfigurationen und Datenflüsse nachvollzi
 - **Verlässlichkeitsprüfung:** wissenschaftlicher Vergleich günstiger Hardware mit teuren Industriesystemen.
 
 ### 🧩 Modular & Industrie-Standard
-Vollständig in ROS 2 Humble integriert; standardisierte Kommunikationsprimitive halten die Plattform interoperabel mit industriellen Ökosystemen:
+Vollständig in ROS 2 Jazzy integriert; standardisierte Kommunikationsprimitive halten die Plattform interoperabel mit industriellen Ökosystemen:
 
 - **Natives ROS 2:** Nodes, Topics, Services und Actions – kompatibel mit MoveIt 2 und aktuellen Sensor-SDKs.
 - **Gekapselte Teilsysteme:** Module wie VLA-Pipelines oder Treiber der Blicksteuerung lassen sich einzeln austauschen oder erweitern.

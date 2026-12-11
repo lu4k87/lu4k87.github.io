@@ -284,7 +284,7 @@ The table below illustrates which project modules can be evaluated in pure softw
 >> |---|---|---|
 >> | `check_collisions` / `collision_check_rate` | `true` / `10.0` | *Collision checking of the whole robot body at 10 Hz.* |
 >> | `self_collision_proximity_threshold` / `scene_collision_proximity_threshold` | `0.01` | *Below these distances (1 cm) Servo slows down exponentially in all directions.* |
->> | `collision_check_type` | `stop_distance` | *Setting of the stop-distance mode (slow down from ~5 cm, halt at 2 cm via `min_allowable_collision_distance: 0.02`). According to the comment in the config, MoveIt Servo in Humble only evaluates the threshold mode, so the proximity thresholds above decide in practice.* |
+>> | `collision_check_type` | `stop_distance` | *Setting of the stop-distance mode (slow down from ~5 cm, halt at 2 cm via `min_allowable_collision_distance: 0.02`). According to the comment in the config, the key has no effect: MoveIt Servo in Jazzy only evaluates the thresholds, so the proximity thresholds above decide in practice.* |
 >> | `collision_distance_safety_factor` | `0.5` | *Safety factor of the stop-distance mode.* |
 
 </details>

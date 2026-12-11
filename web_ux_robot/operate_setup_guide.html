@@ -303,7 +303,7 @@ footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; g
           <span class="h1-name" data-en="Set up the xArm Lite 6 workstation">Arbeitsplatz xArm Lite 6 einrichten</span>
           <span class="h1-claim" data-en="&lt;span class=&quot;ln&quot;&gt;&lt;span&gt;From the box&lt;/span&gt;&lt;/span&gt; &lt;span class=&quot;ln&quot;&gt;&lt;span&gt;&lt;em&gt;to acceptance.&lt;/em&gt;&lt;/span&gt;&lt;/span&gt;"><span class="ln"><span>Vom Karton</span></span> <span class="ln"><span><em>zur Abnahme.</em></span></span></span>
         </h1>
-        <p class="abstract" data-en="From unpacking to the first safe motion: hardware, Ubuntu 22.04, ROS 2 Humble, workspace, network, add-on modules and acceptance test. &lt;b&gt;Tick each step;&lt;/b&gt; the check marks stay in this browser.">Vom Auspacken bis zur ersten sicheren Bewegung: Hardware, Ubuntu 22.04, ROS 2 Humble, Workspace, Netzwerk, Zusatzmodule und Abnahme. <b>Jeden Schritt abhaken;</b> die Häkchen bleiben in diesem Browser gespeichert.</p>
+        <p class="abstract" data-en="From unpacking to the first safe motion: hardware, Ubuntu 24.04, ROS 2 Jazzy, workspace, network, add-on modules and acceptance test. &lt;b&gt;Tick each step;&lt;/b&gt; the check marks stay in this browser.">Vom Auspacken bis zur ersten sicheren Bewegung: Hardware, Ubuntu 24.04, ROS 2 Jazzy, Workspace, Netzwerk, Zusatzmodule und Abnahme. <b>Jeden Schritt abhaken;</b> die Häkchen bleiben in diesem Browser gespeichert.</p>
         <div class="cta-row">
           <button type="button" class="b-pri" data-path-go="pre"><span data-en="PC is pre-installed">PC ist vorinstalliert</span><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
           <button type="button" class="b-sec" data-path-go="install"><svg class="ico" aria-hidden="true"><use href="#i-tool"/></svg><span data-en="I install it myself">Ich installiere selbst</span><em>≈&nbsp;3–4&nbsp;h</em></button>
@@ -359,7 +359,7 @@ footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; g
         <button type="button" class="path" data-path-btn="install" aria-pressed="false">
           <svg class="ico"><use href="#i-tool"/></svg>
           <b data-en="I install it myself">Ich installiere selbst</b>
-          <span data-en="Starting from a bare Ubuntu 22.04: all phases 1–8, about 3–4 h plus downloads">Ab nacktem Ubuntu 22.04: alle Phasen 1–8, etwa 3–4 h plus Downloads</span>
+          <span data-en="Starting from a bare Ubuntu 24.04: all phases 1–8, about 3–4 h plus downloads">Ab nacktem Ubuntu 24.04: alle Phasen 1–8, etwa 3–4 h plus Downloads</span>
         </button>
       </div>
       <p class="note"><svg class="ico"><use href="#i-warn"/></svg><span data-en="&lt;b&gt;Safety:&lt;/b&gt; test everything in &lt;b&gt;Robot | Digital Twin&lt;/b&gt; first (no robot motion). Switch to &lt;b&gt;Robot | Hardware&lt;/b&gt; only with a clear workspace, low speed and the E-STOP within reach.">
@@ -451,11 +451,11 @@ footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; g
       <summary><span class="n">3</span><h2 data-en="Ubuntu base system">Ubuntu-Grundsystem</h2><span class="meta"><span class="tag" data-en="Software">Software</span><span class="tag cnt"></span><svg class="ico chev"><use href="#i-chev"/></svg></span></summary>
       <div class="body">
         <ol class="steps">
-          <li><input type="checkbox" id="s3-1"><div class="txt"><label for="s3-1" data-en="Install &lt;b&gt;Ubuntu 22.04.5 LTS Desktop&lt;/b&gt; (not 24.04), create the user, update"><b>Ubuntu 22.04.5 LTS Desktop</b> installieren (nicht 24.04), Benutzer anlegen, aktualisieren</label>
+          <li><input type="checkbox" id="s3-1"><div class="txt"><label for="s3-1" data-en="Install &lt;b&gt;Ubuntu 24.04 LTS Desktop&lt;/b&gt;, create the user, update"><b>Ubuntu 24.04 LTS Desktop</b> installieren, Benutzer anlegen, aktualisieren</label>
             <div class="cmd"><pre>sudo apt update &amp;&amp; sudo apt full-upgrade -y
-sudo apt install -y git curl wget zstd openssl python3-pip</pre></div></div></li>
-          <li><input type="checkbox" id="s3-2"><div class="txt"><label for="s3-2" data-en="&lt;b&gt;NVIDIA driver&lt;/b&gt;, then reboot; &lt;code&gt;nvidia-smi&lt;/code&gt; must list the GPU (tested with driver 595)"><b>NVIDIA-Treiber</b>, danach Neustart; <code>nvidia-smi</code> muss die Grafikkarte zeigen (getestet mit Treiber 595)</label>
-            <div class="cmd"><pre>sudo ubuntu-drivers install
+sudo apt install -y git curl wget zstd openssl python3-pip python3-venv</pre></div></div></li>
+          <li><input type="checkbox" id="s3-2"><div class="txt"><label for="s3-2" data-en="&lt;b&gt;NVIDIA driver&lt;/b&gt; (open, version 620 or newer for CUDA 13.5), then reboot; &lt;code&gt;nvidia-smi&lt;/code&gt; must list the GPU (tested with driver 620)"><b>NVIDIA-Treiber</b> (open, Version 620 oder neuer für CUDA 13.5), danach Neustart; <code>nvidia-smi</code> muss die Grafikkarte zeigen (getestet mit Treiber 620)</label>
+            <div class="cmd"><pre>sudo apt install -y nvidia-driver-620-open
 sudo reboot
 nvidia-smi</pre></div>
             <span class="hint" data-en="&lt;b&gt;Secure Boot on?&lt;/b&gt; The installation asks for a password. After the reboot choose &lt;b&gt;Enroll MOK&lt;/b&gt; on the blue screen and enter the same password – otherwise the driver does not load and &lt;code&gt;nvidia-smi&lt;/code&gt; reports an error."><b>Secure Boot an?</b> Die Installation fragt ein Passwort ab. Nach dem Neustart im blauen Bildschirm <b>Enroll MOK</b> wählen und dasselbe Passwort eingeben – sonst lädt der Treiber nicht und <code>nvidia-smi</code> meldet einen Fehler.</span></div></li>
@@ -474,10 +474,10 @@ ping -c 3 192.168.1.xxx</pre></div></div></li>
 
     
     <details class="phase" id="phase-4" data-for="install" open>
-      <summary><span class="n">4</span><h2>ROS 2 Humble</h2><span class="meta"><span class="tag" data-en="Software">Software</span><span class="tag cnt"></span><svg class="ico chev"><use href="#i-chev"/></svg></span></summary>
+      <summary><span class="n">4</span><h2>ROS 2 Jazzy</h2><span class="meta"><span class="tag" data-en="Software">Software</span><span class="tag cnt"></span><svg class="ico chev"><use href="#i-chev"/></svg></span></summary>
       <div class="body">
         <ol class="steps">
-          <li><input type="checkbox" id="s4-1"><div class="txt"><label for="s4-1" data-en="UTF-8 locale, universe repository and ROS 2 package source (as on &lt;a href=&quot;https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;docs.ros.org&lt;/a&gt;)">UTF-8-Locale, Universe-Paketquelle und ROS-2-Paketquelle (wie auf <a href="https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html" target="_blank" rel="noopener">docs.ros.org</a>)</label>
+          <li><input type="checkbox" id="s4-1"><div class="txt"><label for="s4-1" data-en="UTF-8 locale, universe repository and ROS 2 package source (as on &lt;a href=&quot;https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;docs.ros.org&lt;/a&gt;)">UTF-8-Locale, Universe-Paketquelle und ROS-2-Paketquelle (wie auf <a href="https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html" target="_blank" rel="noopener">docs.ros.org</a>)</label>
             <div class="cmd"><pre>sudo apt install -y locales software-properties-common
 sudo locale-gen en_US en_US.UTF-8
 sudo update-locale LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8
@@ -485,14 +485,14 @@ sudo add-apt-repository -y universe
 export ROS_APT_SOURCE_VERSION=$(curl -s https://api.github.com/repos/ros-infrastructure/ros-apt-source/releases/latest | grep -F "tag_name" | awk -F\" '{print $4}')
 curl -L -o /tmp/ros2-apt-source.deb "https://github.com/ros-infrastructure/ros-apt-source/releases/download/${ROS_APT_SOURCE_VERSION}/ros2-apt-source_${ROS_APT_SOURCE_VERSION}.$(. /etc/os-release &amp;&amp; echo $VERSION_CODENAME)_all.deb"
 sudo dpkg -i /tmp/ros2-apt-source.deb</pre></div></div></li>
-          <li><input type="checkbox" id="s4-2"><div class="txt"><label for="s4-2" data-en="ROS 2 Humble with CycloneDDS and build tools">ROS 2 Humble mit CycloneDDS und Build-Werkzeugen</label>
+          <li><input type="checkbox" id="s4-2"><div class="txt"><label for="s4-2" data-en="ROS 2 Jazzy with CycloneDDS and build tools">ROS 2 Jazzy mit CycloneDDS und Build-Werkzeugen</label>
             <div class="cmd"><pre>sudo apt update
-sudo apt install -y ros-humble-desktop ros-humble-rmw-cyclonedds-cpp python3-colcon-common-extensions python3-rosdep</pre></div></div></li>
-          <li><input type="checkbox" id="s4-3"><div class="txt"><label for="s4-3" data-en="Packages of this project: MoveIt 2 + Servo, gamepad, rosbridge (web UIs), RViz overlays, point cloud, audio, UX | Nexus Launcher window">Pakete dieses Projekts: MoveIt 2 + Servo, Gamepad, rosbridge (Web-UIs), RViz-Overlays, Punktwolke, Audio, Fenster des UX | Nexus Launcher</label>
-            <div class="cmd"><pre>sudo apt install -y ros-humble-moveit ros-humble-moveit-servo ros-humble-joy ros-humble-teleop-twist-joy \
-  ros-humble-rosbridge-suite ros-humble-cv-bridge ros-humble-rviz-2d-overlay-plugins ros-humble-rviz-2d-overlay-msgs \
-  ros-humble-point-cloud-transport ros-humble-octomap-server
-sudo apt install -y python3-pyaudio portaudio19-dev python3-pyqt5.qtwebengine python3-opencv python3-av gir1.2-webkit2-4.0</pre></div></div></li>
+sudo apt install -y ros-jazzy-desktop ros-jazzy-rmw-cyclonedds-cpp python3-colcon-common-extensions python3-rosdep</pre></div></div></li>
+          <li><input type="checkbox" id="s4-3"><div class="txt"><label for="s4-3" data-en="Packages of this project: MoveIt 2 + Servo, gamepad, rosbridge (web UIs), RViz overlays, point cloud, web_video_server (rosdep skips it), audio, UX | Nexus Launcher window">Pakete dieses Projekts: MoveIt 2 + Servo, Gamepad, rosbridge (Web-UIs), RViz-Overlays, Punktwolke, web_video_server (rosdep überspringt es), Audio, Fenster des UX | Nexus Launcher</label>
+            <div class="cmd"><pre>sudo apt install -y ros-jazzy-moveit ros-jazzy-moveit-servo ros-jazzy-joy ros-jazzy-teleop-twist-joy \
+  ros-jazzy-rosbridge-suite ros-jazzy-cv-bridge ros-jazzy-rviz-2d-overlay-plugins ros-jazzy-rviz-2d-overlay-msgs \
+  ros-jazzy-point-cloud-transport ros-jazzy-octomap-server ros-jazzy-web-video-server
+sudo apt install -y python3-pyaudio portaudio19-dev python3-pyqt5.qtwebengine python3-opencv python3-av gir1.2-webkit2-4.1</pre></div></div></li>
           <li><input type="checkbox" id="s4-4"><div class="txt"><label for="s4-4" data-en="Initialise rosdep">rosdep einrichten</label>
             <div class="cmd"><pre>sudo rosdep init &amp;&amp; rosdep update</pre></div></div></li>
         </ol>
@@ -504,19 +504,28 @@ sudo apt install -y python3-pyaudio portaudio19-dev python3-pyqt5.qtwebengine py
       <summary><span class="n">5</span><h2 data-en="Workspace, CUDA/ZED, build">Workspace, CUDA/ZED, Build</h2><span class="meta"><span class="tag" data-en="Software">Software</span><span class="tag cnt"></span><svg class="ico chev"><use href="#i-chev"/></svg></span></summary>
       <div class="body">
         <ol class="steps">
-          <li><input type="checkbox" id="s5-1"><div class="txt"><label for="s5-1" data-en="Clone the workspace (xArm driver + C++ SDK, ZED wrapper 4.1.0 and Whisper are part of the repository); the repository address comes with the delivery">Workspace klonen (xArm-Treiber + C++-SDK, ZED-Wrapper 4.1.0 und Whisper liegen im Repo); die Repo-Adresse kommt mit der Lieferung</label>
-            <div class="cmd"><pre>git clone --recursive &lt;repo-url&gt; ~/dev_ws</pre></div></div></li>
-          <li><input type="checkbox" id="s5-2"><div class="txt"><label for="s5-2" data-en="Python packages (&lt;b&gt;numpy below 2&lt;/b&gt;, otherwise cv_bridge and tf2 break)">Python-Pakete (<b>numpy unter 2</b>, sonst brechen cv_bridge und tf2)</label>
-            <div class="cmd"><pre>pip install "numpy&lt;2" "scipy&gt;=1.8" pygame==2.6.1 PyAudio==0.2.14 "Flask&gt;=2.2" "PyQt5&gt;=5.15.6" mss==10.2.0 "opencv-python&gt;=4.9" "ultralytics&gt;=8.0"</pre></div></div></li>
-          <li><input type="checkbox" id="s5-3"><div class="txt"><label for="s5-3" data-en="&lt;b&gt;CUDA 12.1 toolkit + ZED SDK 4.1.2 + first build&lt;/b&gt; with the helper script (30–60 min); then fix the permissions of the ZED Python packages"><b>CUDA-12.1-Toolkit + ZED SDK 4.1.2 + erster Build</b> mit dem Hilfsskript (30–60 min); danach die Rechte der ZED-Python-Pakete korrigieren</label>
-            <div class="cmd"><pre>source /opt/ros/humble/setup.bash
-bash ~/dev_ws/tools/install_zed.sh
-sudo chmod -R a+rX /usr/local/lib/python3.10/dist-packages/</pre></div>
-            <span class="hint" data-en="Do not install a newer ZED SDK: the wrapper in the repository (4.1.0) only builds with SDK 4.1.x.">Kein neueres ZED SDK installieren: der Wrapper im Repo (4.1.0) baut nur mit SDK 4.1.x.</span></div></li>
+          <li><input type="checkbox" id="s5-1"><div class="txt"><label for="s5-1" data-en="Clone the workspace (xArm driver + C++ SDK, ZED wrapper 5.6.0 and Whisper are part of the repository); the repository address comes with the delivery">Workspace klonen (xArm-Treiber + C++-SDK, ZED-Wrapper 5.6.0 und Whisper liegen im Repo); die Repo-Adresse kommt mit der Lieferung</label>
+            <div class="cmd"><pre>git clone --recursive &lt;repo-url&gt; ~/mk_dev/dev_ws</pre></div></div></li>
+          <li><input type="checkbox" id="s5-2"><div class="txt"><label for="s5-2" data-en="Python packages in &lt;code&gt;~/venv&lt;/code&gt; (Ubuntu 24.04 blocks pip into the system; &lt;code&gt;tools/ros_env.sh&lt;/code&gt; makes the venv visible to ROS). &lt;code&gt;tools/venv_requirements.txt&lt;/code&gt; keeps &lt;b&gt;numpy below 2&lt;/b&gt;, otherwise cv_bridge breaks">Python-Pakete in <code>~/venv</code> (Ubuntu 24.04 sperrt pip ins System; <code>tools/ros_env.sh</code> macht den venv für ROS sichtbar). <code>tools/venv_requirements.txt</code> hält <b>numpy unter 2</b>, sonst bricht cv_bridge</label>
+            <div class="cmd"><pre>python3 -m venv --system-site-packages ~/venv &amp;&amp; touch ~/venv/COLCON_IGNORE
+cd ~/mk_dev/dev_ws
+~/venv/bin/pip install -c tools/venv_requirements.txt --index-url https://download.pytorch.org/whl/cu130 \
+  --extra-index-url https://pypi.org/simple torch torchvision
+~/venv/bin/pip install -c tools/venv_requirements.txt ultralytics flask pygame anthropic av mss \
+  websocket-client websockets "setuptools&lt;80"</pre></div></div></li>
+          <li><input type="checkbox" id="s5-3"><div class="txt"><label for="s5-3" data-en="&lt;b&gt;CUDA 13.5 toolkit&lt;/b&gt; from the NVIDIA package source, then &lt;b&gt;ZED SDK 5.6&lt;/b&gt; for Ubuntu 24, variant &lt;code&gt;cu13&lt;/code&gt;: download the installer from &lt;a href=&quot;https://www.stereolabs.com/developers/release&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;stereolabs.com&lt;/a&gt;, run it, then install the Python API into &lt;code&gt;~/venv&lt;/code&gt;"><b>CUDA-13.5-Toolkit</b> aus der NVIDIA-Paketquelle, danach <b>ZED SDK 5.6</b> für Ubuntu 24, Variante <code>cu13</code>: Installer von <a href="https://www.stereolabs.com/developers/release" target="_blank" rel="noopener">stereolabs.com</a> laden, ausführen, danach die Python-API in <code>~/venv</code> installieren</label>
+            <div class="cmd"><pre>wget -O /tmp/cuda-keyring.deb https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb
+sudo dpkg -i /tmp/cuda-keyring.deb &amp;&amp; sudo apt update
+sudo apt install -y cuda-toolkit-13-5
+chmod +x ~/Downloads/ZED_SDK_*.run &amp;&amp; ~/Downloads/ZED_SDK_*.run
+~/venv/bin/python /usr/local/zed/get_python_api.py
+~/venv/bin/pip uninstall -y numpy</pre></div>
+            <span class="hint" data-en="The wrapper in the repository (5.6.0) needs ZED SDK 5.6. &lt;code&gt;pyzed&lt;/code&gt; pulls in numpy 2 – the last line removes it again, numpy 1.26 from the system stays visible.">Der Wrapper im Repo (5.6.0) braucht ZED SDK 5.6. <code>pyzed</code> zieht numpy 2 nach – die letzte Zeile entfernt es wieder, numpy 1.26 aus dem System bleibt sichtbar.</span></div></li>
           <li><input type="checkbox" id="s5-4"><div class="txt"><label for="s5-4" data-en="Whisper speech model (otherwise downloaded on the first Whisper start)">Whisper-Sprachmodell (sonst Download beim ersten Start von Whisper)</label>
             <div class="cmd"><pre>mkdir -p ~/.cache/whisper.cpp &amp;&amp; wget -O ~/.cache/whisper.cpp/ggml-small.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin</pre></div></div></li>
           <li><input type="checkbox" id="s5-5"><div class="txt"><label for="s5-5" data-en="Remaining dependencies and full build; the last lines must not contain &lt;code&gt;Failed&lt;/code&gt;">Restliche Abhängigkeiten und kompletter Build; die letzten Zeilen dürfen kein <code>Failed</code> enthalten</label>
-            <div class="cmd"><pre>cd ~/dev_ws &amp;&amp; rosdep install --from-paths src --ignore-src -r -y
+            <div class="cmd"><pre>cd ~/mk_dev/dev_ws &amp;&amp; source tools/ros_env.sh
+rosdep install --from-paths src --ignore-src -r -y --skip-keys franka_description
 colcon build --symlink-install 2&gt;&amp;1 | tail -20</pre></div></div></li>
         </ol>
       </div>
@@ -527,15 +536,15 @@ colcon build --symlink-install 2&gt;&amp;1 | tail -20</pre></div></div></li>
       <summary><span class="n">6</span><h2 data-en="Environment &amp; network">Umgebung &amp; Netzwerk</h2><span class="meta"><span class="tag" data-en="critical">kritisch</span><span class="tag cnt"></span><svg class="ico chev"><use href="#i-chev"/></svg></span></summary>
       <div class="body">
         <ol class="steps">
-          <li data-only="install"><input type="checkbox" id="s6-1"><div class="txt"><label for="s6-1" data-en="&lt;b&gt;At the very top of &lt;code&gt;~/.bashrc&lt;/code&gt;&lt;/b&gt; (before the &lt;code&gt;case $- in&lt;/code&gt; block – the UX | Nexus Launcher (formerly Nexus Webapp) starts non-interactive shells that stop there). Move the CUDA lines that &lt;code&gt;install_zed.sh&lt;/code&gt; appended at the end up here."><b>Ganz oben in <code>~/.bashrc</code></b> (vor dem <code>case $- in</code>-Block – der UX | Nexus Launcher (früher „Nexus Webapp“) startet nicht-interaktive Shells, die dort abbrechen). Die CUDA-Zeilen, die <code>install_zed.sh</code> unten angehängt hat, hierher verschieben.</label>
-            <div class="cmd"><pre>source /opt/ros/humble/setup.bash
-source ~/dev_ws/install/setup.bash
+          <li data-only="install"><input type="checkbox" id="s6-1"><div class="txt"><label for="s6-1" data-en="&lt;b&gt;At the very top of &lt;code&gt;~/.bashrc&lt;/code&gt;&lt;/b&gt; (before the &lt;code&gt;case $- in&lt;/code&gt; block – the UX | Nexus Launcher (formerly Nexus Webapp) starts non-interactive shells that stop there)."><b>Ganz oben in <code>~/.bashrc</code></b> (vor dem <code>case $- in</code>-Block – der UX | Nexus Launcher (früher „Nexus Webapp“) startet nicht-interaktive Shells, die dort abbrechen).</label>
+            <div class="cmd"><pre>source ~/mk_dev/dev_ws/tools/ros_env.sh
+source ~/mk_dev/dev_ws/install/setup.bash
 export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 export ROS_DOMAIN_ID=66
 export ROS_LOCALHOST_ONLY=0
-export PATH=/usr/local/cuda-12.1/bin${PATH:+:${PATH}}
-export LD_LIBRARY_PATH=/usr/local/cuda-12.1/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}
-[ -f "$HOME/dev_ws/ros2_nexus/cyclonedds.xml" ] &amp;&amp; export CYCLONEDDS_URI="file://$HOME/dev_ws/ros2_nexus/cyclonedds.xml"</pre></div></div></li>
+export PATH=/usr/local/cuda/bin${PATH:+:${PATH}}
+export LD_LIBRARY_PATH=/usr/local/cuda/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}
+[ -f "$HOME/mk_dev/dev_ws/ros2_nexus/cyclonedds.xml" ] &amp;&amp; export CYCLONEDDS_URI="file://$HOME/mk_dev/dev_ws/ros2_nexus/cyclonedds.xml"</pre></div></div></li>
           <li data-only="install"><input type="checkbox" id="s6-2"><div class="txt"><label for="s6-2" data-en="&lt;b&gt;Multicast on &lt;code&gt;lo&lt;/code&gt;&lt;/b&gt; at every boot – otherwise nodes crash with &lt;i&gt;Failed to find a free participant index&lt;/i&gt;"><b>Multicast auf <code>lo</code></b> bei jedem Start – sonst stürzen Nodes mit <i>Failed to find a free participant index</i> ab</label>
             <div class="cmd"><pre>sudo bash -c 'cat &gt; /etc/systemd/system/lo-multicast.service &lt;&lt;EOF
 [Unit]
@@ -553,15 +562,15 @@ sudo systemctl daemon-reload &amp;&amp; sudo systemctl enable --now lo-multicast
           <li data-only="install"><input type="checkbox" id="s6-3"><div class="txt"><label for="s6-3" data-en="&lt;b&gt;Larger UDP buffers&lt;/b&gt; – otherwise the point cloud stutters in RViz"><b>Größere UDP-Puffer</b> – sonst ruckelt die Punktwolke in RViz</label>
             <div class="cmd"><pre>echo -e "net.core.rmem_max=2147483647\nnet.core.rmem_default=2147483647\nnet.core.wmem_max=2147483647\nnet.core.wmem_default=2147483647" | sudo tee /etc/sysctl.d/60-cyclonedds.conf
 sudo sysctl -p /etc/sysctl.d/60-cyclonedds.conf</pre></div></div></li>
-          <li><input type="checkbox" id="s6-4"><div class="txt"><label for="s6-4" data-en="Enter &lt;b&gt;addresses&lt;/b&gt; in &lt;code&gt;~/dev_ws/config/network.yaml&lt;/code&gt;: robot, IP cameras, Tobii, ports. Then restart the UX | Nexus Launcher; the check reports duplicate ports">In <code>~/dev_ws/config/network.yaml</code> die <b>Adressen</b> eintragen: Roboter, IP-Kameras, Tobii, Ports. Danach den UX | Nexus Launcher neu starten; die Prüfung meldet doppelte Ports<span class="both" data-en="ALSO PRE-INSTALLED">AUCH VORINSTALLIERT</span></label>
-            <div class="cmd"><pre>nano ~/dev_ws/config/network.yaml
-python3 ~/dev_ws/tools/check_ports.py</pre></div></div></li>
+          <li><input type="checkbox" id="s6-4"><div class="txt"><label for="s6-4" data-en="Enter &lt;b&gt;addresses&lt;/b&gt; in &lt;code&gt;~/mk_dev/dev_ws/config/network.yaml&lt;/code&gt;: robot, IP cameras, Tobii, ports. Then restart the UX | Nexus Launcher; the check reports duplicate ports">In <code>~/mk_dev/dev_ws/config/network.yaml</code> die <b>Adressen</b> eintragen: Roboter, IP-Kameras, Tobii, Ports. Danach den UX | Nexus Launcher neu starten; die Prüfung meldet doppelte Ports<span class="both" data-en="ALSO PRE-INSTALLED">AUCH VORINSTALLIERT</span></label>
+            <div class="cmd"><pre>nano ~/mk_dev/dev_ws/config/network.yaml
+python3 ~/mk_dev/dev_ws/tools/check_ports.py</pre></div></div></li>
           <li><input type="checkbox" id="s6-5"><div class="txt"><label for="s6-5" data-en="&lt;b&gt;Robot settings&lt;/b&gt; (change the robot address, collision sensitivity, firmware): UFactory Studio in the browser"><b>Roboter-Einstellungen</b> (Roboter-Adresse ändern, Kollisionsempfindlichkeit, Firmware): UFactory Studio im Browser<span class="both" data-en="ALSO PRE-INSTALLED">AUCH VORINSTALLIERT</span></label>
             <div class="cmd"><pre>http://192.168.1.xxx:18333</pre></div>
             <span class="hint" data-en="A new robot address must also go into &lt;code&gt;network.yaml&lt;/code&gt; (&lt;code&gt;robot.ip&lt;/code&gt;) and fit the fixed address of port 2.">Eine neue Roboter-Adresse auch in <code>network.yaml</code> (<code>robot.ip</code>) eintragen; sie muss zur festen Adresse von Anschluss 2 passen.</span></div></li>
           <li><input type="checkbox" id="s6-6"><div class="txt"><label for="s6-6" data-en="&lt;b&gt;Firewall&lt;/b&gt;: first show the rules, then apply; only the local network and the device networks get in. No port forwarding in the router"><b>Firewall</b>: erst Regeln anzeigen, dann anwenden; nur Heimnetz und Geräte-Netze kommen herein. Keine Portweiterleitung im Router<span class="both" data-en="ALSO PRE-INSTALLED">AUCH VORINSTALLIERT</span></label>
-            <div class="cmd"><pre>~/dev_ws/tools/firewall_setup.sh
-~/dev_ws/tools/firewall_setup.sh --apply</pre></div>
+            <div class="cmd"><pre>~/mk_dev/dev_ws/tools/firewall_setup.sh
+~/mk_dev/dev_ws/tools/firewall_setup.sh --apply</pre></div>
             <span class="hint" data-en="Different local network (not &lt;code&gt;192.168.0.0/24&lt;/code&gt;)? Add it with &lt;code&gt;--net &amp;lt;CIDR&amp;gt;&lt;/code&gt;; problems: &lt;code&gt;--undo&lt;/code&gt;.">Anderes Heimnetz (nicht <code>192.168.0.0/24</code>)? Mit <code>--net &lt;CIDR&gt;</code> ergänzen; bei Problemen <code>--undo</code>.</span></div></li>
         </ol>
       </div>
@@ -573,11 +582,11 @@ python3 ~/dev_ws/tools/check_ports.py</pre></div></div></li>
       <div class="body">
         <ol class="steps">
           <li data-only="install"><input type="checkbox" id="s7-1"><div class="txt"><label for="s7-1" data-en="&lt;b&gt;UX | Nexus Launcher&lt;/b&gt; in the app menu (start window for all modules)"><b>UX | Nexus Launcher</b> ins App-Menü (Startfenster für alle Module)</label>
-            <div class="cmd"><pre>cd ~/dev_ws/ros2_nexus &amp;&amp; bash install_app.sh</pre></div></div></li>
+            <div class="cmd"><pre>cd ~/mk_dev/dev_ws/ros2_nexus &amp;&amp; bash install_app.sh</pre></div></div></li>
           <li data-only="install"><input type="checkbox" id="s7-2"><div class="txt"><label for="s7-2" data-en="&lt;b&gt;UX | Compact Interface (formerly Touch Panel)&lt;/b&gt; on the extra touch display: menu entry + autostart"><b>UX | Compact Interface (früher „Touch Panel“)</b> auf dem Zusatz-Touch-Display: Menüeintrag + Autostart</label>
-            <div class="cmd"><pre>bash ~/dev_ws/touch_panel/touch_panel_start.sh --install</pre></div></div></li>
+            <div class="cmd"><pre>bash ~/mk_dev/dev_ws/touch_panel/touch_panel_start.sh --install</pre></div></div></li>
           <li data-only="install"><input type="checkbox" id="s7-3"><div class="txt"><label for="s7-3" data-en="&lt;b&gt;VLA-M chat&lt;/b&gt; with a local language model (Ollama, ~20 GB download, ~16 GB GPU memory); optional cloud key in &lt;code&gt;~/.config/vla_bridge/&lt;/code&gt;"><b>VLA-M-Chat</b> mit lokalem Sprachmodell (Ollama, ~20 GB Download, ~16 GB Grafikspeicher); optional Cloud-Schlüssel in <code>~/.config/vla_bridge/</code></label>
-            <div class="cmd"><pre>bash ~/dev_ws/src/vla_bridge/scripts/install_ollama.sh</pre></div></div></li>
+            <div class="cmd"><pre>bash ~/mk_dev/dev_ws/src/vla_bridge/scripts/install_ollama.sh</pre></div></div></li>
           <li><input type="checkbox" id="s7-4"><div class="txt"><label for="s7-4" data-en="&lt;b&gt;Quest 3&lt;/b&gt;: in the local Wi-Fi open &lt;code&gt;https://&amp;lt;PC address&amp;gt;:8443&lt;/code&gt; in the headset browser and accept the certificate once for &lt;b&gt;8443 and 9091&lt;/b&gt; (link in the offline window of the UI). Via USB: enable developer mode in the Meta Horizon app, then"><b>Quest 3</b>: im Heimnetz-WLAN im Browser der Brille <code>https://&lt;PC-Adresse&gt;:8443</code> öffnen und das Zertifikat für <b>8443 und 9091</b> einmal freigeben (Link im Offline-Fenster der UI). Per USB: Entwicklermodus in der Meta-Horizon-App einschalten, dann<span class="both" data-en="ALSO PRE-INSTALLED">AUCH VORINSTALLIERT</span></label>
             <div class="cmd"><pre>adb reverse tcp:8443 tcp:8443 &amp;&amp; adb reverse tcp:9091 tcp:9091
 # in der Brille: https://localhost:8443</pre></div></div></li>
@@ -599,12 +608,12 @@ python3 ~/__project_claude_ops/leap.py        # Selbsttest: „ok · Leap Motion
       <div class="body">
         <ol class="steps">
           <li><input type="checkbox" id="s8-1"><div class="txt"><label for="s8-1" data-en="Start the &lt;b&gt;UX | Nexus Launcher&lt;/b&gt; (app menu &lt;i&gt;UX | Nexus Launcher&lt;/i&gt; or terminal); the &lt;b&gt;RUN DEV SETUP&lt;/b&gt; window opens">Die <b>UX | Nexus Launcher</b> starten (App-Menü <i>UX | Nexus Launcher</i> oder Terminal); das Fenster <b>RUN DEV SETUP</b> öffnet sich</label>
-            <div class="cmd"><pre>~/dev_ws/ros2_nexus/ros2_nexus_web_start.sh</pre></div></div></li>
+            <div class="cmd"><pre>~/mk_dev/dev_ws/ros2_nexus/ros2_nexus_web_start.sh</pre></div></div></li>
           <li><input type="checkbox" id="s8-2"><div class="txt"><label for="s8-2" data-en="Left &lt;b&gt;Robot&lt;/b&gt;: check xArm Lite 6 (otherwise &lt;b&gt;Change robot&lt;/b&gt;) → middle: tick the &lt;b&gt;Components&lt;/b&gt; → top: mode &lt;b&gt;Robot | Digital Twin&lt;/b&gt; → right: &lt;b&gt;Check before start&lt;/b&gt; without error → &lt;b&gt;EXECUTE&lt;/b&gt;. UX | Control Interface (formerly Robot Control UI) &lt;code&gt;http://localhost:8081&lt;/code&gt;: jogging (moving the arm by hand in small steps) moves the arm in robot simulation; UX | Monitoring (formerly Monitoring Dashboard) &lt;code&gt;http://localhost:8083&lt;/code&gt; shows the nodes">Links <b>Roboter</b>: xArm Lite 6 prüfen (sonst <b>Roboter wechseln</b>) → Mitte <b>Komponenten</b> anhaken → oben Modus <b>Robot | Digital Twin</b> → rechts <b>Prüfung vor dem Start</b> ohne Fehler → <b>Auswahl starten</b>. UX | Control Interface (früher „Robot Control UI“) <code>http://localhost:8081</code>: Jogging (Arm von Hand in kleinen Schritten fahren) bewegt den Arm in der Roboter-Simulation; UX | Monitoring (früher „Monitoring Dashboard“) <code>http://localhost:8083</code> zeigt die Nodes</label></div></li>
           <li><input type="checkbox" id="s8-3"><div class="txt"><label for="s8-3" data-en="Switch on the robot, release the E-STOP → in the mode switch at the top choose &lt;b&gt;Robot | Hardware&lt;/b&gt; and confirm → &lt;b&gt;EXECUTE&lt;/b&gt; runs the check before start by itself (robot reachable, ZED on USB, GPU memory, ports free) and asks once more">Roboter einschalten, E-STOP entriegeln → oben im Modus-Umschalter <b>Robot | Hardware</b> wählen und bestätigen → <b>Auswahl starten</b> prüft vor dem Start selbst (Roboter erreichbar, ZED am USB, Grafikspeicher, Ports frei) und fragt noch einmal nach</label></div></li>
           <li><input type="checkbox" id="s8-4"><div class="txt"><label for="s8-4" data-en="Robot | Hardware at &lt;b&gt;low speed&lt;/b&gt;: jogging, gripper on/off, then &lt;b&gt;test E-STOP&lt;/b&gt; – once in the UI and once with the hardware button; the arm must stop immediately">Robot | Hardware mit <b>niedrigem Tempo</b>: Jogging, Greifer an/aus, dann <b>E-STOP testen</b> – einmal in der UI, einmal am Hardware-Taster; der Arm muss sofort stehen</label></div></li>
           <li><input type="checkbox" id="s8-5"><div class="txt"><label for="s8-5" data-en="Optional: automatic gripping test in robot simulation (~5 min, own ROS domain, no robot motion)">Optional: automatischer Greiftest in der Roboter-Simulation (~5 min, eigene ROS-Domain, keine Roboterbewegung)</label>
-            <div class="cmd"><pre>python3 ~/dev_ws/tools/grasp_e2e.py --quick</pre></div></div></li>
+            <div class="cmd"><pre>python3 ~/mk_dev/dev_ws/tools/grasp_e2e.py --quick</pre></div></div></li>
           <li><input type="checkbox" id="s8-6"><div class="txt"><label for="s8-6" data-en="Save the &lt;b&gt;setup card&lt;/b&gt; (ⓘ in the footer of the UX | Nexus Launcher) as PDF and keep it at the workstation: addresses, ports, web addresses">Die <b>Setup-Karte</b> (ⓘ in der Fußzeile des UX | Nexus Launcher) als PDF speichern und am Arbeitsplatz ablegen: Adressen, Ports, Web-Adressen</label></div></li>
         </ol>
         <p data-en="Something fails? The &lt;b&gt;Check&lt;/b&gt; names cause and remedy per line; more in the &lt;a data-ws-href=&quot;web_ux_robot/operate_manual.html&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;manual&lt;/a&gt; and in the FAQ of &lt;a data-ws-href=&quot;web_ux_robot/en/running.html&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;running.md&lt;/a&gt;.">Etwas schlägt fehl? Die Prüfung (<b>Prüfen</b>) nennt je Zeile Ursache und Abhilfe; mehr im <a data-ws-href="web_ux_robot/operate_manual.html" target="_blank" rel="noopener">Handbuch</a> und in den FAQ von <a data-ws-href="web_ux_robot/de/running.html" target="_blank" rel="noopener">running.md</a>.</p>

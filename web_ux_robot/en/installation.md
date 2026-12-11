@@ -22,17 +22,17 @@
 
 | Component | Version / Details |
 |-----------|-----------------|
-| **OS** | *Ubuntu 22.04.5 LTS (Jammy)* |
-| **ROS 2** | *Humble Hawksbill (LTS)* |
-| **MoveIt 2** | *v2.5.9* |
-| **Python** | *v3.10.12* |
-| **OpenCV** | *v4.9.0* |
-| **YOLO / Ultralytics** | *v8.4.61* |
-| **ZED SDK** | *v4.1.2 (ZED M Firmware 1523)* |
-| **CUDA** | *12.1 (toolkit only, see `tools/install_zed.sh`)* |
+| **OS** | *Ubuntu 24.04 LTS (Noble)* |
+| **ROS 2** | *Jazzy Jalisco (LTS), RMW `rmw_cyclonedds_cpp`* |
+| **MoveIt 2** | *v2.12 (apt `ros-jazzy-moveit`)* |
+| **Python** | *v3.12, packages in `~/venv` (`tools/venv_requirements.txt`)* |
+| **OpenCV** | *v4.11 (`opencv-python` < 4.12 in `~/venv`)* |
+| **YOLO / Ultralytics** | *v8.4* |
+| **ZED SDK** | *v5.6 `cu13` for Ubuntu 24 (official Stereolabs installer)* |
+| **CUDA** | *13 (`cuda-toolkit-13-5`, NVIDIA package source)* |
 | **Pygame** | *v2.6.1* |
 | **Build System** | *`colcon`* |
-| **Compiler** | *GCC 11+ (C++17)* |
+| **Compiler** | *GCC 13 (C++17)* |
 
 </details>
 
@@ -44,8 +44,8 @@
 > **1. `.bashrc` Configuration (CUDA & UX | Nexus Launcher Compatibility)**
 > When launching the ZED camera (which requires CUDA) via the UX | Nexus Launcher, the backend spawns terminals as a *non-interactive shell*. As a result, Ubuntu aborts the loading of your `~/.bashrc` very early. To prevent the ZED SDK from falling back to CPU rendering (which causes massive stuttering!), you **must** place all CUDA and ROS environment variables at the **very top** of your `~/.bashrc` (before the `case $- in *i*) ;; *) return;; esac` block!). Example of a correct `.bashrc` header:
 > ```bash
-> source /opt/ros/humble/setup.bash
-> source ~/dev_ws/install/setup.bash
+> source ~/mk_dev/dev_ws/tools/ros_env.sh # ROS 2 Jazzy + ~/venv
+> source ~/mk_dev/dev_ws/install/setup.bash
 > export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 > export PATH=/usr/local/cuda/bin${PATH:+:${PATH}}
 > export LD_LIBRARY_PATH=/usr/local/cuda/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}
@@ -53,7 +53,7 @@
 > ```
 >
 > **2. Display Server: X11 vs. Wayland (RViz2 Performance)**
-> Ubuntu 22.04 defaults to the Wayland display server. In combination with NVIDIA GPUs and RViz2 (Ogre3D engine), this often leads to catastrophic framerates and heavily stuttering 3D point clouds. 
+> Ubuntu 24.04 defaults to the Wayland display server. In combination with NVIDIA GPUs and RViz2 (Ogre3D engine), this often leads to catastrophic framerates and heavily stuttering 3D point clouds. 
 > Check your system in the terminal: `echo $XDG_SESSION_TYPE`
 > If the output is `wayland`, log out of your Ubuntu session, click the gear icon in the bottom right corner, and select **Ubuntu on Xorg (X11)** before logging back in.
 > **To make this permanent:** Edit `sudo nano /etc/gdm3/custom.conf` and uncomment `WaylandEnable=false` under the `[daemon]` section, then reboot.
@@ -63,7 +63,7 @@
 ### Base System (Core Prerequisite)
 
 The absolute core prerequisite for this workspace is the official UFactory ROS 2 package. Because this repository acts as an extension, all dependencies of the main repository must be met:
-- **Repository:** [UFactory xarm_ros2 (Humble)](https://github.com/xArm-Developer/xarm_ros2/tree/humble)
+- **Repository:** [UFactory xarm_ros2 (Jazzy)](https://github.com/xArm-Developer/xarm_ros2/tree/jazzy)
 - All official UFactory installation steps and drivers (e.g., xArm-C++-API) must be fully functional in the background.
 
 <br>
@@ -81,22 +81,28 @@ sudo apt update && sudo apt install -y python3-pip python3-pyaudio portaudio19-d
 mkdir -p ~/.cache/whisper.cpp && wget --show-progress -O ~/.cache/whisper.cpp/ggml-small.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin
 
 # MoveIt 2 & Servo
-sudo apt install ros-humble-moveit ros-humble-moveit-servo
+sudo apt install ros-jazzy-moveit ros-jazzy-moveit-servo
 
 # Joystick driver
-sudo apt install ros-humble-joy ros-humble-teleop-twist-joy
+sudo apt install ros-jazzy-joy ros-jazzy-teleop-twist-joy
 
 # rosbridge (Web UIs) & CV
-sudo apt install ros-humble-rosbridge-server ros-humble-rosbridge-suite ros-humble-cv-bridge
+sudo apt install ros-jazzy-rosbridge-server ros-jazzy-rosbridge-suite ros-jazzy-cv-bridge
 
 # TF2 & visualization
-sudo apt install ros-humble-tf2-ros ros-humble-rviz2
+sudo apt install ros-jazzy-tf2-ros ros-jazzy-rviz2
 
 # RViz 2D Overlay Plugins
-sudo apt install ros-humble-rviz-2d-overlay-plugins ros-humble-rviz-2d-overlay-msgs
+sudo apt install ros-jazzy-rviz-2d-overlay-plugins ros-jazzy-rviz-2d-overlay-msgs
 
-# Web UI & Gaze Control Dependencies
-sudo apt install python3-pyqt5.qtwebengine python3-opencv python3-av
+# Default RMW of all launchers
+sudo apt install ros-jazzy-rmw-cyclonedds-cpp
+
+# web_video_server: install by hand (same name as the source package → rosdep skips it)
+sudo apt install ros-jazzy-web-video-server
+
+# Web UI & Gaze Control Dependencies (WebKit 4.1 for the UX | Nexus Launcher window)
+sudo apt install python3-pyqt5.qtwebengine python3-opencv python3-av gir1.2-webkit2-4.1
 ```
 </details>
 
@@ -106,24 +112,23 @@ sudo apt install python3-pyqt5.qtwebengine python3-opencv python3-av
 <details>
 <summary><b>🛠️ Show Python Dependencies</b></summary>
 
+Ubuntu 24.04 blocks `pip` into the system Python (PEP 668) → all Python packages go into `~/venv`. `tools/ros_env.sh` sources ROS 2 Jazzy and puts the venv into `PYTHONPATH`, so ROS nodes and launchers see it. PyAudio and PyQt5 come from apt (see above).
+
 ```bash
-# Critical Core Dependencies
-pip install "numpy<2" # CRITICAL: Must be < 2.0 (tested: 1.26.4) to avoid breaking ROS 2 cv_bridge and tf2
-pip install "scipy>=1.8.0" # Math and rotations
+# venv with access to the system packages (rclpy, cv_bridge stay visible)
+python3 -m venv --system-site-packages ~/venv
+touch ~/venv/COLCON_IGNORE # colcon ignores the venv
+cd ~/mk_dev/dev_ws
 
-# Hardware & Audio Interfaces
-pip install pygame==2.6.1 # Haptic feedback (controller vibration)
-pip install PyAudio==0.2.14 # Microphone stream for Whisper
+# torch + torchvision with CUDA wheels
+~/venv/bin/pip install -c tools/venv_requirements.txt \
+    --index-url https://download.pytorch.org/whl/cu130 --extra-index-url https://pypi.org/simple torch torchvision
 
-# Web Backend & UI
-pip install "Flask>=2.2.0" # UX | Nexus Launcher backend
-pip install "PyQt5>=5.15.6" # Python UI (Gaze-Control & Pointcloud Tuner)
-pip install mss==10.2.0 # Screen recording for Window Capture
-
-# Vision & Perception
-pip install "opencv-python>=4.9.0" # Computer Vision
-pip install "ultralytics>=8.0.0" # YOLO 3D Object detection
+# YOLO, UX | Nexus Launcher backend, gamepad, screen capture, LLM client
+~/venv/bin/pip install -c tools/venv_requirements.txt ultralytics flask pygame anthropic av mss \
+    websocket-client websockets "setuptools<80"
 ```
+*CRITICAL:* `tools/venv_requirements.txt` pins `numpy<2` (ROS 2 Jazzy `cv_bridge` is built against numpy 1.26) and `opencv-python<4.12` (newer versions need numpy 2).
 </details>
 
 <br>
@@ -144,7 +149,7 @@ pip install "ultralytics>=8.0.0" # YOLO 3D Object detection
 | **Gaze control** | Tobii Pro Glasses 3 | RTSP (Wi-Fi / Ethernet) | 50/100 Hz binocular gaze tracking for intention detection |
 | **Gamepad Controller** | Xbox One Elite Series 2 | USB / Bluetooth | Low-latency manual Cartesian jogging & velocity scaling |
 | **VR Headset** | Meta Quest 3 | HTTPS / WebXR (Wi-Fi) | Immersive 6-DoF stereoscopic remote teleoperation |
-| **Host Workstation** | Intel i9-12900K, RTX A5000 | Ubuntu 22.04 / CUDA | Real-time MoveIt Servo, YOLO inferencing, & ROS 2 Core |
+| **Host Workstation** | Intel i9-12900K, RTX A5000 | Ubuntu 24.04 / CUDA | Real-time MoveIt Servo, YOLO inferencing, & ROS 2 Core |
 | **Network Switch** | Unmanaged Gigabit Switch | RJ45 Ethernet | Low-latency local network backplane for controller & PC |
 
 </details>
@@ -180,25 +185,22 @@ To correctly calibrate the Tobii Pro Glasses 3 setup (using the glasses, the cal
 
 ### ZED SDK & Camera Setup (ZED Mini)
 
-The ZED Mini camera requires the official ZED SDK and a matching CUDA toolkit version. To ensure a clean installation on Ubuntu 22.04 with ROS 2 Humble without breaking existing NVIDIA drivers, follow this exact procedure:
+The ZED Mini camera requires the official ZED SDK and a matching CUDA version. Installation on Ubuntu 24.04 with ROS 2 Jazzy:
 
-1. **Install CUDA 12.1 Toolkit**: The ZED SDK build used here (4.1.2) is built for CUDA 12.1. Install only the toolkit, not the full driver package. The helper script `tools/install_zed.sh` performs steps 1, 2 and 5: CUDA 12.1 toolkit via `cuda-keyring`, ZED SDK 4.1.2 in silent mode, `rosdep install` and a build of the **whole** workspace (`colcon build --symlink-install --cmake-args=-DCMAKE_BUILD_TYPE=Release`); it clones `zed-ros2-wrapper`/`zed-ros2-interfaces` only if they are missing (they are already in the repo). It appends the PATH entries (`/usr/local/cuda-12.1/…`) to the **end** of `~/.bashrc` → move them to the top afterwards (see **⚠️ Critical System Configurations** above).
-2. **Install ZED SDK**: ZED SDK **4.1.2** for Ubuntu 22.04 / CUDA 12.1 (`ZED_SDK_Ubuntu22_cuda12.1_v4.1.2.zstd.run`), installer in silent mode. Newer SDK versions do not match the embedded ROS 2 wrapper (4.1.0).
- * *Important:* The installer sets up Python API packages as root. Fix the PIP permissions afterwards so `rosdep` can access them:
- ```bash
- sudo chmod -R a+rX /usr/local/lib/python3.10/dist-packages/
- ```
+1. **NVIDIA driver + CUDA 13**: driver `nvidia-open` and `cuda-toolkit-13-5` from the NVIDIA package source for Ubuntu 24.04 (`ubuntu2404`). Then put the CUDA paths at the **top** of `~/.bashrc` (see **⚠️ Critical System Configurations** above).
+2. **Install ZED SDK**: ZED SDK **5.6** for Ubuntu 24, variant **`cu13`** (CUDA 13), from the official Stereolabs installer ([stereolabs.com/developers/release](https://www.stereolabs.com/developers/release)). There is no helper script in the repo; follow the Stereolabs instructions. The installer also sets up the udev rule and the `zed` group.
+ * *Important:* install the Python API `pyzed` from the installer into `~/venv` (same version as the SDK). It pulls in numpy 2 → afterwards `~/venv/bin/pip uninstall -y numpy` (numpy 1.26 from the system stays visible).
 3. **ROS Dependencies**: Install the required point cloud transport package:
  ```bash
- sudo apt install ros-humble-point-cloud-transport
- sudo apt install ros-humble-octomap-server
+ sudo apt install ros-jazzy-point-cloud-transport
+ sudo apt install ros-jazzy-octomap-server
  ```
-4. **ZED SDK Source Code [CRITICAL]**: The ROS 2 Wrapper source code must precisely match the installed SDK version to avoid compilation errors. This repository already includes the matching source code permanently embedded: `zed-ros2-wrapper` and `zed-ros2-interfaces` both declare version `4.1.0` in their `package.xml` and target ZED SDK `4.1.x`. You do **not** need to clone or check out any ZED repositories manually.
+4. **ZED SDK Source Code [CRITICAL]**: The ROS 2 Wrapper source code must precisely match the installed SDK version to avoid compilation errors. This repository already includes the matching source code permanently embedded: `zed-ros2-wrapper` and `zed-ros2-interfaces` both declare version `5.6.0` in their `package.xml` and target ZED SDK `5.6`. You do **not** need to clone or check out any ZED repositories manually.
 5. **Build the Wrapper**: 
  ```bash
- cd ~/dev_ws
+ cd ~/mk_dev/dev_ws
  rm -rf build/zed_* install/zed_* # Clean old artifacts first!
- source /opt/ros/humble/setup.bash
+ source tools/ros_env.sh
  colcon build --packages-select zed_interfaces zed_components zed_wrapper robot_vision_cameras_bringup --symlink-install
  ```
 6. **Execution Workflow & RViz Integration**:
@@ -214,13 +216,15 @@ The ZED Mini camera requires the official ZED SDK and a matching CUDA toolkit ve
 
 ```bash
 # Clone and initialize
-git clone <repo-url> ~/dev_ws
-cd ~/dev_ws
+git clone <repo-url> ~/mk_dev/dev_ws
+cd ~/mk_dev/dev_ws
 
 # Install dependencies
 # This installs all base dependencies of the official xarm_ros2 repo 
-# as well as the dependencies of our own multimodal packages:
-rosdep install --from-paths src --ignore-src -r -y
+# as well as the dependencies of our own multimodal packages.
+# franka_description has no Jazzy apt package → skip it (only needed for the Franka FR3 simulation)
+source tools/ros_env.sh
+rosdep install --from-paths src --ignore-src -r -y --skip-keys franka_description
 
 # Build the workspace
 colcon build --symlink-install
@@ -233,14 +237,14 @@ source install/setup.bash
 <br>
 
 ### Several Computers (Laptop, Lab PC, Home PC)
-GitHub is the only source; each computer has its own clone in `~/dev_ws` (Ubuntu 22.04 + ROS 2 Humble, own SSH key at GitHub).
+GitHub is the only source; each computer has its own clone in `~/mk_dev/dev_ws` (Ubuntu 24.04 + ROS 2 Jazzy, own SSH key at GitHub).
 
 | When | Command / step | What happens |
 |---|---|---|
 | Once after `git clone` | `tools/ws_sync.sh --setup` | Claude memory from `.claude/memory/` (sets `autoMemoryDirectory` in `.claude/settings.local.json`, old path `~/.claude/projects/<ws>/memory` becomes a symlink), `~/.claude/settings.json` from `~/ai_dev_workflow_global/config/user-settings.json` via `~/ai_dev_workflow_global/bin/sync.sh` (global hooks, Superpowers plugin; missing values are added, differing ones overwritten with a backup `settings.json.bak-*`, booleans only added; model and effort stay your choice), Git hooks (`tools/install_hooks.sh`, remove with `--remove`): pre-commit checks, pre-push publishes the project pages to `~/lu4k87.github.io` and pushes there, post-merge/post-rewrite pull that checkout along; clones `~/lu4k87.github.io` if missing, reports a missing/outdated Blender (→ `tools/install_blender.sh`) |
 | Every start on a computer | `tools/ws_sync.sh` | setup as above, fast-forward pull (`git merge --ff-only`; rebase only with a clean working tree, never `--autostash`), fetches chat histories (`chat_sync.py`), builds changed ROS packages (`colcon build --symlink-install --packages-select …`), lists uncommitted files and unpushed commits |
 | Pull without building | `tools/ws_sync.sh --no-build` | as above, without `colcon build` |
-| Check only | `tools/ws_sync.sh --check` | read-only (`tools/ws_setup_check.py`): lists what is missing on this computer with the fix command – memory path, `~/.claude/settings.json` vs. template, global links, `~/lu4k87.github.io`, Git hooks, `origin` URL, ROS 2 Humble, `install/`, apt leftovers, Codex trust; exit code 1 if something is missing |
+| Check only | `tools/ws_sync.sh --check` | read-only (`tools/ws_setup_check.py`): lists what is missing on this computer with the fix command – memory path, `~/.claude/settings.json` vs. template, global links, `~/lu4k87.github.io`, Git hooks, `origin` URL, ROS 2 Jazzy, `install/`, apt leftovers, Codex trust; exit code 1 if something is missing |
 | Before switching computers | commit + `git push` | otherwise the work stays on this computer |
 
 - **Shared via Git:** `AGENTS.md`, `.claude/` (skills, agents, hooks, mod `ros-safety-status` in `.claude/mods/`, memory; template `user-settings.json` lives in `~/ai_dev_workflow_global/config/`), card definitions in `ros2_nexus/launcher_config.json`.

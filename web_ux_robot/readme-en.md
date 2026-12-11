@@ -2,14 +2,14 @@
 
 # UX Robot
 
-<p align="center"><b>The human leads. The AI assists.</b><br>Assistive robotics platform for the xArm Lite 6, built on ROS 2 Humble.</p>
+<p align="center"><b>The human leads. The AI assists.</b><br>Assistive robotics platform for the xArm Lite 6, built on ROS 2 Jazzy.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/ROS_2-Humble-34a853?style=for-the-badge&logo=ros" alt="ROS 2 Humble">
+  <img src="https://img.shields.io/badge/ROS_2-Jazzy-34a853?style=for-the-badge&logo=ros" alt="ROS 2 Jazzy">
   &nbsp;&nbsp;&nbsp;
-  <img src="https://img.shields.io/badge/Ubuntu-22.04-E95420?style=for-the-badge&logo=ubuntu" alt="Ubuntu 22.04">
+  <img src="https://img.shields.io/badge/Ubuntu-24.04-E95420?style=for-the-badge&logo=ubuntu" alt="Ubuntu 24.04">
   &nbsp;&nbsp;&nbsp;
-  <img src="https://img.shields.io/badge/Python-3.10-3776AB?style=for-the-badge&logo=python" alt="Python 3.10">
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python" alt="Python 3.12">
   &nbsp;&nbsp;&nbsp;
   <img src="https://img.shields.io/badge/MoveIt-2-00529B?style=for-the-badge" alt="MoveIt 2">
 </p>
@@ -26,7 +26,7 @@
 > [!TIP]
 > **📘 Manual (German):** [`docs/operate_manual.html`](operate_manual.html) – system map, safety chain, ports, server/client control, VLA-M chat.
 > [View the public manual](https://lu4k87.github.io/web_ux_robot/operate_manual.html) · locally via the **Project docs** icon (layer symbol) in the footer of the start popup of the UX | Nexus Launcher (formerly Nexus Webapp) → *Manual*; directly: `http://localhost:8080/manuals/operate_manual.html`.
-> **🛠️ Setup guide (DE/EN):** [`docs/operate_setup_guide.html`](operate_setup_guide.html) – commissioning step by step, for a pre-installed PC or from bare Ubuntu 22.04 (linked from the project docs, UX | Nexus Launcher footer button **Project docs**).
+> **🛠️ Setup guide (DE/EN):** [`docs/operate_setup_guide.html`](operate_setup_guide.html) – commissioning step by step, for a pre-installed PC or from bare Ubuntu 24.04 (linked from the project docs, UX | Nexus Launcher footer button **Project docs**).
 
 A research and evaluation platform for **multimodal teleoperation** of the UFactory xArm Lite 6. Gaze control, voice commands, gamepad, VR and web UIs – combined with assistive automation – lower the barrier to robot control. The platform follows the *shared control* paradigm (Industry 5.0): the human stays in the loop while the system plans collision-free motion in the background. The system proposes, the human decides (human-in-the-loop). At its centre is a live **Digital Twin**: every motion is shown in 3D before the real arm moves.
 
@@ -35,7 +35,7 @@ A research and evaluation platform for **multimodal teleoperation** of the UFact
 </p>
 
 > [!IMPORTANT]
-> This is an **extension workspace** on top of the official [xarm_ros2 repository (branch `humble`)](https://github.com/xArm-Developer/xarm_ros2/tree/humble) by UFactory. Its structure and system dependencies are the mandatory baseline.
+> This is an **extension workspace** on top of the official [xarm_ros2 repository (branch `jazzy`)](https://github.com/xArm-Developer/xarm_ros2/tree/jazzy) by UFactory. Its structure and system dependencies are the mandatory baseline.
 
 ## ✨ Highlights
 
@@ -70,9 +70,9 @@ A research and evaluation platform for **multimodal teleoperation** of the UFact
 |---|---|
 | Interfaces | three.js · Rapier · urdf-loader · WebXR · SortableJS · Flask · SQLite · GTK/WebKit · PyQt5 · pygame |
 | AI & voice | Ollama (Qwen 3.8) · Claude API · Gemini API · whisper.cpp · LeRobot |
-| Perception | ZED SDK 4.1 · CUDA 12 · PyTorch · YOLOv8 · OpenCV · OctoMap · web_video_server |
+| Perception | ZED SDK 5.6 · CUDA 13 · PyTorch · YOLOv8 · OpenCV · OctoMap · web_video_server |
 | Motion | MoveIt 2 · MoveIt Servo · OMPL · xarm_ros2 · ros2_control · joy · Nav2 · RViz 2 |
-| Foundation | Ubuntu 22.04 · ROS 2 Humble · Cyclone DDS · rosbridge · roslibjs · rosbag2 · tf2 |
+| Foundation | Ubuntu 24.04 · ROS 2 Jazzy · Cyclone DDS · rosbridge · roslibjs · rosbag2 · tf2 |
 | Tools | colcon · pytest · Headless Chrome · Blender · ffmpeg |
 
 | Role | Hardware |
@@ -85,7 +85,8 @@ A research and evaluation platform for **multimodal teleoperation** of the UFact
 ## 🚀 Quickstart (simulation, no hardware)
 
 ```bash
-cd ~/dev_ws
+cd ~/mk_dev/dev_ws
+source tools/ros_env.sh                  # ROS 2 Jazzy + ~/venv
 colcon build --symlink-install
 source install/setup.bash
 ./ros2_nexus/ros2_nexus_web_start.sh     # UX | Nexus Launcher on http://localhost:8080

@@ -22,7 +22,7 @@
 
 > [!NOTE]
 > - **Workflow:** 1. The user launches `RUN DEV SETUP (Robot | Digital Twin)` or `(Robot | Hardware)` via the UX | Nexus Launcher (formerly Nexus Webapp).
->   2. The user starts Isaac Sim in a terminal: `bash ~/dev_ws/isaacsim/start_isaac_sim.sh` (the former Nexus section `NVIDIA Isaac Sim` belonged to the removed full page).
+>   2. The user starts Isaac Sim in a terminal: `bash ~/mk_dev/dev_ws/isaacsim/start_isaac_sim.sh` (the former Nexus section `NVIDIA Isaac Sim` belonged to the removed full page).
 >   3. The custom script spawns the local `isaac-sim.sh` binary with `--allow-root` and automatically opens the pre-configured Action Graph scene (`lite6_isaac_ros2.usd`).
 > - **OmniGraph Architecture:** The scene uses a minimal footprint Action Graph consisting of an `On Playback Tick` node firing into a `ROS2 Subscribe Joint State` node (listening to `/joint_states`), which pipes directly into the `Articulation Controller` driving the robot asset.
 > - **`COLCON_IGNORE` Integration:** Because Isaac Sim contains thousands of non-ROS python scripts within its `_build` cache, a `COLCON_IGNORE` file is placed inside the `isaacsim` directory to prevent `colcon build` from fatally crashing the ROS 2 workspace compilation.

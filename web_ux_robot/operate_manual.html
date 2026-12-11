@@ -1212,7 +1212,7 @@
 <aside class="side" id="side" aria-label="Handbuch-Navigation" data-en-aria="Manual navigation">
   <div class="side-top">
     <span class="brand-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5a2 2 0 0 1 2-2h5a3 3 0 0 1 3 3v15a2 2 0 0 0-2-2H2z"/><path d="M22 5a2 2 0 0 0-2-2h-5a3 3 0 0 0-3 3v15a2 2 0 0 1 2-2h8z"/></svg></span>
-    <div class="brand"><b data-en="UX Robot · Manual">UX Robot · Handbuch</b><span>dev_ws · ROS 2 Humble</span></div>
+    <div class="brand"><b data-en="UX Robot · Manual">UX Robot · Handbuch</b><span>dev_ws · ROS 2 Jazzy</span></div>
     <button type="button" class="icon-btn side-close" id="side-close" aria-label="Navigation schließen" data-en-aria="Close navigation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
 
@@ -1352,7 +1352,7 @@
       <div class="tile" style="--k:var(--c-http)"><span data-en="Connections">Verbindungen</span><b class="big" id="k-edges">–</b></div>
       <div class="tile" style="--k:var(--c-svc)"><span data-en="Command paths">Befehlswege</span><b class="big" id="k-paths">–</b></div>
       <div class="tile" style="--k:var(--c-hw)"><span data-en="Robot">Roboter</span><b>xArm Lite 6</b></div>
-      <div class="tile" style="--k:var(--c-hci)"><span>ROS 2</span><b>Humble</b></div>
+      <div class="tile" style="--k:var(--c-hci)"><span>ROS 2</span><b>Jazzy</b></div>
     </div>
   </aside>
 </header>
@@ -1925,7 +1925,7 @@
         <li><div>
           <b data-en="Open firewall">Firewall öffnen</b>
           <ul class="bl sm"><li data-en="ufw is active, without clearance clients load nothing">ufw ist aktiv, ohne Freigabe laden Clients nichts</li><li data-en="Recommended: script allows local network + robot, Tobii and camera networks from &lt;code&gt;config/network.yaml&lt;/code&gt; (/24 each), blocks all others">Empfohlen: Skript erlaubt Heimnetz + Roboter-, Tobii- und Kamera-Netze aus <code>config/network.yaml</code> (je /24), sperrt alle anderen</li><li data-en="Different network (e.g. university Wi-Fi): run &lt;code&gt;--apply&lt;/code&gt; again · additional network: &lt;code&gt;--net &amp;lt;CIDR&amp;gt;&lt;/code&gt;">Anderes Netz (z. B. Uni-WLAN): erneut <code>--apply</code> · weiteres Netz: <code>--net &lt;CIDR&gt;</code></li></ul>
-          <div class="cmd"><pre>cd ~/dev_ws &amp;&amp; tools/firewall_setup.sh   # zeigt nur die Regeln
+          <div class="cmd"><pre>cd ~/mk_dev/dev_ws &amp;&amp; tools/firewall_setup.sh   # zeigt nur die Regeln
 tools/firewall_setup.sh --apply           # setzt sie (sudo)</pre><button class="copy" type="button" data-en="Copy">Kopieren</button></div>
           <ul class="bl sm"><li data-en="Or only allow specific ports · 8443 and 9091 only for HTTPS (C, D)">Oder nur die Ports freigeben · 8443 und 9091 nur für HTTPS (C, D)</li><li data-en="9092 (rosbridge only for pages on the robot PC) listens on 127.0.0.1 only · no clearance needed">9092 (rosbridge nur für Seiten am Roboter-PC) lauscht nur auf 127.0.0.1 · keine Freigabe nötig</li></ul>
           <div class="cmd"><pre>sudo ufw allow from 192.168.0.0/24 to any port 8081,8082,8086,9090,8443,9091 proto tcp
@@ -1936,7 +1936,7 @@ sudo ufw status</pre><button class="copy" type="button" data-en="Copy">Kopieren<
         <li><div>
           <b data-en="Build packages">Pakete bauen</b>
           <ul class="bl sm"><li data-en="Only after changes to watchdog or launch">Nur nach Änderungen an Watchdog oder Launch</li><li data-en="Status: built">Stand: gebaut</li></ul>
-          <div class="cmd"><pre>cd ~/dev_ws &amp;&amp; colcon build --packages-select remote_control_watchdog http_robot_control_ui_p8081
+          <div class="cmd"><pre>cd ~/mk_dev/dev_ws &amp;&amp; colcon build --packages-select remote_control_watchdog http_robot_control_ui_p8081
 source install/setup.bash</pre><button class="copy" type="button" data-en="Copy">Kopieren</button></div>
         </div></li>
         <li><div>
@@ -2515,7 +2515,7 @@ source install/setup.bash</pre><button class="copy" type="button" data-en="Copy"
         <li><div><b data-en="Method B · Terminal">Weg B · Terminal</b>
           <div class="cmd"><pre># Localhost only AN (sonst: export ROS_LOCALHOST_ONLY=0; unset CYCLONEDDS_URI)
 export ROS_LOCALHOST_ONLY=1
-export CYCLONEDDS_URI=file://$HOME/dev_ws/ros2_nexus/cyclonedds.xml
+export CYCLONEDDS_URI=file://$HOME/mk_dev/dev_ws/ros2_nexus/cyclonedds.xml
 ros2 launch vla_bridge vla_bridge.launch.py              # dry_run:=true = nur Plan</pre><button class="copy" type="button" data-en="Copy">Kopieren</button></div></div></li>
         <li><div><b data-en="Verify">Prüfen</b><ul class="bl sm"><li data-en="Section shows <span class=&quot;st&quot; style=&quot;--k:var(--ok)&quot;>IDLE</span> after ~1 s, <code>Model: qwen3.8:27b</code>, <code>Robot | Digital Twin</code> and object count (backend card popup: <code>ollama · ready</code>)">Section zeigt nach ~1 s <span class="st" style="--k:var(--ok)">IDLE</span>, <code>Model: qwen3.8:27b</code>, <code>Robot | Digital Twin</code> und die Anzahl Objekte (Backend-Karte im Popup: <code>ollama · ready</code>)</li><li data-en="Terminal: <code>ros2 topic echo --once /vla/status</code>">Terminal: <code>ros2 topic echo --once /vla/status</code></li></ul></div></li>
       </ol>
@@ -2598,7 +2598,7 @@ ros2 launch vla_bridge vla_bridge.launch.py              # dry_run:=true = nur P
       <div class="vla-arch">
         <div class="w-box" style="--k:var(--c-topic)"><b>UX | Control Interface · VLA-M</b><small>js/vla.js · /vla/*</small></div>
         <span class="down">↓ rosbridge</span>
-        <div class="w-box" style="--k:var(--c-vla)"><b>vla_bridge</b><small data-en="ROS 2 node · Python 3.10 · camera, /joint_states, gripper">ROS 2 Node · Python 3.10 · Kamera, /joint_states, Greifer</small></div>
+        <div class="w-box" style="--k:var(--c-vla)"><b>vla_bridge</b><small data-en="ROS 2 node · Python 3.12 · camera, /joint_states, gripper">ROS 2 Node · Python 3.12 · Kamera, /joint_states, Greifer</small></div>
         <span class="down">↓ gRPC / WebSocket</span>
         <div class="w-box" style="--k:var(--c-svc)"><b>Policy-Server (LeRobot)</b><small data-en="Dedicated venv or Docker · GPU · action chunks 6 joints + gripper, 10-30 Hz">eigene venv oder Docker · GPU · Aktions-Chunks 6 Gelenke + Greifer, 10-30 Hz</small></div>
         <span class="down">↓</span>
@@ -4798,7 +4798,7 @@ function initShell(onShow) {
     var fwPorts = ports.map(function (p) { return p[0]; }).sort().join(',');
     var fwHint2 = h('ul', { 'class': 'bl sm', style: '--k:var(--c-srv)' });
     fwHint2.appendChild(h('li', null, L('Oder nur diese Ports für ' + net + ' freigeben', 'Or only allow these ports for ' + net)));
-    out.appendChild(sec(L('Firewall am Server-PC (einmalig)', 'Firewall on the server PC (once)'), [pl, fwHint, cmd('cd ~/dev_ws && tools/firewall_setup.sh --apply'), fwHint2,
+    out.appendChild(sec(L('Firewall am Server-PC (einmalig)', 'Firewall on the server PC (once)'), [pl, fwHint, cmd('cd ~/mk_dev/dev_ws && tools/firewall_setup.sh --apply'), fwHint2,
       cmd('sudo ufw allow from ' + net + ' to any port ' + fwPorts + ' proto tcp\nsudo ufw status')]));
 
     // Schritte
@@ -4843,7 +4843,7 @@ function initShell(onShow) {
     // Alles als Text kopieren
     var txt = [L('Kombination ', 'Combination ') + combo + ' · ' + cname + ' · ' + (real ? 'REAL' : 'FAKE'), '',
       L('Adresse: ', 'Address: ') + urls.map(function (u) { return u[0]; }).join(' · '), '',
-      L('Firewall (einmalig, Server-PC):', 'Firewall (once, server PC):'), '  cd ~/dev_ws && tools/firewall_setup.sh --apply',
+      L('Firewall (einmalig, Server-PC):', 'Firewall (once, server PC):'), '  cd ~/mk_dev/dev_ws && tools/firewall_setup.sh --apply',
       L('  oder: ', '  or: ') + 'sudo ufw allow from ' + net + ' to any port ' + fwPorts + ' proto tcp', '',
       L('Server · Roboter-PC:', 'Server · robot PC:')].concat(srv.map(function (t, i) { return '  ' + (i + 1) + '. ' + t; }), ['', 'Client:'], cli.map(function (t, i) { return '  ' + (i + 1) + '. ' + t; })).join('\n');
     var pre = h('pre', { id: 'cfg-text', hidden: '' });

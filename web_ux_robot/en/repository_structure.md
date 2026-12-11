@@ -227,8 +227,7 @@ dev_ws/
 │   ├── install_blender.sh                                                 # Installs/updates Blender + Blender MCP server without sudo (--check)
 │   ├── reel_render.py                                                     # Renders a video page frame by frame (headless Chrome → ffmpeg)
 │   ├── make_docs_lite6.py                                                 # Generates docs/js/lite6_mesh.js (Lite 6 meshes for the project pages)
-│   ├── generate_reachability_grid.py                                      # Precomputes reachability grid + manipulability of the Lite 6
-│   └── install_zed.sh                                                     # ZED SDK & CUDA installation helper
+│   └── generate_reachability_grid.py                                      # Precomputes reachability grid + manipulability of the Lite 6
 ├── touch_panel/                                                           # UX | Compact Interface for an extra touch display (UX | Nexus Launcher /touch)
 │   ├── touch_panel_server.py                                              # Flask blueprint: /touch page + /api/touch/* (state, stop, close, sequences)
 │   ├── touch_panel_start.sh                                               # Kiosk start: finds the HDMI touch display, maps the USB touch, Chrome kiosk
