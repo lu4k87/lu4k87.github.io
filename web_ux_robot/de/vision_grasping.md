@@ -15,7 +15,7 @@
 
 <p align="center">
   <img src="../img/rcu_objects.png" width="38%" alt="Bereich Vision: erkannte Objekte mit virtuellen Objekten">
-  <img src="../img/rcu_object_menu.png" width="52%" alt="Objektmenü des Würfels im Viewport">
+  <img src="../img/rcu_object_menu.png" width="52%" alt="Objektmenü eines Bibliotheks-Objekts im Viewport">
 </p>
 
 *Links: Bereich **Vision › Detected Objects** im Modus (Robot | Digital Twin) – Quellen-Kacheln *Camera (real)* (läuft nicht) und *Virtual* (8 Objekte), darunter jedes Objekt mit Position in mm, Abstand, *Move to*, Kollisionsschild und Menü. Rechts: Objektmenü an der roten Greifkugel des Würfels – Quick Setup (*Visible*, *Collision*, *Label*, *Lock*, *Ghost*), *Approach from above* (+2 mm), *Grasp* (approach · suction · lift), *Translate*, *Set approach gap*, *Settings*.*
