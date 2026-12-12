@@ -753,7 +753,7 @@
   .mli .ic { font-family: var(--mono); font-size: 10px; color: var(--m-mut); border: 1px solid var(--m-line); border-radius: var(--radius-sm); padding: 0 4px; flex: 0 0 auto; }
   .mli .nm { min-width: 0; overflow-wrap: anywhere; }
   .mbadge { font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--m-bg); background: var(--m-acc); border-radius: var(--radius-sm); padding: 1px 5px; flex: 0 0 auto; }
-  .mbadge[hidden] { display: none; }
+  .mbadge[data-v="viewer"] { color: var(--m-ink); background: var(--m-field); }
   .mli code { font-family: var(--mono); font-size: 11px; color: var(--m-ink); background: var(--m-field); border-radius: var(--radius-sm); padding: 1px 6px; min-width: 0; overflow-wrap: anywhere; }
   .mli .lb { color: var(--m-mut); font-family: var(--mono); font-size: 10.5px; flex: 0 0 64px; }
   .mcp { font-family: var(--mono); font-size: 10px; color: var(--m-mut); border: 1px solid var(--m-line); border-radius: var(--radius-sm); padding: 0 5px; margin-left: auto; flex: 0 0 auto; }
@@ -2040,15 +2040,15 @@ source install/setup.bash</pre><button class="copy" type="button" data-en="Copy"
           <div class="mrow" id="m-armrow"><span class="co">4</span><span class="mlbl">Robot | Hardware</span><span class="mhint" id="m-armhint">Auto-off after 60 s without gamepad input</span><button class="mpill arm on" id="m-arm" type="button" tabindex="-1">Gamepad enabled</button></div>
           <div class="mrow" id="m-gprow"><span class="co">5</span><span class="mlbl">Remote gamepad</span><span class="mchk" aria-hidden="true"></span><span class="mgp">Xbox Wireless Controller</span><span class="mst" id="m-gp" data-v="on">Forwarding</span></div>
           <div class="mrow"><span class="co">6</span><span class="mlbl">Max speed</span><span class="mslider"><i style="width:50%"></i></span><span class="mnum">50 %</span></div>
-          <div class="meff" id="m-eff">Effective 50 % · Robot | Hardware limit 50 % · stop after 400 ms without heartbeat</div>
+          <div class="meff" id="m-eff">Robot | Hardware limit 50 % (effective 50 %) · Stop without heartbeat after 400 ms</div>
           <div class="mblock">
             <div class="mblock-h"><span class="co">7</span>Clients</div>
-            <div class="mli"><span class="ic">PC</span><span class="nm">Chrome / Linux · server PC</span><span class="mbadge" id="m-b1" hidden>CONTROL</span></div>
-            <div class="mli"><span class="ic">LT</span><span class="nm">Chrome / Windows · 192.168.0.xxx (this tab)</span><span class="mbadge" id="m-b2">CONTROL</span></div>
+            <div class="mli"><span class="ic">PC</span><span class="nm">Chrome / Linux · server PC</span><span class="mbadge" id="m-b1" data-v="viewer">Viewer</span></div>
+            <div class="mli"><span class="ic">LT</span><span class="nm">Chrome / Windows · 192.168.0.xxx (this tab)</span><span class="mbadge" id="m-b2" data-v="control">Control</span></div>
           </div>
           <div class="mblock">
             <div class="mblock-h"><span class="co">8</span>Access from home network<span class="acc-on">On (subnet)</span></div>
-            <div class="mli"><span class="lb">enp0s31f6</span><code>http://192.168.0.xxx:8081</code><span class="mcp">copy</span></div>
+            <div class="mli"><span class="lb">Control UI</span><code>http://192.168.0.xxx:8081</code><span class="mcp">copy</span></div>
             <div class="mli"><span class="lb">VR / HTTPS</span><code>https://192.168.0.xxx:8443</code><span class="mcp">copy</span></div>
           </div>
         </div>
@@ -2061,9 +2061,9 @@ source install/setup.bash</pre><button class="copy" type="button" data-en="Copy"
         <li><span class="co">2</span><div><b data-en="Location">Standort</b><ul class="bl sm"><li data-en="&lt;span class=&quot;m&quot;&gt;This PC (server)&lt;/span&gt; or &lt;span class=&quot;m&quot;&gt;Remote · IP&lt;/span&gt;"><span class="m">This PC (server)</span> oder <span class="m">Remote · IP</span></li></ul></div></li>
         <li><span class="co">3</span><div><b data-en="Who controls">Wer steuert</b><ul class="bl sm"><li data-en="&lt;span class=&quot;m&quot;&gt;Server&lt;/span&gt; (after launch) · &lt;span class=&quot;m&quot;&gt;Free&lt;/span&gt; · &lt;span class=&quot;m&quot;&gt;You&lt;/span&gt; · Name"><span class="m">Server</span> (nach dem Start) · <span class="m">Free</span> · <span class="m">You</span> · Name</li><li data-en="Client: Request control · Cancel request (pending) · Release control (you)">Client: Steuerung anfragen (Request control) · Anfrage zurückziehen (Cancel request) (Anfrage läuft) · Steuerung abgeben (Release control) (du)</li><li data-en="Line below: Hint, e.g. &amp;ldquo;Waiting for approval on the server PC · expires in … s&amp;rdquo;">Zeile darunter: Hinweis, z. B. „Waiting for approval on the server PC · expires in … s“</li><li data-en="On server PC: Popup Allow / Deny, plus Take control · Take over (with confirmation)">Am Server-PC: Popup Erlauben (Allow) / Ablehnen (Deny), dazu Steuerung übernehmen (Take control · Take over) (mit Bestätigung)</li><li data-en="Same buttons in header: Lock button &amp;ldquo;Control&amp;rdquo; next to E-STOP">Dieselben Knöpfe im Header: Schloss-Knopf „Control“ neben E-STOP</li></ul></div></li>
         <li><span class="co">4</span><div><b data-en="Enable Gamepad">Gamepad aktivieren (Enable Gamepad)</b><ul class="bl sm"><li data-en="Only for Robot | Hardware and &lt;span class=&quot;m&quot;&gt;real_require_arm&lt;/span&gt; on, only as owner">Nur bei Robot | Hardware und <span class="m">real_require_arm</span> an, nur als Besitzer</li><li data-en="Then &amp;ldquo;Gamepad enabled&amp;rdquo; · off after 60 s without input">Danach „Gamepad aktiv (Gamepad enabled)“ · aus nach 60 s ohne Eingabe</li></ul></div></li>
-        <li><span class="co">5</span><div><b data-en="Remote gamepad">Remote-Gamepad (Remote gamepad)</b><ul class="bl sm"><li data-en="Check box, press button on gamepad">Haken setzen, Taste am Gamepad drücken</li><li data-en="Right: &lt;span class=&quot;m&quot;&gt;Forwarding&lt;/span&gt; or pause reason (&lt;a href=&quot;#fehler&quot;&gt;Troubleshooting&lt;/a&gt;)">Rechts: <span class="m">Forwarding</span> oder Pausengrund (<a href="#fehler">Fehlerbilder</a>)</li><li data-en="Not needed on server PC">Am Server-PC nicht nötig</li></ul></div></li>
-        <li><span class="co">6</span><div><b>Max speed 10–100 %</b><ul class="bl sm"><li data-en="Lower value between slider and server limit applies">Es gilt der kleinere Wert aus Slider und Server-Limit</li><li data-en="Line below = effective value">Zeile darunter = wirksamer Wert</li></ul></div></li>
-        <li><span class="co">7</span><div><b>Clients</b><ul class="bl sm"><li data-en="All open tabs · &lt;span class=&quot;m&quot;&gt;CONTROL&lt;/span&gt; = owner">Alle offenen Tabs · <span class="m">CONTROL</span> = Besitzer</li></ul></div></li>
+        <li><span class="co">5</span><div><b data-en="Remote gamepad">Remote-Gamepad (Remote gamepad)</b><ul class="bl sm"><li data-en="Check box, press button on gamepad">Haken setzen, Taste am Gamepad drücken</li><li data-en="Below: &lt;span class=&quot;m&quot;&gt;Forwarding&lt;/span&gt; or pause reason (&lt;a href=&quot;#fehler&quot;&gt;Troubleshooting&lt;/a&gt;)">Darunter: <span class="m">Forwarding</span> oder Pausengrund (<a href="#fehler">Fehlerbilder</a>)</li><li data-en="Not needed on server PC">Am Server-PC nicht nötig</li></ul></div></li>
+        <li><span class="co">6</span><div><b>Max speed 10–100 %</b><ul class="bl sm"><li data-en="Lower value between slider and server limit applies">Es gilt der kleinere Wert aus Slider und Server-Limit</li><li data-en="Row below = server limit, effective value in brackets">Zeile darunter = Server-Grenze, wirksamer Wert in Klammern</li></ul></div></li>
+        <li><span class="co">7</span><div><b>Clients</b><ul class="bl sm"><li data-en="All open tabs with location and role · &lt;span class=&quot;m&quot;&gt;Control&lt;/span&gt; = owner, &lt;span class=&quot;m&quot;&gt;Viewer&lt;/span&gt; = watches, &lt;span class=&quot;m&quot;&gt;Request&lt;/span&gt; = waiting for approval">Alle offenen Tabs mit Ort und Rolle · <span class="m">Control</span> = Besitzer, <span class="m">Viewer</span> = schaut zu, <span class="m">Request</span> = wartet auf Freigabe</li></ul></div></li>
         <li><span class="co">8</span><div><b data-en="URLs for clients">URLs für Clients</b><ul class="bl sm"><li data-en="&amp;ldquo;Off – this PC only&amp;rdquo; → &lt;span class=&quot;m&quot;&gt;remote_access&lt;/span&gt; off">„Aus – nur dieser PC (Off – this PC only)“ → <span class="m">remote_access</span> aus</li><li data-en="Multiple entries → take local network, not robot network &lt;span class=&quot;m&quot;&gt;192.168.1.x&lt;/span&gt;">Mehrere Einträge → Heimnetz nehmen, nicht Roboter-Netz <span class="m">192.168.1.x</span></li></ul></div></li>
       </ol>
     </div>
@@ -3051,7 +3051,7 @@ function initShell(onShow) {
       mode: 'FAKE', owner: ['Server', 'other'], take: true, rel: false, cancel: false,
       req: 'Operating the robot from here needs approval on the server PC.',
       arm: null, gp: ['request control first', 'wait'],
-      eff: 'Effective 50 % · Robot | Digital Twin limit 100 % · stop after 1000 ms without heartbeat', b1: true, b2: false
+      eff: 'Robot | Digital Twin limit 100 % (effective 50 %) · Stop without heartbeat after 1000 ms', b1: true, b2: false
     },
     req: {
       now: ['Anfrage wartet: am Server-PC Popup „Allow“ / „Deny“', 'Ohne Antwort verfällt sie nach 60 s', '„Cancel request“ zieht sie zurück'],
@@ -3059,14 +3059,14 @@ function initShell(onShow) {
       mode: 'REAL', owner: ['Server', 'other'], take: false, rel: false, cancel: true,
       req: 'Waiting for approval on the server PC · expires in 52 s',
       arm: ['Enable Gamepad', false, true, 'Take control first'], gp: ['waiting for server approval', 'wait'],
-      eff: 'Effective 50 % · Robot | Hardware limit 50 % · stop after 400 ms without heartbeat', b1: true, b2: false
+      eff: 'Robot | Hardware limit 50 % (effective 50 %) · Stop without heartbeat after 400 ms', b1: true, b2: false
     },
     mine: {
       now: ['Server hat freigegeben: du steuerst, das Gamepad fährt', 'Alle anderen Clients sind gesperrt', '„Release control“ gibt die Steuerung ab'],
       url: 'https://192.168.0.xxx:8443/index.html',
       mode: 'REAL', owner: ['You', 'mine'], take: false, rel: true, cancel: false, req: '',
       arm: ['Gamepad enabled', true, false, 'Auto-off after 60 s without gamepad input'], gp: ['Forwarding', 'on'],
-      eff: 'Effective 50 % · Robot | Hardware limit 50 % · stop after 400 ms without heartbeat', b1: false, b2: true
+      eff: 'Robot | Hardware limit 50 % (effective 50 %) · Stop without heartbeat after 400 ms', b1: false, b2: true
     }
   };
   var $ = function (id) { return document.getElementById(id); };
@@ -3096,7 +3096,7 @@ function initShell(onShow) {
     }
     $('m-gp').textContent = s.gp[0]; $('m-gp').dataset.v = s.gp[1];
     $('m-eff').textContent = s.eff;
-    $('m-b1').hidden = !s.b1; $('m-b2').hidden = !s.b2;
+    [['m-b1', s.b1], ['m-b2', s.b2]].forEach(function (b) { $(b[0]).textContent = b[1] ? 'Control' : 'Viewer'; $(b[0]).dataset.v = b[1] ? 'control' : 'viewer'; });
     stateBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.s === key ? 'true' : 'false'); });
   }
   stateBtns.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.s); }); });
