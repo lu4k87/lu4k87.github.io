@@ -36,11 +36,11 @@
 > - **Index Trigger (index finger):** Toggles the gripper via `/ui/gripper_cmd`; the Servo node switches whichever gripper is configured (vacuum or Lite 6 gripper) and reports the state.
 > - **Watchdog:** If controller data stops arriving for more than 0.3 s while grip is held (tracking lost, browser stalled, Wi-Fi drop), the node immediately sends a zero twist.
 >
-> 🥽 **VR viewport (UX | Control Interface in the headset):** The `8443` server also serves the complete **UX | Control Interface** over HTTPS (`https://<PC-IP>:8443/`), where it connects to the WSS rosbridge on `9091`. Entry points: the VR button 🥽 **Enter VR** in the viewport toolbar with its menu ⌄ (👓 **Passthrough AR**, prepared · 🖥️ **VR mirror window**) and the same three buttons in area **Remote Teleop › VR headset** (groups *Headset* and *On this PC*).
+> 🥽 **VR viewport (UX | Control Interface in the headset):** The `8443` server also serves the complete **UX | Control Interface** over HTTPS (`https://<PC-IP>:8443/`), where it connects to the WSS rosbridge on `9091`. Entry points: the VR button 🥽 **Enter VR** in the viewport toolbar with its menu ⌄ (👓 **Passthrough AR**, prepared · 🖥️ **VR mirror window**) and the same three buttons in area **Remote Teleop › VR headset** (*Enter VR* large at the top, the others under *More views*).
 >
-> <img src="../img/rcu_vr.png" width="340" alt="Area Remote Teleop, tab VR headset: Enter VR, Passthrough AR (prepared), VR mirror window">
+> <img src="../img/rcu_vr.png" width="340" alt="Area Remote Teleop, page VR headset: state and Enter VR at the top, below a table with MR Headset, Passthrough AR (prepared), VR mirror window and Mixed Reality Mode">
 >
-> *Area Remote Teleop › VR headset on the desktop: Enter VR and Passthrough AR are greyed out until a WebXR browser (Quest 3) opens the page; VR mirror window works on the PC.*
+> *Area Remote Teleop › VR headset on the desktop: Enter VR and Passthrough AR stay locked (dashed border) until a WebXR browser (Quest 3) opens the page; VR mirror window works on the PC.*
 >
 > The headset renders the same Digital Twin (`js/twin/xr.js`): live robot, objects, collision objects, ghost and MoveIt plan. In the Quest browser the page starts scaled up – at 100 % browser zoom it looks like it otherwise does at 150 % (CSS zoom, detected via the user agent; `?uizoom=1` turns it off, `?uizoom=auto` back on).
 > - **Surroundings (scene Standard):** in the VR view the robot stands on its table in a bright lab (`js/twin/lab_vr_room.js`): PC workstations in an L along the window wall and the end wall, an island of four tables, a double door opposite the windows. Passthrough and the other scenes stay without a room; the Room switch (Layers) applies in VR too.

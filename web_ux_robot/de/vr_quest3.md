@@ -36,11 +36,11 @@
 > - **Index Trigger (Zeigefinger):** Schaltet den Greifer über `/ui/gripper_cmd`; der Servo-Node schaltet den konfigurierten Greifer (Vakuum oder Lite 6 Greifer) und meldet den Zustand.
 > - **Watchdog:** Bleiben die Controller-Daten bei gedrücktem Grip länger als 0,3 s aus (Tracking weg, Browser hängt, WLAN weg), sendet der Node sofort einen Null-Twist.
 >
-> 🥽 **VR-Viewport (UX | Control Interface in der Brille):** Der Server auf `8443` liefert zusätzlich die komplette **UX | Control Interface** über HTTPS aus (`https://<PC-IP>:8443/`). Die UI verbindet sich dort automatisch mit der WSS-rosbridge auf `9091`. Einstiege: der VR-Button 🥽 **Enter VR** in der Viewport-Leiste mit seinem Menü ⌄ (👓 **Passthrough AR**, vorbereitet · 🖥️ **VR mirror window**) und dieselben drei Buttons im Bereich **Remote Teleop › VR headset** (Gruppen *Headset* und *On this PC*).
+> 🥽 **VR-Viewport (UX | Control Interface in der Brille):** Der Server auf `8443` liefert zusätzlich die komplette **UX | Control Interface** über HTTPS aus (`https://<PC-IP>:8443/`). Die UI verbindet sich dort automatisch mit der WSS-rosbridge auf `9091`. Einstiege: der VR-Button 🥽 **Enter VR** in der Viewport-Leiste mit seinem Menü ⌄ (👓 **Passthrough AR**, vorbereitet · 🖥️ **VR mirror window**) und dieselben drei Buttons im Bereich **Remote Teleop › VR headset** (*Enter VR* groß oben, die anderen unter *More views*).
 >
-> <img src="../img/rcu_vr.png" width="340" alt="Bereich Remote Teleop, Tab VR headset: Enter VR, Passthrough AR (vorbereitet), VR mirror window">
+> <img src="../img/rcu_vr.png" width="340" alt="Bereich Remote Teleop, Seite VR headset: oben Zustand und Enter VR, darunter Tabelle mit MR Headset, Passthrough AR (vorbereitet), VR mirror window und Mixed Reality Mode">
 >
-> *Bereich Remote Teleop › VR headset am Desktop: Enter VR und Passthrough AR bleiben ausgegraut, bis ein WebXR-Browser (Quest 3) die Seite öffnet; VR mirror window funktioniert am PC.*
+> *Bereich Remote Teleop › VR headset am Desktop: Enter VR und Passthrough AR bleiben gesperrt (gestrichelter Rand), bis ein WebXR-Browser (Quest 3) die Seite öffnet; VR mirror window funktioniert am PC.*
 >
 > Die Brille zeigt denselben Digital Twin (`js/twin/xr.js`) mit Live-Roboter, Objekten, Kollisionsobjekten, Ghost und MoveIt-Plan. Im Quest-Browser startet die Seite vergrößert – bei 100 % Browser-Zoom sieht sie so aus wie sonst bei 150 % (CSS-Zoom, Erkennung über den User-Agent; `?uizoom=1` schaltet aus, `?uizoom=auto` wieder an).
 > - **Umgebung (Szene Standard):** In der VR-Ansicht steht der Roboter auf seinem Tisch in einem hellen Labor (`js/twin/lab_vr_room.js`): PC-Arbeitsplätze in L-Form an Fenster- und Stirnwand, Tischinsel aus vier Tischen, Doppeltür gegenüber der Fensterwand. Passthrough und die übrigen Szenen bleiben ohne Raum; der Schalter Raum (Layers) gilt auch in VR.

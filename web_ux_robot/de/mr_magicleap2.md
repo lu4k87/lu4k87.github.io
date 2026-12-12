@@ -57,13 +57,13 @@ Bereichs-Leiste → **Remote Teleop** → Seite **MR headset** (Brillen-Symbol, 
 
 | Teil | Was er zeigt |
 |---|---|
-| Statusring **MR ready** | linke Hälfte = Ausrichtung, rechte Hälfte = Brillen-Nutzer; grün = bereit, gelb = prüfen, neutral = aus. Chips darunter: `±mm` und Abstand des Brillen-Nutzers. Großer Knopf = **MR** der Viewport-Leiste (hier Vorschau, im Browser der Magic Leap 2 die Brillen-Ansicht) |
+| Statusring **MR ready** | linke Hälfte = Ausrichtung, rechte Hälfte = Brillen-Nutzer; grün = bereit, gelb = prüfen, neutral = aus; daneben der Zustand in Worten (`±mm` und Abstand des Brillen-Nutzers stehen unter Status). Großer Knopf rechts = **MR** der Viewport-Leiste (hier **MR preview** zum Ein- und Ausblenden, im Browser der Magic Leap 2 **Enter MR** = Brillen-Ansicht) |
 | **What is MR?** | 3 Schritte für Neulinge; offen, bis die Ausrichtung gut ist |
-| Status | Ausrichtung (Bewertung Good ≤ 10 mm / OK ≤ 25 mm / Measure again, Quelle, Zeit) und Brillen-Nutzer (verbunden / Signal weg / nicht verbunden aus `/mr/operator`, Abstand zur Basis-Achse, Chip **Inside the reach**) |
+| Status | Ausrichtung (Bewertung Good ≤ 10 mm / OK ≤ 25 mm / Measure again, Quelle, Zeit) und Brillen-Nutzer (verbunden / Signal weg / nicht verbunden aus `/mr/operator`, Abstand zur Basis-Achse, Warnung **Inside the reach**) |
 | Layers | Matrix **Headset** \| **PC preview**: jede Ebene hat je Ansicht einen eigenen Schalter (`localStorage rcu.mr.layers` `{headset, pc}`; eine ältere einzelne Einstellung gilt für beide). **Headset user** ist in der Spalte Headset gesperrt (der Nutzer sähe eine Kugel um den eigenen Kopf) |
 | Alignment – last 3 | Zeit, Quelle, Fehler, Bewertung (`localStorage rcu.mr.calib.hist`, auch Ausrichtungen, die vom Node zurückkommen; Feinschritte ändern den letzten Eintrag) |
 
-Die Seite **VR headset** behält den Knopf **MR Headset (Magic Leap 2)**; ihre VR-Knöpfe heißen **Enter VR (Meta Quest 3)** und **Passthrough AR (Meta Quest 3)**.
+Die Seite **VR headset** hat oben den großen Knopf **Enter VR** (Meta Quest 3) mit Zustand daneben; darunter stehen **MR Headset (Magic Leap 2)**, **Passthrough AR (Meta Quest 3)** und **VR mirror window** als Tabelle mit je einem Knopf.
 
 ### Desktop: wer die Brille trägt
 

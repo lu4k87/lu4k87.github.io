@@ -57,13 +57,13 @@ Area bar → **Remote Teleop** → page **MR headset** (glasses icon, next to **
 
 | Part | What it shows |
 |---|---|
-| Status ring **MR ready** | left half = alignment, right half = headset user; green = ready, yellow = check, neutral = off. Chips below: `±mm` and distance of the headset user. Large button = **MR** of the viewport toolbar (preview here, headset view in the Magic Leap 2 browser) |
+| Status ring **MR ready** | left half = alignment, right half = headset user; green = ready, yellow = check, neutral = off; the state stands next to it in words (`±mm` and the distance of the headset user are listed under Status). Large button on the right = **MR** of the viewport toolbar (here **MR preview** to show and hide it, in the Magic Leap 2 browser **Enter MR** = headset view) |
 | **What is MR?** | 3 steps for newcomers; open until the alignment is good |
-| Status | alignment (rating Good ≤ 10 mm / OK ≤ 25 mm / Measure again, source, time) and headset user (connected / signal lost / not connected from `/mr/operator`, distance to the base axis, chip **Inside the reach**) |
+| Status | alignment (rating Good ≤ 10 mm / OK ≤ 25 mm / Measure again, source, time) and headset user (connected / signal lost / not connected from `/mr/operator`, distance to the base axis, warning **Inside the reach**) |
 | Layers | matrix **Headset** \| **PC preview**: each layer has its own switch per view (`localStorage rcu.mr.layers` `{headset, pc}`; an older single setting applies to both). **Headset user** is locked in the headset column (the user would see a sphere around their own head) |
 | Alignment – last 3 | time, source, error, rating (`localStorage rcu.mr.calib.hist`, also alignments that come back from the node; fine steps update the last entry) |
 
-The page **VR headset** keeps the **MR Headset (Magic Leap 2)** button; its VR buttons read **Enter VR (Meta Quest 3)** and **Passthrough AR (Meta Quest 3)**.
+The page **VR headset** has the large button **Enter VR** (Meta Quest 3) at the top with its state next to it; below, **MR Headset (Magic Leap 2)**, **Passthrough AR (Meta Quest 3)** and **VR mirror window** are listed in a table with one button each.
 
 ### Desktop: who wears the headset
 
