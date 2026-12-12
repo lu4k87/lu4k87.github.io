@@ -195,6 +195,8 @@ dev_ws/
 │   │   ├── vla_bridge/held_body.py                                        # Gehaltenes echtes Objekt als AttachedCollisionObject in MoveIt (Box am Flansch beim Tragen)
 │   │   ├── vla_bridge/tiling.py                                           # Verlegeplan für die Szene „Bau – Fliesenlegen“ (Bodenfeld, Demo-Wand; reines Python)
 │   │   ├── vla_bridge/tile_job.py                                         # Fliesenlegen Boden: Halt für Halt anfahren, 6 Schritte je Fliese (nur Robot | Digital Twin)
+│   │   ├── vla_bridge/painting.py                                         # Sprühplan für die Malwand (Bahnen, Wandgrafik; reines Python)
+│   │   ├── vla_bridge/paint_job.py                                        # Sprühen: Halt für Halt, 3 Schritte je Strich (nur Robot | Digital Twin)
 │   │   ├── vla_bridge/session_log.py                                      # Agenten-Runden als JSON Lines (~/.ros/vla_logs, größenbegrenzt)
 │   │   └── vla_bridge/scene.py                                            # Szene aus /zed/bboxes_3d (Label, Farbe, Greifkugel, Box)
 │   ├── cocktail_tablet/                                                   # 🍸 Python/JS: UX | Cocktail Tablet (Port 8086) – Touch-Oberfläche der Szene Bar – cocktail mixer für ein Tablet im LAN; nur Cocktail-Befehle an `vla_bridge`

@@ -195,6 +195,8 @@ dev_ws/
 │   │   ├── vla_bridge/held_body.py                                        # Held real object as AttachedCollisionObject in MoveIt (box at the flange while carrying)
 │   │   ├── vla_bridge/tiling.py                                           # Laying plan for the scene "Construction – tiling" (floor field, demo wall; pure Python)
 │   │   ├── vla_bridge/tile_job.py                                         # Floor tiling: approaches stop by stop, 6 steps per tile (Robot | Digital Twin only)
+│   │   ├── vla_bridge/painting.py                                         # Spray plan for the paint wall (lanes, wall graphic; pure Python)
+│   │   ├── vla_bridge/paint_job.py                                        # Spraying: stop by stop, 3 steps per stroke (Robot | Digital Twin only)
 │   │   ├── vla_bridge/session_log.py                                      # Agent rounds as JSON Lines (~/.ros/vla_logs, size-capped)
 │   │   └── vla_bridge/scene.py                                            # Scene from /zed/bboxes_3d (label, colour, grasp sphere, box)
 │   ├── cocktail_tablet/                                                   # 🍸 Python/JS: UX | Cocktail Tablet (port 8086) – touch screen of the scene Bar – cocktail mixer for a tablet in the LAN; only cocktail commands to `vla_bridge`
