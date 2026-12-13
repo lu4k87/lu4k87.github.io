@@ -1,1 +1,0 @@
-import{b as e}from"./ycrjAMUk.js";import{t}from"./CtKBHBhO.js";e(`f9189f509748`,{get ProposalForm(){return t}});
