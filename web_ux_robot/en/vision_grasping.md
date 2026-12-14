@@ -286,7 +286,7 @@
 >> | **`/ui/virtual_bboxes_3d`** | `visualization_msgs/MarkerArray` | *The same markers exclusively for the UX \| Control Interface (desktop, VR, VR mirror), since the throttled `/zed/bboxes_3d` subscription (queue 1) would mostly drop them next to YOLO at camera rate.* |
 >> | **`/ui/virtual_detections_enabled`** | `std_msgs/Bool` (latched) | *Current switch state of the **Object detection** switch (tag GLOBAL) in Detected Objects.* |
 >> | **`/ui/virtual_objects`** | `std_msgs/String` (latched, JSON) | *State of the single objects for the **Scene** panel in the viewport (tab *In the scene*): list of `{frame, name, color, on, scene}`, objects of the palletizing scene also with `meta`.* |
->> | **`/ui/virtual_scene`** | `std_msgs/String` (latched) | *Active scene: `standard`, `palletizing`, `mobile`, `tiling` or `cocktail` (area bar › Scene); change refused while the arm moves.* |
+>> | **`/ui/virtual_scene`** | `std_msgs/String` (latched) | *Active scene: `standard`, `palletizing`, `mobile`, `tiling`, `cocktail` or `tube` (area bar › Scene); change refused while the arm moves.* |
 >
 >
 > ![TF2](https://img.shields.io/badge/TF2-yellow?style=flat-square)
