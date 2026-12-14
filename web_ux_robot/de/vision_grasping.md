@@ -24,7 +24,7 @@
 
 <br>
 
-### ![Launch](https://img.shields.io/badge/Launch-orange?style=flat-square) `robot_vision_cameras_bringup.launch.py` &nbsp;&nbsp; <sub><i>`/src/robot_vision_cameras_bringup/launch/robot_vision_cameras_bringup.launch.py`</i></sub>
+### ![Launch](https://img.shields.io/badge/Launch-orange?style=flat-square) `robot_vision_cameras_bringup.launch.py` &nbsp;&nbsp; <sub><i>`/src/vision/robot_vision_cameras_bringup/launch/robot_vision_cameras_bringup.launch.py`</i></sub>
 
 **Zweck & Aufgabe:** Der zentrale Orchestrator für die gesamte 3D-Vision-, Objekterkennungs- und autonome Greif-Pipeline. Die Kameras werden über zwei Schalter gewählt (im UX | Nexus Launcher (früher „Nexus Webapp“) zwei Checkboxen in der Gruppe *Cameras*): `zed_m` (Standard an) startet den ZED Mini Hardware-Treiber (`zed_wrapper`) zusammen mit `pointcloud_optimizer.py` und `yolo_3d_bbox_for_zed_m.py`; `ip_cams` lässt die beiden Raspberry-Pi-Kameras mitlaufen (cam1 = Nozzle, cam2 = Tisch). **Mit ZED** liefern beide IP-Kameras nur das Live-Bild (das UX | Control Interface (früher „Robot Control UI“) holt es direkt vom Pi). **Ohne ZED** rechnet die Tisch-Kamera: `yolo_3d_bbox_for_ip_cam.py` bestimmt über die ArUco-Marker mit festen Tischpositionen die Lage der Objekte (Homographie + YOLO) und zeigt Marker-6D-Pose und YOLO-Boxen als Overlay in *Live Stream 2*. Das alte `camera:=ip_cam` gilt weiter (= `zed_m:=false ip_cams:=true`). In der Gruppe *YOLO Model* zeigt eine Zeile, auf welcher Kamera YOLO mit dem gewählten Modell läuft (ZED M, Tisch-Kamera cam2 oder Warnung „nicht gestartet“ ohne Kamera); die Konfidenz-Schwelle gilt für beide YOLO-Nodes. Parallel dazu werden stets der MoveIt-Kollisionsgenerator (`yolo_moveit_collision.py`), die virtuelle Objekterkennung (`virtual_object_detections.py`, startet ausgeschaltet), der RViz-Distanz-Visualisierer (`scene_objects_distance_to_tcp.py`) sowie das MoveIt Servo-Warnungs-Status-Overlay (`servo_status.py`) hochgefahren. Der alte Greifpfad (Trajektorien-Grasp-Server `yolo_planned_grasp_executor.py` + UI-Bridge `grasp_action_bridge.py`) startet nur mit `legacy_grasp:=true` (Standard aus); gegriffen wird über `vla_bridge` (`/vla/skill`).
 
@@ -75,7 +75,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `zed_camera.launch.py` (`zed_wrapper`) &nbsp;&nbsp; <sub><i>`/src/zed-ros2-wrapper/zed_wrapper/launch/zed_camera.launch.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `zed_camera.launch.py` (`zed_wrapper`) &nbsp;&nbsp; <sub><i>`/src/third_party/zed-ros2-wrapper/zed_wrapper/launch/zed_camera.launch.py`</i></sub>
 
 **Zweck & Aufgabe:** Der native Hardware-Treiber der Stereolabs ZED Mini Kamera (wird von `robot_vision_cameras_bringup.launch.py` automatisch eingebunden, wenn `zed_m:=true`).
 
@@ -116,7 +116,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `yolo_3d_bbox_for_zed_m.py` &nbsp;&nbsp; <sub><i>`/src/robot_vision_cameras_bringup/scripts/yolo_3d_bbox_for_zed_m.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `yolo_3d_bbox_for_zed_m.py` &nbsp;&nbsp; <sub><i>`/src/vision/robot_vision_cameras_bringup/scripts/yolo_3d_bbox_for_zed_m.py`</i></sub>
 
 **Zweck & Aufgabe:** Verarbeitet parallel den RGB- und Depth-Stream mit GPU-Beschleunigung und dem **YOLOv8 Large (`yolov8l.pt`)** Modell. Isoliert Objekte, filtert Tiefenrauschen und berechnet millimetergenaue, dynamisch an das reale Objekt angepasste 3D-Bounding-Boxen und Greifpunkte.
 
@@ -170,7 +170,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `yolo_3d_bbox_for_ip_cam.py` &nbsp;&nbsp; <sub><i>`/src/robot_vision_cameras_bringup/scripts/yolo_3d_bbox_for_ip_cam.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `yolo_3d_bbox_for_ip_cam.py` &nbsp;&nbsp; <sub><i>`/src/vision/robot_vision_cameras_bringup/scripts/yolo_3d_bbox_for_ip_cam.py`</i></sub>
 
 **Zweck & Aufgabe:** Eine leichtgewichtige Alternative zu `yolo_3d_bbox_for_zed_m.py` für Setups ohne ZED-Tiefenkamera. Läuft über den Bringup bei `zed_m:=false ip_cams:=true`. Holt je Takt ein Einzelbild der Tisch-Kamera (`ip_cams.cam2` aus `config/network.yaml`, Standard 8 Hz), erkennt ArUco-Marker auf dem Tisch, um dynamisch eine **Homografie-Matrix** zu berechnen, und führt **YOLOv8** zur Objekterkennung aus. Das Bild mit Overlay (Marker-Umriss, 6D-Achsen je Marker per `solvePnP`, feste Tischposition, YOLO-Boxen mit Tischkoordinaten, Statuszeile) geht auf `/ip_cam/table/annotated`; *Live Stream 2* des UX | Control Interface zeigt es automatisch, solange der Node läuft (Knopf im Panel-Kopf: Overlay ↔ Rohbild). Der frühere Webcam-Node `ip_cam_aruco_6pose_tf_coord` ist darin aufgegangen und wurde gelöscht. Projiziert die 2D-YOLO-Bounding-Boxen mithilfe der Homografie-Matrix in den 3D-Roboter-Basisrahmen (`link_base`). Generiert und veröffentlicht exakt dasselbe 3D `MarkerArray`-Format auf `/zed/bboxes_3d`, wodurch es zu 100% Plug-and-Play mit dem bestehenden UI und Grasp-Executor ist, ohne echte Tiefen-Hardware zu benötigen.
 
@@ -212,7 +212,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `pointcloud_optimizer.py` &nbsp;&nbsp; <sub><i>`/src/robot_vision_cameras_bringup/scripts/pointcloud_optimizer.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `pointcloud_optimizer.py` &nbsp;&nbsp; <sub><i>`/src/vision/robot_vision_cameras_bringup/scripts/pointcloud_optimizer.py`</i></sub>
 
 **Zweck & Aufgabe:** Läuft im Hintergrund des 3D Vision Bringups und bereitet die ZED-Punktwolke für zwei Abnehmer auf. Die ZED liefert die Wolke bereits in ROS-Konvention (`X=vorwärts`, `Z=oben`) im Frame `zed_left_camera_frame` - hier wird nichts gedreht, den Rest übernimmt TF. Das Einlesen nutzt die strukturierten numpy-Arrays von `sensor_msgs_py`, ca. 13 ms pro HD720-Wolke; ohne Abnehmer rechnet der Node gar nicht.
 
@@ -259,7 +259,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `virtual_object_detections.py` &nbsp;&nbsp; <sub><i>`/src/robot_vision_cameras_bringup/scripts/virtual_object_detections.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `virtual_object_detections.py` &nbsp;&nbsp; <sub><i>`/src/vision/robot_vision_cameras_bringup/scripts/virtual_object_detections.py`</i></sub>
 
 **Zweck & Aufgabe:** Publiziert die drei Szenenobjekte **Blue Cube**, **Red Rectangle** und **Green Cylinder** sowie die fünf Greif-Objekte **Bottle**, **Steel Ball**, **Rubber Ball**, **Bowl** und **Basket** (IDs 904–908; Schale und Korb mit Greifpunkt am inneren Boden – ihr Rand ist für den Saugnapf zu schmal) so auf `/zed/bboxes_3d`, als hätte YOLO sie erkannt - Bounding Box, rote Greifkugel und Labels im exakt gleichen Marker-Format (Marker-IDs ab 901, Namen mit dem Zusatz ` (virtual)`). Alles, was an `/zed/bboxes_3d` hängt, behandelt sie wie echte Detektionen: `yolo_moveit_collision` (MoveIt-Kollisionsobjekt + rote Wände), das UX | Control Interface (Viewport, Liste *Detected Objects*, Kontextmenü, VR) und `robot_motion_handler_movegroup` („Approach from above“). So lässt sich der Greif- und Kollisionsablauf ohne Kamera testen, z. B. im Modus (Robot | Digital Twin). Die Posen kommen aus den TF-Tuner-Frames `target_blue_cube`, `target_red_rectangle`, `target_green_cylinder`, `target_bottle`, `target_ball_small`, `target_ball_large`, `target_bowl_small` und `target_basket_large` (die TF-z ist die Unterkante des Objekts); solange die virtuellen Objekte an sind, publiziert der TF-Tuner des UX | Control Interface diese Frames auch bei ausgeschaltetem „Live TF“. Fehlt ein Frame, bleibt die Standard- bzw. zuletzt gesehene Pose stehen. Gedrehte Objekte bekommen wie eine echte YOLO-Box die achsparallele Hülle. Der **Size**-Regler des TF-Tuners (`/ui/scene_object_sizes`, Faktor je Frame) skaliert Maße und Greifpunkt. Standardmäßig aus, damit virtuelle Kollisionsobjekte nie unbemerkt in MoveIt landen.
 
@@ -320,7 +320,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `yolo_moveit_collision.py` &nbsp;&nbsp; <sub><i>`/src/robot_vision_cameras_bringup/scripts/yolo_moveit_collision.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `yolo_moveit_collision.py` &nbsp;&nbsp; <sub><i>`/src/vision/robot_vision_cameras_bringup/scripts/yolo_moveit_collision.py`</i></sub>
 
 **Zweck & Aufgabe:** Wandelt die erkannten 3D-Boxen nahtlos in dynamische MoveIt `CollisionObject`-Nachrichten um. Statt eines massiven Blocks wird eine **nach oben offene Becher-Form** (5 hauchdünne Wände à 1 mm) in den Planungsraum eingefügt. Dies erlaubt dem Greifer ein ungehindertes Eintauchen von oben (für Top-Down-Grasps), blockiert aber seitliche Kollisionen sicher. Die Seitenwände enden `top_clearance` (Parameter, Standard 0,01 m) unter der Objektoberkante und schützen damit fast die ganze Objekthöhe. Das ist weniger als der Servo-Haltabstand von 2 cm: Beim Jogging nach unten direkt über einem Objekt kann Servo etwas früher stoppen; „Approach from above“ plant über MoveIt und ist nicht betroffen. Da mehrere Quellen auf `/zed/bboxes_3d` publizieren (YOLO und `virtual_object_detections`) und jede Nachricht nur die eigenen Objekte enthält, wird pro Objekt nach Zeit aufgeräumt statt danach, was in der letzten Nachricht fehlt: Ein Objekt verlässt MoveIt nach 2 s ohne Meldung, seine Wände nach 1 s. Ein 0,5-s-Timer erledigt das auch dann, wenn eine Quelle ganz verstummt (Node beendet, virtuelle Objekte ausgeschaltet). Ein Kollisionsobjekt geht nur an MoveIt, wenn sich Lage oder Größe um mehr als `resend_tolerance` (Standard 0,001 m) geändert hat, sonst alle `refresh_period` (Standard 5 s, falls `move_group` neu gestartet wurde). Früher ging es alle 0,4 s neu raus, und MoveIt sah die Wände je nach Zeitpunkt anders (Abstieg mal frei, mal blockiert). `wall_padding` (m je Seite, Standard 0) verbreitert die Wände seitlich; `vla_bridge` rechnet mit demselben Wert (`wall_padding_mm`). Die Seitenwände sind `wall_thickness` dick (Standard 0,008 m, nach innen – das Außenmaß bleibt die erkannte Box, höchstens ein Viertel der Boxbreite); mit 1 mm fand OMPL teils Pfade mitten durch eine Wand, die die Endprüfung dann verwarf.
 
@@ -366,7 +366,7 @@
 
 <br>
 
-### ![MoveIt 2](https://img.shields.io/badge/Integration-MoveIt_2-00529B?style=flat-square) `_robot_moveit_common.launch.py` (`octomap_server`) &nbsp;&nbsp; <sub><i>`/src/xarm_ros2/xarm_moveit_config/launch/_robot_moveit_common.launch.py`</i></sub>
+### ![MoveIt 2](https://img.shields.io/badge/Integration-MoveIt_2-00529B?style=flat-square) `_robot_moveit_common.launch.py` (`octomap_server`) &nbsp;&nbsp; <sub><i>`/src/third_party/xarm_ros2/xarm_moveit_config/launch/_robot_moveit_common.launch.py`</i></sub>
 
 **Zweck & Aufgabe:** Dynamische 3D-Umgebungskartierung. Generiert in Echtzeit eine voxelbasierte Kollisionskarte (OctoMap) direkt aus der ZED-Punktwolke. Dadurch kann MoveIt arbiträre, nicht von YOLO erkannte Hindernisse (z. B. menschliche Hände, Werkzeuge) bei der Bahnplanung und im Servo-Betrieb sicher umfahren.
 
@@ -377,7 +377,7 @@
 > 💻 **Run Command:** *(Natively injected into MoveIt move_group_node via sensor_manager_parameters)*
 >
 >  * ⚠️ **Eingang standardmäßig aus:** `pointcloud_optimizer.py` veröffentlicht `cloud_optimized` nur mit `publish_moveit_cloud:=true`. Bis dahin plant MoveIt ohne Kamerawolke.
->  * 🛠️ **Aktivierung:** Im Basis-Repository (`src/xarm_ros2/xarm_moveit_config/launch/_robot_moveit_common.launch.py`) wird die OctoMap über das Dictionary `sensor_manager_parameters` (mit Parametern wie `octomap_resolution: 0.03` und `ros.point_cloud_topic`) konfiguriert und dem `move_group_node` übergeben.
+>  * 🛠️ **Aktivierung:** Im Basis-Repository (`src/third_party/xarm_ros2/xarm_moveit_config/launch/_robot_moveit_common.launch.py`) wird die OctoMap über das Dictionary `sensor_manager_parameters` (mit Parametern wie `octomap_resolution: 0.03` und `ros.point_cloud_topic`) konfiguriert und dem `move_group_node` übergeben.
 >
 >
 > ![Subscribes](https://img.shields.io/badge/Subscribes-orange?style=flat-square)
@@ -399,7 +399,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `yolo_planned_grasp_executor.py` &nbsp;&nbsp; <sub><i>`/src/robot_vision_cameras_bringup/scripts/yolo_planned_grasp_executor.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `yolo_planned_grasp_executor.py` &nbsp;&nbsp; <sub><i>`/src/vision/robot_vision_cameras_bringup/scripts/yolo_planned_grasp_executor.py`</i></sub>
 
 > [!NOTE]
 > Alter Greifpfad: startet nur mit `legacy_grasp:=true` (Standard aus). Gegriffen wird über `vla_bridge` (`/vla/skill`).
@@ -489,7 +489,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `grasp_action_bridge.py` &nbsp;&nbsp; <sub><i>`/src/robot_vision_cameras_bringup/scripts/grasp_action_bridge.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `grasp_action_bridge.py` &nbsp;&nbsp; <sub><i>`/src/vision/robot_vision_cameras_bringup/scripts/grasp_action_bridge.py`</i></sub>
 
 **Zweck & Aufgabe:** Übersetzer-Node zwischen der Web UI und dem Action Server. Nimmt den simplen String des Zielobjekts aus dem UI entgegen und wandelt ihn in ein blockierungsfreies ROS 2 Action Goal (`robot_vision_cameras_bringup/action/GraspObject`) um.
 
@@ -522,7 +522,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `yolo_grasp_executor.py` &nbsp;&nbsp; <sub><i>`/src/robot_vision_cameras_bringup/scripts/yolo_grasp_executor.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `yolo_grasp_executor.py` &nbsp;&nbsp; <sub><i>`/src/vision/robot_vision_cameras_bringup/scripts/yolo_grasp_executor.py`</i></sub>
 
 **Zweck & Aufgabe:** Direkter kartesischer Greif-Executor als Fallback. Hört auf Zielobjekt-Identifikatoren auf `/ui/grasp_object_cmd`, ruft die aktuellen 3D-Koordinaten aus `/zed/bboxes_3d` ab und verfährt den Arm direkt an die berechnete Greifpose durch Aufruf des kartesischen `/ui/execute_move_to_pose` Services von `robot_motion_handler_movegroup`.
 
@@ -556,7 +556,7 @@
 
 <br>
 
-### ![Launch](https://img.shields.io/badge/Launch-Skript-FF9900?style=flat-square) `zed_cam_eef_rviz_octomap_yolo.launch.py` &nbsp;&nbsp; <sub><i>`/src/robot_vision_cameras_bringup/launch/zed_cam_eef_rviz_octomap_yolo.launch.py`</i></sub>
+### ![Launch](https://img.shields.io/badge/Launch-Skript-FF9900?style=flat-square) `zed_cam_eef_rviz_octomap_yolo.launch.py` &nbsp;&nbsp; <sub><i>`/src/vision/robot_vision_cameras_bringup/launch/zed_cam_eef_rviz_octomap_yolo.launch.py`</i></sub>
 
 **Zweck & Aufgabe:** Dedizierte Bringup-Launch-Datei für Setups, bei denen die Stereolabs ZED Mini Kamera direkt am Endeffektor des Roboters (`link_tcp` / Eye-in-Hand) montiert ist. Publiziert statisches TF relativ zu `link_tcp`, führt Punktwolken-Filterung aus, baut 3D-OctoMaps in Echtzeit auf und startet die YOLOv8-Erkennung zur visuellen Inspektion aus Roboter-Hand-Perspektive.
 
@@ -575,7 +575,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) ![Python UI](https://img.shields.io/badge/Python_UI-8A2BE2?style=flat-square&logo=qt&logoColor=white) `tf_control_tuner.py` (`tf_control_tuner`) &nbsp;&nbsp; <sub><i>`/src/tf_control_tuner/tf_control_tuner/tf_control_tuner.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) ![Python UI](https://img.shields.io/badge/Python_UI-8A2BE2?style=flat-square&logo=qt&logoColor=white) `tf_control_tuner.py` (`tf_control_tuner`) &nbsp;&nbsp; <sub><i>`/src/control/tf_control_tuner/tf_control_tuner/tf_control_tuner.py`</i></sub>
 
 **Zweck & Aufgabe:** Ein dediziertes ROS 2 Paket, das ein Live-Tuner-Interface (PyQt5) bereitstellt, um dynamisch Kamera-Offsets (Punktwolke) sowie die Positionierung interaktiver 3D-Szenenelemente (Würfel, Rechteck, Zylinder, Greif-Objekte Bottle/Steel Ball/Rubber Ball/Bowl/Basket, Palette und Kartons der Palettier-Szene) und einer anpassbaren zylindrischen **Safety Zone** (mit einstellbarem Radius und XY-Zentrum) in RViz ohne Neustart zu justieren. Ein **Size**-Regler (25–300 %, 100 % = Originalmaß) skaliert die Szenen- und Greif-Objekte gleichmäßig um ihre Unterkante.
 
@@ -616,7 +616,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `fake_linear_axis_node.py` (`fake_linear_axis`) &nbsp;&nbsp; <sub><i>`/src/fake_linear_axis/fake_linear_axis/fake_linear_axis_node.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `fake_linear_axis_node.py` (`fake_linear_axis`) &nbsp;&nbsp; <sub><i>`/src/robots/fake_linear_axis/fake_linear_axis/fake_linear_axis_node.py`</i></sub>
 
 **Zweck & Aufgabe:** Headless ROS 2 Node zur Steuerung des virtuellen 7. Freiheitsgrades (Linearschiene) in der Simulation. Abonniert den Verschiebungsbefehl `/linear_axis_cmd` (vom Web-UI-Schieberegler oder Gamepad-D-Pad), broadcastet dynamisch den TF-Frame `world` ➔ `linear_axis_link` und rendert realistische 3D-RViz-Visualisierungsmarker (Hauptschiene, Führungsschienen und Schlittenplatte) auf `/visualization_marker_array`.
 

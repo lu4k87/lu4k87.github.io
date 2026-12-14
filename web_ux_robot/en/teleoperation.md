@@ -65,7 +65,7 @@ The table below illustrates which project modules can be evaluated in pure softw
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `xarm_joystick_input.cpp` &nbsp;&nbsp; <sub><i>`/src/xarm_ros2/xarm_moveit_servo/src/xarm_joystick_input.cpp`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `xarm_joystick_input.cpp` &nbsp;&nbsp; <sub><i>`/src/third_party/xarm_ros2/xarm_moveit_servo/src/xarm_joystick_input.cpp`</i></sub>
 
 **Purpose & Task:** Translates the sanitized gamepad signals (analog sticks & triggers) into Cartesian velocity commands (`TwistStamped`) for MoveIt Servo. Applies exponential smoothing and handles all button mappings.
 
@@ -158,7 +158,7 @@ The table below illustrates which project modules can be evaluated in pure softw
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `teleop_pre_collision_checker.py` (`teleop_pre_collision_checker`) &nbsp;&nbsp; <sub><i>`/src/teleop_pre_collision_checker/teleop_pre_collision_checker/teleop_pre_collision_checker.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `teleop_pre_collision_checker.py` (`teleop_pre_collision_checker`) &nbsp;&nbsp; <sub><i>`/src/control/teleop_pre_collision_checker/teleop_pre_collision_checker/teleop_pre_collision_checker.py`</i></sub>
 
 **Purpose & Task:** Acts as a transparent guardian *before* movement execution. Limits the downward speed so that the travel within 0.25 s does not reach below the table barrier (`Z_LIMIT` = Z Collision Level, default 10 mm); faster downward commands are throttled (right trigger reduced). At z ≤ `Z_LIMIT` or when less than 10 mm/s would be allowed (z < `Z_LIMIT` + 2.5 mm), it blocks downward motion entirely, reports it on `/ui/collision_msg` and triggers gamepad rumble feedback (vibration via `pygame`).
 
@@ -223,7 +223,7 @@ The table below illustrates which project modules can be evaluated in pure softw
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `laser_pointer_node.py` (`tcp_laser_pointer`) &nbsp;&nbsp; <sub><i>`/src/tcp_laser_pointer/tcp_laser_pointer/laser_pointer_node.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `laser_pointer_node.py` (`tcp_laser_pointer`) &nbsp;&nbsp; <sub><i>`/src/scene/tcp_laser_pointer/tcp_laser_pointer/laser_pointer_node.py`</i></sub>
 
 **Purpose & Task:** Continuously monitors the real Cartesian Z-height of the Tool Center Point (`link_tcp`) relative to the robot base (`link_base`) via TF2 at 10 Hz. Whenever the TCP reaches a height of $50\text{ mm}$ ($0.05\text{ m}$) or below, it automatically turns ON the hardware laser pointer mounted on the gripper via the digital tool output (TGPIO Digital Out 0). Once the height exceeds this threshold, the node immediately switches the laser pointer OFF.
 
@@ -256,7 +256,7 @@ The table below illustrates which project modules can be evaluated in pure softw
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `_robot_moveit_servo_fake.launch.py` / `_robot_moveit_servo_realmove.launch.py` (`xarm_moveit_servo`) &nbsp;&nbsp; <sub><i>`/src/xarm_ros2/xarm_moveit_servo/launch`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `_robot_moveit_servo_fake.launch.py` / `_robot_moveit_servo_realmove.launch.py` (`xarm_moveit_servo`) &nbsp;&nbsp; <sub><i>`/src/third_party/xarm_ros2/xarm_moveit_servo/launch`</i></sub>
 
 **Purpose & Task:** The real-time motion engine from MoveIt. Checks every command against the planning scene (YOLO collision objects, floor) and slows down / halts the arm before it collides with objects.
 
@@ -301,7 +301,7 @@ The table below illustrates which project modules can be evaluated in pure softw
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `leap_hand_teleop_node.py` (`leap_hand_teleop`) &nbsp;&nbsp; <sub><i>`/src/leap_hand_teleop/leap_hand_teleop/leap_hand_teleop_node.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `leap_hand_teleop_node.py` (`leap_hand_teleop`) &nbsp;&nbsp; <sub><i>`/src/input_devices/leap_hand_teleop/leap_hand_teleop/leap_hand_teleop_node.py`</i></sub>
 
 **Purpose & Task:** Turns the pinched hand into Cartesian velocity: TCP target = TCP position at the moment of coupling + hand path / scale (1:1, 1:2, 1:4), followed by a P controller (dead band 1.5 mm, at most 300 mm per axis and grab). No motion path of its own: like the VR node it sends `/remote/twist` to the twist gate of `remote_control_watchdog` (control lock, heartbeat, E-STOP, floor guard) → MoveIt Servo. The hand data comes from `leap.py` of `~/__project_claude_ops` (own repo next to dev_ws) (loaded by path). Source of truth: package README; setting up the Ultraleap software: `~/__project_claude_ops/README.md`, section *Gestensteuerung (Leap Motion 2 oder Webcam)* › *Leap Motion 2 einrichten*.
 
@@ -443,7 +443,7 @@ The gamepad signal is processed in two sequential stages before reaching the Mov
 
 ### 5.2 `teleop_pre_collision_checker.py` — Collision Guard (Python Node)
 
-**File:** `src/teleop_pre_collision_checker/teleop_pre_collision_checker/teleop_pre_collision_checker.py`
+**File:** `src/control/teleop_pre_collision_checker/teleop_pre_collision_checker/teleop_pre_collision_checker.py`
 
 This node acts as a transparent **safety proxy** between the raw joystick driver and the motion controller. It is **100% hardware-agnostic** (works identically in Robot | Hardware and Robot | Digital Twin modes). It continuously subscribes to the live Z height from `/ui/eef_position` and predictively checks with every incoming `/joy` message whether the robot approaches the table. If a limit is breached, the signal is blocked. It also actively provides **haptic feedback** (gamepad vibration) whenever the robot approaches the table or encounters a dynamic YOLO bounding box obstacle via MoveIt Servo.
 
@@ -500,7 +500,7 @@ Z ≤ Z_LIMIT → 🛑 HARD STOP: downward axis zeroed, rumble triggered
 
 ### 5.3 `xarm_joystick_input.cpp` — Motion Controller (C++ Node)
 
-**File:** `src/xarm_ros2/xarm_moveit_servo/src/xarm_joystick_input.cpp` 
+**File:** `src/third_party/xarm_ros2/xarm_moveit_servo/src/xarm_joystick_input.cpp` 
 **Class:** `xarm_moveit_servo::JoyToServoPub` 
 **Registered as:** ROS 2 Component (`RCLCPP_COMPONENTS_REGISTER_NODE`)
 

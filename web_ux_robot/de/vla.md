@@ -62,12 +62,12 @@ Anweisung ─► Plan (LLM: Skills + Objekt-IDs) ─► Prüfung (Code: Objekte,
 Cloud-API-Schlüssel unter `~/.config/vla_bridge/` müssen reguläre Dateien des aktuellen Benutzers mit Modus `0600` sein; für die Gruppe oder andere Benutzer lesbare Dateien sowie symbolische Links werden abgelehnt. Umgebungsvariablen bleiben unterstützt.
 
 ```bash
-bash src/vla_bridge/scripts/install_ollama.sh        # einmalig je PC: Ollama (~/.local, ohne sudo) + qwen3.8:27b (~18 GB)
+bash src/control/vla_bridge/scripts/install_ollama.sh        # einmalig je PC: Ollama (~/.local, ohne sudo) + qwen3.8:27b (~18 GB)
 # fehlt es, warnen Check (Preflight) des UX | Nexus Launcher und die Setup-Karte (Log: "Ollama not found")
 ros2 launch vla_bridge vla_bridge.launch.py          # Agent; startet `ollama serve` bei Bedarf selbst
 ros2 launch vla_bridge vla_bridge.launch.py robot_profile:=abb_irb1100 dry_run:=true  # manueller ABB-Start: gleiches Profil wie robot_bringup
 # weitere Argumente: robot_profile, llm_backend (ollama | ollama_fast | anthropic | google), llm_model, dry_run, allow_real_motion, real_require_confirm, config_file
-# sie überschreiben src/vla_bridge/config/vla_bridge.yaml (Sprachmodell, Szenen-Topic, Sicherheit, Greifhöhen, Zeitgrenzen)
+# sie überschreiben src/control/vla_bridge/config/vla_bridge.yaml (Sprachmodell, Szenen-Topic, Sicherheit, Greifhöhen, Zeitgrenzen)
 ```
 
 Ein leeres `robot_profile` verwendet das aktive Profil. Eine explizite ID wählt denselben Arm und dieselben Ablage-Standardwerte für Agent und Skill-Ausführung. Das ABB-Profil verwendet einen Ablageradius von 200–500 mm; ROS-Parameter überschreiben diese Profil-Standardwerte. Jede konkrete Pose durchläuft weiterhin die bestehenden MoveIt-Prüfungen.

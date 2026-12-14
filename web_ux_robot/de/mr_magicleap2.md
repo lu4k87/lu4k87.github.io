@@ -89,7 +89,7 @@ Parameter des Nodes `mr_headset_bridge`: `reach_m` 0,44, `margin_m` 0,25, `stale
 - `js/twin/mr_layers.js` – Ebenen (auch Desktop-Vorschau), Schalter je Ansicht Brille / PC; Zeichen-Baukasten `mr_draw.js`, Rechenlogik der Anzeigen `mr_metrics.js` (Test `test/test_mr_metrics.py`)
 - `js/mr_page.js` – Seite Remote Teleop › MR headset
 - `js/twin/mr_calib.js` – 4-DoF-Ausgleich (Test `test/test_mr_calib.py`)
-- `src/mr_magicleap2/` – Node `mr_headset_bridge`, Launch `mr_magicleap2.launch.py`, Tests `test/test_core.py`
+- `src/input_devices/mr_magicleap2/` – Node `mr_headset_bridge`, Launch `mr_magicleap2.launch.py`, Tests `test/test_core.py`
 
 ---
 

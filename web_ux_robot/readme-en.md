@@ -126,7 +126,7 @@ All ports: [7.4 Network & ports](en/running.html#74-network--port-architecture).
 
 | Path | Content |
 |---|---|
-| `src/` | Own ROS 2 packages (UIs, vision, motion, teleoperation, gaze, voice, VLA, blackbox and demo recorder) plus vendored `xarm_ros2`, `zed-ros2-*`, `ros2_whisper`, `web_video_server` |
+| `src/` | ROS 2 packages in seven folders: `robots/`, `control/` (motion, safety, VLA, blackbox and demo recorder), `input_devices/` (teleoperation, gaze, voice), `web_ui/`, `vision/`, `scene/` and `third_party/` (vendored `xarm_ros2`, `zed-ros2-*`, `ros2_whisper`) |
 | `ros2_nexus/` | UX \| Nexus Launcher (Flask, not a ROS package) and `launcher_config.json` |
 | `touch_panel/` | UX \| Compact Interface for an additional touch display (served by the UX \| Nexus Launcher at `/touch`) |
 | `docs/` | This documentation (EN / DE) and its screenshots |

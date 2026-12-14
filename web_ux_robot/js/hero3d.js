@@ -17,7 +17,7 @@
    opts.onPhase(key) die Ghost-Phase (plan, ok, run). Ohne WebGL/Netz bleibt das Bild der Seite; prefers-reduced-motion:
    Standbild. Rendert nur, solange sichtbar (Lite6.stage). Farben aus den Tokens von opts.wrap (Hero = .dark-zone).
    Klassisches Skript (läuft auch per file://, wo ES-Module aus Dateien gesperrt sind): window.Hero3D.init(THREE, addons, opts);
-   three.js + Addons übergibt das Modul der Seite (Import-Map auf jsDelivr, Version wie src/http_robot_control_ui_p8081/lib/three). */
+   three.js + Addons übergibt das Modul der Seite (Import-Map auf jsDelivr, Version wie src/web_ui/http_robot_control_ui_p8081/lib/three). */
 (function () {
 'use strict';
 let THREE, OrbitControls, toCreasedNormals, RoomEnvironment;

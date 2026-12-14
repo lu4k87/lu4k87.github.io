@@ -26,7 +26,7 @@
 
 <br>
 
-### ![Launch](https://img.shields.io/badge/Launch-Skript-FF9900?style=flat-square) `standalone_move_group.launch.py` &nbsp;&nbsp; <sub><i>`/src/robot_motion_handler_movegroup/launch/standalone_move_group.launch.py`</i></sub>
+### ![Launch](https://img.shields.io/badge/Launch-Skript-FF9900?style=flat-square) `standalone_move_group.launch.py` &nbsp;&nbsp; <sub><i>`/src/control/robot_motion_handler_movegroup/launch/standalone_move_group.launch.py`</i></sub>
 
 **Purpose & Task:** Serves as the "headless" backend for the Web UI. Starts MoveIt 2's `move_group` node without resource-intensive graphical interfaces like RViz. It provides all planning and execution services (Inverse Kinematics, Collision Avoidance, Action Servers) required by the UX | Nexus Launcher (formerly Nexus Webapp) or other remote control clients to perform motion planning and execute complex trajectories. Decoupling this from RViz prevents synchronization errors (e.g., MotionPlanning load failures) during startup.
 
@@ -50,7 +50,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `robot_motion_handler_movegroup.py` &nbsp;&nbsp; <sub><i>`/src/robot_motion_handler_movegroup/robot_motion_handler_movegroup/robot_motion_handler_movegroup.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `robot_motion_handler_movegroup.py` &nbsp;&nbsp; <sub><i>`/src/control/robot_motion_handler_movegroup/robot_motion_handler_movegroup/robot_motion_handler_movegroup.py`</i></sub>
 
 **Purpose & Task:**
 
@@ -170,7 +170,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `moveit_floor_collision.py` &nbsp;&nbsp; <sub><i>`/src/robot_motion_handler_movegroup/robot_motion_handler_movegroup/moveit_floor_collision.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `moveit_floor_collision.py` &nbsp;&nbsp; <sub><i>`/src/control/robot_motion_handler_movegroup/robot_motion_handler_movegroup/moveit_floor_collision.py`</i></sub>
 
 **Purpose & Task:** Adds the table surface as a flat collision box (2 × 2 m) to the MoveIt planning scene. Its height follows the adjustable **Z Collision Level** (TCP height in mm, default 10, set live via `/ui/set_ground_collision_level`): the box lies `servo_margin` below it, but at most at `floor_z` (1 mm below `link_base`) - higher would intersect `link_base` and abort every planning with `START_STATE_IN_COLLISION`. The box is sent as a `/planning_scene` diff, which both `move_group` and `servo_server` receive. It blocks MoveIt Servo while jogging (`HALT_FOR_COLLISION`), `/compute_ik` with `avoid_collisions` and all `move_group` planning (MoveTo, grasp sequence). It is republished every 2 s so a restarted `move_group`/`servo_server` gets it again. The UX | Control Interface can switch it off and on via `/ui/set_moveit_collision_ground`. After a node restart it is always ON again.
 
@@ -228,7 +228,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `servo_status.py` (`servo_status`) &nbsp;&nbsp; <sub><i>`/src/servo_status/servo_status/servo_status.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `servo_status.py` (`servo_status`) &nbsp;&nbsp; <sub><i>`/src/control/servo_status/servo_status/servo_status.py`</i></sub>
 
 **Purpose & Task:** Displays a clean, elegant 2D HUD status overlay in the top-right corner of the RViz viewport monitoring live Singularity and Collision warnings (`On` / `Off`), as well as a prominent central warning pop-up banner (`/ui/rviz_overlay_warning_banner`) for immediate visual alerts during singularities or collisions.
 
@@ -264,7 +264,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `scene_objects_distance_to_tcp.py` (`scene_objects_distance_to_tcp`) &nbsp;&nbsp; <sub><i>`/src/scene_objects_distance_to_tcp/scripts/scene_objects_distance_to_tcp.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `scene_objects_distance_to_tcp.py` (`scene_objects_distance_to_tcp`) &nbsp;&nbsp; <sub><i>`/src/scene/scene_objects_distance_to_tcp/scripts/scene_objects_distance_to_tcp.py`</i></sub>
 
 **Purpose & Task:** Computes the live distance from the robot Tool Center Point (`link_tcp`) to the nearest detected YOLO object (`/zed/bboxes_3d`). Dynamically renders a thin, semi-transparent dashed 3D green marker line in RViz connecting `link_tcp` to the object grasp center, while simultaneously displaying a formatted 2D HUD text overlay in the top-left corner of the RViz viewport with millimeter precision (X, Y, Z, D) and color-coded coordinates, with the detected object label displayed in purple.
 
@@ -306,7 +306,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `window_capture_node.py` (`window_x11_streamer`) &nbsp;&nbsp; <sub><i>`/src/window_x11_streamer/window_x11_streamer/window_capture_node.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `window_capture_node.py` (`window_x11_streamer`) &nbsp;&nbsp; <sub><i>`/src/vision/window_x11_streamer/window_x11_streamer/window_capture_node.py`</i></sub>
 
 **Purpose & Task:** Captures a native running X11 window (default: RViz2, selectable via the `window_name` parameter) in real-time via `xwininfo` and `mss`, converts screen buffers into standard BGR8 ROS Image messages, and publishes them at 15 FPS to `/window_capture/image_raw`. This allows the full 3D RViz scene to be streamed seamlessly into the Web UI via `web_video_server` (Port 8082) without requiring heavy client-side 3D WebGL rendering.
 
@@ -333,7 +333,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `scene_objects.py` &nbsp;&nbsp; <sub><i>`/src/scene_objects/scene_objects/scene_objects.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `scene_objects.py` &nbsp;&nbsp; <sub><i>`/src/scene/scene_objects/scene_objects/scene_objects.py`</i></sub>
 
 **Purpose & Task:** Publishes ROS `MarkerArray` messages into the 3D scene of RViz2 (e.g., workspace reach boundary circle with radius $r = 420\text{ mm}$ and thickness $3\text{ mm}$ at TCP $Z = 0$, and interactive hollow-body target boxes). Uses a `0` timestamp to prevent flickering caused by TF tree asynchronicity.
 
@@ -359,7 +359,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `scene_safety_zone.py` &nbsp;&nbsp; <sub><i>`/src/scene_objects/scene_objects/scene_safety_zone.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `scene_safety_zone.py` &nbsp;&nbsp; <sub><i>`/src/scene/scene_objects/scene_objects/scene_safety_zone.py`</i></sub>
 
 **Purpose & Task:** Publishes into the RViz2 scene (namespace `safety_zone`) the **unreachable zone around the robot axis** as a red body of revolution with contour rings, and the **scan path clearance** (safety zone radius, default 138 mm) as a flat orange disc. The red shape was measured with MoveIt (`/compute_ik` with collision checking, gripper facing down): unreachable up to radius 100 mm at z = 0–60 mm, 80 mm at 80–240 mm, 60 mm at 260 mm, 30 mm at 280 mm, free from 300 mm - there the arm would have to pass through its base or lower arm. The UX | Control Interface uses the same profile (`UNREACHABLE_PROFILE` in `js/robot_limits.js`). Subscribes to `/ui/safety_zone_params` to receive position and radius of the path clearance; the red zone is fixed.
 
@@ -393,7 +393,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `scene_zedm_stand.py` &nbsp;&nbsp; <sub><i>`/src/scene_objects/scene_objects/scene_zedm_stand.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `scene_zedm_stand.py` &nbsp;&nbsp; <sub><i>`/src/scene/scene_objects/scene_objects/scene_zedm_stand.py`</i></sub>
 
 **Purpose & Task:** Mathematically generates the exact 3D model of the camera tripod (aluminum profile) alongside the 3D mesh (STL) of the Stereolabs ZED M camera and publishes them statically in RViz.
 
@@ -420,7 +420,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `scene_table.py` &nbsp;&nbsp; <sub><i>`/src/scene_objects/scene_objects/scene_table.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `scene_table.py` &nbsp;&nbsp; <sub><i>`/src/scene/scene_objects/scene_objects/scene_table.py`</i></sub>
 
 **Purpose & Task:** Publishes the table under the robot (default 1.20 × 0.80 × 0.75 m, off-white top with rounded edges, dark grey legs). The long side points in +X like the robot; the robot stands at the short edge, flush with the rear of its base. The top sits 4 mm below z = 0 so grid, A4 template and safety-zone discs stay visible. Visualisation only – MoveIt collision for the table comes from `moveit_floor_collision`; the UX | Control Interface twin builds the same table.
 
@@ -447,7 +447,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `scene_grasp_items.py` &nbsp;&nbsp; <sub><i>`/src/scene_objects/scene_objects/scene_grasp_items.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `scene_grasp_items.py` &nbsp;&nbsp; <sub><i>`/src/scene/scene_objects/scene_objects/scene_grasp_items.py`</i></sub>
 
 **Purpose & Task:** Publishes the grasp objects **bottle**, **steel ball** (30 mm), **rubber ball** (50 mm), **bowl** (110 mm, fits the large ball) and **basket** (180 mm, fits both balls). Each item follows its TF tuner frame (`target_bottle`, `target_ball_small`, `target_ball_large`, `target_bowl_small`, `target_basket_large`; frame z = bottom of the object) and falls back to a default pose while the frame is missing. Tilted objects are shown with full rotation. The TF tuner's **Size** slider (`/ui/scene_object_sizes`) scales each item. Dimensions match the digital twin and the Physics-Sandbox of the UX | Control Interface.
 
@@ -474,7 +474,7 @@
 
 <br>
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `rosbridge_remote` / `rosbridge_local` (`http_robot_control_ui_p8081`) &nbsp;&nbsp; <sub><i>`/src/http_robot_control_ui_p8081/http_robot_control_ui_p8081/rosbridge_guard.py`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `rosbridge_remote` / `rosbridge_local` (`http_robot_control_ui_p8081`) &nbsp;&nbsp; <sub><i>`/src/web_ui/http_robot_control_ui_p8081/http_robot_control_ui_p8081/rosbridge_guard.py`</i></sub>
 
 **Purpose & Task:** WebSocket bridge (`rosbridge_websocket` from `/opt` with whitelist and name check, see [Running › control lock](running.html)) on port 9090 (network) and 9092 (`127.0.0.1`), allowing the web UIs – UX | Control Interface and UX | Compact Interface (formerly Touch Panel) – to access the ROS network directly. The UX | Control Interface launch starts it with `call_services_in_new_thread:=true` and `default_call_service_timeout:=10.0`: otherwise every service call runs in the bridge main thread, and a slow call (e.g. `/rosapi/nodes`) delayed MoveTo by 0.3-5 s before planning started (measured; with threads a constant ~0.3 s). `rosapi` runs with `respawn`; the node `rosapi_health` calls `/rosapi/nodes` every 5 s and, after three unanswered calls, kills the hanging `rosapi_node` of the same launch so it restarts (a hanging rosapi left the header without mode and response time); it also reports a duplicate `/rosapi` on `/diagnostics`.
 
@@ -497,7 +497,7 @@
 
 <br>
 
-### ![Web App](https://img.shields.io/badge/Web_App-E34F26?style=flat-square&logo=html5&logoColor=white) `http_robot_control_ui.launch.py` (`http_robot_control_ui_p8081`) &nbsp;&nbsp; <sub><i>`/src/http_robot_control_ui_p8081/launch/http_robot_control_ui.launch.py`</i></sub>
+### ![Web App](https://img.shields.io/badge/Web_App-E34F26?style=flat-square&logo=html5&logoColor=white) `http_robot_control_ui.launch.py` (`http_robot_control_ui_p8081`) &nbsp;&nbsp; <sub><i>`/src/web_ui/http_robot_control_ui_p8081/launch/http_robot_control_ui.launch.py`</i></sub>
 
 **Purpose & Task:** A native-feeling, standalone Chrome Web App designed with a modern Glassmorphism aesthetic. It acts as a comprehensive multimodal dashboard directly replicating the RViz control panel features for remote operation. Operates on **Port 8081**.
 
@@ -511,7 +511,7 @@
 > ros2 launch http_robot_control_ui_p8081 http_robot_control_ui.launch.py
 >
 > # Web server only:
-> python3 src/http_robot_control_ui_p8081/http_robot_control_ui_p8081/server.py 8081 src/http_robot_control_ui_p8081
+> python3 src/web_ui/http_robot_control_ui_p8081/http_robot_control_ui_p8081/server.py 8081 src/web_ui/http_robot_control_ui_p8081
 > ```
 > *Launch arguments: `start_video_server` (default `true`), `video_server_port` (default `8082`), `connect_to` (default empty = this PC is the server; server IP = client mode, the server parts – rosbridge, blackbox, demo recorder, Leap, video server – stay off), `remote_access` (default `true` = reachable from other devices in the home network, `false` = local only), `remote_clients` (default `lan` = all private networks; `subnet` = own network only, or a CIDR such as `192.168.178.0/24`), `blackbox` (default `true`, saves the last 60 s as rosbag2 on E-Stop, servo halt or collision), `demo_recorder` (default `true`, VLA-M *Record demo* for LeRobot training data), `leap_hand` (default `false`, Leap Motion 2: TCP follows the hand, pinching couples).*
 
@@ -747,7 +747,7 @@
 > - **Streams:** *Try all again (n)* restarts every stream that gave up.
 > - **Tests:** `?ros=off` loads the page without rosbridge (layout only), `?ros=ws://host:port` uses another rosbridge (only on the robot PC to a loopback endpoint, otherwise only to the page's own host; any other value = no connection); `python3 tools/ui_new_code_checker.py` checks all web UIs isolated at 1920/1366/1280 px – UX | Control Interface (incl. overlapping HUD tabs or HUD tabs sticking out of the viewport), UX | Nexus Launcher, UX | Compact Interface and all views of the UX | Monitoring in dark and light (`--pages mon,mon-light`, own database, domain 97).
 
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `blackbox_recorder` (`robot_blackbox_recorder`) &nbsp;&nbsp; <sub><i>`/src/robot_blackbox_recorder/`</i></sub>
+### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `blackbox_recorder` (`robot_blackbox_recorder`) &nbsp;&nbsp; <sub><i>`/src/control/robot_blackbox_recorder/`</i></sub>
 
 **Purpose & Task:** Flight recorder for incidents. Keeps the last 60 s of important topics serialized in RAM; on a trigger it records a few more seconds and writes its own rosbag2 to `~/.ros/blackbox/<time>_<reason>/`. Only incidents reach the disk – and can be replayed in RViz or Foxglove instead of being re-enacted. Triggers: E-STOP (`/ui/emergency_stop_active` → true), Servo halt (`/servo_server/status` 2 = singularity, 4 = collision), collision warning (`/ui/collision_msg`) and manually via `/blackbox/save` (`std_srvs/Trigger`) – button with the archive icon in the head row of *Diagnostics* (log drawer) of the UX | Control Interface and *Save blackbox* in the UX | Compact Interface's Log view (whitelisted in `config/network.yaml` → `rosbridge.services`); identical triggers within the cooldown count once. State on `/diagnostics`.
 
