@@ -112,6 +112,7 @@
 >> | Topic / Interface | Msg Type | Description |
 >> |---|---|---|
 >> | **`/ui/voice_listen_trigger`** | `std_msgs/String` | *Starts one recording from the Web UI or Gamepad (X): `listen` = voice command, `dictate` = dictation for VLA-M (longer, executes no commands).* |
+>> | **`/ui/voice_confirm_request`** | `std_msgs/String` | *Question from another node (e.g. Gaze Grasp): id of the question. Opens a short listen window (`confirm_max_s`, default 4 s) in which no voice commands are executed – only Stop / E-Stop keep working and answer the question with No.* |
 >
 >
 > ![Publishes](https://img.shields.io/badge/Publishes-green?style=flat-square)
@@ -121,6 +122,7 @@
 >> | **`/ui/voice_feedback`** | `std_msgs/String` | *Recognised voice command (e.g. `Home`, `Stop`); the UX \| Control Interface executes it.* |
 >> | **`/ui/voice_status`** | `std_msgs/String` | *Status for the UI: `Listening...`, `Transcription: <text>`, `-- No speech detected --`, `Error: …`.* |
 >> | **`/ui/voice_dictation`** | `std_msgs/String` | *Dictation text and status for the VLA-M input field (trigger `dictate`).* |
+>> | **`/ui/voice_answer`** | `std_msgs/String` | *Answer to the question: `yes <id>` (only from a complete recording and only if the whole sentence is a Yes: "Yes", "Yes, please", "Ja, bitte" – "Yes, wait" does not count), `no <id>` (immediately), `none <id>` (nothing clear).* |
 >> | **`/ui/emergency_stop_topic`** | `std_msgs/Empty` | *Voice command `E-Stop` triggers the E-STOP directly.* |
 >
 >
@@ -249,7 +251,8 @@
 > ros2 run gaze_grasp_routine_tobii_glasses gaze_grasp_routine_tobii_glasses --ros-args -p tobii_ip:=192.168.100.xxx -p dwell_threshold:=2.0
 > ```
 >
-> - **Dwell-Time Selection:** Connects to the Tobii glasses RTSP stream. A background process runs YOLOv8 object detection on the live video stream. If the user's eye-gaze fixates on a recognized object's bounding box for **2.0 seconds** (Dwell-Time, parameter `dwell_threshold`), the system automatically locks onto the target and triggers the grasp sequence.
+> - **Dwell-Time Selection:** Connects to the Tobii glasses RTSP stream. A background process runs YOLOv8 object detection on the live video stream. If the user's eye-gaze fixates on a recognized object's bounding box for **2.0 seconds** (Dwell-Time, parameter `dwell_threshold`), the system locks onto the target and asks back (next item) – the dwell alone does not move the robot.
+> - **Confirmation before the move (Yes / No):** After the dwell the routine asks by voice *"Do you want to grasp object: blue cube?"* (question `_voice_do_you_want_to_grasp.mp3` + object name; without the file only the click and the object name play). The robot moves only after **Yes**: spoken ("Yes", "Ja" …) or **A** on the Xbox controller. **No** ("No", "Nein", "Stop" …), **X** on the controller or no answer within `confirm_timeout` (default 10 s after the announcement) discard the selection, the robot stays where it is. Yes counts only once the question has been spoken (at least 1 s), No immediately; on the controller only a fresh press counts (a held button does not answer), No wins over Yes. The spoken answer is recorded by the `voice_command_listener` (`/ui/voice_confirm_request` → `/ui/voice_answer`, Whisper must be running): Yes only if the whole sentence is a Yes ("Yes", "Yes, please", "Ja, bitte" – not "Yes, wait"), otherwise it keeps listening until the deadline. While the question is open, the gamepad node does not run the normal action of the two buttons (`/ui/confirm_buttons`: A does not toggle the gripper, X does not start a voice command). After No or an expired deadline the same object can only be selected again once the gaze has been away from it for 1 s. While the gamepad is in use (button, stick, trigger) and for 2 s afterwards a gaze does not count as a selection (*GAMEPAD IN USE - gaze selection paused*) – whoever drives with the gamepad looks at the object while doing so. If *gripper off* or *home* was remapped to A or X (Settings › Gamepad), the answer is by voice only; the buttons keep their action. The Tobii window shows *GRASP <object>? Yes / No - A / X* with the remaining time.
 > - **Homography-based Precision Localization:** After selection, the robot moves to a central "Show Scene" position. The End-Effector (EEF) camera scans the table for 12 known ArUco markers to compute a highly precise `cv2.findHomography` transformation matrix. It then finds the selected object again using YOLO and maps its exact pixel coordinates perfectly into the robot's 3D base reference frame (`cv2.perspectiveTransform`), moving the EEF to hover exactly above the target.
 > - **Robust ArUco Tracking:** Detects the markers twice - in the normal and in the horizontally mirrored image - so a calibration board that was accidentally printed mirrored still works. Detection deliberately runs on the raw grayscale image (CLAHE amplified noise inside the markers).
 > - **Safety Verification Delay:** Waits 3 seconds after calculating the target coordinates before moving (timer in the hover state). This allows the operator to visually confirm the computed grasping point in the EEF camera before the robot commits to the movement.
@@ -280,12 +283,17 @@
 >> | **`/ui/sound_enabled`** | `std_msgs/Bool` | *Mutes the acoustic feedback together with the Web UI sound toggle.* |
 >> | **`/ui/motion_busy`** | `std_msgs/Bool` (latched) | *Motion handler busy/idle: extends the wait for a running partial move and lifts the block after a missing answer.* |
 >> | **`/remote/control_state`** | `std_msgs/String` (latched) | *Control lock of the watchdog (who has control).* |
+>> | **`/joy`** | `sensor_msgs/Joy` | *Gamepad for the confirmation: A = Yes, X = No (buttons via `confirm_button_yes` / `confirm_button_no`).* |
+>> | **`/ui/pad_map_buttons`** | `std_msgs/Int32MultiArray` (latched) | *Gamepad button mapping: if "gripper off" or "home" sits on an answer button, the routine asks by voice only.* |
+>> | **`/ui/voice_answer`** | `std_msgs/String` | *Spoken answer from the `voice_command_listener`: `yes <id>` / `no <id>` / `none <id>` (nothing understood → keep listening). Answers to an old question do not count.* |
 >
 > ![Publishes](https://img.shields.io/badge/Publishes-green?style=flat-square)
 >
 >> | Topic / Interface | Msg Type | Description |
 >> |---|---|---|
 >> | **`/remote/heartbeat`** · **`/remote/control_request`** | `std_msgs/String` | *Watchdog client `Gaze Grasp (Tobii)`: heartbeat and control request.* |
+>> | **`/ui/voice_confirm_request`** | `std_msgs/String` | *Id of the open question: the `voice_command_listener` records the answer (only after the announcement).* |
+>> | **`/ui/confirm_buttons`** | `std_msgs/Int32MultiArray` (latched) | *`[yes button, no button]` while the question is open, empty otherwise (0.5 s after the answer): `xarm_joystick_input` then does not run the normal action of these buttons.* |
 >
 > ![Parameters](https://img.shields.io/badge/Parameters-yellow?style=flat-square)
 >
@@ -293,6 +301,8 @@
 >> |---|---|---|
 >> | `tobii_ip` | `net_get('tobii.ip')` | *IP of the Tobii Glasses 3 from `config/network.yaml` (`tobii.connection: auto`): `192.168.100.xxx` via Ethernet (LAN), `192.168.75.xxx` via Wi-Fi; fallback `192.168.100.xxx`.* |
 >> | `dwell_threshold` | `2.0` | *Fixation time [s] on an object before it is selected.* |
+>> | `confirm_timeout` | `10.0` | *Wait [s] after the announcement for Yes / No (at most 20); after that the selection is discarded.* |
+>> | `confirm_button_yes` · `confirm_button_no` | `0` (A) · `2` (X) | *Button index in `/joy` for Yes and No.* |
 >> | `move_start_timeout` | `10.0` | *Max. wait [s] until the motion handler answers or reports busy (`/ui/motion_busy`); then the sequence is aborted and stays blocked until the old request can no longer move the arm.* |
 >> | `move_timeout` | `60.0` | *Max. wait [s] for the answer of `/ui/execute_move_to_pose` while the motion handler reports busy; then the sequence is aborted and stays blocked.* |
 >

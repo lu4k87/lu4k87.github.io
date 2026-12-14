@@ -98,6 +98,7 @@ The table below illustrates which project modules can be evaluated in pure softw
 >> | **Button A** (🟢) | **Gripper Open / Close or Vacuum On / Off** | *Depends on the launch argument: `add_gripper:=true` toggles the Lite 6 gripper open/closed, `add_vacuum_gripper:=true` toggles the vacuum on/off. Without either (`gripper_type: none`) the button does nothing.* |
 >> | **Button B** (🔴) | **Gripper Off** | *Lite 6 gripper: stops immediately and releases the holding force. Vacuum: switches off.* |
 >> | **Button X** (🔵) | **Microphone (Voice)** | *Starts/Stops recording for Whisper AI* |
+>> | **A / X during a confirmation** | **Yes / No** | *While the gaze grasp routine of the Tobii glasses asks ("Do you want to grasp object: …?"), A = Yes and X = No answer the question; their normal action (gripper, microphone) rests meanwhile (`/ui/confirm_buttons`, expires after 30 s without a new message). *Gripper off* always switches, even if remapped to A or X.* |
 >> | **Button Y** (🟡) | **Home Pose** | *Moves the robot to the safe home pose. Y is the default: A / B / X / Y / View / Menu can be reassigned in Settings › Gamepad (sticks, triggers, LB / RB and the D-pad stay fixed)* |
 >
 >
