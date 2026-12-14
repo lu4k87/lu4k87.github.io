@@ -40,12 +40,12 @@ Not aligned yet → the panel opens on **Align to the robot** (button **Align no
 
 | Layer | What you see | Why |
 |---|---|---|
-| Work surface | 10 cm grid on the table, axes +X/+Y at the base | alignment check at a glance |
-| Reach on table | ring from the base zone (100 mm) to the reach at table height | where the arm can pick |
-| TCP drop line | line from the nozzle to the table, crosshair, `Z … mm` (yellow close to the Z collision level) | where the nozzle would touch down |
-| Status ring | ring around the base + label: Robot \| Hardware / Robot \| Digital Twin · state · speed (grey idle, green moving, yellow offline, red E-STOP) | state readable at the arm |
-| Joint limits | arc per joint with needle, yellow within 15° of a limit (off by default) | how much room a joint has left |
-| Distance hint | yellow shell + "Step back – the arm is moving (hint)" when your head is inside reach + 25 cm while the arm moves; only when aligned | keep out of the moving arm – a hint, **not** a protective function |
+| Work surface | corner brackets at the four table corners, axes X/Y as arrows at the base, tag `Aligned ±… mm` (yellow from 10 mm, red above 25 mm "measure again", `Aligned by the PC – check` = taken over from the robot PC) | alignment check at a glance, with a number |
+| Reach on table | blue band up to the reach at table height, base zone (100 mm) dashed, marker in arm direction, card `REACH USED … %` with the millimetres left (yellow below 30 mm) | where the arm can pick and how much reach is already used |
+| TCP drop line | line from the nozzle to the table, landing point with rings (the outer one closes in while lowering), ring at the Z collision level, card `TO Z LIMIT … mm` (yellow within 20 mm; Z limit off: `NOZZLE HEIGHT`), gripper tag (`Suction on` blue) | where the nozzle would touch down and how much room is left to the Z limit |
+| Status ring | glow around the base: white idle, green moving or a program running, yellow `OFFLINE` / `NO TELEMETRY`, red `E-STOP` (also `NOT CONFIRMED` / `NOT SENT`); text with a hint only on a fault. Mode and speed are in the safety bar | state at the arm, no permanent text |
+| Joint limits | only joints within 15° of their limit: range as an arc, yellow warning zone, needle, `J3 · 12° left`; drawn in front of the arm, off without telemetry (on by default) | which joint is about to reach its limit |
+| Distance hint | dashed line at table height at reach + 25 cm (0.69 m), caption `Keep-out while moving`; when your head is inside while the arm moves or a program runs: yellow arc with arrows towards you + card `STEP BACK … m`; only when aligned | keep out of the moving arm – a hint, **not** a protective function |
 
 Also visible because they live in the same scene: path preview, ghost, virtual objects of the Mixed Reality mode (N49). The virtual table, grid and lab room are off. Safety bar below the line of sight (follows the head): red **E-STOP** field (aim + trigger), Robot | Hardware / Robot | Digital Twin, state, speed, control lock, alignment (`PC ALIGN?` = taken over from the robot PC, compare with **Virtual arm**).
 
@@ -60,14 +60,16 @@ Area bar → **Remote Teleop** → page **MR headset** (glasses icon, next to **
 | Status ring **MR ready** | left half = alignment, right half = headset user; green = ready, yellow = check, neutral = off; the state stands next to it in words (`±mm` and the distance of the headset user are listed under Status). Large button on the right = **MR** of the viewport toolbar (here **MR preview** to show and hide it, in the Magic Leap 2 browser **Enter MR** = headset view) |
 | **What is MR?** | 3 steps for newcomers; open until the alignment is good |
 | Status | alignment (rating Good ≤ 10 mm / OK ≤ 25 mm / Measure again, source, time) and headset user (connected / signal lost / not connected from `/mr/operator`, distance to the base axis, warning **Inside the reach**) |
-| Layers | matrix **Headset** \| **PC preview**: each layer has its own switch per view (`localStorage rcu.mr.layers` `{headset, pc}`; an older single setting applies to both). **Headset user** is locked in the headset column (the user would see a sphere around their own head) |
+| Layers | matrix **Headset** \| **PC preview**: each layer has its own switch per view (`localStorage rcu.mr.layers` `{headset, pc, v: 2}`; an older single setting applies to both, a **Joint limits** switch saved before v 2 no longer applies). **Headset user** is locked in the headset column (the user would see a ring around their own head) |
 | Alignment – last 3 | time, source, error, rating (`localStorage rcu.mr.calib.hist`, also alignments that come back from the node; fine steps update the last entry) |
 
 The page **VR headset** has the large button **Enter VR** (Meta Quest 3) at the top with its state next to it; below, **MR Headset (Magic Leap 2)**, **Passthrough AR (Meta Quest 3)** and **VR mirror window** are listed in a table with one button each.
 
 ### Desktop: who wears the headset
 
-Layer **Headset user** in the 3D viewport: head + viewing direction from `/mr/operator` (only when aligned and not older than 3 s).
+Layer **Headset user** in the 3D viewport: head ring, viewing direction, standing point at table height and card `HEADSET USER … m` (distance to the line of **Distance hint**, yellow on a warning) from `/mr/operator` (only when aligned and not older than 3 s).
+
+**Look of all layers:** lines have a real width (2–5 mm) and a dark outline in the viewport (off in the see-through headset, black would be invisible); labels keep a readable size (grow with distance from 0.85 m, 1.4× in the headset) and move up instead of covering each other – warnings get their place first. White = normal, blue = info, green = moving, yellow = warning, red = stop.
 
 ### ROS 2
 
@@ -84,7 +86,7 @@ Node parameters (`mr_headset_bridge`): `reach_m` 0.44, `margin_m` 0.25, `stale_s
 ### Files
 
 - `js/twin/mr_session.js` – session, panel, safety bar, alignment
-- `js/twin/mr_layers.js` – layers (also desktop preview), switches per view headset / PC
+- `js/twin/mr_layers.js` – layers (also desktop preview), switches per view headset / PC; drawing kit `mr_draw.js`, maths behind the displays `mr_metrics.js` (test `test/test_mr_metrics.py`)
 - `js/mr_page.js` – page Remote Teleop › MR headset
 - `js/twin/mr_calib.js` – 4-DoF fit (test `test/test_mr_calib.py`)
 - `src/mr_magicleap2/` – node `mr_headset_bridge`, launch `mr_magicleap2.launch.py`, tests `test/test_core.py`

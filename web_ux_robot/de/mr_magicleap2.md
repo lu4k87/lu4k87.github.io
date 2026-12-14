@@ -40,12 +40,12 @@ Noch nicht ausgerichtet → die Tafel öffnet mit **Align to the robot** (Knopf 
 
 | Ebene | Was man sieht | Wozu |
 |---|---|---|
-| Work surface | 10-cm-Raster auf dem Tisch, Achsen +X/+Y an der Basis | Ausrichtung auf einen Blick prüfen |
-| Reach on table | Ring von der Sockelzone (100 mm) bis zur Reichweite auf Tischhöhe | wo der Arm greifen kann |
-| TCP drop line | Lot von der Düse auf den Tisch, Fadenkreuz, `Z … mm` (gelb nahe der Z Collision Level) | wo die Düse aufsetzen würde |
-| Status ring | Ring um die Basis + Etikett: Robot \| Hardware / Robot \| Digital Twin · Zustand · Tempo (grau steht, grün fährt, gelb offline, rot E-STOP) | Zustand direkt am Arm lesbar |
-| Joint limits | Bogen je Gelenk mit Zeiger, gelb innerhalb 15° vor der Grenze (Standard aus) | wie viel Spielraum ein Gelenk noch hat |
-| Distance hint | gelbe Hülle + „Step back – the arm is moving (hint)“, wenn der Kopf innerhalb Reichweite + 25 cm ist, während der Arm fährt; nur ausgerichtet | aus dem fahrenden Arm heraushalten – Hinweis, **keine** Schutzfunktion |
+| Work surface | Eckwinkel an den vier Tischecken, Achsen X/Y als Pfeile an der Basis, Marke `Aligned ±… mm` (gelb ab 10 mm, rot über 25 mm „measure again“, `Aligned by the PC – check` = vom Roboter-PC übernommen) | Ausrichtung auf einen Blick prüfen, mit Zahl |
+| Reach on table | blaues Band bis zur Reichweite auf Tischhöhe, Sockelzone (100 mm) gestrichelt, Marke in Armrichtung, Karte `REACH USED … %` mit Rest in mm (gelb unter 30 mm Rest) | wo der Arm greifen kann und wie viel Reichweite schon genutzt ist |
+| TCP drop line | Lot von der Düse auf den Tisch, Landepunkt mit Ringen (der äußere zieht sich beim Absenken zusammen), Ring auf Höhe der Z Collision Level, Karte `TO Z LIMIT … mm` (gelb innerhalb 20 mm; Z-Grenze aus: `NOZZLE HEIGHT`), Marke Greifer (`Suction on` blau) | wo die Düse aufsetzen würde und wie viel Luft bis zur Z-Grenze bleibt |
+| Status ring | Leuchtring um die Basis: weiß steht, grün fährt oder Ablauf läuft, gelb `OFFLINE` / `NO TELEMETRY`, rot `E-STOP` (auch `NOT CONFIRMED` / `NOT SENT`); Text mit Hinweis nur bei Störung. Modus und Tempo stehen in der Sicherheitsleiste | Zustand direkt am Arm, ohne Dauertext |
+| Joint limits | nur Gelenke innerhalb 15° vor ihrer Grenze: Bereich als Bogen, gelbe Warnzone, Zeiger, `J3 · 12° left`; liegt vor dem Arm, ohne Telemetrie aus (Standard an) | welches Gelenk gleich an seine Grenze kommt |
+| Distance hint | gestrichelte Linie auf Tischhöhe bei Reichweite + 25 cm (0,69 m), Beschriftung `Keep-out while moving`; steht der Kopf innerhalb, während der Arm fährt oder ein Ablauf läuft: gelber Bogen mit Pfeilen zum Nutzer hin + Karte `STEP BACK … m`; nur ausgerichtet | aus dem fahrenden Arm heraushalten – Hinweis, **keine** Schutzfunktion |
 
 Ebenfalls sichtbar, weil in derselben Szene: Pfad-Vorschau, Ghost, virtuelle Objekte des Mixed-Reality-Modus (N49). Virtueller Tisch, Raster und Laborraum sind aus. Sicherheitsleiste unter der Blickachse (folgt dem Kopf): rotes **E-STOP**-Feld (zielen + Trigger), Robot | Hardware / Robot | Digital Twin, Zustand, Tempo, Steuerungs-Lock, Ausrichtung (`PC ALIGN?` = vom Roboter-PC übernommen, mit **Virtual arm** vergleichen).
 
@@ -60,14 +60,16 @@ Bereichs-Leiste → **Remote Teleop** → Seite **MR headset** (Brillen-Symbol, 
 | Statusring **MR ready** | linke Hälfte = Ausrichtung, rechte Hälfte = Brillen-Nutzer; grün = bereit, gelb = prüfen, neutral = aus; daneben der Zustand in Worten (`±mm` und Abstand des Brillen-Nutzers stehen unter Status). Großer Knopf rechts = **MR** der Viewport-Leiste (hier **MR preview** zum Ein- und Ausblenden, im Browser der Magic Leap 2 **Enter MR** = Brillen-Ansicht) |
 | **What is MR?** | 3 Schritte für Neulinge; offen, bis die Ausrichtung gut ist |
 | Status | Ausrichtung (Bewertung Good ≤ 10 mm / OK ≤ 25 mm / Measure again, Quelle, Zeit) und Brillen-Nutzer (verbunden / Signal weg / nicht verbunden aus `/mr/operator`, Abstand zur Basis-Achse, Warnung **Inside the reach**) |
-| Layers | Matrix **Headset** \| **PC preview**: jede Ebene hat je Ansicht einen eigenen Schalter (`localStorage rcu.mr.layers` `{headset, pc}`; eine ältere einzelne Einstellung gilt für beide). **Headset user** ist in der Spalte Headset gesperrt (der Nutzer sähe eine Kugel um den eigenen Kopf) |
+| Layers | Matrix **Headset** \| **PC preview**: jede Ebene hat je Ansicht einen eigenen Schalter (`localStorage rcu.mr.layers` `{headset, pc, v: 2}`; eine ältere einzelne Einstellung gilt für beide, ein Schalterstand von **Joint limits** vor v 2 nicht mehr). **Headset user** ist in der Spalte Headset gesperrt (der Nutzer sähe einen Ring um den eigenen Kopf) |
 | Alignment – last 3 | Zeit, Quelle, Fehler, Bewertung (`localStorage rcu.mr.calib.hist`, auch Ausrichtungen, die vom Node zurückkommen; Feinschritte ändern den letzten Eintrag) |
 
 Die Seite **VR headset** hat oben den großen Knopf **Enter VR** (Meta Quest 3) mit Zustand daneben; darunter stehen **MR Headset (Magic Leap 2)**, **Passthrough AR (Meta Quest 3)** und **VR mirror window** als Tabelle mit je einem Knopf.
 
 ### Desktop: wer die Brille trägt
 
-Ebene **Headset user** im 3D-Viewport: Kopf + Blickrichtung aus `/mr/operator` (nur ausgerichtet und nicht älter als 3 s).
+Ebene **Headset user** im 3D-Viewport: Kopfring, Blickrichtung, Standpunkt auf Tischhöhe und Karte `HEADSET USER … m` (Abstand zur Linie von **Distance hint**, gelb bei Warnung) aus `/mr/operator` (nur ausgerichtet und nicht älter als 3 s).
+
+**Darstellung aller Ebenen:** Linien haben echte Breite (2–5 mm) und im Viewport eine dunkle Kontur (in der durchsichtigen Brille aus, Schwarz wäre unsichtbar); Etiketten halten ihre Lesegröße (wachsen ab 0,85 m mit dem Abstand, in der Brille 1,4-fach) und rücken nach oben, statt einander zu verdecken – Warnungen bekommen zuerst ihren Platz. Weiß = normal, Blau = Info, Grün = fährt, Gelb = Warnung, Rot = Stopp.
 
 ### ROS 2
 
@@ -84,7 +86,7 @@ Parameter des Nodes `mr_headset_bridge`: `reach_m` 0,44, `margin_m` 0,25, `stale
 ### Dateien
 
 - `js/twin/mr_session.js` – Sitzung, Tafel, Sicherheitsleiste, Ausrichtung
-- `js/twin/mr_layers.js` – Ebenen (auch Desktop-Vorschau), Schalter je Ansicht Brille / PC
+- `js/twin/mr_layers.js` – Ebenen (auch Desktop-Vorschau), Schalter je Ansicht Brille / PC; Zeichen-Baukasten `mr_draw.js`, Rechenlogik der Anzeigen `mr_metrics.js` (Test `test/test_mr_metrics.py`)
 - `js/mr_page.js` – Seite Remote Teleop › MR headset
 - `js/twin/mr_calib.js` – 4-DoF-Ausgleich (Test `test/test_mr_calib.py`)
 - `src/mr_magicleap2/` – Node `mr_headset_bridge`, Launch `mr_magicleap2.launch.py`, Tests `test/test_core.py`
