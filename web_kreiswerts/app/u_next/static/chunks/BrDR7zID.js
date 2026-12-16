@@ -1,0 +1,1 @@
+import{b as e}from"./yomc2Mgq.js";import{n as t}from"./AoEFRZpH.js";e(`ff38bf8eb9c7`,{get ScrollActiveOffers(){return t}});

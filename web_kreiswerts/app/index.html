@@ -29,7 +29,7 @@
 </main>
 <script>
   // Fetches the database files once (with progress), starts the service worker that plays the server, then opens the app.
-  const base = "/web_kreiswerts/app", files = [{"name":"pglite.wasm","bytes":9465583},{"name":"initdb.wasm","bytes":299102},{"name":"pglite.data","bytes":6298042},{"name":"demo-db.tar.gz","bytes":4886919}], cacheName = "kreiswerts-demo-files-afbb3fda2a9c";
+  const base = "/web_kreiswerts/app", files = [{"name":"pglite.wasm","bytes":9465583},{"name":"initdb.wasm","bytes":299102},{"name":"pglite.data","bytes":6298042},{"name":"demo-db.tar.gz","bytes":5048268}], cacheName = "kreiswerts-demo-files-a8c1396a1d38";
   // same language as the app: English unless the DE / EN switch stored German (cookie of language-switch.tsx)
   const de = /(?:^|;\s*)locale=de(?:;|$)/.test(document.cookie);
   const text = de
