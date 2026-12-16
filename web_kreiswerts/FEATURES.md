@@ -241,7 +241,7 @@ Numbers of the function list `CONTENT/Functions_KreiswertS_EN.docx`; acceptance 
 
 **No. 41 – deadline in the listing.** The list asked for a column `available_until`; the offer already had the field “Collection deadline” (`collection_until`) with the same meaning (“by when the material must be gone”), so it is reused – no second date that could contradict the first.
 - **Urgent** = deadline today or within the next 7 days (`isUrgent`, calendar day in Germany); a past deadline cannot be published (rule `DATE_PAST`). The server sets the card field `urgent`; list, map, detail page and “My offers” show the label “Urgent / Dringend”. The form explains the rule under the date field.
-- **Sort** `sort=deadline`: earliest deadline first, listings without a deadline last (newest first among them).
+- **Sort** `sort=deadline`: next deadline first, then listings without a deadline (newest first among them), passed deadlines last. A listing stays active until its validity ends, also after its collection deadline.
 
 **No. 46 – guide.** Public page `/guide`, link in every footer, static (no backend), DE/EN in `src/i18n/guide.ts`: waste, by-product, end of waste (KrWG §§ 3–5), waste hierarchy (§ 6), duties of the supplying and the receiving company (§§ 7, 22, 53–54), the six steps of a cooperation on the platform, what the platform does not do, and links to the original texts (gesetze-im-internet.de, EUR-Lex PPWR Art. 3, 7). Marked “no legal advice” with a date.
 
@@ -249,7 +249,7 @@ Numbers of the function list `CONTENT/Functions_KreiswertS_EN.docx`; acceptance 
 - **Data:** `saved_searches` (site, author, name, filters as JSON) and `notifications` (site, saved search, offer, read at). Both belong to a **site**: every member of the site sees and manages them, no other site ever does (every query filters by the session's site; someone else's id answers 404, marking it as read changes nothing).
 - **Saving:** “Save search” under the filters of `/offers` sends the query string; the server parses it with the search schema itself (`savedSearchFilters` = search filters without sort and page size), so only filters the search knows are stored. Only a verified site can save; at most 20 per site (`TOO_MANY`, checked under a row lock).
 - **Check:** when an offer is published, `matchesSavedSearch` runs the same filters as the list (park or radius, category, type, form, origin, frequency, handover, minimum kg) for every saved search of the **other verified** sites. One notice per site and offer (unique key) – two matching searches or republishing after expiry do not notify twice. The check runs after the publish transaction and never fails or undoes the publication. Offers published before the search raise no notice.
-- **Showing:** the bell in the header shows the number of unread notices (server-side on every page load, no polling); `/notifications` lists the newest 50 with offer, matching search and time, “Mark all as read”, and the saved searches with “Show results” and “Delete” (deletes its notices too). A notice whose offer was closed or expired stays, labelled, without a link; offers of a site that lost its verification disappear.
+- **Showing:** the bell in the header shows the number of unread notices (server-side on every page load, no polling) and opens a menu with the five newest and a link to all (PR #9); `/notifications` lists the newest 50 with offer, matching search and time, “Mark all as read”, and the saved searches with “Show results” and “Delete” (deletes its notices too). A notice whose offer was closed or expired stays, labelled, without a link; offers of a site that lost its verification disappear.
 - **Not yet:** e-mail (no. 20) and a setting to switch notices off.
 
 ## Decisions
@@ -279,6 +279,31 @@ Derived from the sources while building – open for review:
 | “Today” in date rules | The calendar day in Germany (`Europe/Berlin`), not in UTC |
 | Verification list | One status per page (the waiting sites first), newest first, 50 per page |
 
+## Operation (built 2026-12-15)
+
+What a real operation needs on top of the prototype. All of it is off or unchanged without the settings in [`OPERATIONS.md`](OPERATIONS.html).
+
+| Feature | Rule | Where |
+|---|---|---|
+| E-mail | On with `SMTP_URL` + `MAIL_FROM`: reset links and address confirmation, German or English like the browser that caused the mail. Sent in the background, so the answer time tells nothing about an address | `mail.ts`, `i18n/mail.ts` |
+| Confirm the address | Only with mail: no login before. The link opens `/verify-email` with a button – programs that open links in mails confirm nothing. It never logs anybody in | `auth.ts` |
+| Login limit per visitor | `TRUSTED_IP_HEADER` names the header the proxy overwrites | `auth.ts`, `startup-check.ts` |
+| Password inside a session | Closing the account and changing the password: 5 checks per 15 minutes and account | `attempt-limits.ts` |
+| Administrator | Command on the server, no page | `create-admin.mjs` |
+| Export of the own data | One JSON file, 5 per hour. Photos as links, history without earlier versions of listings, no account ids of other people | `dal/account.ts` |
+| Close the account | With the password again. See the rules below | `dal/account.ts` |
+| Legal pages | `/imprint`, `/privacy`, `/terms`: drafts with gaps in square brackets, marked as such until `LEGAL_DRAFT` is `false` | `i18n/legal.ts` |
+| Database | Versioned SQL migrations; an empty database starts with reference data only | `drizzle/`, `migrate.mjs` |
+
+**Closing an account**
+
+- Refused (409 `OPEN_BUSINESS`) while something binds the site: a planned exchange, an own payment in progress, or a signed contract – for both sites until the delivery is done or cancelled, then for whoever still owes money (`blocksClosing` in `contract.ts`).
+- Never negotiated: everything is deleted, the company too when this was its only site.
+- Negotiated: the other site keeps the negotiated listings, the messages about them, terms, contracts and payments with name and address of the site. Contact data, photos, calculations, saved searches and unused listings are deleted; open listings and negotiations end.
+- Nothing new can be agreed, planned or signed with a closed or declined site (409 `PARTY_UNAVAILABLE`). The administrator cannot bring it back.
+
+**Security review of 2026-12-15:** no critical or high finding. Fixed, each with a test: the library's own password check had no limit, an account could be closed despite a signed contract, the export was unlimited and held internal ids, a mail scanner could confirm an address, SMTP without forced TLS, reset links survived a new administrator password, IPv6 visitors shared one login counter.
+
 ## Safeguards (X-01 … X-10)
 
 | Rule | Where |
@@ -298,7 +323,8 @@ Derived from the sources while building – open for review:
 | Check | Command | Covers |
 |---|---|---|
 | Unit tests | `npm run check` | Rules, validation, access, projections, form state, map geometry, volume aggregation – named after the test register (AT-L1-…, NT-L1-…, AT-L2-…) |
-| Acceptance run | `node scripts/e2e-level1.mjs`, `node scripts/e2e-level2.mjs` (with `PAYMENT_WEBHOOK_SECRET` set for server and script), `node scripts/e2e-map.mjs` and `node scripts/e2e-photo.mjs` (cover photo, against a freshly started server) (header of the files: how to start the test instance) | The four user scenarios, ownership, the verification gate, registration, password recovery, expiry, and one check per finding of the security review – against an own instance and the database `kreiswerts_e2e`; the script refuses any other target |
+| Acceptance run | `npm run e2e` – all suites, each with a fresh database and an own server (`npm run e2e -- level1 account` runs single ones) | The four user scenarios, ownership, the verification gate, registration, password recovery, expiry, and one check per finding of the security review – plus mail, administrator, export and closing (`account`); the scripts refuse any database not ending in `_e2e` |
+| On GitHub | `.github/workflows/ci.yml` at every push | types, unit tests, build, known vulnerabilities · all suites on PostgreSQL 17 · the Docker setup on an empty database with backup and restore |
 | Layout | `layout_audit.py` per page at 1440, 768 and 360 px | Overlap, overflow, type scale, spacing |
 
 ### Security review of 2026-11-27
@@ -320,7 +346,7 @@ Decided by the user on 2026-11-27: build requests (PG-17 – PG-20) and matching
 | ID | Function | Pages | Backend |
 |---|---|---|---|
 | L2-001 | Publish a material request without referring to an offer: accepted types and forms, origin, quantity and smallest batch, timing, technical criteria, price ceiling, preferred delivery | `/my-requests/new`, `/my-requests/[id]/edit`, `/requests/[id]` (owner: publish) | `POST /api/my/requests`, `PUT /api/my/requests/[id]`, `POST …/publish` |
-| L2-002 | Browse open requests: own park first, wider area with the same filters | `/requests`, `/requests/[id]` | `GET /api/requests`, `GET /api/requests/[id]` |
+| L2-002 | Browse open requests: own park first, wider area with the same filters, next to a map of the sites found. A site without an industrial park starts with a radius of 50 km (offers and map, too) | `/requests`, `/requests/[id]` | `GET /api/requests`, `GET /api/requests/[id]` |
 | L2-003 | Respond to a request once, optionally pointing at an own active offer; the requester replies once | `/requests/[id]`, `/my-requests` | `POST /api/requests/[id]/responses`, `POST /api/my/responses/[id]/reply` |
 | L2-004 | Manage requests: edit with history and stale-edit detection, close as fulfilled or withdrawn, renew, delete a draft | `/my-requests`, `/requests/[id]` | `PUT /api/my/requests/[id]`, `POST …/close`, `…/renew`, `DELETE /api/my/requests/[id]` |
 | L2-005 | Explained matching: request against offer, criterion by criterion, four results, no score | `/matches`, `/matches/[requestId]/[offerId]`, “Compatibility” on `/requests/[id]` and `/offers/[id]` | `GET /api/matches`, `GET /api/matches/[requestId]/[offerId]` |
@@ -393,7 +419,7 @@ offers ◀── negotiations ──▶ requests (optional)          sites ─�
 - **Not binding:** accepting records agreed terms only – no contract, no payment, no technical approval of the material, no collection. The pages say so.
 - **Receipt:** an accepted receipt needs a quantity above 0 and a date between the agreement and today; only a completion with received material counts as an outcome.
 - **Guided course** (user request 2026-11-28, "carry out an exchange for real"): a "next step" card on the negotiation, contract and exchange pages shows the seven steps agree → create contract → both sign → plan exchange → pay (simulated) → record receipt → complete payment, who acts now (you · the other site · either) and a button to the place where it happens. Pure rule `journey.ts` (unit tests), read by `getTradeJourney()`; it never acts itself. In the static demo a second button logs in as the other site in one click, so one presenter can carry out the whole exchange.
-- **Limits:** 20 new negotiations per site and day (checked before and inside the transaction), 40 revisions per negotiation, 50 changes per exchange, lists show the newest 200, the exchange history the newest 100 entries.
+- **Limits:** 20 new negotiations per site and day (checked before and inside the transaction), 40 revisions per negotiation, 50 plan changes per exchange (completing and cancelling stay possible), lists show the newest 200 – the totals count every exchange –, the exchange history the newest 100 entries. Quantity, price and dates of a proposal, the planned date and the received quantity have the limits of a listing (`QUANTITY_TOO_LARGE`, `PRICE_TOO_HIGH`, `DATE_TOO_FAR`).
 - Status flows: `negotiationFlow` and `exchangeFlow` in `status.ts` (they replace the cooperation flow prepared earlier); rules in `negotiation.ts`.
 
 ### Decisions derived while building – open for review
