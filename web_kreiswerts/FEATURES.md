@@ -24,7 +24,7 @@ All company data is fictional demo data. Nothing in the prototype is a real offe
 | L1-005 – 010 | Publish an offer: material, properties, availability, price, delivery, evidence, cover photo | `/my-offers/new`, `/my-offers/[id]/edit`, `/my-offers/[id]/preview` | `POST /api/my/offers`, `PUT /api/my/offers/[id]`, `PUT · DELETE …/photo`, `POST …/publish` |
 | L1-011 | Edit an offer with stale-edit detection | `/my-offers/[id]/edit` | `PUT /api/my/offers/[id]` (`expectedRevision`) |
 | L1-012 | Close an offer (idempotent), renew an expired one | `/my-offers` | `POST …/close`, `POST …/renew` |
-| L1-013 – 015 | Search in a radius (start: 50 km) or in the own park, result cards | `/offers` | `GET /api/offers` |
+| L1-013 – 015 | Search in the own park, widen to a radius, result cards | `/offers` | `GET /api/offers` |
 | L1-016 | Offer detail | `/offers/[id]` | `GET /api/offers/[id]` |
 | L1-017 | Contact supplier (enquiry + one response) | `/offers/[id]`, `/dashboard` | `POST /api/offers/[id]/enquiries`, `POST /api/my/enquiries/[id]/response` |
 | L1-018 | Company directory and site profile | `/companies`, `/sites/[id]` | `GET /api/sites`, `GET /api/sites/[id]` |
@@ -203,7 +203,7 @@ Each projection is built on the server as its own allow-list (`src/server/dal/of
 
 ## Search and map (L1-013 – L1-015, L1-019, D10)
 
-- **Start area** (user decision 2026-12-18, replaces “own park first” of L1-013 on the pages): offer list, request list and map start with 50 km around the searching site, nearest first (`search-area.ts`) – so a new offer of another park is on the map at once. “Own industrial park” is one choice in the filter. A site without a known location starts in its park; if that is unknown too, the page asks for an area and never guesses. The API keeps `scope=park` as its default.
+- **Local first:** the search starts with active offers of sites in the searching site's park. If the park is unknown, the page asks for an area (park) or a radius; it never guesses.
 - **Search wider area** keeps every filter and adds sites within the chosen radius (5–100 km), sorted by distance. It is offered with zero, some or unsuitable local results. It never creates a request.
 - **Distance is the straight line** between the two sites (`distanceKm`) and labelled as such. Without coordinates the distance is unknown; those offers stay in the list, marked “no location”, and the map says how many are missing.
 - List and map use the same query and the same filters: category, type, form, origin, frequency, collection or delivery, minimum quantity.
@@ -221,7 +221,7 @@ A verified site sends a private enquiry about one active offer of another site: 
 - Demo logins: `site_a` … `site_l` share the password `DEMO_PASSWORD`, `admin` has its own `DEMO_ADMIN_PASSWORD`. Put both into `.env.demo` (ignored by Git) to keep them across re-seeds; otherwise random ones are generated and printed once.
 - Every fictional site and listing carries `provenance = 'synthetic'` and shows the label on cards, detail, profile and map.
 - The cases A–E are **illustrative pathways**: A PC sheets (direct reuse), B PE film (pooled recycling), C PC residues (specialist recycling), D PVC profiles (sorting and grinding), E mixed packaging (unresolved). They are never counted as completed exchanges; the prototype has no counter for confirmed exchanges or savings at all.
-- 19 parks in seven cities and towns (15 added 2026-12-18); each names its source on `/admin/reference-data`. Park positions are approximate centres taken from public descriptions or OpenStreetMap and marked as such – verify them before real use.
+- Park positions are approximate centres taken from public descriptions and marked as such – verify them before real use.
 - **Eleven fictional companies, twelve sites** (project goal: at least ten documented companies, added 2026-11-28). Sites A–E carry the user scenarios; F–L add further sources, takers and processors around the cases A–E – a second stretch-film source and a film collector for the pooled recycling (B), PMMA offcuts and a PC sheet request (A), a builder with PVC pipe offcuts and a PVC regrind request (D), a compounder for ABS/PS, a packaging maker with PET skeletons, an appliance maker with ABS housings and unsorted dismantling parts (E), a sorting plant outside every park. Names end in "(fiktiv)", streets and VAT IDs are placeholders. The acceptance runs count on gaps in this data (no further HDPE sheet, LDPE or PVC regrind, no PP offer); `scripts/data/records.test.mjs` guards them.
 - **Further materials (2026-11-28):** aluminium sheet offcuts (K, FCA + CPT), steel swarf (G), corrugated board bales (J, FCA + FOB at the inland port Duisburg), used cardboard (F), untreated construction timber offcuts (H), used pallets (F, EXW + DAP); requests: metal scrap and waste paper (L), pallets (A).
 
@@ -268,8 +268,7 @@ Derived from the sources while building – open for review:
 | Topic | Choice |
 |---|---|
 | Registration | Two requests behind one form: Better Auth creates the account, `POST /api/registration/site` creates company and site. An account without a site can only finish the registration |
-| Industrial park of a new site | The registration offers only the parks of the typed city (`parksOfCity`): one is chosen already and can be changed, several are a choice, without one there is no field (user decision 2026-12-18) |
-| Coordinates of a new site | Unknown until verification (no geocoding service): the administrator enters them; left empty, the site gets the centre of its industrial park. Outside the known parks they are required – a verified site is always on the map |
+| Coordinates of a new site | Unknown until the administrator enters them at verification (no geocoding service) |
 | Expired offers | Derived from the expiry date instead of a stored status |
 | Admin and listings | The administrator may read offers, map and directory, but cannot publish or enquire |
 | Password recovery | Single-use link, valid 30 minutes, same answer for every address; without a mail provider the link is written to the server log |
@@ -347,7 +346,7 @@ Decided by the user on 2026-11-27: build requests (PG-17 – PG-20) and matching
 | ID | Function | Pages | Backend |
 |---|---|---|---|
 | L2-001 | Publish a material request without referring to an offer: accepted types and forms, origin, quantity and smallest batch, timing, technical criteria, price ceiling, preferred delivery | `/my-requests/new`, `/my-requests/[id]/edit`, `/requests/[id]` (owner: publish) | `POST /api/my/requests`, `PUT /api/my/requests/[id]`, `POST …/publish` |
-| L2-002 | Browse open requests: 50 km around the site to start with, own park or another radius with the same filters, next to a map of the sites found | `/requests`, `/requests/[id]` | `GET /api/requests`, `GET /api/requests/[id]` |
+| L2-002 | Browse open requests: own park first, wider area with the same filters, next to a map of the sites found. A site without an industrial park starts with a radius of 50 km (offers and map, too) | `/requests`, `/requests/[id]` | `GET /api/requests`, `GET /api/requests/[id]` |
 | L2-003 | Respond to a request once, optionally pointing at an own active offer; the requester replies once | `/requests/[id]`, `/my-requests` | `POST /api/requests/[id]/responses`, `POST /api/my/responses/[id]/reply` |
 | L2-004 | Manage requests: edit with history and stale-edit detection, close as fulfilled or withdrawn, renew, delete a draft | `/my-requests`, `/requests/[id]` | `PUT /api/my/requests/[id]`, `POST …/close`, `…/renew`, `DELETE /api/my/requests/[id]` |
 | L2-005 | Explained matching: request against offer, criterion by criterion, four results, no score | `/matches`, `/matches/[requestId]/[offerId]`, “Compatibility” on `/requests/[id]` and `/offers/[id]` | `GET /api/matches`, `GET /api/matches/[requestId]/[offerId]` |
