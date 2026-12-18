@@ -268,7 +268,7 @@ Derived from the sources while building – open for review:
 | Topic | Choice |
 |---|---|
 | Registration | Two requests behind one form: Better Auth creates the account, `POST /api/registration/site` creates company and site. An account without a site can only finish the registration |
-| Coordinates of a new site | Unknown until the administrator enters them at verification (no geocoding service) |
+| Coordinates of a new site | Unknown until verification (no geocoding service): the administrator enters them; left empty, the site gets the centre of its industrial park. Outside the known parks they are required – a verified site is always on the map |
 | Expired offers | Derived from the expiry date instead of a stored status |
 | Admin and listings | The administrator may read offers, map and directory, but cannot publish or enquire |
 | Password recovery | Single-use link, valid 30 minutes, same answer for every address; without a mail provider the link is written to the server log |

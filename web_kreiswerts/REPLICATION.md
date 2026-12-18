@@ -117,7 +117,7 @@ psql "$DATABASE_URL" -c "update auth_users set role = 'admin', site_id = null wh
 
 ## 6. Verify the sites and invite the companies
 
-- `/admin/verification` lists the pending sites. Check each against the company register or a phone call, add the coordinates if they are missing, then verify.
+- `/admin/verification` lists the pending sites. Check each against the company register or a phone call, add the coordinates if they are missing (left empty, a site in a park gets the centre of the park; outside a park they are required), then verify.
 - An imported site has no login. Its company can register in the app: a registration with the same VAT ID and address is flagged as a possible duplicate of the imported site, and the administrator decides. Companies that are not in `sites.csv` register themselves and wait for verification as usual.
 - Before go-live, switch on only the material categories the region really trades (`/admin/reference-data`).
 
