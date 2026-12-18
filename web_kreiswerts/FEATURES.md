@@ -24,7 +24,7 @@ All company data is fictional demo data. Nothing in the prototype is a real offe
 | L1-005 – 010 | Publish an offer: material, properties, availability, price, delivery, evidence, cover photo | `/my-offers/new`, `/my-offers/[id]/edit`, `/my-offers/[id]/preview` | `POST /api/my/offers`, `PUT /api/my/offers/[id]`, `PUT · DELETE …/photo`, `POST …/publish` |
 | L1-011 | Edit an offer with stale-edit detection | `/my-offers/[id]/edit` | `PUT /api/my/offers/[id]` (`expectedRevision`) |
 | L1-012 | Close an offer (idempotent), renew an expired one | `/my-offers` | `POST …/close`, `POST …/renew` |
-| L1-013 – 015 | Search in the own park, widen to a radius, result cards | `/offers` | `GET /api/offers` |
+| L1-013 – 015 | Search in a radius (start: 50 km) or in the own park, result cards | `/offers` | `GET /api/offers` |
 | L1-016 | Offer detail | `/offers/[id]` | `GET /api/offers/[id]` |
 | L1-017 | Contact supplier (enquiry + one response) | `/offers/[id]`, `/dashboard` | `POST /api/offers/[id]/enquiries`, `POST /api/my/enquiries/[id]/response` |
 | L1-018 | Company directory and site profile | `/companies`, `/sites/[id]` | `GET /api/sites`, `GET /api/sites/[id]` |
@@ -203,7 +203,7 @@ Each projection is built on the server as its own allow-list (`src/server/dal/of
 
 ## Search and map (L1-013 – L1-015, L1-019, D10)
 
-- **Local first:** the search starts with active offers of sites in the searching site's park. If the park is unknown, the page asks for an area (park) or a radius; it never guesses.
+- **Start area** (user decision 2026-12-18, replaces “own park first” of L1-013 on the pages): offer list, request list and map start with 50 km around the searching site, nearest first (`search-area.ts`) – so a new offer of another park is on the map at once. “Own industrial park” is one choice in the filter. A site without a known location starts in its park; if that is unknown too, the page asks for an area and never guesses. The API keeps `scope=park` as its default.
 - **Search wider area** keeps every filter and adds sites within the chosen radius (5–100 km), sorted by distance. It is offered with zero, some or unsuitable local results. It never creates a request.
 - **Distance is the straight line** between the two sites (`distanceKm`) and labelled as such. Without coordinates the distance is unknown; those offers stay in the list, marked “no location”, and the map says how many are missing.
 - List and map use the same query and the same filters: category, type, form, origin, frequency, collection or delivery, minimum quantity.
@@ -346,7 +346,7 @@ Decided by the user on 2026-11-27: build requests (PG-17 – PG-20) and matching
 | ID | Function | Pages | Backend |
 |---|---|---|---|
 | L2-001 | Publish a material request without referring to an offer: accepted types and forms, origin, quantity and smallest batch, timing, technical criteria, price ceiling, preferred delivery | `/my-requests/new`, `/my-requests/[id]/edit`, `/requests/[id]` (owner: publish) | `POST /api/my/requests`, `PUT /api/my/requests/[id]`, `POST …/publish` |
-| L2-002 | Browse open requests: own park first, wider area with the same filters, next to a map of the sites found. A site without an industrial park starts with a radius of 50 km (offers and map, too) | `/requests`, `/requests/[id]` | `GET /api/requests`, `GET /api/requests/[id]` |
+| L2-002 | Browse open requests: 50 km around the site to start with, own park or another radius with the same filters, next to a map of the sites found | `/requests`, `/requests/[id]` | `GET /api/requests`, `GET /api/requests/[id]` |
 | L2-003 | Respond to a request once, optionally pointing at an own active offer; the requester replies once | `/requests/[id]`, `/my-requests` | `POST /api/requests/[id]/responses`, `POST /api/my/responses/[id]/reply` |
 | L2-004 | Manage requests: edit with history and stale-edit detection, close as fulfilled or withdrawn, renew, delete a draft | `/my-requests`, `/requests/[id]` | `PUT /api/my/requests/[id]`, `POST …/close`, `…/renew`, `DELETE /api/my/requests/[id]` |
 | L2-005 | Explained matching: request against offer, criterion by criterion, four results, no score | `/matches`, `/matches/[requestId]/[offerId]`, “Compatibility” on `/requests/[id]` and `/offers/[id]` | `GET /api/matches`, `GET /api/matches/[requestId]/[offerId]` |
