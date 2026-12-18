@@ -221,7 +221,7 @@ A verified site sends a private enquiry about one active offer of another site: 
 - Demo logins: `site_a` … `site_l` share the password `DEMO_PASSWORD`, `admin` has its own `DEMO_ADMIN_PASSWORD`. Put both into `.env.demo` (ignored by Git) to keep them across re-seeds; otherwise random ones are generated and printed once.
 - Every fictional site and listing carries `provenance = 'synthetic'` and shows the label on cards, detail, profile and map.
 - The cases A–E are **illustrative pathways**: A PC sheets (direct reuse), B PE film (pooled recycling), C PC residues (specialist recycling), D PVC profiles (sorting and grinding), E mixed packaging (unresolved). They are never counted as completed exchanges; the prototype has no counter for confirmed exchanges or savings at all.
-- Park positions are approximate centres taken from public descriptions and marked as such – verify them before real use.
+- 19 parks in seven cities and towns (15 added 2026-12-18); each names its source on `/admin/reference-data`. Park positions are approximate centres taken from public descriptions or OpenStreetMap and marked as such – verify them before real use.
 - **Eleven fictional companies, twelve sites** (project goal: at least ten documented companies, added 2026-11-28). Sites A–E carry the user scenarios; F–L add further sources, takers and processors around the cases A–E – a second stretch-film source and a film collector for the pooled recycling (B), PMMA offcuts and a PC sheet request (A), a builder with PVC pipe offcuts and a PVC regrind request (D), a compounder for ABS/PS, a packaging maker with PET skeletons, an appliance maker with ABS housings and unsorted dismantling parts (E), a sorting plant outside every park. Names end in "(fiktiv)", streets and VAT IDs are placeholders. The acceptance runs count on gaps in this data (no further HDPE sheet, LDPE or PVC regrind, no PP offer); `scripts/data/records.test.mjs` guards them.
 - **Further materials (2026-11-28):** aluminium sheet offcuts (K, FCA + CPT), steel swarf (G), corrugated board bales (J, FCA + FOB at the inland port Duisburg), used cardboard (F), untreated construction timber offcuts (H), used pallets (F, EXW + DAP); requests: metal scrap and waste paper (L), pallets (A).
 
@@ -268,6 +268,7 @@ Derived from the sources while building – open for review:
 | Topic | Choice |
 |---|---|
 | Registration | Two requests behind one form: Better Auth creates the account, `POST /api/registration/site` creates company and site. An account without a site can only finish the registration |
+| Industrial park of a new site | The registration offers only the parks of the typed city (`parksOfCity`): one is chosen already and can be changed, several are a choice, without one there is no field (user decision 2026-12-18) |
 | Coordinates of a new site | Unknown until verification (no geocoding service): the administrator enters them; left empty, the site gets the centre of its industrial park. Outside the known parks they are required – a verified site is always on the map |
 | Expired offers | Derived from the expiry date instead of a stored status |
 | Admin and listings | The administrator may read offers, map and directory, but cannot publish or enquire |

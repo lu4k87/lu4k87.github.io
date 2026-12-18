@@ -38,7 +38,7 @@ npm run db:push                    # tables
 npm run db:seed                    # units, attributes, emission factors, the starter catalogue and parks
 ```
 
-`db:seed` without `--demo` writes no company and no login. The starter catalogue (plastics enabled, metals and other categories prepared but switched off) and the four parks of Kamp-Lintfort are a starting point. Steps 3 and 4 replace the parks and extend the catalogue.
+`db:seed` without `--demo` writes no company and no login. The starter catalogue (plastics enabled, metals and other categories prepared but switched off) and the parks around Kamp-Lintfort, Moers, Duisburg and Wesel are a starting point. Steps 3 and 4 replace the parks and extend the catalogue.
 
 ## 3. Fill in the region data
 
