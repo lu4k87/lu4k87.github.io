@@ -511,6 +511,7 @@ button.hi-team:hover{background:var(--sunken)}
 .wk .tc,.wk .day{display:grid;grid-template-rows:repeat(var(--slots),24px);padding:6px 0}
 .wk .tc span{grid-row-end:span 2;font-size:13px;padding:0 8px;text-align:right;line-height:1;font-variant-numeric:tabular-nums}
 .wk .dh,.wk .day{min-width:max(128px,calc(var(--lanes,1) * 80px))}
+.wk.slim .dh,.wk.slim .day{min-width:96px}  /* UX Lab buchen: 7 Tage neben dem Formular, je Tag eine Spur */
 .wk .day{grid-template-columns:repeat(var(--lanes,1),minmax(0,1fr));column-gap:3px;padding-inline:3px;border-left:1px solid var(--line);background:linear-gradient(to bottom,var(--line) 0 1px,transparent 1px) 0 6px/100% 48px repeat-y}
 .wk .day.list{display:flex;flex-direction:column;gap:4px;padding:6px}
 .wk .we{background-color:var(--weekend)}
