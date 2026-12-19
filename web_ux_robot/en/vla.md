@@ -31,7 +31,7 @@
   - It remembers the conversation (*"and now onto the cylinder"*, answers to its questions) and understands German and English, e.g. *„Stapel den blauen Würfel auf den Zylinder und leg danach die Stahlkugel in den Korb“*, *"Put the rubber ball into the bowl"*, *„Nimm die Kugel“* → *„Welche Kugel – die silberne oder die orangene?“*, *„Was siehst du?“*.
   - `dry_run:=true`: plan and progress only, **the robot never moves**.
 - **Virtual objects:** with the Physics-Sandbox of the UX | Control Interface (Robot | Digital Twin only) the agent really picks, carries, stacks and drops them into bowl and basket (tested end to end in Robot | Digital Twin).
-- **Safety:** the model only chooses skills and object ids – poses come from the scene, every move goes through the motion handler (IK, collision checking, floor guard, E-STOP). In Robot | Hardware mode (`ufactory_driver` running) plans only execute with `allow_real_motion:=true` (default: plan only), every plan and every recovery plan waits for *Execute* (`real_require_confirm:=true`) and virtual objects are never approached (`allow_virtual_in_real:=false`). The E-STOP aborts the task, *Abort* stops after the current step. *Execute* in the UI additionally passes `motionAllowed` (E-STOP, connection, control lock).
+- **Safety:** the model only chooses skills and object ids – poses come from the scene, every move goes through the motion handler (IK, collision checking, floor guard, E-STOP). In Robot | Hardware mode (`ufactory_driver` running) plans only execute with `allow_real_motion:=true` (default: plan only), every plan and every recovery plan waits for *Execute* (`real_require_confirm:=true`) and virtual objects are never approached (`allow_virtual_in_real:=false`). The E-STOP aborts the task, *Abort* stops after the current step. *Execute* in the UI additionally passes `motionAllowed` (E-STOP, connection, control lock). Requests of the **HCI figure** (`source: hci`) always wait for *Execute* and run in Robot | Digital Twin only: otherwise the node shows the plan as a preview, does not start a waiting plan after a mode change and halts a running one. *Abort* halts them at once, palletizing stops after one pallet (no endless cycle), and one-click commands (`/vla/skill`) are rejected.
 - **Not yet:** a trained VLA model (demonstrations can be recorded, see roadmap step 4); reinforcement learning in simulation is planned (step 8).
 
 ### 🧠 Agentic ROS: the agent loop
@@ -78,7 +78,7 @@ An empty `robot_profile` uses the active profile. An explicit ID selects the sam
 
 | Topic | Direction | Content |
 |---|---|---|
-| `/vla/instruction` | UI → `vla_bridge` | `{id, text, camera, confirm, source}` - `source` = `voice` after dictation, otherwise `chat` (only for the UX \| Monitoring) |
+| `/vla/instruction` | UI → `vla_bridge` | `{id, text, camera, confirm, source}` - `source` = `voice` after dictation, otherwise `chat` (only for the UX \| Monitoring); `hci` = spoken request of the HCI figure, for which the node itself enforces confirmation and Robot \| Digital Twin |
 | `/vla/response` | `vla_bridge` → UI | `{id, text?, plan?, awaiting?, step?, total?, state?}` - `state` also `clarify` (question back) and `replan` (step failed, agent re-plans) |
 | `/vla/status` | `vla_bridge` → UI (1 Hz) | `{state, model, llm, executes, pending, mode, sandbox, gripper, held, held_id, limits, objects}` - UI shows `OFFLINE` after 3 s without status |
 | `/vla/execute` | UI → `vla_bridge` | `{id}` - releases the waiting plan |
