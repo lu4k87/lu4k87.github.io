@@ -22,7 +22,7 @@ All company data is fictional demo data. Nothing in the prototype is a real offe
 | L1-003 | Site verification by an administrator | `/admin/verification`, `/account` | `GET /api/admin/sites`, `POST /api/admin/sites/[id]/verification` |
 | L1-004 | Dashboard and ownership | `/dashboard`, `/my-offers` | `GET /api/my/offers`, `GET /api/my/enquiries` |
 | L1-005 – 010 | Publish an offer: material, properties, availability, price, delivery, evidence, cover photo | `/my-offers/new`, `/my-offers/[id]/edit`, `/my-offers/[id]/preview` | `POST /api/my/offers`, `PUT /api/my/offers/[id]`, `PUT · DELETE …/photo`, `POST …/publish` |
-| L1-011 | Edit an offer with stale-edit detection; My offers provides an edit button for drafts and active offers; Create offer can copy a previous listing | `/my-offers`, `/my-offers/[id]/edit`, `/my-offers/new?template=<id>` | `PUT /api/my/offers/[id]` (`expectedRevision`) |
+| L1-011 | Edit an offer with stale-edit detection | `/my-offers/[id]/edit` | `PUT /api/my/offers/[id]` (`expectedRevision`) |
 | L1-012 | Close an offer (idempotent), renew an expired one | `/my-offers` | `POST …/close`, `POST …/renew` |
 | L1-013 – 015 | Search in a radius (start: 50 km) or in the own park, result cards | `/offers` | `GET /api/offers` |
 | L1-016 | Offer detail | `/offers/[id]` | `GET /api/offers/[id]` |
@@ -349,10 +349,9 @@ Decided by the user on 2026-11-27: build requests (PG-17 – PG-20) and matching
 | L2-001 | Publish a material request without referring to an offer: accepted types and forms, origin, quantity and smallest batch, timing, technical criteria, price ceiling, preferred delivery | `/my-requests/new`, `/my-requests/[id]/edit`, `/requests/[id]` (owner: publish) | `POST /api/my/requests`, `PUT /api/my/requests/[id]`, `POST …/publish` |
 | L2-002 | Browse open requests: 50 km around the site to start with, own park or another radius with the same filters, next to a map of the sites found | `/requests`, `/requests/[id]` | `GET /api/requests`, `GET /api/requests/[id]` |
 | L2-003 | Respond to a request once, optionally pointing at an own active offer; the requester replies once | `/requests/[id]`, `/my-requests` | `POST /api/requests/[id]/responses`, `POST /api/my/responses/[id]/reply` |
-| L2-004 | Manage requests: My requests provides edit controls, with history and stale-edit detection; Create request can copy a previous listing | `/my-requests`, `/my-requests/[id]/edit`, `/my-requests/new?template=<id>`, `/requests/[id]` | `PUT /api/my/requests/[id]`, `POST …/close`, `…/renew`, `DELETE /api/my/requests/[id]` |
+| L2-004 | Manage requests: edit with history and stale-edit detection, close as fulfilled or withdrawn, renew, delete a draft | `/my-requests`, `/requests/[id]` | `PUT /api/my/requests/[id]`, `POST …/close`, `…/renew`, `DELETE /api/my/requests/[id]` |
 | L2-005 | Explained matching: request against offer, criterion by criterion, four results, no score | `/matches`, `/matches/[requestId]/[offerId]`, “Compatibility” on `/requests/[id]` and `/offers/[id]` | `GET /api/matches`, `GET /api/matches/[requestId]/[offerId]` |
 | L2-009 (part) | Preparation steps and possible processors (verified sites declaring the capability) on the comparison page | `/matches/[requestId]/[offerId]` | inside `getMatch()` |
-| Interest | Express interest in another verified site's active offer or request, enter a quantity (the unit is fixed to the listing's own unit), optionally offer a price or free material, and accept or decline | Every listing card, offer/request detail, match detail, `/notifications` | `POST /api/my/interests`, `GET /api/my/interests`, `POST /api/my/interests/[id]/decision`, `POST /api/my/interests/read` |
 
 ### Data model
 
@@ -367,7 +366,6 @@ requests ─┬─ type_ids · form_ids (JSON, catalogue ids)   sites ──▶ 
 - **Criteria** per attribute: numbers as an accepted range (either bound open), enum and text as one accepted value; each marked `required` or `preferred`. Criteria are offered for the attributes of the accepted forms; the test conditions of an MFR are an offer detail, not a criterion.
 - **Responses:** one per site and request (unique index). The referenced offer must be the responder's own active offer (422 `NOT_OWN_OFFER` otherwise). The response stores the request revision it answered; the requester's list marks responses to an older version. Only the two sites can read a response.
 - Matches are **not stored**: every result is computed from the current request and offer, so an edit on either side changes it at once.
-- **Interests** are stored in `listing_interests`: the listing it is about (an offer or a request; the sender may name its own matching listing of the same category), from site → to site, quantity in the unit of the listing, a price only towards a request (0 = free of charge), status `pending → accepted | declined` with the decision time, and a read mark per side. Database rules keep the fields of each kind together, the quantity above 0 and the two sites different; deleting the listing deletes its interests. One pending interest per site and listing (409), 30 per site and day (429).
 
 ### Matching rules (D15, `matching.ts`)
 
@@ -383,18 +381,14 @@ requests ─┬─ type_ids · form_ids (JSON, catalogue ids)   sites ──▶ 
 | Technical criteria | as marked | numbers by interval (inside → met, outside → failed, partly → unknown); enum equal or failed; free text: contained → met, otherwise unknown (text cannot prove a mismatch) |
 | Recurring supply, price ceiling, delivery | preference | reported next to the result only; free material and paid recovery are below any ceiling, “on enquiry” is unknown |
 
-Result: any failed requirement → **incompatible**; else any processing → **processing required** (steps named); else any unknown → **conditional**; else **compatible on declared data**. A preference never changes the result. Match lists show only pairs that are not incompatible and count the others.
-
-The matching page switches between offers for the site's requests and requests for its offers. Below the matches, recommendations show other active listings from the same material categories, plus offers matching saved searches. These are not verified matches and can fail requirements. Matching listings are excluded from recommendations; recommendations are ordered by straight-line distance from the site, with unknown distances last, and limited to 20 per direction. Each source considers at most 1,000 recent listings. Saved searches can include parks and radii; there is no separate location-following feature. The platform map is in the navigation drawer; the public home page retains its regional map.
-
-**Interest and discovery:** recommendations can be filtered by material category and type, and sorted by distance, price or category before the displayed limit. A verified site can express interest in another site's active offer or request with a quantity in the unit of that listing (the server refuses any other unit); an offer responding to a request includes a price or free-of-charge choice. The receiving site can accept or decline, and both parties see the interest and its decision in notifications. Accepting is refused when the accepted quantities would exceed the listing's quantity. The dashboard shows, per own listing, the accepted shares per site and the quantity left, and what other sites provide to or take from the site. An expression of interest is non-binding and does not change stock, publish an offer, or create a negotiation or contract.
+Result: any failed requirement → **incompatible**; else any processing → **processing required** (steps named); else any unknown → **conditional**; else **compatible on declared data**. A preference never changes the result. Lists show only pairs that are not incompatible and count the others.
 
 ### Decisions derived while building – open for review
 
 | Topic | Choice |
 |---|---|
 | German term | “Gesuch” for a request, so it is never confused with “Anfrage” (an enquiry about an offer) |
-| Navigation | Material offers, material requests and matches in the platform header; the map in the navigation drawer; Create request next to Create offer |
+| Navigation | Level 2 navigation of the page tree: Materialangebote, Materialgesuche, “Meine Inserate” with tabs My offers · My requests · Matches; Create request next to Create offer |
 | Preview of a request | The owner's view of `/requests/[id]` is the preview: it lists what is missing and carries the Publish button |
 | Free-text criteria | No automatic failure, only “unknown” – review by people |
 | Processors | Verified sites that declare the capability, nearest to the offer first – candidates, not acceptances |
