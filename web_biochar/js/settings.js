@@ -122,16 +122,15 @@ const OUT = { detail: pct, light: pct, fx: pct, dive: sec, play: sec, key: pct, 
   exposure: (v) => `${num(v, 2)} ×`, kelvin: (v) => `${Math.round(v)} K${cie(v)}`,
   coat: pct, atomCoat: pct, edgeLight: (v) => `${num(v, 1)} ×`, semEdge: (v) => num(v, 2), semGrain: (v) => num(v, 2), bloomThr: (v) => num(v, 2) };
 
-const NEW = '<span class="b-new">neu</span>';
-const SEG = (key, label, opts, extra = '') => `
-  <div class="b-row b-stack"><span class="cfg-label" id="cfg-${key}">${label}${extra}</span>
+const SEG = (key, label, opts) => `
+  <div class="b-row b-stack"><span class="cfg-label" id="cfg-${key}">${label}</span>
     <div class="seg b-seg" role="radiogroup" aria-labelledby="cfg-${key}">
       ${opts.map(([v, l]) => `<button type="button" role="radio" data-key="${key}" data-val="${v}">${l}</button>`).join('')}
     </div></div>`;
-const TOG = (key, label, extra = '', attr = `data-key="${key}"`) => `
-  <label class="b-row cfg-toggle"><span class="cfg-label">${label}${extra}</span><input type="checkbox" ${attr}><span class="switch" aria-hidden="true"></span></label>`;
-const RNG = (key, label, step, extra = '') => `
-  <label class="b-row b-stack"><span class="b-top"><span class="cfg-label">${label}${extra}</span><output class="cfg-val" data-out="${key}"></output></span>
+const TOG = (key, label, attr = `data-key="${key}"`) => `
+  <label class="b-row cfg-toggle"><span class="cfg-label">${label}</span><input type="checkbox" ${attr}><span class="switch" aria-hidden="true"></span></label>`;
+const RNG = (key, label, step) => `
+  <label class="b-row b-stack"><span class="b-top"><span class="cfg-label">${label}</span><output class="cfg-val" data-out="${key}"></output></span>
     <span class="b-track"><input type="range" data-key="${key}" min="${RANGE[key][0]}" max="${RANGE[key][1]}" step="${step}"></span></label>`;
 const NOTE = (text) => `<p class="cfg-note lay-hint">${text}</p>`;
 // Mini-Grafik neben der Zeile: zeigt, was die Einstellung bewirkt (halbe Karten und schmal: ausgeblendet)
@@ -171,7 +170,7 @@ const ROW = (key, html) => {
 const rgb = (b, t, e) => `rgb(${b.map((x, i) => Math.min(255, Math.round(x * t[i] * e))).join(',')})`;
 const swatch = (g) => (g ? `background:radial-gradient(circle at 34% 62%, ${rgb([255, 214, 160], g.hi, g.exposure)} 0 8%, ${rgb([226, 92, 30], g.hi, g.exposure)} 20%, ${rgb([70, 36, 24], g.sh, g.exposure)} 44%, ${rgb([20, 20, 24], g.sh, g.exposure)} 78%);box-shadow:inset 0 0 ${Math.round(g.vig * 26)}px rgba(0,0,0,.85)`
   : 'background:conic-gradient(from 200deg at 50% 55%, #c8874a 0 25%, #8e959e 0 50%, #4f79a8 0 75%, #3c4a9a 0)');
-const LOOKS = `<div class="b-row b-stack"><span class="cfg-label" id="cfg-grade">Farblook${NEW}</span>
+const LOOKS = `<div class="b-row b-stack"><span class="cfg-label" id="cfg-grade">Farblook</span>
   <div class="b-looks" role="radiogroup" aria-labelledby="cfg-grade">${GRADE_IDS.map((id, i) => `<button type="button" role="radio" data-key="grade" data-val="${id}"><span class="b-sw" style="${swatch(i ? GRADES[i - 1][1] : null)}"></span><span>${i ? GRADES[i - 1][0] : 'Ebene'}</span></button>`).join('')}</div></div>`
   + NOTE('„Ebene“ = jede Ebene behält ihre Stimmung (Studio warm, REM grau, Nano blau); die anderen gelten überall.');
 // Ansicht (Hell/Dunkel, Infotafel, Messhilfen) liegt nicht in settings.S: eigene Zeilen mit data-view
@@ -196,7 +195,7 @@ const Q_GROUPS = [
 ];
 const GROUPS = [
   { id: 'look', icon: 'look', title: 'Look', hero: true, rows: [['grade', LOOKS], ['exposure', RNG('exposure', 'Belichtung', 0.05)],
-    ['vig', RNG('vig', 'Vignette', 0.05, NEW)], ['bars', TOG('bars', 'Kinobalken 2,39:1', NEW)]] },
+    ['vig', RNG('vig', 'Vignette', 0.05)], ['bars', TOG('bars', 'Kinobalken 2,39:1')]] },
   { id: 'light', icon: 'light', title: 'Licht', rows: [['light', RNG('light', 'Lichtstärke (alle Lichter)', 0.05)], ['key', RNG('key', 'Hauptlicht', 0.1)],
     ['rim', RNG('rim', 'Gegenlicht', 0.1)], ['env', RNG('env', 'Umgebung und Reflexe', 0.1)],
     ['kelvin', RNG('kelvin', 'Farbtemperatur Hauptlicht', 100)], ['pool', RNG('pool', 'Lichtpool im Hintergrund', 0.1)
@@ -211,14 +210,14 @@ const GROUPS = [
     ['grain', TOG('grain', 'Filmkorn')], ['veil', TOG('veil', 'Lichtschleier beim Durchtauchen')], ['dust', TOG('dust', 'Schwebstaub im Hintergrund')]] },
   { id: 'sem', icon: 'sem', title: 'REM · Ebenen 2–4', half: true, rows: [['sem', TOG('sem', 'Detektor schwenkt')],
     ['charge', TOG('charge', 'Aufladung')]] },
-  { id: 'mat', icon: 'mat', title: 'Material &amp; Optik', rows: [['coat', RNG('coat', 'Kohle-Glanz (Klarlack, Ebene 1)', 0.05, NEW)],
-    ['edgeLight', RNG('edgeLight', 'Kantenlicht am Kohlestück', 0.1, NEW)], ['semEdge', RNG('semEdge', 'REM-Kanten (Ebenen 2–4)', 0.05, NEW)],
-    ['semGrain', RNG('semGrain', 'REM-Korn (Ebenen 2–4)', 0.05, NEW)
+  { id: 'mat', icon: 'mat', title: 'Material &amp; Optik', rows: [['coat', RNG('coat', 'Kohle-Glanz (Klarlack, Ebene 1)', 0.05)],
+    ['edgeLight', RNG('edgeLight', 'Kantenlicht am Kohlestück', 0.1)], ['semEdge', RNG('semEdge', 'REM-Kanten (Ebenen 2–4)', 0.05)],
+    ['semGrain', RNG('semGrain', 'REM-Korn (Ebenen 2–4)', 0.05)
       + NOTE('Höher = feineres Rauschen auf den Flächen, wie bei kurzer Belichtung im Mikroskop.')],
-    ['atomCoat', RNG('atomCoat', 'Klarlack der Atome (Ebenen 6–7)', 0.05, NEW)], ['bloomThr', RNG('bloomThr', 'Bloom-Schwelle', 0.02, NEW)
+    ['atomCoat', RNG('atomCoat', 'Klarlack der Atome (Ebenen 6–7)', 0.05)], ['bloomThr', RNG('bloomThr', 'Bloom-Schwelle', 0.02)
       + NOTE('Niedriger = mehr helle Stellen leuchten nach; höher = nur Glanzlichter und Glut.')]] },
-  { id: 'ui', icon: 'ui', title: 'Oberfläche', rows: [['@theme', VIEW_THEME], ['@panel', TOG('', 'Infotafel zeigen', '', 'data-view="panel"')],
-    ['@overlays', TOG('', 'Messhilfen (Zonenbänder, Leitlinien, Visier)', '', 'data-view="overlays"')], ['hotspots', TOG('hotspots', 'Abzeichen (orange Hotspots)')]] },
+  { id: 'ui', icon: 'ui', title: 'Oberfläche', rows: [['@theme', VIEW_THEME], ['@panel', TOG('', 'Infotafel zeigen', 'data-view="panel"')],
+    ['@overlays', TOG('', 'Messhilfen (Zonenbänder, Leitlinien, Visier)', 'data-view="overlays"')], ['hotspots', TOG('hotspots', 'Abzeichen (orange Hotspots)')]] },
 ];
 // REM-Zeilen mit Erklärung (eigene Texte, damit die Schalter-Zeile kurz bleibt)
 GROUPS[4].rows[0][1] += NOTE('Licht wandert über die Kanten wie beim Schwenk des Probentischs.');
