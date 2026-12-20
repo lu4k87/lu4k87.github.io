@@ -43,6 +43,7 @@ uniform vec3 uDet;
 uniform vec3 uTint;
 uniform float uFilm;     // Wasserfilm auf den Porenwänden: 0 trocken … 1 kurz vor der Sättigung
 uniform float uDrift;    // 1 = Glanzpunkte des Films wandern, 0 bei reduzierter Bewegung
+uniform float uDetail;   // Detailgrad der Qualitätsstufe (weiche Schatten, Mikro-Relief, AO-Schritte)
 uniform vec2 uMarch;     // Raymarching je Qualitätsstufe: Schritte (max. 140) und Schrittfaktor
 uniform vec3 uRaceC;     // Mitte der Rennstrecke (Schlitzpore des Diffusions-Rennens)
 varying vec2 vUv;
@@ -187,6 +188,18 @@ vec3 calcNormal(vec3 p) {
   return normalize(k.xyy * map(p + k.xyy * e).x + k.yyx * map(p + k.yyx * e).x +
                    k.yxy * map(p + k.yxy * e).x + k.xxx * map(p + k.xxx * e).x);
 }
+// Weicher Raymarching-Schatten in Detektorrichtung (ab Stufe Mittel): verleiht Makroriss und Mesoporen echte Tiefe
+float calcSoftShadow(vec3 ro, vec3 rd, int steps) {
+  float res = 1.0, t = 0.08;
+  for (int i = 0; i < 14; i++) {
+    if (i >= steps) break;
+    float h = map(ro + rd * t).x;
+    res = min(res, 4.2 * max(h, 0.0) / t);
+    t += clamp(h, 0.07, 0.65);
+    if (res < 0.05 || t > 4.2) break;
+  }
+  return clamp(res, 0.12, 1.0);
+}
 void main() {
   vec2 ndc = vUv * 2.0 - 1.0;
   vec4 vp = uInvProj * vec4(ndc, 1.0, 1.0);
@@ -216,40 +229,63 @@ void main() {
   gl_FragDepth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);   // echte Tiefe für die Tiefenunschärfe
   vec3 n = calcNormal(p);
   float ao = 0.0, sca = 1.0;
-  for (int i = 1; i <= 4; i++) {
-    float hh = 0.12 * float(i);
+  int aoSteps = uDetail > 0.85 ? 5 : (uDetail > 0.5 ? 4 : 3);
+  for (int i = 1; i <= 5; i++) {
+    if (i > aoSteps) break;
+    float hh = 0.11 * float(i);
     ao += (hh - map(p + n * hh).x) * sca;
-    sca *= 0.7;
+    sca *= 0.68;
   }
-  ao = clamp(1.0 - 2.0 * ao, 0.0, 1.0);
+  ao = clamp(1.0 - 2.1 * ao, 0.0, 1.0);
   float depth = max(topY(p.xz) - p.y, 0.0);
-  float vis = mix(0.04, 1.0, exp(-depth / 2.2)) * mix(0.35, 1.0, ao) * exp(-max(t - 32.0, 0.0) * 0.035);
+  float shad = 1.0;
+  if (uDetail > 0.55) {
+    int shSteps = uDetail > 0.85 ? 14 : 8;
+    shad = mix(0.45, 1.0, calcSoftShadow(p + n * 0.045, normalize(uDet), shSteps));
+  }
+  float vis = mix(0.05, 1.0, exp(-depth / 2.25)) * mix(0.32, 1.0, ao) * shad * exp(-max(t - 34.0, 0.0) * 0.032);
   vec3 V = -rd;
   if (h.y > 0.5) {
-    float fres = pow(1.0 - clamp(abs(dot(n, V)), 0.0, 1.0), 3.0);
-    // Wasserfilm lebt: die Oberfläche (Meniskus) schwingt leicht, einzelne Glitzerpunkte blitzen auf (Kapillarwellen, Modell)
-    vec3 wob = vec3(vn(p * 4.0 + uTime * 0.7), vn(p * 4.0 + 7.0 - uTime * 0.6), vn(p * 4.0 + 13.0 + uTime * 0.5)) - 0.5;
-    n = normalize(n + 0.16 * wob);
-    float glint = pow(max(dot(reflect(-V, n), uDet), 0.0), 90.0);
-    vec3 col = vec3(0.28, 0.66, 0.92) * (0.42 + 0.6 * fres) + vec3(0.9) * (pow(max(dot(reflect(-V, n), uDet), 0.0), 40.0) * 0.5 + glint * 1.3);
-    col *= 1.0 - 0.5 * clamp(depth / 3.2, 0.0, 1.0);                       // tief stehendes Wasser wirkt dunkler
-    col += vec3(0.65, 0.88, 1.0) * exp(-max(wallD, 0.0) / 0.12) * 0.75;      // Meniskus: heller Saum an der Wand
-    gl_FragColor = vec4(pow(col * max(vis, 0.3), vec3(2.2)), 1.0);
+    // Kapillarwasser: Beer-Lambert-Tiefenabsorption (flacher Meniskus türkis-klar, tiefe Poren dunkel-ozeanblau),
+    // Kapillarwellen, Fresnel-Reflexion der Porenwände und heller Meniskus-Saum an der Kohlenstoffwand
+    vec3 wob = vec3(vn(p * 4.2 + uTime * 0.65), vn(p * 4.2 + 7.0 - uTime * 0.55), vn(p * 4.2 + 13.0 + uTime * 0.45)) - 0.5;
+    if (uDetail > 0.6) wob += 0.45 * (vec3(vn(p * 11.5 - uTime * 0.9), vn(p * 11.5 + 4.1 + uTime * 0.8), vn(p * 11.5 + 9.2)) - 0.5);
+    n = normalize(n + 0.14 * wob);
+    float ndv = clamp(abs(dot(n, V)), 0.0, 1.0);
+    float fres = 0.04 + 0.96 * pow(1.0 - ndv, 3.6);
+    vec3 R = reflect(-V, n);
+    float spec = pow(max(dot(R, normalize(uDet)), 0.0), 48.0) * 0.55 + pow(max(dot(R, normalize(uDet)), 0.0), 140.0) * 1.4;
+    vec3 absorb = exp(-clamp(depth, 0.0, 4.0) * vec3(0.58, 0.24, 0.11));
+    vec3 body = mix(vec3(0.05, 0.18, 0.34), vec3(0.28, 0.68, 0.92), absorb);
+    vec3 refl = vec3(0.62, 0.78, 0.92) * (0.35 + 0.65 * clamp(R.y * 0.5 + 0.5, 0.0, 1.0));
+    vec3 col = mix(body, refl, clamp(fres * 0.85, 0.0, 0.82)) + vec3(0.95, 0.98, 1.0) * spec;
+    float menis = exp(-max(wallD, 0.0) / 0.13);
+    col += vec3(0.55, 0.88, 1.0) * menis * 0.65;
+    gl_FragColor = vec4(pow(col * max(vis, 0.32), vec3(2.2)), 1.0);
     return;
   }
-  // feine Körnung in der Normale; Mikroporen < 2 nm nur als dunkle Grübchen, mehr bei höherer Temperatur
-  n = normalize(n + 0.2 * (vec3(vn(p * 26.0), vn(p * 26.0 + 5.0), vn(p * 26.0 + 9.0)) - 0.5));
-  float g = semShade(n, V, uDet, 0.38);
-  g *= 0.86 + 0.28 * vnoise(p * 3.0) * (0.6 + 0.4 * vnoise(p * 11.0));
-  float pit = mix(0.9, 0.74, uMicro);
-  g *= 1.0 - 0.55 * smoothstep(pit, pit + 0.05, vn(p * 15.0 + 3.0));
+  // Mehrskalige Bruch-Körnung auf der Normalen (amorpher Kohlenstoff, ab Stufe Mittel zweistufig + feine Mikroporen-Grübchen)
+  vec3 microN = vec3(vn(p * 24.0), vn(p * 24.0 + 5.0), vn(p * 24.0 + 9.0)) - 0.5;
+  if (uDetail > 0.55) {
+    microN = 0.65 * microN + 0.45 * (vec3(vn(p * 10.5 + 17.0), vn(p * 10.5 + 23.0), vn(p * 10.5 + 31.0)) - 0.5);
+  }
+  n = normalize(n + 0.24 * microN);
+  float g = semShade(n, V, uDet, 0.34);
+  // Scharfe Porenkanten leuchten im Sekundärelektronenbild leicht auf (Bruchkanten-Effekt an Mesoporen und Riss)
+  float lip = (1.0 - kind) * exp(-max(wallD, 0.0) / 0.16) * uOpen;
+  g += 0.18 * lip;
+  g *= 0.85 + 0.3 * vnoise(p * 3.0) * (0.6 + 0.4 * vnoise(p * 11.0));
+  float pit = mix(0.89, 0.72, uMicro);
+  float microPit = smoothstep(pit, pit + 0.05, vn(p * 15.0 + 3.0));
+  if (uDetail > 0.6) microPit = max(microPit, 0.65 * smoothstep(pit + 0.03, pit + 0.08, vn(p * 31.0 + 11.0)));
+  g *= 1.0 - 0.58 * microPit;
   vec3 tint = uTint;
   if (uFilm > 0.0 && kind > 0.5) {
-    // Wasserfilm: Wand dunkler, bläulicher, glänzender; Glanzpunkte driften langsam (Modell, Dicke wächst mit der Feuchte)
+    // Wasserfilm: Wand dunkler, bläulicher, feucht glänzend; Glanzpunkte driften langsam (Modell, Dicke wächst mit der Feuchte)
     float wet = uFilm * (0.75 + 0.25 * vn(p * 5.0 + vec3(uTime * 0.25, 0.0, -uTime * 0.2) * uDrift));
-    g *= 1.0 - 0.3 * wet;
-    g += wet * 1.5 * pow(max(dot(reflect(-V, n), uDet), 0.0), 30.0);
-    tint = mix(tint, vec3(0.74, 0.88, 1.06), 0.6 * wet);
+    g *= 1.0 - 0.32 * wet;
+    g += wet * 1.65 * pow(max(dot(reflect(-V, n), normalize(uDet)), 0.0), 36.0);
+    tint = mix(tint, vec3(0.7, 0.86, 1.08), 0.65 * wet);
   }
   gl_FragColor = semOut(g * vis, tint);
 }
@@ -412,6 +448,7 @@ export function create(ctx) {
     uTint: { value: new THREE.Color(0.93, 0.95, 0.98) },
     uFilm: { value: film(ctx.rh) },
     uDrift: { value: still ? 0 : 1 },
+    uDetail: { value: ctx.quality?.detail ?? 1 },
     uMarch: { value: new THREE.Vector2(140, 0.75) },
     uRaceC: { value: new THREE.Vector3(0, -99, 0) },
   };
@@ -445,7 +482,9 @@ export function create(ctx) {
   uniforms.uRaceC.value.copy(raceC);
   const surfAt = (u, lift = 0.02) => { const x = raceC.x + F.x * u, z = raceC.z + F.z * u; return new THREE.Vector3(x, topY(x, z) + lift, z); };
   const nAtoms = RT.reduce((n, g) => n + MOLECULES[g.id].length, 0);
-  const molMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0 }), nAtoms);
+  const molMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshPhysicalMaterial({
+    roughness: 0.22, metalness: 0.04, clearcoat: 0.85, clearcoatRoughness: 0.14, envMap: ctx.env, envMapIntensity: 1.1,
+  }), nAtoms);
   { let i = 0; for (const g of RT) for (const [el] of MOLECULES[g.id]) molMesh.setColorAt(i++, new THREE.Color(...ELEMENT[el].color)); }
   molMesh.frustumCulled = false;
   molMesh.renderOrder = 1;
@@ -516,8 +555,9 @@ export function create(ctx) {
     unit: 1e-8,
     method: 'Modell nach Kleinwinkelstreuung und Gasadsorption',
     tone: 0,
-    grain: 0.03,
-    resScale: 0.8,
+    grain: 0.028,
+    ssao: 0.18,
+    resScale: ctx.quality?.mesoRes ?? 0.85,
     dof: 4.5,
     bloom: 0.04,
     home,
@@ -568,8 +608,14 @@ export function create(ctx) {
         level.dirty = true;
         return;
       }
-      // Qualitätsstufe: weniger, dafür längere Schritte (Leicht ≈ 63, Mittel ≈ 98, Fein 140)
-      if (name === 'quality') { uniforms.uMarch.value.set(Math.round(140 * value.detail), 1 - 0.25 * value.detail); level.dirty = true; return; }
+      // Qualitätsstufe: Auflösung (0,55 … 1,0), Raymarch-Schritte und Shader-Detail (Schatten, Mikro-Relief)
+      if (name === 'quality') {
+        level.resScale = value.mesoRes ?? 0.85;
+        uniforms.uDetail.value = value.detail;
+        uniforms.uMarch.value.set(Math.round(140 * value.detail), 1 - 0.25 * value.detail);
+        level.dirty = true;
+        return;
+      }
       if (name === 'rh') rh = value;
       else if (name === 'wet') wet = value;
     },

@@ -59,6 +59,7 @@ const SHEET_FRAG = /* glsl */ `
 uniform vec3 uColor;
 uniform vec3 uLight;
 uniform float uFogStart;
+uniform float uDetail;
 varying vec2 vLocal;
 varying vec4 vSheet;
 varying vec3 vN;
@@ -90,14 +91,19 @@ void main() {
   vec3 V = normalize(cameraPosition - vWorld);
   vec3 N = normalize(vN);
   float facing = abs(dot(N, V));
-  float fog = exp(-max(vView - uFogStart, 0.0) * 0.16);
-  float lit = 0.72 + 0.32 * abs(dot(N, uLight));
+  float depthK = clamp((vView - uFogStart) * 0.14, 0.0, 1.0);
+  float fog = exp(-max(vView - uFogStart, 0.0) * 0.135);
+  float lit = 0.68 + 0.38 * abs(dot(N, uLight));
+  vec3 H = normalize(uLight + V);
+  float spec = uDetail > 0.45 ? pow(abs(dot(N, H)), 26.0) * (0.28 + 0.35 * (1.0 - facing)) * smoothstep(0.45, 0.95, uDetail) : 0.0;
+  // Tiefenstaffelung (Luftperspektive): vordere Stapel klar silber-zyan, ferne Stapel in tiefes Saphir-Indigo getaucht
+  vec3 depthCol = mix(uColor * vec3(1.06, 1.08, 1.12), vec3(0.24, 0.38, 0.72), depthK * 0.72);
   if (vBand > 0.5) {
 #ifdef SHEET_FILL
     discard;
 #endif
-    // Randband = sichtbare Schichtdicke, hell im Streiflicht
-    vec3 col = uColor * (0.26 + 0.3 * (1.0 - facing)) * lit * fog;
+    // Randband = sichtbare Schichtdicke, glänzt im Streiflicht als scharfe Graphen-Kante
+    vec3 col = (depthCol * (0.28 + 0.36 * (1.0 - facing)) * lit + vec3(0.75, 0.88, 1.0) * spec * 0.65) * fog;
     gl_FragColor = vec4(pow(col, vec3(2.2)), 1.0);
     return;
   }
@@ -144,21 +150,26 @@ void main() {
     warm = max(warm, zone * max(ringBond, ringAtom));
   }
   // aus der Ferne und schräg: Fläche statt Gitter, bevor die Löcher zwischen den Bindungen unter 2 Bildpunkte fallen
-  float detail = smoothstep(0.3, 0.16, fw);
-  float m = mix(0.55, max(bond * 0.8, atom), detail);
+  float detail = smoothstep(0.32, 0.15, fw);
+  float m = mix(0.55, max(bond * 0.82, atom), detail);
 #ifdef SHEET_FILL
   // Löcher zwischen den Bindungen: je feiner das Gitter auf dem Bild, desto mehr füllt sie ein Schleier in Bindungsfarbe –
   // weniger Kontrast an den harten discard-Kanten (MSAA glättet sie nicht); in der Standardansicht (fw ≈ 0,05) unverändert
-  float veil = m < 0.35 ? smoothstep(0.07, 0.2, fw) : 0.0;
-  vec3 bondCol = uColor * (0.35 + 0.35 * (1.0 - facing)) * lit * fog;
-  gl_FragColor = vec4(uColor * (0.022 + 0.022 * (1.0 - facing)) * fog + 0.5 * veil * pow(bondCol, vec3(2.2)), 1.0);
+  float veil = m < 0.35 ? smoothstep(0.06, 0.2, fw) : 0.0;
+  vec3 bondCol = depthCol * (0.34 + 0.36 * (1.0 - facing)) * lit * fog;
+  gl_FragColor = vec4(depthCol * (0.018 + 0.024 * (1.0 - facing)) * fog + 0.48 * veil * pow(bondCol, vec3(2.2)), 1.0);
 #else
   if (m < 0.35) discard;
   float ke = widen(0.04, fw * 0.246 / vSheet.z);               // Randsaum 0,04 lokale Einheiten
   float edgeAtoms = smoothstep(rim - 0.04 * ke, rimB, r) * bump / ke;
-  vec3 col = uColor * (0.35 + 0.55 * atom / ka + 0.35 * (1.0 - facing) + 0.45 * edgeAtoms) * lit * fog;
-  col = mix(col, col * vec3(1.35, 1.0, 0.62), 0.6 * warm * detail);
-  gl_FragColor = vec4(pow(col, vec3(2.2)), 1.0);
+  // Zylindrisches Bindungs- und Kugel-Relief auf dem Gitter: C–C-Bindungen und Atomknoten fangen Glanzlichter ein
+  float bondCyl = sqrt(max(0.0, 1.0 - pow(clamp(e / (0.062 * kb), 0.0, 1.0), 2.0))) * bond;
+  float atomDome = sqrt(max(0.0, 1.0 - pow(clamp(dv / (0.125 * ka), 0.0, 1.0), 2.0))) * atom;
+  float relief = mix(0.75, 0.55 + 0.45 * max(bondCyl, atomDome), detail);
+  vec3 col = depthCol * (0.30 + 0.56 * (atom / ka) * relief + 0.36 * (1.0 - facing) + 0.44 * edgeAtoms) * lit;
+  col += vec3(0.84, 0.93, 1.0) * spec * (0.4 + 0.9 * max(atomDome, bondCyl * 0.7));
+  col = mix(col, col * vec3(1.42, 0.98, 0.52), 0.65 * warm * detail);
+  gl_FragColor = vec4(pow(col * fog, vec3(2.2)), 1.0);
 #endif
 }
 `;
@@ -209,13 +220,13 @@ const MOLECULES = {
   n2: [['N', 0.055, 0, 0], ['N', -0.055, 0, 0]],
   h2o: [['O', 0, 0, 0], ['H', 0.0757, 0.0586, 0], ['H', -0.0757, 0.0586, 0]],
 };
-// Kalottenmodell: Kugeln mit dem van-der-Waals-Radius (Bondi 1964), damit die Größe der Moleküle zur Porenweite passt
+// Kalottenmodell: Kugeln mit dem van-der-Waals-Radius (Bondi 1964), physikalisch kalibrierte lineare Albedowerte
 // (CO₂ ≈ 0,33 nm breit = kinetischer Durchmesser)
 const ELEMENT = {
-  C: { r: 0.17, color: new THREE.Color(0.32, 0.33, 0.36) },
-  O: { r: 0.152, color: new THREE.Color(0.9, 0.24, 0.22) },
-  N: { r: 0.155, color: new THREE.Color(0.3, 0.5, 0.95) },
-  H: { r: 0.12, color: new THREE.Color(0.95, 0.95, 0.97) },
+  C: { r: 0.17, color: new THREE.Color(0.045, 0.05, 0.06) },
+  O: { r: 0.152, color: new THREE.Color(0.62, 0.04, 0.035) },
+  N: { r: 0.155, color: new THREE.Color(0.08, 0.22, 0.72) },
+  H: { r: 0.12, color: new THREE.Color(0.75, 0.78, 0.84) },
 };
 
 // Feste Stammliste (Lage und Zufallswerte), unabhängig von der Temperatur; Größe, Schichtzahl, Abstand, Krümmung und
@@ -342,7 +353,12 @@ export function create(ctx) {
   scene.add(key, rimL);
 
   const geo = slabGeometry();
-  const uniforms = { uColor: { value: new THREE.Color(0.62, 0.8, 1.0) }, uFogStart: { value: 10 }, uLight: { value: new THREE.Vector3(0.4, 0.8, 0.45).normalize() } };
+  const uniforms = {
+    uColor: { value: new THREE.Color(0.62, 0.8, 1.0) },
+    uFogStart: { value: 10 },
+    uLight: { value: new THREE.Vector3(0.4, 0.8, 0.45).normalize() },
+    uDetail: { value: ctx.quality?.detail ?? 1 },
+  };
   const lineMat = new THREE.ShaderMaterial({ uniforms, vertexShader: SHEET_VERT, fragmentShader: SHEET_FRAG, side: THREE.DoubleSide });
   const fillMat = new THREE.ShaderMaterial({
     uniforms, vertexShader: SHEET_VERT, fragmentShader: SHEET_FRAG, side: THREE.DoubleSide,
@@ -758,7 +774,8 @@ export function create(ctx) {
     unit: 1e-9,
     method: 'Modell nach XRD und HRTEM',
     tone: 1,
-    grain: 0.017,
+    grain: 0.015,
+    ssao: 0.36,
     dof: 2.8,        // Stapel sind tief gestaffelt: bei 6,3 verschmierte die Unschärfe das Atomraster fast überall
     bloom: 0.12,
     home: { pos: homePos, target: new THREE.Vector3(0, 0, 0) },
@@ -798,6 +815,7 @@ export function create(ctx) {
     },
     setParam(name, value) {
       if (name === 'look') { atomMesh.material.clearcoat = value.atomCoat; level.dirty = true; return; }
+      if (name === 'quality') { uniforms.uDetail.value = value.detail; level.dirty = true; return; }
       if (name !== 'temp') return;
       shownT = value;
       level.dirty = true;

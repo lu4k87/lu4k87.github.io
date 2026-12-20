@@ -153,10 +153,25 @@ export function create(ctx) {
   if (ray && Math.hypot(ray.x - cx, ray.y - cy) < 150) hotspots.push({ id: 'ray', kind: 'info', pos: new THREE.Vector3(ray.x, ray.y, 0), normal: new THREE.Vector3(0, 0, 1) });
 
   const hyLen = hyCurve.getLength();
-  const hyMat = semMaterial({ ...sem, base: 0.42, edge: 0.3, noise: 2.5, z: 0.8 });
+  const hyMat = semMaterial({ ...sem, base: 0.44, edge: 0.35, noise: 3.2, z: 0.8 });
   hyMat.uniforms.uTint.value.setRGB(1.0, 0.91, 0.76);   // Pilz ocker wie in Ebene 4
-  const hyMesh = new THREE.Mesh(new THREE.TubeGeometry(hyCurve, HY_SEG, HY_R, HY_RAD), hyMat);
-  const hyTip = new THREE.Mesh(new THREE.SphereGeometry(HY_R, 14, 10), hyMat);
+  // Organische Septen-Einschnürungen entlang der Hyphe wie auf Ebene 4 (kein glatter Plastikschlauch)
+  const hyGeo = new THREE.TubeGeometry(hyCurve, HY_SEG, HY_R, HY_RAD);
+  {
+    const hp = hyGeo.attributes.position, c = new THREE.Vector3(), v = new THREE.Vector3();
+    for (let i = 0; i <= HY_SEG; i++) {
+      hyCurve.getPointAt(i / HY_SEG, c);
+      const k = 1 + 0.05 * Math.sin(i * 0.85) - 0.16 * Math.exp(-Math.pow(((i % 24) - 12) / 1.9, 2));
+      for (let j = 0; j <= HY_RAD; j++) {
+        const idx = i * (HY_RAD + 1) + j;
+        v.fromBufferAttribute(hp, idx).sub(c).multiplyScalar(k).add(c);
+        hp.setXYZ(idx, v.x, v.y, v.z);
+      }
+    }
+    hyGeo.computeVertexNormals();
+  }
+  const hyMesh = new THREE.Mesh(hyGeo, hyMat);
+  const hyTip = new THREE.Mesh(new THREE.SphereGeometry(HY_R * 0.96, 16, 12), hyMat);
   const hyGroup = new THREE.Group();   // Schalter „Pilzhyphe“ im Zahnrad blendet die Gruppe, das Wachstum steuert hyMesh
   hyGroup.add(hyMesh, hyTip);
   scene.add(hyGroup);
@@ -195,7 +210,8 @@ export function create(ctx) {
     method: 'REM · Sekundärelektronen (Modell)',
     detector: true,   // Umschalter SE/BSE an der Messleiste
     tone: 0,
-    grain: 0.047,
+    grain: 0.045,
+    ssao: 0.44,
     dof: 3.6,
     bloom: 0.05,
     home: { pos: new THREE.Vector3(v.x + 235, v.y + 100, 215), target: new THREE.Vector3(v.x - 30, v.y + 5, -95) },

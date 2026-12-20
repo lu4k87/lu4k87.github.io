@@ -190,9 +190,53 @@ export function create(ctx) {
   hotspots.push({ id: 'capillary', kind: 'info', pos: new THREE.Vector3(capV.x, capV.y, zAt(capV.x, capV.y)), normal: new THREE.Vector3(0, 0, 1) });
   const capList = vesselsIn.map((v) => ({ v, p: [v.x, v.y], top: surfaceZ(v.x, v.y) - 1.5, len: clamp(breakLen(v.x, v.y) * 0.9, 60, LENGTH),
     group: Math.hypot(v.x - capV.x, v.y - capV.y) < 75 }));
-  const colGeo = new THREE.CylinderGeometry(1, 1, 1, 14, 1).rotateX(Math.PI / 2);   // Achse → z, Länge 1
-  const waterMat = new THREE.MeshBasicMaterial({ color: 0x5aaaff, transparent: true, opacity: 0.62, depthWrite: false });
-  const ghostMat = new THREE.MeshBasicMaterial({ color: 0x5aaaff, transparent: true, opacity: 0.24, depthTest: false, depthWrite: false });
+  const colGeo = new THREE.CylinderGeometry(1, 1, 1, 20, 1).rotateX(Math.PI / 2);   // Achse → z, Länge 1
+  // Physischer Meniskus- und Durchschein-Shader statt flacher blauer Zylinder: konkaver, hell gesäumter Meniskus oben,
+  // optisch dunklere Tiefe im Lumen und Fresnel-Randreflexion – integriert sich natürlich ins REM-Bild
+  const CAP_VERT = /* glsl */ `
+    varying vec3 vN, vV, vL;
+    void main() {
+      vL = position;
+      vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
+      vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+      vV = normalize(cameraPosition - wp.xyz);
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }`;
+  const waterMat = new THREE.ShaderMaterial({
+    uniforms: { uOpacity: { value: 0.78 } },
+    transparent: true, depthWrite: false,
+    vertexShader: CAP_VERT,
+    fragmentShader: /* glsl */ `
+      uniform float uOpacity;
+      varying vec3 vN, vV, vL;
+      void main() {
+        vec3 N = normalize(vN), V = normalize(vV);
+        float ndv = abs(dot(N, V));
+        float fres = pow(1.0 - ndv, 2.2);
+        float cap = step(0.495, vL.z);                       // Meniskus-Oberfläche an der Gefäßöffnung
+        float r = length(vL.xy);
+        float rim = smoothstep(0.45, 0.96, r);               // heller Meniskus-Saum an der Gefäßwand
+        float depthFade = smoothstep(-0.5, 0.45, vL.z);      // Säule dunkelt in die Tiefe des Lumens ab
+        vec3 deep = vec3(0.06, 0.24, 0.48), mid = vec3(0.24, 0.62, 0.96), hi = vec3(0.84, 0.96, 1.0);
+        vec3 col = mix(mix(deep, mid, 0.35 + 0.55 * depthFade + 0.4 * fres), mix(deep * 1.1, hi, rim * rim * 0.85 + 0.25 * fres), cap);
+        float alpha = uOpacity * mix(0.45 + 0.4 * fres, 0.52 + 0.46 * rim, cap) * mix(0.25, 1.0, depthFade);
+        gl_FragColor = vec4(pow(col, vec3(2.2)), alpha);
+      }`,
+  });
+  const ghostMat = new THREE.ShaderMaterial({
+    uniforms: { uOpacity: { value: 0.26 } },
+    transparent: true, depthTest: false, depthWrite: false,
+    vertexShader: CAP_VERT,
+    fragmentShader: /* glsl */ `
+      uniform float uOpacity;
+      varying vec3 vN, vV, vL;
+      void main() {
+        float fres = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.5);
+        float front = smoothstep(-0.5, -0.35, vL.z) * (1.0 - smoothstep(0.42, 0.5, vL.z));
+        float a = uOpacity * (0.28 + 0.72 * fres) * (0.45 + 0.55 * front);
+        gl_FragColor = vec4(pow(vec3(0.32, 0.68, 1.0), vec3(2.2)), a);
+      }`,
+  });
   const cols = [], colMeshes = [];
   for (const [b, part] of byBlock(capList)) {
     const mesh = new THREE.InstancedMesh(colGeo, waterMat, part.length);
@@ -209,8 +253,8 @@ export function create(ctx) {
   const capPts = [new THREE.Vector3(), new THREE.Vector3()];
   const cm4 = new THREE.Matrix4(), ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
   const setCols = (tMs, alpha) => {
-    waterMat.opacity = 0.62 * alpha;
-    ghostMat.opacity = 0.24 * alpha;
+    waterMat.uniforms.uOpacity.value = 0.78 * alpha;
+    ghostMat.uniforms.uOpacity.value = 0.26 * alpha;
     const hOf = (c) => Math.min(c.len, capillaryRise(c.v.r, tMs * 1e-3, shownT));
     for (const { mesh, ghost, i, c } of cols) {
       const hh = hOf(c);
@@ -265,7 +309,8 @@ export function create(ctx) {
     unit: 1e-6,
     method: 'REM · Sekundärelektronen (Modell)',
     tone: 0,
-    grain: 0.044,
+    grain: 0.042,
+    ssao: 0.42,
     dof: 2.16,        // REM: große Schärfentiefe, nur der Rand weich
     bloom: 0.05,
     home: { pos: new THREE.Vector3(470, -560, 820), target: new THREE.Vector3(-30, -40, -150) },

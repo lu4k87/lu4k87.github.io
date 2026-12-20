@@ -104,16 +104,26 @@ export function makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex }, te
     geo.setIndex(idx);
     geo.computeVertexNormals();
   }
-  const groundMat = new THREE.MeshStandardMaterial({ color: 0x382c24, roughness: 0.97, metalness: 0, vertexColors: true, transparent: true, envMapIntensity: 0.6 });
-  // Einblenden: Textur mischt sich über uTex aus der Grundfarbe (uFlat) ein, das Relief der Normal-Map wächst mit
-  const fadeU = { uTex: { value: 0 }, uFlat: { value: groundMat.color.clone() } };
+  const groundMat = new THREE.MeshStandardMaterial({ color: 0x382c24, roughness: 0.97, metalness: 0, vertexColors: true, transparent: true, envMapIntensity: 0.48 });
+  // Einblenden: Textur mischt sich über uTex aus der Grundfarbe (uFlat) ein, das Relief der Normal-Map wächst mit;
+  // ab Stufe Mittel (uDetail > 0,5) leichte Humus-Feuchtevariation in der Rauheit für realistischere Boden-Mikroreflexe
+  const fadeU = { uTex: { value: 0 }, uFlat: { value: groundMat.color.clone() }, uDetail: { value: 1 } };
   groundMat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, fadeU);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uTex; uniform vec3 uFlat;')
+      .replace('#include <common>', '#include <common>\nuniform float uTex, uDetail; uniform vec3 uFlat;')
       .replace('#include <map_fragment>', `#ifdef USE_MAP
-        diffuseColor *= mix(vec4(uFlat, 1.0), texture2D(map, vMapUv), uTex);
-      #endif`);
+        vec4 sTex = texture2D(map, vMapUv);
+        diffuseColor *= mix(vec4(uFlat, 1.0), sTex, uTex);
+      #endif`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        #ifdef USE_MAP
+        if (uDetail > 0.5 && uTex > 0.05) {
+          float lum = dot(sTex.rgb, vec3(0.3, 0.59, 0.11));
+          // dunkler feuchter Humus minimal glatter, helle trockene Sand-/Laubreste matt (kein blauer Glanz im Hintergrund)
+          roughnessFactor = clamp(mix(0.87, 0.99, smoothstep(0.015, 0.085, lum)), 0.85, 1.0);
+        }
+        #endif`);
   };
   const top = new THREE.Mesh(geo, groundMat);
   top.position.y = floorY - 0.012;
@@ -292,6 +302,7 @@ export function makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex }, te
   leafShadow.opacity = 0;
 
   // Texturen aus dem Worker einsetzen
+  const allTex = [];
   const t2 = (bmp, srgb, rep) => {
     const t = new THREE.Texture(bmp);
     t.flipY = false;                                       // ImageBitmap ist schon gespiegelt
@@ -299,6 +310,7 @@ export function makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex }, te
     if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = 8;
     t.needsUpdate = true;
+    allTex.push(t);
     return t;
   };
   let fade = -1;                                           // −1 wartet auf Texturen · 0 … 1 blendet ein · 1 fertig
@@ -335,16 +347,26 @@ export function makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex }, te
     freeAt,
     // Platz belegen, falls frei (Krümel des Stücks liegen so neben, nicht in den Gegenständen des Bodens)
     claim(x, z, r) { return freeAt(x, z, r) && occupy(x, z, r); },
+    // Detailgrad und Texturschärfe (Anisotropie) aus der Qualitätsstufe
+    setDetail(detail, aniso = 8) {
+      fadeU.uDetail.value = detail;
+      for (const t of allTex) if (t.anisotropy !== aniso) { t.anisotropy = aniso; t.needsUpdate = true; }
+    },
     // echte Schatten vom Hauptlicht nur bei quality.shadows, sonst tragen die Kontaktschatten allein
-    shadows(key, piece, on) {
+    shadows(key, piece, on, shadowPx = 2048) {
       key.castShadow = on;
       piece.castShadow = on;
       if (!on) return;
-      key.shadow.mapSize.set(2048, 2048);
+      const sz = shadowPx || 2048;
+      if (key.shadow.mapSize.x !== sz) {
+        key.shadow.mapSize.set(sz, sz);
+        if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
+      }
+      key.shadow.radius = sz >= 2048 ? 3.2 : 2.2;
       Object.assign(key.shadow.camera, { left: -SHADOW_HALF, right: SHADOW_HALF, top: SHADOW_HALF, bottom: -SHADOW_HALF, near: 1, far: 34 });
       key.shadow.camera.updateProjectionMatrix();
-      key.shadow.bias = -0.0004;
-      key.shadow.normalBias = 0.02;
+      key.shadow.bias = -0.00035;
+      key.shadow.normalBias = 0.018;
     },
     update(dt) {
       if (fade < 0 || fade >= 1) return;

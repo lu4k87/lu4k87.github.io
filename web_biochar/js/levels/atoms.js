@@ -11,14 +11,14 @@ import { ADDITIVE } from '../sem.js';
 import { settings } from '../settings.js';
 
 const A = 1.42;   // C–C aromatisch
-const ELEMENT = {     // r = Kugel im Modell, vdw = van-der-Waals-Radius (Å, Bondi 1964) für die Elektronenwolke
-  C: { r: 0.38, vdw: 1.70, color: new THREE.Color(0.2, 0.21, 0.23) },
-  O: { r: 0.4, vdw: 1.52, color: new THREE.Color(0.86, 0.2, 0.18) },
-  H: { r: 0.26, vdw: 1.20, color: new THREE.Color(0.92, 0.92, 0.94) },
-  K: { r: 0.95, vdw: 2.75, color: new THREE.Color(0.55, 0.3, 0.88) },
+const ELEMENT = {     // r = Kugel im Modell, vdw = van-der-Waals-Radius (Å, Bondi 1964); kalibrierte lineare Albedos für echte CPK-Kontraste
+  C: { r: 0.38, vdw: 1.70, color: new THREE.Color(0.036, 0.04, 0.05) },
+  O: { r: 0.4, vdw: 1.52, color: new THREE.Color(0.58, 0.032, 0.028) },
+  H: { r: 0.26, vdw: 1.20, color: new THREE.Color(0.72, 0.75, 0.80) },
+  K: { r: 0.95, vdw: 2.75, color: new THREE.Color(0.32, 0.1, 0.68) },
 };
 
-// Elektronenwolke: von innen dichter, zum Rand weich auslaufend (additiv, sehr schwach)
+// Elektronenwolke: zarte Quanten-Hülle (Fresnel-Rand + weicher Kern, additiv) – umhüllt den Cluster ohne zu überstrahlen
 const CLOUD_VERT = /* glsl */ `
 varying vec3 vN;
 varying vec3 vV;
@@ -36,9 +36,10 @@ varying vec3 vN;
 varying vec3 vV;
 varying vec3 vCol;
 void main() {
-  float f = abs(dot(normalize(vN), normalize(vV)));
-  float dens = pow(f, 2.2);
-  gl_FragColor = vec4(vCol * dens * uStrength, 1.0);
+  float f = clamp(abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0);
+  float core = pow(f, 2.6) * 0.45;
+  float shell = pow(1.0 - f, 2.2) * 0.65 * smoothstep(0.0, 0.22, f);
+  gl_FragColor = vec4(vCol * (core + shell) * uStrength, 1.0);
 }`;
 const SUB = '₀₁₂₃₄₅₆₇₈₉';
 const sub = (n) => String(n).split('').map((d) => SUB[+d]).join('');
@@ -268,47 +269,60 @@ const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x
 const keyOfAtom = (a) => `${a.el}:${Math.round(a.p.x * 20)},${Math.round(a.p.y * 20)},${Math.round(a.p.z * 20)}`;
 // Struktur in 25-°C-Stufen; unter 350 °C drei Holz-Stufen (Lignin-Bruchstück → Abspaltungen → Kondensation)
 const quant = (T) => (T < T_MIN ? (T < 190 ? 25 : T < 290 ? 200 : 300) : Math.min(T_MAX, Math.round(T / 25) * 25));
-// Atom- und Bindungsmaterial der Nano-Ebenen 6 und 7: glatt, Klarlack, kräftige Reflexe der Laborumgebung
+// Atom- und Bindungsmaterial der Nano-Ebenen 6 und 7: satin-glatt mit Klarlack und ausgewogener Umgebung (kein Ausbleichen dunkler C-Atome)
 export const atomMaterial = (envMap) => new THREE.MeshPhysicalMaterial({
-  roughness: 0.22, metalness: 0, clearcoat: settings.S.atomCoat, clearcoatRoughness: 0.12, envMap, envMapIntensity: 1.4,
+  roughness: 0.26, metalness: 0.14, clearcoat: settings.S.atomCoat, clearcoatRoughness: 0.14, envMap, envMapIntensity: 0.85,
 });
 const GROW = 0.9, LEAVE = 1.7, FLY = 3.2;   // s Einwachsen, s bis zum Verblassen, Å/s Abflug
 
 export function create(ctx) {
   const scene = new THREE.Scene();
   scene.environment = ctx.env;
-  scene.environmentIntensity = 0.9;
-  const key = new THREE.DirectionalLight(0xfff4e8, 2.16);
+  scene.environmentIntensity = 0.72;
+  const key = new THREE.DirectionalLight(0xfff3e4, 1.85);
   key.position.set(6, 10, 8);
   key.castShadow = true;                        // weiche Eigenschatten (PCF, Rand weich)
   key.shadow.mapSize.set(1024, 1024);
-  key.shadow.radius = 4;
-  key.shadow.bias = -0.0008;
+  key.shadow.radius = 3.8;
+  key.shadow.bias = -0.0007;
   key.shadow.normalBias = 0.02;
   Object.assign(key.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 });
-  const rim = new THREE.DirectionalLight(0x9db8ff, 1.3);
+  const rim = new THREE.DirectionalLight(0x8bb6ff, 1.25);
   rim.position.set(-8, -4, -6);
-  scene.add(key, rim);
+  const bounce = new THREE.HemisphereLight(0x5a76a8, 0x1a1410, 0.32);
+  scene.add(key, rim, bounce);
 
-  const sphere = new THREE.SphereGeometry(1, 28, 18);
+  const sphere = new THREE.SphereGeometry(1, 32, 22);
   // Halbbindung als Kegelstumpf: breit am Atom (unten), schmal zur Mitte (oben)
-  const cyl = new THREE.CylinderGeometry(0.62, 1, 1, 14, 1, true);
+  const cyl = new THREE.CylinderGeometry(0.62, 1, 1, 16, 1, true);
   // Klarlack-Kugeln im Laborlicht (Vorschau 31.10.2026 Atome:A), Klarlack = Zahnrad „Atome-Klarlack“ (setParam 'look')
   const atomMat = atomMaterial(scene.environment);
   const bondMat = atomMaterial(scene.environment);
   const cloudGeo = new THREE.SphereGeometry(1, 24, 16);
   const cloudMat = new THREE.ShaderMaterial({
-    uniforms: { uStrength: { value: 0.02 } }, vertexShader: CLOUD_VERT, fragmentShader: CLOUD_FRAG, ...ADDITIVE,
+    uniforms: { uStrength: { value: 0.032 } }, vertexShader: CLOUD_VERT, fragmentShader: CLOUD_FRAG, ...ADDITIVE,
   });
-  // π-Elektronen über und unter den Ringen: weiche Scheiben statt harter Sechsecke; Fünf- und Siebenringe golden (wie die
-  // Markierung in Ebene 6), Scheibe skaliert mit dem Umkreis des Rings
+  // π-Elektronen über und unter den Ringen: ringförmige delokalisierte Orbital-Wolken mit sanfter 6-zähliger Welle;
+  // Fünf- und Siebenringe golden (wie die Markierung in Ebene 6), Scheibe skaliert mit dem Umkreis des Rings
+  const piTime = { value: 0 };
   const piMat = new THREE.ShaderMaterial({
-    uniforms: {},
+    uniforms: { uTime: piTime },
     vertexShader: /* glsl */ `varying vec2 vP; varying vec3 vC; void main() { vP = position.xy; vC = instanceColor; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */ `varying vec2 vP; varying vec3 vC; void main() { float r = length(vP) / ${(A * 1.15).toFixed(3)}; gl_FragColor = vec4(vC * (1.0 - smoothstep(0.2, 1.0, r)), 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      varying vec2 vP; varying vec3 vC;
+      void main() {
+        float r = length(vP) / ${(A * 1.15).toFixed(3)};
+        float ang = atan(vP.y, vP.x);
+        float torus = exp(-pow((r - 0.56) / 0.34, 2.0));
+        float wave = 0.88 + 0.12 * cos(ang * 6.0 - uTime * 1.1);
+        float core = 0.42 * (1.0 - smoothstep(0.0, 0.9, r));
+        float a = (torus * 0.85 * wave + core) * (1.0 - smoothstep(0.72, 1.0, r));
+        gl_FragColor = vec4(vC * a, 1.0);
+      }`,
     ...ADDITIVE, side: THREE.DoubleSide,
   });
-  const PI_HEX = new THREE.Color(0.48, 0.64, 1.0).multiplyScalar(0.022), PI_DEFECT = new THREE.Color(1.0, 0.72, 0.28).multiplyScalar(0.07);
+  const PI_HEX = new THREE.Color(0.42, 0.66, 1.0).multiplyScalar(0.042), PI_DEFECT = new THREE.Color(1.0, 0.7, 0.24).multiplyScalar(0.095);
   const RING_R = { 5: 1.208 / A, 6: 1, 7: 1.636 / A };   // Umkreis relativ zum Sechsring (A / (2·sin(π/n)))
   const hex = new THREE.CircleGeometry(A * 1.15, 24);
   const group = new THREE.Group();
@@ -348,7 +362,7 @@ export function create(ctx) {
   for (const mesh of [atomMesh, cloudMesh, bondMesh, piMesh]) { mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); }
   group.add(atomMesh, bondMesh, piMesh, cloudMesh);
   const rand = mulberry32(5);
-  const GREY = new THREE.Color(0.62, 0.64, 0.68), BLUE = new THREE.Color(0.55, 0.7, 1.0);
+  const GREY = new THREE.Color(0.16, 0.18, 0.21), BLUE = new THREE.Color(0.45, 0.68, 1.0);
   const live = { C: 0, H: 0, O: 0, hc: 0, rings: 0 };
   // Schwingungen (Zahnrad „Ebene“): 0 Wärmebewegung (Zufall), 1 G-Mode, 2 D-Mode (Reich & Thomsen 2004, science.js PHONON).
   // G: die beiden Untergitter schwingen in der Ebene gegeneinander; D: Kekulé-Muster, jeder dritte Sechsring atmet radial.
@@ -426,8 +440,8 @@ export function create(ctx) {
     for (const b of order.bonds) {
       b.slot = n;
       for (let o = 0; o < b.order; o++) {
-        bondMesh.setColorAt(n++, ELEMENT[b.a.el].color.clone().lerp(GREY, 0.55));
-        bondMesh.setColorAt(n++, ELEMENT[b.b.el].color.clone().lerp(GREY, 0.55));
+        bondMesh.setColorAt(n++, ELEMENT[b.a.el].color.clone().lerp(GREY, 0.36));
+        bondMesh.setColorAt(n++, ELEMENT[b.b.el].color.clone().lerp(GREY, 0.36));
       }
     }
     order.nBond = Math.min(n, CAP_B);
@@ -552,9 +566,10 @@ export function create(ctx) {
     unit: 1e-10,
     method: 'Molekülmodell (vereinfacht)',
     tone: 1,
-    grain: 0.012,
+    grain: 0.011,
+    ssao: 0.32,
     dof: 4.5,
-    bloom: 0.18,
+    bloom: 0.14,
     home: { pos: new THREE.Vector3(5, 9, 21), target: new THREE.Vector3(0, 0, 0) },
     orbit: { minDistance: 6, maxDistance: 45, enablePan: false, autoRotate: true },
     hotspots: Object.values(hs),
@@ -578,6 +593,7 @@ export function create(ctx) {
     ],
     update(dt, t) {
       const calm = reduced || settings.S.motion === 'off', tl = calm ? 0 : t;
+      piTime.value = tl;
       // Lichtführung: Hauptlicht wandert langsam um den Cluster, Gegenlicht pendelt
       key.position.set(6 * Math.cos(tl * 0.08) - 8 * Math.sin(tl * 0.08) * 0.4, 10, 8 * Math.cos(tl * 0.06) + 6 * Math.sin(tl * 0.08) * 0.4);
       rim.position.set(-8 + 3 * Math.sin(tl * 0.05), -4, -6 + 3 * Math.cos(tl * 0.05));
@@ -598,10 +614,10 @@ export function create(ctx) {
         return;
       }
       if (name === 'quality') {
-        // Schatten je Stufe: aus (Leicht), 512 px (Mittel), 1024 px (Fein) – Schattenkarte neu anlegen
+        // Schatten je Stufe: aus (Sparsam/Leicht), 1024 px (Mittel), 2048 px (Fein) – Schattenkarte neu anlegen
         key.castShadow = value.shadows;
-        const size = value.detail >= 1 ? 1024 : 512;
-        if (key.shadow.mapSize.x !== size) {
+        const size = value.shadowPx || (value.detail >= 1 ? 2048 : 1024);
+        if (value.shadows && key.shadow.mapSize.x !== size) {
           key.shadow.mapSize.set(size, size);
           if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
         }

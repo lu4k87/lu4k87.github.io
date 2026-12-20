@@ -25,11 +25,15 @@ export const SEM_GLSL = NOISE_GLSL + /* glsl */ `
 uniform float uBSE, uZ, uCharge, uSemT;
 float semShade(vec3 N, vec3 V, vec3 det, float base) {
   float c = clamp(abs(dot(N, V)), 0.0, 1.0);
-  float se = base * (1.0 + 0.62 * (1.0 / max(c, 0.22) - 1.0)) + 0.13 * dot(N, det);
+  // Everhart-Thornley-Detektor: Sekundärelektronen-Ausbeute ∝ 1/cos(θ) plus Streiflicht-Kantenleuchten
+  // (Elektronen-Austrittstiefe an schrägen Flanken) und gerichtete Sammlung zum Detektor
+  float graze = pow(1.0 - c, 2.4);
+  float nd = dot(N, det);
+  float se = base * (0.94 + 0.64 * (1.0 / max(c, 0.21) - 1.0) + 0.22 * graze) + 0.16 * nd + 0.05 * max(nd, 0.0);
   // Rückstreuelektronen (uBSE = 1): Ausbeute steigt mit der mittleren Ordnungszahl (uZ je Material: Kohlenstoff dunkel,
   // Asche aus Ca/K/Mg hell), kaum Kanteneffekt, Topografie nur schwach über die Lage zum Detektor (Modell nach Goldstein
   // et al. 2018)
-  float bse = base * uZ * (0.8 + 0.25 * max(dot(N, det), 0.0) + 0.15 * (1.0 - c));
+  float bse = base * uZ * (0.8 + 0.25 * max(nd, 0.0) + 0.15 * (1.0 - c));
   return mix(se, bse, uBSE);
 }
 // Aufladung schlecht leitender Proben (Goldstein et al. 2018): je 4 Bildzeilen zufällig ein heller Streifen begrenzter
@@ -65,6 +69,8 @@ export const SEM_SWING = { k: 1 };
 // 1 = Rückstreuelektronen (Ordnungszahl-Kontrast); gleitet in ≈ 0,3 s (semBlend), gemeinsam für alle REM-Materialien
 export const SEM_BSE = { value: 0, to: 0 };
 export const SEM_T = { value: 0 };
+export const SEM_DETAIL = { value: 1 };
+export const semDetail = (d) => { SEM_DETAIL.value = d; };
 export const semDetectorMode = (mode) => { SEM_BSE.to = mode === 'bse' ? 1 : 0; };
 // REM-Bildcharakter aller REM-Ebenen (Vorschau 31.10.2026 REM:A): Werte des Standard-Materials. Materialien mit eigenen Werten
 // folgen im Verhältnis zum Bezug SEM_REF (gemeinsame Faktoren uLook im Shader); Zahnrad „REM-Kanten“/„REM-Korn“ → semLook, live
@@ -146,7 +152,7 @@ void main() {
 const FRAG = /* glsl */ `
 uniform vec3 uDet;
 uniform vec3 uTint;
-uniform float uBase, uEdge, uEdgeW, uDepth, uUseDepth, uOpenZ, uOpenX, uNoise, uShade, uTopMix;
+uniform float uBase, uEdge, uEdgeW, uDepth, uUseDepth, uOpenZ, uOpenX, uNoise, uShade, uTopMix, uDetail;
 uniform vec4 uLook;   // Faktoren base, edge, edgeW, noise (semLook)
 #ifdef SEM_WALLS
 varying vec4 vWall;
@@ -178,6 +184,14 @@ void main() {
   float px = 0.71 * length(fwidth(vWorld));   // vor jedem discard/if: Ableitungen nur im gleichförmigen Ablauf
   vec3 N = normalize(vNormal);
   vec3 V = normalize(cameraPosition - vWorld);
+  float nz = uNoise * uLook.w;
+  float microVis = smoothstep(0.42, 0.95, uDetail) * (1.0 - smoothstep(0.28, 0.65, px * max(nz, 0.25)));
+  // Feines 3D-Bruch-Mikrorelief auf der Normalen (nur ab Stufe Mittel, bei Distanz flimmerfrei ausgeblendet)
+  if (microVis > 0.01) {
+    vec3 mp = vWorld * max(nz * 1.35, 0.35);
+    vec3 mn = vec3(vnoise(mp), vnoise(mp + 7.3), vnoise(mp + 13.7)) - 0.5;
+    N = normalize(N + mn * (0.22 * microVis));
+  }
   float g = semShade(N, V, uDet, uBase * uLook.x);
 #ifdef SEM_WALLS
   vec3 a = abs(vLocal);
@@ -187,6 +201,11 @@ void main() {
     ed = min(de.y, de.z);            // Stirnende einer gebrochenen Wand
   } else if (a.y >= a.z) {
     ed = de.z;                       // Breitseite: Oberkante leuchtet
+    if (microVis > 0.01) {
+      // Feine Längsriefung der verkohlten Zellwand-Innenfläche entlang der Faserachse
+      float stria = vnoise(vec3(vLocal.x * vScale.x * 0.85, vWorld.z * 0.075, vWall.y * 19.0)) - 0.5;
+      g *= 1.0 + 0.14 * microVis * stria;
+    }
 #ifdef SEM_PITS
     float u = vLocal.x * vScale.x;
     float v = vWorld.z;
@@ -238,8 +257,15 @@ void main() {
     // Mittellamelle: feine helle Fuge zwischen den beiden Zellwänden (≈ 0,3 µm), daneben leicht vertieft
     float ml = abs(vLocal.y) * vScale.y;
     g += 0.16 * aaBand(ml, 0.06, 0.2, px) - 0.05 * aaRing(ml, 0.35, 0.15, 0.25, px);
+    if (microVis > 0.01) {
+      // Feine konzentrische Schichtung der Sekundärwand (S1/S2) im Querschnitt
+      float lam = sin(ml * 5.2 + vnoise(vWorld * 0.6) * 1.4);
+      g += 0.045 * microVis * lam * smoothstep(0.18, 0.45, ml);
+    }
   }
-  g += uEdge * uLook.y * aaBand(ed, 0.0, uEdgeW * uLook.z, px);
+  // Organische Mikro-Ausbrüche entlang der Kanten statt geometrisch perfekter Prismenlinien
+  float edgeMod = microVis > 0.01 ? (0.82 + 0.36 * vnoise(vWorld * max(nz * 0.9, 0.22) + 3.1)) : 1.0;
+  g += uEdge * uLook.y * edgeMod * aaBand(ed, 0.0, uEdgeW * uLook.z, px);
 #endif
 #ifdef SEM_JOINT
   if (abs(vLocal.z) > 0.49) {
@@ -265,9 +291,10 @@ void main() {
 #endif
     g *= mix(0.12, 1.0, exp(-d / uDepth));   // Hohlräume dunkeln ab, bleiben aber sichtbar (Globalbeleuchtung, User 2026-10-23)
   }
-  g = max(g, 0.08);                           // Grundhelligkeit: keine Fläche fällt auf Schwarz, auch von der Seite gesehen
-  float nz = uNoise * uLook.w;
-  g *= 0.86 + 0.28 * mix(0.5, vnoise(vWorld * nz), 1.0 - smoothstep(0.35, 0.7, px * nz));   // Körnung feiner als ein Bildpunkt → Mittelwert
+  g = max(g, 0.075);                           // Grundhelligkeit: keine Fläche fällt auf Schwarz, auch von der Seite gesehen
+  float grainFine = vnoise(vWorld * nz);
+  if (microVis > 0.01) grainFine = 0.68 * grainFine + 0.32 * vnoise(vWorld * nz * 2.7 + 4.2);
+  g *= 0.85 + 0.3 * mix(0.5, grainFine, 1.0 - smoothstep(0.35, 0.7, px * nz));   // Körnung feiner als ein Bildpunkt → Mittelwert
   g *= 1.0 + uShade * (vnoise(vWorld * 0.0045 + 7.0) - 0.5);   // großräumige Helligkeit (Aufladung, Detektorlage)
   gl_FragColor = semOut(g, uTint);
 }
@@ -285,6 +312,7 @@ export function semMaterial(opts = {}) {
     uniforms: {
       uDet: SEM_DET,
       uBSE: SEM_BSE,
+      uDetail: SEM_DETAIL,
       uZ: { value: opts.z ?? 1 },                         // relative Rückstreu-Ausbeute (mittlere Ordnungszahl): Kohle 0,9, Asche 2,2
       uCharge: opts.charge ? SEM_CHARGE : { value: 0 },   // Aufladung nur in den Ebenen, die sie anfordern (Ebene 3)
       uSemT: SEM_T,

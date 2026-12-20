@@ -5,7 +5,7 @@
 // der S3-Schicht verblassen mit der Zellulose (315–400 °C), die Bruchfläche zeigt erst ab ≈ 300 °C Nanoporen.
 
 import * as THREE from 'three';
-import { SEM_GLSL, SEM_DET, SEM_BSE, SEM_T, ADDITIVE, semMaterial, semDetector, semBlend } from '../sem.js';
+import { SEM_GLSL, SEM_DET, SEM_BSE, SEM_T, SEM_DETAIL, ADDITIVE, semMaterial, semDetector, semBlend } from '../sem.js';
 import { disposeGroup } from '../walls.js';
 import { mulberry32, gauss, fbm3, vnoisef } from '../util.js';
 import { T_MIN, T_MAX, pyroState } from '../science.js';
@@ -60,6 +60,7 @@ uniform float uCrack;
 uniform float uMembrane;   // Tüpfelmembran 1 (Holz) … 0 (Kohle)
 uniform float uFibril;     // Mikrofibrillen-Riefen 1 … 0
 uniform float uPores;      // Nanoporen der Bruchfläche 0 … 1
+uniform float uDetail;     // Qualitäts-Detailgrad (Parallaxe-Schritte und Mikro-Körnung)
 varying vec2 vUv;
 varying vec3 vWorld;
 varying vec3 vNormal;
@@ -123,36 +124,44 @@ void main() {
   vec2 grad = vec2(0.0);
   float extra = 0.0;
   float aa = fwidth(st.x) + fwidth(st.y);          // µm je Pixel: feine Muster blenden aus, bevor sie flimmern
-  // Hoftüpfel, versetzt angeordnet
+  // Hoftüpfel, versetzt angeordnet, mit organischer Randwelligkeit (keine perfekten CAD-Kreise)
   float h;
   vec2 f = pitOf(st, h);
-  float r = length(f);
+  float rRaw = length(f);
+  float wobble = uDetail > 0.45 ? 0.14 * (vnoise(vec3(st * 1.45, 3.1)) - 0.5) : 0.0;
+  float r = rRaw + wobble;
+  int pSteps = uDetail > 0.85 ? 12 : (uDetail > 0.55 ? 8 : 5);
   if (h < 0.9 && r < RB) {
-    grad += -1.1 * f / (RB * RB);
+    grad += -1.18 * f / (RB * RB);
     float ang = 0.75 + (h - 0.5) * 0.6;
     mat2 Rm = mat2(cos(ang), -sin(ang), sin(ang), cos(ang));
     vec2 sl = vec2(0.9, h > 0.62 ? 0.7 : 0.26);
     // eigene Öffnung: innen der Porus, außen der Gegenporus der Nachbarzelle (um 90° gedreht)
     vec2 fo = Rm * f;
     if (uSide < 0.5) fo = vec2(-fo.y, fo.x);
-    float slit = length(fo / sl);
+    float slit = length(fo / sl) + wobble * 0.55;
     if (slit < 1.0) {
       // Blick durch die Öffnung in die linsenförmige Kammer: Strahl schrittweise in die Wand verfolgen (Parallaxe)
       float g = -1.0;
-      for (int i = 1; i <= 8; i++) {
-        float d = TH * float(i) / 8.0;
+      for (int i = 1; i <= 12; i++) {
+        if (i > pSteps) break;
+        float d = TH * float(i) / float(pSteps);
         float rch = RB * 0.92 * sin(3.14159 * (0.12 + 0.76 * d / TH));
-        if (length(f + off * d) > rch) { g = mix(0.46, 0.12, d / TH); break; }   // Kammerwand: zur Öffnung heller
+        if (length(f + off * d) > rch) {
+          float torus = 0.88 + 0.24 * vnoise(vec3((f + off * d) * 3.8, d * 2.0));
+          g = mix(0.48, 0.1, d / TH) * torus;
+          break;
+        }
       }
       if (g < 0.0) {
         vec2 qb = Rm * (f + off * TH);
         if (uSide > 0.5) qb = vec2(-qb.y, qb.x);   // gegenüberliegende Öffnung: von innen der Gegenporus, von außen der Porus
         if (length(qb / sl) < 1.0) {
           if (uMembrane < 0.02) discard;           // ganz hindurch (Kohle: Membran verschwunden)
-          g = 0.1;
-        } else g = 0.08;                             // Rückwand der Kammer
+          g = 0.09;
+        } else g = 0.07;                             // Rückwand der Kammer
       }
-      g *= 0.85 + 0.3 * vnoise(vWorld * 6.0);
+      g *= 0.84 + 0.32 * vnoise(vWorld * 6.5);
       // Tüpfelmembran (Holz): feines Fibrillennetz schließt die Kammer, zerfällt beim Verkohlen (Modell)
       if (uMembrane > 0.02) {
         vec2 fm = f + off * TH * 0.5;
@@ -162,17 +171,19 @@ void main() {
       gl_FragColor = semOut(g, uTint);
       return;
     }
-    extra += 0.5 * (1.0 - smoothstep(0.0, 0.35, slit - 1.0));                     // Rand des Porus
-    extra += 0.34 * (1.0 - smoothstep(0.0, 0.5, abs(r - (RB - 0.35))));          // Hofrand (Wulst)
-    extra -= 0.14 * (1.0 - smoothstep(0.2, 1.9, r));                              // Kammer fällt zum Porus ab
+    extra += 0.54 * (1.0 - smoothstep(0.0, 0.32, slit - 1.0));                    // scharfer Rand des Porus (SE-Kantenleuchten)
+    extra += 0.36 * (1.0 - smoothstep(0.0, 0.44, abs(r - (RB - 0.34))));         // Hofrand (Wulst)
+    extra -= 0.16 * (1.0 - smoothstep(0.2, 1.9, r));                              // Kammer fällt zum Porus ab
+    extra -= 0.1 * (1.0 - smoothstep(0.0, 0.35, abs(r - (RB + 0.12))));          // feine Schattenfuge am Außenfuß des Wulsts
   }
   // Löcher durch die Wand: nicht nur ausstanzen, sondern die Lochwand durch die Wanddicke zeigen (Parallaxe wie
   // bei der Kammer); erst wenn der Blick ganz hindurch geht, bleibt das Loch offen (User, 2026-10-24)
   if (through(st) < 0.0) {
     float g = -1.0;
-    for (int i = 1; i <= 8; i++) {
-      float d = TH * float(i) / 8.0;
-      if (through(st + off * d) >= 0.0) { g = mix(0.8, 0.3, d / TH); break; }     // Lochwand: hell wie die Bruchkante (Kanteneffekt), zur Tiefe dunkler
+    for (int i = 1; i <= 12; i++) {
+      if (i > pSteps) break;
+      float d = TH * float(i) / float(pSteps);
+      if (through(st + off * d) >= 0.0) { g = mix(0.82, 0.28, d / TH); break; }     // Lochwand: hell wie die Bruchkante (Kanteneffekt), zur Tiefe dunkler
     }
     if (g < 0.0) discard;
     gl_FragColor = semOut(g * (0.85 + 0.3 * vnoise(vWorld * 6.0)), uTint);
@@ -200,13 +211,22 @@ void main() {
     float wd = length(wf);
     float fadeW = 1.0 - smoothstep(0.025, 0.07, aa);
     if (wd < wr && hash13(vec3(wc, 3.0)) < 0.45) {
-      grad += -0.7 * fadeW * wf / wr;
-      extra += 0.07 * fadeW * smoothstep(wr * 0.4, wr, wd);
+      grad += -0.75 * fadeW * wf / wr;
+      extra += 0.08 * fadeW * smoothstep(wr * 0.4, wr, wd);
+    }
+    // Mikro-Porosität und feine Kohlenstoff-Körnung auf der Gefäßwand (ab Stufe Mittel, im Fokus scharf)
+    if (uDetail > 0.5) {
+      float mFade = (1.0 - smoothstep(0.02, 0.08, aa)) * smoothstep(0.5, 0.95, uDetail);
+      float mp = vnoise(vWorld * 14.0);
+      grad += mFade * 0.24 * (vec2(mp, vnoise(vWorld * 14.0 + 7.1)) - 0.5);
+      extra -= mFade * 0.1 * smoothstep(0.72, 0.86, mp) * uPores;
     }
   }
   N = normalize(N - uSide * (grad.x * Ts + grad.y * vec3(0.0, 1.0, 0.0)));
   float g = semShade(N, V, uDet, 0.4) + extra * mix(1.0, 0.35, uBSE);   // Rückstreuelektronen: Kanten und Ränder nur schwach
-  g *= 0.86 + 0.28 * vnoise(vWorld * 3.2);
+  float grain = vnoise(vWorld * 3.2);
+  if (uDetail > 0.5) grain = 0.7 * grain + 0.3 * vnoise(vWorld * 9.5 + 3.0);
+  g *= 0.85 + 0.3 * grain;
   gl_FragColor = semOut(g, uTint);
 }
 `;
@@ -228,7 +248,7 @@ void main() {
 }
 `;
 
-// Biofilm: dünner, leicht faltiger Schleier aus extrazellulären Polymeren über der Kolonie, zum Rand ausfransend
+// Biofilm: dünner, leicht faltiger Schleier aus extrazellulären Polymeren mit feinen EPS-Fasern über der Kolonie
 const FILM_FRAG = /* glsl */ `
 ${FRAG_COMMON}
 uniform vec2 uC, uRad;
@@ -237,12 +257,13 @@ void main() {
   float e = length(d) + 0.45 * (vnoise(vec3(vUv * 0.8, 4.0)) - 0.5) + 0.12 * (vnoise(vec3(vUv * 3.0, 9.0)) - 0.5);
   float mask = 1.0 - smoothstep(0.62, 0.95, e);
   float holes = smoothstep(0.62, 0.7, vnoise(vec3(vUv * 1.6, 1.0)));       // eingerissene Stellen
-  float a = mask * (1.0 - holes) * 0.55;
+  float web = uDetail > 0.5 ? (1.0 - smoothstep(0.0, 0.16, abs(vnoise(vec3(vUv * 4.2, 6.3)) - 0.5))) : 0.0;
+  float a = clamp(mask * (1.0 - holes * (1.0 - 0.55 * web)) * (0.48 + 0.32 * web), 0.0, 0.75);
   if (a < 0.01) discard;
   vec3 N = normalize(vNormal);
   vec3 V = normalize(cameraPosition - vWorld);
   float w = vnoise(vec3(vUv * 2.4, 2.0));
-  float g = semShade(N, V, uDet, 0.32) + 0.18 * smoothstep(0.55, 0.75, w) + 0.25 * (1.0 - smoothstep(0.0, 0.08, abs(e - 0.78)));
+  float g = semShade(N, V, uDet, 0.32) + 0.2 * smoothstep(0.55, 0.75, w) + 0.28 * (1.0 - smoothstep(0.0, 0.08, abs(e - 0.78))) + 0.18 * web;
   gl_FragColor = vec4(pow(uTint * clamp(g, 0.0, 1.5), vec3(2.2)), a);
 }
 `;
@@ -269,6 +290,7 @@ function uniforms(extra = {}) {
     uMembrane: MEMBRANE,
     uFibril: FIBRIL,
     uPores: PORES,
+    uDetail: SEM_DETAIL,
     uDet: SEM_DET,
     uBSE: SEM_BSE,
     uZ: { value: 0.9 },
@@ -638,7 +660,8 @@ export function create(ctx) {
     method: 'REM · Sekundärelektronen (Modell, eingefärbt)',
     detector: true,   // Umschalter SE/BSE an der Messleiste
     tone: 0,
-    grain: 0.047,
+    grain: 0.044,
+    ssao: 0.46,
     dof: 3.96,
     bloom: 0.06,
     home: { pos: new THREE.Vector3(3, 12, 6), target: surf(0, -3, R) },

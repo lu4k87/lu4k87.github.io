@@ -7,10 +7,10 @@
 // Sekunden die Bildrate und schaltet bei Bedarf herunter, danach wacht sie mit Hysterese weiter.
 
 export const QUALITY = [
-  { id: 'eco', name: 'Sparsam', dpr: 1, res: 0.5, msaa: 0, dof: 0, bloom: 0, ca: 0, dofTaps: 0, blurTaps: 6, shadows: false, detail: 0.3, soilPx: 1024, still: true },
-  { id: 'light', name: 'Leicht', dpr: 1, res: 0.75, msaa: 0, dof: 0, bloom: 0, ca: 0, dofTaps: 0, blurTaps: 6, shadows: false, detail: 0.45, still: true },
-  { id: 'medium', name: 'Mittel', dpr: 1.5, res: 0.9, msaa: 2, dof: 0.7, bloom: 0.8, ca: 0.6, dofTaps: 8, blurTaps: 10, shadows: true, detail: 0.7 },
-  { id: 'fine', name: 'Fein', dpr: 2, res: 1, msaa: 4, dof: 1, bloom: 1, ca: 1, dofTaps: 12, blurTaps: 12, shadows: true, detail: 1 },
+  { id: 'eco', name: 'Sparsam', dpr: 1, res: 0.5, msaa: 0, dof: 0, bloom: 0, ca: 0, dofTaps: 0, blurTaps: 6, ssaoTaps: 0, sharpen: 0, aniso: 2, mesoRes: 0.75, shadowPx: 0, shadows: false, detail: 0.3, soilPx: 1024, still: true },
+  { id: 'light', name: 'Leicht', dpr: 1, res: 0.75, msaa: 0, dof: 0, bloom: 0, ca: 0, dofTaps: 0, blurTaps: 6, ssaoTaps: 0, sharpen: 0, aniso: 4, mesoRes: 0.85, shadowPx: 0, shadows: false, detail: 0.45, still: true },
+  { id: 'medium', name: 'Mittel', dpr: 1.5, res: 0.9, msaa: 2, dof: 0.7, bloom: 0.8, ca: 0.6, dofTaps: 8, blurTaps: 10, ssaoTaps: 6, sharpen: 0.22, aniso: 8, mesoRes: 0.95, shadowPx: 1024, shadows: true, detail: 0.7 },
+  { id: 'fine', name: 'Fein', dpr: 2, res: 1, msaa: 4, dof: 1, bloom: 1, ca: 1, dofTaps: 12, blurTaps: 12, ssaoTaps: 12, sharpen: 0.32, aniso: 16, mesoRes: 1.0, shadowPx: 2048, shadows: true, detail: 1 },
 ];
 const KEY = 'biochar-quality.v2';   // Id der Stufe; der alte Schlüssel 'biochar-quality' hielt den Index 0–2 ohne Sparsam
 const params = new URLSearchParams(location.search);

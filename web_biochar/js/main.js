@@ -8,7 +8,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createHud } from './hud.js';
 import { T_ROOM, fillDiameterNm, wetDiameterNm } from './science.js';
-import { NOISE_GLSL, SEM_SWING, semDetectorMode, semChargeOn, semLook } from './sem.js';
+import { NOISE_GLSL, SEM_SWING, semDetectorMode, semChargeOn, semLook, semDetail } from './sem.js';
 import { quality } from './quality.js';
 import { settings, mountSettings, kelvinTint, PERF_KEYS, globalGrade } from './settings.js';
 import { registerLayers, showLayers } from './layers.js';
@@ -108,6 +108,7 @@ const comp = new THREE.ShaderMaterial({
     uProg: { value: 0 }, uMaskR: { value: 0 }, uBlur: { value: 0 },
     uAspect: { value: 1 }, uTime: { value: 0 }, uFade: { value: 0 },
     uToneOuter: { value: 0 }, uToneInner: { value: 0 }, uGrainOuter: { value: 0 }, uGrainInner: { value: 0 },
+    uAoOuter: { value: 0 }, uAoInner: { value: 0 }, uSharp: { value: eff().sharpen },
     uCamOuter: { value: new THREE.Vector4(0.1, 100, 10, 0) }, uCamInner: { value: new THREE.Vector4(0.1, 100, 10, 0) },
     uBloom: { value: 0 }, uCA: { value: LENS.ca * eff().ca }, uDive: { value: 0 }, uInner: { value: new THREE.Vector2(0.5, 0.5) },
     uFill: { value: LENS.fill }, uHalo: { value: LENS.halo },
@@ -116,14 +117,14 @@ const comp = new THREE.ShaderMaterial({
     uTopA: moodA.top, uBotA: moodA.bot, uPoolA: moodA.pool, uDustA: moodA.dust, uShA: moodA.sh, uHiA: moodA.hi, uGrA: moodA.gr,
     uTopB: moodB.top, uBotB: moodB.bot, uPoolB: moodB.pool, uDustB: moodB.dust, uShB: moodB.sh, uHiB: moodB.hi, uGrB: moodB.gr,
   },
-  // Abtastpunkte der Tiefenunschärfe und der Zoom-Unschärfe je Qualitätsstufe (Shader wird beim Umschalten neu gebaut)
-  defines: { DOF_TAPS: eff().dofTaps, BLUR_TAPS: eff().blurTaps },
+  // Abtastpunkte der Tiefenunschärfe, Kontakt-AO (SSAO) und Zoom-Unschärfe je Qualitätsstufe (Shader wird beim Umschalten neu gebaut)
+  defines: { DOF_TAPS: eff().dofTaps, BLUR_TAPS: eff().blurTaps, SSAO_TAPS: eff().ssaoTaps },
   vertexShader: QUAD_VERT,
   fragmentShader: /* glsl */ `
     uniform sampler2D tOuter, tInner, dOuter, dInner, tBloom;
     uniform vec2 uAnchor, uInner, uRes, uDustA, uDustB, uGrA, uGrB;
     uniform float uProg, uMaskR, uBlur, uAspect, uTime, uFade;
-    uniform float uToneOuter, uToneInner, uGrainOuter, uGrainInner, uFill, uHalo;
+    uniform float uToneOuter, uToneInner, uGrainOuter, uGrainInner, uAoOuter, uAoInner, uSharp, uFill, uHalo;
     uniform vec4 uCamOuter, uCamInner;      // near, far, Fokusabstand, größte Unschärfe in Pixeln (0 = aus)
     uniform float uBloom, uCA, uDive, uExposure, uPoolK, uDustK, uVeilK, uVig, uBars;
     uniform vec3 uTopA, uBotA, uTopB, uBotB, uShA, uHiA, uShB, uHiB;
@@ -133,6 +134,8 @@ const comp = new THREE.ShaderMaterial({
     vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
     vec3 toSRGB(vec3 c) { c = max(c, 0.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    // Interleaved Gradient Noise (Jimenez 2014): deutlich ruhigeres Muster als sin-Hash für DoF und SSAO
+    float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
     // Staub: je Rasterzelle ein weicher Punkt, langsam aufsteigend und flackernd
     float dustLayer(vec2 q, float cells, float speed, float seed) {
       vec2 g = q * cells + vec2(0.0, -uTime * speed);
@@ -168,7 +171,7 @@ const comp = new THREE.ShaderMaterial({
       float lod = clamp(log2(R / 7.0), 0.0, 1.5);
       vec4 acc = c0;
       float tot = 1.0;
-      float rot = hash(uv * uRes) * 6.2832;
+      float rot = ign(uv * uRes) * 6.2832;
       for (int i = 0; i < DOF_TAPS; i++) {
         float fi = float(i) + 0.5;
         float r = R * sqrt(fi / float(DOF_TAPS));
@@ -182,6 +185,43 @@ const comp = new THREE.ShaderMaterial({
         tot += 1.0;
       }
       return acc / tot;
+    }
+    // Kontakt- und Ritzenabdunklung (SSAO) direkt aus der Tiefentextur der Ebene (nur ab Stufe Mittel, 0 extra Renderpass)
+    #if SSAO_TAPS > 0
+    float ssaoAt(sampler2D d, vec2 uv, vec4 cam, float zc) {
+      float R = min(22.0, 17.0 * uRes.y / 1080.0);
+      float range = max(zc * 0.085, cam.x * 1.5);
+      float bias = zc * 0.0045;
+      float rot = ign(uv * uRes + 17.0) * 6.2832;
+      float occ = 0.0;
+      for (int i = 0; i < SSAO_TAPS; i++) {
+        float fi = float(i) + 0.5;
+        float r = R * (0.2 + 0.8 * sqrt(fi / float(SSAO_TAPS)));
+        float a = fi * 2.39996 + rot;
+        vec2 tc = uv + vec2(cos(a), sin(a)) * r / uRes;
+        float zt = linZ(d, tc, cam);
+        float dz = zc - zt;
+        float w = smoothstep(range, 0.0, abs(dz));
+        occ += smoothstep(bias, bias + range * 0.35, dz) * w;
+      }
+      return clamp(occ / float(SSAO_TAPS) * 1.85, 0.0, 0.58);
+    }
+    #endif
+    // Kontrast-adaptive Nachschärfung (CAS-inspiriert) nur im scharfen Fokusbereich – feine Poren, Risse und Gitter
+    // wirken gestochen scharf ohne Ränder an unscharfen Bokeh-Übergängen oder Silhouetten
+    vec3 sharpenFocus(sampler2D t, vec2 uv, vec4 c0, float strength) {
+      vec2 px = 1.0 / uRes;
+      vec4 n = texture2D(t, uv + vec2(0.0, px.y));
+      vec4 s = texture2D(t, uv - vec2(0.0, px.y));
+      vec4 e = texture2D(t, uv + vec2(px.x, 0.0));
+      vec4 w = texture2D(t, uv - vec2(px.x, 0.0));
+      float edgeMask = min(min(n.a, s.a), min(e.a, w.a)) * clamp(c0.a, 0.0, 1.0);
+      vec3 mn = min(c0.rgb, min(min(n.rgb, s.rgb), min(e.rgb, w.rgb)));
+      vec3 mx = max(c0.rgb, max(max(n.rgb, s.rgb), max(e.rgb, w.rgb)));
+      vec3 avg = (n.rgb + s.rgb + e.rgb + w.rgb) * 0.25;
+      float contrast = clamp(length(mx - mn) / max(length(mx) + 0.08, 0.08), 0.0, 1.0);
+      vec3 sharpened = c0.rgb + (c0.rgb - avg) * strength * (1.0 - 0.55 * contrast) * edgeMask;
+      return clamp(sharpened, max(vec3(0.0), mn * 0.88), mx * 1.12);
     }
     // Bloom: Mip-Stufen der hellen Anteile (Viertelauflösung), Zelt-Filter gegen Blockbildung
     vec3 bloomAt(vec2 uv) {
@@ -203,11 +243,10 @@ const comp = new THREE.ShaderMaterial({
     }
     // Ebene über ihrem Hintergrund – scharf/tiefenunscharf oder radial zum Zentrum c verwischt (Zoom-Bewegung)
     vec3 level(sampler2D t, sampler2D d, vec2 uv, vec2 c, float blur, vec3 top, vec3 bot, vec4 pool, vec2 dust,
-               float tone, vec4 cam, float bloomK, vec3 sh, vec3 hi, vec2 gr) {
+               float tone, vec4 cam, float bloomK, float aoStr, vec3 sh, vec3 hi, vec2 gr) {
       vec4 c0 = texture2D(t, uv);
-      float zc = 0.0, sc = 0.0, lodc = 0.0;
+      float zc = linZ(d, uv, cam), sc = 0.0, lodc = 0.0;
       if (cam.w > 0.3) {
-        zc = linZ(d, uv, cam);
         sc = cocPx(zc, cam);
         lodc = clamp(log2(max(sc * 0.6, 1.0)), 0.0, 3.0);
       }
@@ -224,6 +263,11 @@ const comp = new THREE.ShaderMaterial({
       } else {
         s = c0;
       }
+      // Kontrast-adaptive Schärfung nur im scharfen Fokusbereich (nicht im Bokeh, nicht bei Zoom-Unschärfe)
+      if (uSharp > 0.001 && blur < 0.002 && c0.a > 0.05) {
+        float inFocus = cam.w > 0.3 ? 1.0 - smoothstep(0.6, 2.6, sc) : 1.0;
+        if (inFocus > 0.02) s.rgb = mix(s.rgb, sharpenFocus(t, uv, s, uSharp), inFocus);
+      }
       // Farbsaum am Bildrand: Rot nach außen, Blau nach innen (gleiche Unschärfe wie die Mitte)
       vec2 e = uv - 0.5;
       float ca = uCA * dot(e, e);
@@ -232,11 +276,17 @@ const comp = new THREE.ShaderMaterial({
         s.r += textureLod(t, 0.5 + e * (1.0 + ca), lodc).r - m0.r;
         s.b += textureLod(t, 0.5 + e * (1.0 - ca), lodc).b - m0.b;
       }
-      vec3 col = backdrop(uv, top, bot, pool, dust) * (1.0 - clamp(s.a, 0.0, 1.0)) + max(s.rgb, 0.0);
+      float a0 = clamp(s.a, 0.0, 1.0);
+      vec3 fg = max(s.rgb, 0.0);
+      #if SSAO_TAPS > 0
+      if (aoStr > 0.001 && blur < 0.002 && a0 > 0.05) {
+        fg *= 1.0 - aoStr * ssaoAt(d, uv, cam, zc);
+      }
+      #endif
+      vec3 col = backdrop(uv, top, bot, pool, dust) * (1.0 - a0) + fg;
       // Gegenlicht (User 2026-10-23): schwaches Fuell-Licht auf dem Objekt, in der Tiefe etwas staerker, und ein sanfter
       // Lichthof hinter dem Umriss – dunkle Rueckseiten und das ferne Ende bleiben als Silhouette sichtbar (alle Ebenen)
-      float a0 = clamp(s.a, 0.0, 1.0);
-      float deep = 1.0 - exp(-linZ(d, uv, cam) / max(cam.z * 2.0, 1.0));
+      float deep = 1.0 - exp(-zc / max(cam.z * 2.0, 1.0));
       col += normalize(top + 0.05) * (uFill * (0.5 + 0.9 * deep) * a0 + uHalo * textureLod(t, uv, 5.0).a * (1.0 - a0));
       if (bloomK > 0.0005) col += bloomK * bloomAt(uv);
       col *= uExposure;
@@ -262,19 +312,19 @@ const comp = new THREE.ShaderMaterial({
       vec3 col;
       float grain, con;
       if (p <= 0.0001) {
-        col = level(tOuter, dOuter, uv, vec2(0.5), 0.0, uTopA, uBotA, uPoolA, uDustA, uToneOuter, uCamOuter, uBloom, uShA, uHiA, uGrA);
+        col = level(tOuter, dOuter, uv, vec2(0.5), 0.0, uTopA, uBotA, uPoolA, uDustA, uToneOuter, uCamOuter, uBloom, uAoOuter, uShA, uHiA, uGrA);
         grain = uGrainOuter; con = uGrA.y;
       } else if (p >= 0.9999) {
-        col = level(tInner, dInner, uv, vec2(0.5), 0.0, uTopB, uBotB, uPoolB, uDustB, uToneInner, uCamInner, 0.0, uShB, uHiB, uGrB);
+        col = level(tInner, dInner, uv, vec2(0.5), 0.0, uTopB, uBotB, uPoolB, uDustB, uToneInner, uCamInner, 0.0, uAoInner, uShB, uHiB, uGrB);
         grain = uGrainInner; con = uGrB.y;
       } else {
         vec2 q = (uv - uAnchor) * vec2(uAspect, 1.0);
         float r = length(q);
         // Durchgehender Zoom: beide Bilder tragen dieselbe radiale Zoom-Unschärfe um den Anker; das innere Bild
         // sitzt mit seinem Blickziel (uInner) auf dem Anker und wächst mit dem Zoom, bis es das Bild füllt
-        vec3 o = level(tOuter, dOuter, uv, uAnchor, uBlur, uTopA, uBotA, uPoolA, uDustA, uToneOuter, uCamOuter, uBloom, uShA, uHiA, uGrA);
+        vec3 o = level(tOuter, dOuter, uv, uAnchor, uBlur, uTopA, uBotA, uPoolA, uDustA, uToneOuter, uCamOuter, uBloom, uAoOuter, uShA, uHiA, uGrA);
         vec2 iuv = uv - uAnchor + uInner;
-        vec3 ii = level(tInner, dInner, iuv, uInner, uBlur, uTopB, uBotB, uPoolB, uDustB, uToneInner, uCamInner, 0.0, uShB, uHiB, uGrB);
+        vec3 ii = level(tInner, dInner, iuv, uInner, uBlur, uTopB, uBotB, uPoolB, uDustB, uToneInner, uCamInner, 0.0, uAoInner, uShB, uHiB, uGrB);
         // Belichtung angleichen: das innere Bild beginnt mit der Helligkeit des äußeren um den Anker und hellt erst
         // spät auf seine eigene auf – kein Helligkeitssprung, keine sichtbare Kante zwischen den Ebenen
         float kE = clamp(lumAt(tOuter, uAnchor, uTopA, uBotA) / max(lumAt(tInner, uInner, uTopB, uBotB), 1e-3), 0.3, 3.0);
@@ -325,13 +375,14 @@ const bright = new THREE.ShaderMaterial({
       vec3 c = max(texture2D(tSrc, uv).rgb, 0.0);
       float l = max(c.r, max(c.g, c.b));
       float k = max(l - uThr, 0.0);
-      k = k * k / (k + 0.3);
-      return c * (k / max(l, 1e-4));
+      k = k * k / (k + 0.35);
+      return min(c * (k / max(l, 1e-4)), vec3(4.5));   // sanfte Spitzenbegrenzung gegen einzelne Glanz-Flackern (Fireflies)
     }
     void main() {
-      vec3 b = pick(vUv + uTexel * vec2(-1.0, -1.0)) + pick(vUv + uTexel * vec2(1.0, -1.0))
-             + pick(vUv + uTexel * vec2(-1.0, 1.0)) + pick(vUv + uTexel * vec2(1.0, 1.0));
-      gl_FragColor = vec4(min(b * 0.25, vec3(8.0)), 1.0);
+      vec3 b = pick(vUv) * 0.28
+             + (pick(vUv + uTexel * vec2(-1.0, -1.0)) + pick(vUv + uTexel * vec2(1.0, -1.0))
+              + pick(vUv + uTexel * vec2(-1.0, 1.0)) + pick(vUv + uTexel * vec2(1.0, 1.0))) * 0.18;
+      gl_FragColor = vec4(b, 1.0);
     }`,
   depthTest: false,
   depthWrite: false,
@@ -405,7 +456,7 @@ function renderLoupe(lv, L, real) {
   renderer.shadowMap.autoUpdate = shadowAuto;
   // Zusammenführung mit dem Lupenbild, Linse aus
   const u = comp.uniforms;
-  const keep = { t: u.tOuter.value, d: u.dOuter.value, aspect: u.uAspect.value, bars: u.uBars.value, bloom: u.uBloom.value, ca: u.uCA.value };
+  const keep = { t: u.tOuter.value, d: u.dOuter.value, aspect: u.uAspect.value, bars: u.uBars.value, bloom: u.uBloom.value, ca: u.uCA.value, ao: u.uAoOuter.value, sharp: u.uSharp.value };
   loupe.res.copy(u.uRes.value);
   loupe.cam4.copy(u.uCamOuter.value);
   u.tOuter.value = loupe.rt.texture;
@@ -414,6 +465,8 @@ function renderLoupe(lv, L, real) {
   u.uBars.value = 0;   // quadratische Lupe: Balken gelten nur für das Breitbild
   u.uBloom.value = 0;
   u.uCA.value = 0;
+  u.uAoOuter.value = 0;
+  u.uSharp.value = 0;
   u.uRes.value.set(px, px);
   u.uCamOuter.value.set(c.near, c.far, loupe.dist, 0);
   renderer.setRenderTarget(null);
@@ -430,6 +483,8 @@ function renderLoupe(lv, L, real) {
   u.uBars.value = keep.bars;
   u.uBloom.value = keep.bloom;
   u.uCA.value = keep.ca;
+  u.uAoOuter.value = keep.ao;
+  u.uSharp.value = keep.sharp;
   u.uRes.value.copy(loupe.res);
   u.uCamOuter.value.copy(loupe.cam4);
   loupe.done = !!eff().still;
@@ -483,7 +538,9 @@ function eff() {
   const dof = S.dof && S.fx > 0;
   return {
     ...Q, shadows: Q.shadows && S.shadow !== 'off', detail: Q.detail * S.detail,
-    dof: dof ? Q.dof * S.fx : 0, dofTaps: dof ? Q.dofTaps : 0, bloom: S.bloom ? Q.bloom * S.fx : 0, ca: S.ca ? Q.ca * S.fx : 0,
+    dof: dof ? Q.dof * S.fx : 0, dofTaps: dof ? Q.dofTaps : 0,
+    ssaoTaps: S.fx > 0 ? Q.ssaoTaps : 0, sharpen: Q.sharpen * Math.min(1, S.detail),
+    bloom: S.bloom ? Q.bloom * S.fx : 0, ca: S.ca ? Q.ca * S.fx : 0,
   };
 }
 // Renderskala wirkt auf das Pixelverhältnis der Stufe (auch unter 1 Gerätepixel: weiche, aber flüssige Bilder)
@@ -528,17 +585,20 @@ function resize() {
 function applyQuality(Q) {
   renderer.setPixelRatio(pixelRatio(Q));
   renderer.shadowMap.enabled = Q.shadows;
+  semDetail(Q.detail);
   comp.uniforms.uCA.value = LENS.ca * Q.ca;
+  comp.uniforms.uSharp.value = Q.sharpen;
   const d = comp.defines;
-  if (d.DOF_TAPS !== Q.dofTaps || d.BLUR_TAPS !== Q.blurTaps) {
+  if (d.DOF_TAPS !== Q.dofTaps || d.BLUR_TAPS !== Q.blurTaps || d.SSAO_TAPS !== Q.ssaoTaps) {
     d.DOF_TAPS = Q.dofTaps;
     d.BLUR_TAPS = Q.blurTaps;
+    d.SSAO_TAPS = Q.ssaoTaps;
     comp.needsUpdate = true;
   }
   for (const lv of state.levels.values()) {
+    if (lv.setParam) lv.setParam('quality', Q);
     const samples = (lv.resScale || 1) < 1 ? 0 : Q.msaa;
     if (lv.rt.samples !== samples) { lv.rt.samples = samples; lv.rt.dispose(); }
-    if (lv.setParam) lv.setParam('quality', Q);
     lv.dirty = true;
   }
   if (loupe.rt.samples !== Q.msaa) { loupe.rt.samples = Q.msaa; loupe.rt.dispose(); }
@@ -1188,6 +1248,8 @@ function frame(now) {
     u.dInner.value = tr.inner.rt.depthTexture;
     u.uToneOuter.value = tr.outer.tone;
     u.uToneInner.value = tr.inner.tone;
+    u.uAoOuter.value = Q.ssaoTaps ? (tr.outer.ssao ?? 0.35) * Q.detail : 0;
+    u.uAoInner.value = Q.ssaoTaps ? (tr.inner.ssao ?? 0.35) * Q.detail : 0;
     u.uGrainOuter.value = tr.outer.grain * gk;
     u.uGrainInner.value = tr.inner.grain * gk;
     lensUniform(u.uCamOuter.value, tr.outer, tr.focusOuter, post.dof * Q.dof);
@@ -1227,6 +1289,7 @@ function frame(now) {
     u.tOuter.value = lv.rt.texture;
     u.dOuter.value = lv.rt.depthTexture;
     u.uToneOuter.value = lv.tone;
+    u.uAoOuter.value = Q.ssaoTaps ? (lv.ssao ?? 0.35) * Q.detail : 0;
     u.uGrainOuter.value = lv.grain * gk;
     const focusTarget = state.intro ? state.intro.target : state.controls.target;
     const dist = lv.camera.position.distanceTo(focusTarget);

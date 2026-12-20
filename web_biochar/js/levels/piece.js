@@ -545,14 +545,18 @@ export function create(ctx) {
   // Pyrolyse im Zeitraffer: Holzfarbe → braun → schwarz (Muster aus der Kohle-Textur bleibt erhalten) und Rotglut
   // ab dem Draper-Punkt; dunkle Stellen (Poren, Risse) glühen stärker. Endzustand (uChar = 1) = unveränderte Kohle.
   // Risslinien (crackTexture) kommen mit uCrack dazu: dunkle Farbe, Rinnen in der Normale, rau – im Holz unsichtbar.
-  const pyro = { uChar: { value: 1 }, uGlow: { value: 0 }, uGlowCol: { value: new THREE.Color() }, uTime: { value: 0 }, uCrack: { value: 1 } };
+  // Ab Stufe Mittel (uDetail > 0,45): prozedurales 3D-Faser-Mikrorelief, Risskanten-Glanz und seidiger Faser-Schimmer.
+  const pyro = { uChar: { value: 1 }, uGlow: { value: 0 }, uGlowCol: { value: new THREE.Color() }, uTime: { value: 0 }, uCrack: { value: 1 }, uDetail: { value: ctx.quality?.detail ?? 1 } };
   const crackTex = new Map([[matEnd, texture(crackTexture(end.ck, 2.2), false)], [matA, texture(crackTexture(sideA.ck, 1.5), false)],
     [matB, texture(crackTexture(sideB.ck, 1.5), false)]]);
   for (const m of mats) {
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, pyro, { uCrackMap: { value: crackTex.get(m) } });
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vObjPos;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjPos = position;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nuniform float uChar, uGlow, uTime, uCrack;\nuniform vec3 uGlowCol;\nuniform sampler2D uCrackMap;
+        .replace('#include <common>', `#include <common>\nvarying vec3 vObjPos;\nuniform float uChar, uGlow, uTime, uCrack, uDetail;\nuniform vec3 uGlowCol;\nuniform sampler2D uCrackMap;
           float gHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
           float gNoise(vec3 p) {                         // Wertrauschen −1 … 1, weich interpoliert
             vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -564,6 +568,9 @@ export function create(ctx) {
           vec4 ck = texture2D(uCrackMap, vMapUv);
           float cm = ck.b * uCrack;                     // Rissanteil, öffnet sich mit der Schwindung
           vec2 cn = (ck.rg * 2.0 - 1.0) * uCrack;      // Neigung der Rissränder
+          float microK = smoothstep(0.42, 0.95, uDetail);
+          float fibMicro = microK > 0.01 ? gNoise(vObjPos * vec3(14.0, 115.0, 115.0)) : 0.0;
+          float pitMicro = microK > 0.01 ? gNoise(vObjPos * 85.0 + 11.3) : 0.0;
           float pl = dot(diffuseColor.rgb, vec3(0.3333));
           float lr = clamp(pl / 0.016, 0.0, 1.8);       // Textur ist linear ≈ 0,015 im Mittel, Poren ≈ 0
           float pd = max(1.0 - clamp(lr, 0.0, 1.0), cm);
@@ -572,28 +579,40 @@ export function create(ctx) {
           float tone = texture2D(roughnessMap, vMapUv).b;
           vec3 wood = mix(vec3(0.055, 0.024, 0.01), vec3(0.21, 0.1, 0.045), tone) * mix(0.45, 1.0, smoothstep(0.05, 0.45, lr));
           vec3 brown = wood * vec3(0.7, 0.5, 0.42);
-          diffuseColor.rgb = (uChar < 0.5 ? mix(wood, brown, smoothstep(0.0, 0.5, uChar)) : mix(brown, diffuseColor.rgb, smoothstep(0.5, 1.0, uChar))) * (1.0 - 0.92 * cm);`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n          roughnessFactor = mix(roughnessFactor, 1.0, cm);')
-        .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale;\n\tmapN.xy += cn * normalScale;'))
+          float cavityAO = pow(1.0 - 0.94 * cm, 1.35) * (1.0 - 0.16 * microK * max(-pitMicro, 0.0));
+          diffuseColor.rgb = (uChar < 0.5 ? mix(wood, brown, smoothstep(0.0, 0.5, uChar)) : mix(brown, diffuseColor.rgb, smoothstep(0.5, 1.0, uChar))) * cavityAO;`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          float crackLip = smoothstep(0.05, 0.35, cm) * (1.0 - smoothstep(0.35, 0.72, cm));
+          roughnessFactor = clamp(roughnessFactor + 0.09 * microK * (pitMicro - 0.35 * fibMicro) - 0.16 * crackLip * uChar, 0.25, 1.0);
+          roughnessFactor = mix(roughnessFactor, 1.0, smoothstep(0.45, 0.9, cm));`)
+        .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', `mapN.xy *= normalScale;
+          mapN.xy += cn * normalScale;
+          if (microK > 0.01) {
+            vec2 mGrad = vec2(fibMicro * 0.22 + pitMicro * 0.14, gNoise(vObjPos * vec3(22.0, 130.0, 130.0) + 5.7) * 0.24 - pitMicro * 0.12);
+            mapN.xy += mGrad * microK * mix(0.45, 1.0, uChar);
+          }`))
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           // Glimmen: Glutnester ortsfest auf der Oberfläche (UV statt Blickraum), örtliche Glut q: 0 kühl … 1 Rissgrund.
           // Risse und Poren strahlen als Hohlräume fast wie ein schwarzer Körper → heller und gelber; flache Flächen
-          // kirschrot, unter flachem Blickwinkel etwas schwächer (Emissionsgrad sinkt) – so bleibt die Form lesbar.
-          // Helligkeit wächst steil mit q (Strahlung ∝ T⁴). Bewegung: Nester langsam, leichtes Flackern im Luftzug
-          // (nur örtlich, nie das ganze Stück), ganz dezentes Atmen des ganzen Stücks (± 6 %, 4,2 s + 6,7 s).
+          // bleiben tiefschwarz-samtig, Glut konzentriert sich in Rissen, Poren und Nestern (Form bleibt plastisch).
           float nest = 0.65 * gNoise(vec3(vMapUv * vec2(9.0, 5.0), uTime * 0.18)) + 0.35 * gNoise(vec3(vMapUv * vec2(23.0, 13.0) + 7.3, uTime * 0.29));
           float flick = 0.6 * gNoise(vec3(vMapUv * vec2(17.0, 10.0) + vec2(uTime * 0.45, 0.0), uTime * 1.2))
                       + 0.4 * gNoise(vec3(vMapUv * vec2(43.0, 25.0) + 3.1, uTime * 2.4));
           float breath = 0.6 * sin(uTime * 1.496) + 0.4 * sin(uTime * 0.94 + 1.7);   // wie ember.intensity in update()
           float ndv = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-          float q = clamp(0.36 + 0.26 * nest + 0.3 * smoothstep(0.55, 1.0, pd) + 0.24 * cm + 0.07 * flick - 0.1 * clamp(lr - 1.0, 0.0, 0.8), 0.0, 1.0);
-          vec3 glowCol = uGlowCol * vec3(1.0, exp(2.4 * (q - 0.5)), exp(3.2 * (q - 0.5)));
-          totalEmissiveRadiance += glowCol * uGlow * 1.8 * (0.05 + 2.8 * q * q * q) * (0.72 + 0.28 * ndv) * (1.0 + 0.06 * breath);`)
-        // Glühendes Stück leuchtet selbst: Studio-Licht tritt zurück, sonst mischt sich Grau-Weiß zur Glut (Lachs-Ton)
+          float q = clamp(0.24 + 0.26 * nest + 0.34 * smoothstep(0.5, 1.0, pd) + 0.34 * cm + 0.08 * flick - 0.12 * clamp(lr - 1.0, 0.0, 0.8), 0.0, 1.0);
+          vec3 glowCol = uGlowCol * vec3(1.0, exp(2.5 * (q - 0.5)), exp(3.4 * (q - 0.5)));
+          totalEmissiveRadiance += glowCol * uGlow * 1.95 * (0.025 + 3.2 * q * q * q) * (0.72 + 0.28 * ndv) * (1.0 + 0.06 * breath);`)
+        // Glühendes Stück leuchtet selbst; auf verkohlten Flächen subtiler anisotroper Faser-Seidenglanz im Streiflicht
         .replace('#include <aomap_fragment>', `#include <aomap_fragment>
           float selfLit = 1.0 - 0.62 * uGlow;
           reflectedLight.directDiffuse *= selfLit; reflectedLight.indirectDiffuse *= selfLit;
-          reflectedLight.directSpecular *= selfLit; reflectedLight.indirectSpecular *= selfLit;`);
+          reflectedLight.directSpecular *= selfLit; reflectedLight.indirectSpecular *= selfLit;
+          if (microK > 0.01 && uChar > 0.3) {
+            float graze = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.8);
+            float silkSpark = smoothstep(0.05, 0.85, fibMicro * 0.5 + 0.5) * (1.0 - cm);
+            reflectedLight.indirectSpecular += vec3(0.032, 0.036, 0.044) * graze * silkSpark * uChar * microK * selfLit;
+          }`);
     };
   }
   const piece = new THREE.Mesh(geo, [matEnd, matEnd, matA, matA, matB, matB]);
@@ -824,6 +843,7 @@ export function create(ctx) {
     method: 'Makroaufnahme · Modell',
     tone: 1,
     grain: 0.012,
+    ssao: 0.46,
     dof: 9,          // Makro-Kino (Vorschau 31.10.2026 Linse:A): Tisch und Krümel im Hintergrund deutlich weich
     bloom: 0.2,
     cine: { orbit: 0.06, crane: 0.04, dolly: 0.05 },
@@ -871,8 +891,17 @@ export function create(ctx) {
         return;
       }
       if (name === 'quality') {
-        ground.shadows(key, piece, value.shadows);
-        shadow.material.opacity = value.shadows ? 0.85 : 1;   // echter Schatten dunkelt schon mit
+        pyro.uDetail.value = value.detail;
+        const aniso = value.aniso ?? 8;
+        for (const m of mats) {
+          for (const t of [m.map, m.normalMap, m.roughnessMap, crackTex.get(m)]) {
+            if (t && t.anisotropy !== aniso) { t.anisotropy = aniso; t.needsUpdate = true; }
+          }
+        }
+        ground.setDetail(value.detail, aniso);
+        ground.shadows(key, piece, value.shadows, value.shadowPx);
+        shadow.material.opacity = value.shadows ? 0.82 : 1;   // echter Schatten dunkelt schon mit
+        level.dirty = true;
         return;
       }
       if (name === 'target') {
