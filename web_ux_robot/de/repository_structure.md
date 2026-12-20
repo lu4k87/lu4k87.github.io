@@ -205,6 +205,7 @@ dev_ws/
 │   │   │       ├── scene_zedm_stand.py                                    # Publiziert Kamerastativ & ZED-M-Mesh
 │   │   │       ├── scene_table.py                                         # Publiziert den Tisch unter dem Roboter
 │   │   │       └── scene_grasp_items.py                                   # Publiziert die Greif-Objekte (Flasche, Bälle, Schale, Korb)
+│   │   ├── hci_figure/                                                   # 🧍 Python: ROS-Seite der HCI-Figur (3D-Person im Digital Twin) – Pose als TF, /hci/state, Services show/play; nur Anzeige
 │   │   ├── scene_objects_distance_to_tcp/                                 # 📏 Python: Dynamische Greifer-zu-Objekt Distanzlinie & 2D-HUD
 │   │   │   ├── CMakeLists.txt
 │   │   │   ├── package.xml

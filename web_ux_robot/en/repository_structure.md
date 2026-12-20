@@ -205,6 +205,7 @@ dev_ws/
 │   │   │       ├── scene_zedm_stand.py                                    # Publishes physical camera stand & ZED M mesh
 │   │   │       ├── scene_table.py                                         # Publishes the table under the robot
 │   │   │       └── scene_grasp_items.py                                   # Publishes the grasp objects (bottle, balls, bowl, basket)
+│   │   ├── hci_figure/                                                   # 🧍 Python: ROS side of the HCI figure (3D person in the Digital Twin) – pose as TF, /hci/state, show/play services; display only
 │   │   ├── scene_objects_distance_to_tcp/                                 # 📏 Python: Dynamic gripper-to-object distance line & 2D HUD
 │   │   │   ├── CMakeLists.txt
 │   │   │   ├── package.xml
