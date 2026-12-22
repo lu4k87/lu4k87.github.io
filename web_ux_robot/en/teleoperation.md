@@ -160,7 +160,7 @@ The table below illustrates which project modules can be evaluated in pure softw
 
 ### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `teleop_pre_collision_checker.py` (`teleop_pre_collision_checker`) &nbsp;&nbsp; <sub><i>`/src/control/teleop_pre_collision_checker/teleop_pre_collision_checker/teleop_pre_collision_checker.py`</i></sub>
 
-**Purpose & Task:** Acts as a transparent guardian *before* movement execution. Limits the downward speed so that the travel within 0.25 s does not reach below the table barrier (`Z_LIMIT` = Z Collision Level, default 10 mm); faster downward commands are throttled (right trigger reduced). At z ≤ `Z_LIMIT` or when less than 10 mm/s would be allowed (z < `Z_LIMIT` + 2.5 mm), it blocks downward motion entirely, reports it on `/ui/collision_msg` and triggers gamepad rumble feedback (vibration via `pygame`).
+**Purpose & Task:** Acts as a transparent guardian *before* movement execution. Limits the downward speed so that the travel within 0.5 s does not reach below the table barrier (`Z_LIMIT` = Z Collision Level, default 10 mm); faster downward commands are throttled (right trigger reduced). At z ≤ `Z_LIMIT` or when less than 10 mm/s would be allowed (z < `Z_LIMIT` + 2.5 mm), it blocks downward motion entirely, reports it on `/ui/collision_msg` and triggers gamepad rumble feedback (vibration via `pygame`).
 
 <details>
 <summary><b>🔽 Show details</b> · Run Command · Subscribes · Publishes · Parameters</summary>
@@ -475,7 +475,7 @@ if ground_enabled and moving_down:
 | `CAUTION_ZONE_START` | `Z_LIMIT + 19 mm` | *Caution zone entry — the right trigger is reduced so that speed level × down share ≤ `CAUTION_ZONE_SPEED`* |
 | `CAUTION_ZONE_SPEED` | `0.25` | *Max downward speed factor inside the caution zone* |
 | `MAX_LINEAR_VELOCITY_MM_S` | `400.0 mm/s` | *Assumed max linear velocity for prediction* |
-| `LOOKAHEAD_TIME` | `0.25 s` | *Prediction horizon* |
+| `LOOKAHEAD_TIME` | `0.5 s` | *Prediction horizon* |
 | `MIN_DOWN_SPEED_MM_S` | `10.0 mm/s` | *Slower allowed → downward motion blocked entirely (collision message)* |
 | `ACCELERATION_FACTOR` (α) | `0.9` | *Velocity damping factor applied to prediction* |
 | `DOWN_TRIGGER_AXIS` | `5` (RT) | *Joy axis index for the downward trigger* |

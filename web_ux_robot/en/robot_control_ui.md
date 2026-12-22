@@ -197,6 +197,7 @@
 >> | `publish_period` | `2.0` | *Republish period (s).* |
 >> | `ground_level_mm` | `10.0` | *Z Collision Level at start (TCP height, mm).* |
 >> | `ground_level_min_mm` / `ground_level_max_mm` | `0.0` / `200.0` | *Allowed range of the Z Collision Level (mm).* |
+>> | `min_tcp_z_mm` | `0.0` (off) | *Lowest allowed height of the tool tip (mm). Robot \| Hardware: set by the realmove launch from the robot profile (`safety.min_tcp_z_mm`, xArm Lite 6: 29). The Z Collision Level cannot go below it and the floor cannot be switched off. `robot_motion_handler_movegroup` has the same parameter: it refuses goals and paths below this height and latches the E-STOP if the tip sinks more than 1 mm below it, whoever commands the motion.* |
 >> | `servo_margin` | `0.011` | *Distance of the box below the Z Collision Level (m), since Servo slows down ~1 cm before collision geometry.* |
 >
 >

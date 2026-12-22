@@ -161,7 +161,7 @@ Die folgende Übersicht zeigt auf einen Blick, welche Projektmodule in reiner So
 
 ### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `teleop_pre_collision_checker.py` (`teleop_pre_collision_checker`) &nbsp;&nbsp; <sub><i>`/src/control/teleop_pre_collision_checker/teleop_pre_collision_checker/teleop_pre_collision_checker.py`</i></sub>
 
-**Zweck & Aufgabe:** Sitzt als Wächter *vor* der Bewegungsübersetzung. Begrenzt das Abwärtstempo so, dass der Weg in 0,25 s nicht unter die Tischbarriere (`Z_LIMIT` = Z Collision Level, Standard 10 mm) reicht; schnellere Abwärtsbefehle werden gedrosselt (rechter Trigger zurückgenommen). Bei z ≤ `Z_LIMIT` oder wenn weniger als 10 mm/s erlaubt wären (z < `Z_LIMIT` + 2,5 mm), sperrt er abwärts ganz, meldet das auf `/ui/collision_msg` und löst das Rumble-Feedback (Vibration) des Gamepads aus.
+**Zweck & Aufgabe:** Sitzt als Wächter *vor* der Bewegungsübersetzung. Begrenzt das Abwärtstempo so, dass der Weg in 0,5 s nicht unter die Tischbarriere (`Z_LIMIT` = Z Collision Level, Standard 10 mm) reicht; schnellere Abwärtsbefehle werden gedrosselt (rechter Trigger zurückgenommen). Bei z ≤ `Z_LIMIT` oder wenn weniger als 10 mm/s erlaubt wären (z < `Z_LIMIT` + 2,5 mm), sperrt er abwärts ganz, meldet das auf `/ui/collision_msg` und löst das Rumble-Feedback (Vibration) des Gamepads aus.
 
 <details>
 <summary><b>🔽 Details anzeigen</b> · Run Command · Subscribes · Publishes · Parameters</summary>
@@ -478,7 +478,7 @@ if ground_enabled and moving_down:
 | `CAUTION_ZONE_START` | `Z_LIMIT + 19 mm` | *Beginn der Vorsichtszone — rechter Trigger wird zurückgenommen, bis Tempostufe × Abwärtsanteil ≤ `CAUTION_ZONE_SPEED`* |
 | `CAUTION_ZONE_SPEED` | `0.25` | *Max. Faktor abwärts in der Vorsichtszone* |
 | `MAX_LINEAR_VELOCITY_MM_S` | `400.0 mm/s` | *Angenommene max. Lineargeschwindigkeit* |
-| `LOOKAHEAD_TIME` | `0.25 s` | *Vorhersagehorizont* |
+| `LOOKAHEAD_TIME` | `0.5 s` | *Vorhersagehorizont* |
 | `MIN_DOWN_SPEED_MM_S` | `10.0 mm/s` | *Langsamer erlaubt → abwärts ganz gesperrt (Kollisionsmeldung)* |
 | `ACCELERATION_FACTOR` (α) | `0.9` | *Dämpfungsfaktor* |
 | `DOWN_TRIGGER_AXIS` | `5` (RT) | *Joy-Achsen-Index für Abwärts-Trigger* |
