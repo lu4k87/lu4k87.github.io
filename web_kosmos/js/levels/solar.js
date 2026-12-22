@@ -460,26 +460,27 @@ export function create(ctx) {
   const home = { pos: new THREE.Vector3(-3.2, 4.4, 7.4), target: new THREE.Vector3(0, 0, 0) };
   const camDir = home.pos.clone().setY(0).normalize();
   const onBelt = (r) => camDir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.5).multiplyScalar(r);
+  const shown = (x) => () => visR(x.b.r, real);
   const focus = (x) => () => Math.max(visR(x.b.r, real) * 7, 2e-5);
   const flarePos = new THREE.Vector3(), coronaPos = new THREE.Vector3();
   const sideDir = new THREE.Vector3().crossVectors(camDir, new THREE.Vector3(0, 1, 0)).normalize();
   const hotspots = [
-    // radius = Sonne in AE wie gezeichnet (ohne Flug-Deckel): Anflug in Station 02B koppelt ihre Kamera daran (main.js approach)
+    // radius = Körper in AE wie gezeichnet (Sonne ohne Flug-Deckel): der Flug hinein hält ihn so groß wie in seiner Station (main.js matchOf)
     { id: 'sun', kind: 'dive', to: 'sun', pos: new THREE.Vector3(), focus: () => sr * 4, radius: () => visR(SUN_R, real) },
     { id: 'flare', kind: 'info', pos: flarePos, focus: () => sr * 4.5, visible: () => flaresOn },
     { id: 'corona', kind: 'info', pos: coronaPos, focus: () => sr * 8, visible: () => coronaOn },
-    { id: 'earth', kind: 'dive', to: 'earth', pos: P.earth.pos },
+    { id: 'earth', kind: 'dive', to: 'earth', pos: P.earth.pos, radius: shown(P.earth) },
     { id: 'moon', kind: 'info', pos: moonPos, focus: () => Math.max(visR(MOON_R, real) * 7, 2e-5) },
-    { id: 'jupiter', kind: 'dive', to: 'jupiter', pos: P.jupiter.pos, focus: focus(P.jupiter) },
-    { id: 'saturn', kind: 'dive', to: 'saturn', pos: P.saturn.pos, focus: () => visR(P.saturn.b.r, real) * 9 },
+    { id: 'jupiter', kind: 'dive', to: 'jupiter', pos: P.jupiter.pos, focus: focus(P.jupiter), radius: shown(P.jupiter) },
+    { id: 'saturn', kind: 'dive', to: 'saturn', pos: P.saturn.pos, focus: () => visR(P.saturn.b.r, real) * 9, radius: shown(P.saturn) },
     { id: 'belt', kind: 'info', pos: onBelt(2.75) },
     { id: 'asteroid', kind: 'dive', to: 'asteroid', pos: onBelt(2.95).applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.22) },
     { id: 'kuiper', kind: 'info', pos: onBelt(44) },
-    ...['mercury', 'venus'].map((id) => ({ id, kind: 'dive', to: id, pos: P[id].pos, focus: focus(P[id]) })),
+    ...['mercury', 'venus'].map((id) => ({ id, kind: 'dive', to: id, pos: P[id].pos, focus: focus(P[id]), radius: shown(P[id]) })),
     // je Planet eine Zeile: Abstecher der Etappen E4/E5 (docs/plan_ebenen.md) ändern nur ihre eigene
-    { id: 'mars', kind: 'dive', to: 'mars', pos: P.mars.pos, focus: focus(P.mars) },
-    { id: 'uranus', kind: 'dive', to: 'uranus', pos: P.uranus.pos, focus: focus(P.uranus) },
-    { id: 'neptune', kind: 'dive', to: 'neptune', pos: P.neptune.pos, focus: focus(P.neptune) },
+    { id: 'mars', kind: 'dive', to: 'mars', pos: P.mars.pos, focus: focus(P.mars), radius: shown(P.mars) },
+    { id: 'uranus', kind: 'dive', to: 'uranus', pos: P.uranus.pos, focus: focus(P.uranus), radius: shown(P.uranus) },
+    { id: 'neptune', kind: 'dive', to: 'neptune', pos: P.neptune.pos, focus: focus(P.neptune), radius: shown(P.neptune) },
     { id: 'pluto', kind: 'dive', to: 'pluto', pos: plutoAt },
   ];
   // Screenshot-Hilfe: Heimpose nahe an einem Körper
@@ -531,6 +532,7 @@ export function create(ctx) {
   return {
     scene, camera, home, unit: AU, hotspots, controls,
     orbit: { minDistance: 0.05, maxDistance: 160, cineSpeed: 0.6 },
+    body: { r: () => visR(SUN_R, real) },   // undurchsichtiger Körper in der Mitte: Flüge führen an ihm vorbei (flightpath.js clearFrame)
     look: { exposure: 1.0, bloom: 0.07 },
     flight(p, to) { into = to || null; },
     update(dt, t, cam, flying) {

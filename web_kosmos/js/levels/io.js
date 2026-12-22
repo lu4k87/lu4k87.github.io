@@ -559,6 +559,7 @@ export function create(ctx) {
   const sunFar = new THREE.Vector3();
   return {
     scene, camera, home, unit: 1e6, hotspots, controls, ready,
+    body: { r: R_IO, host: jupG.position },   // Flüge zeigen den Mond in beiden Stationen gleich groß und den Planeten (host) an derselben Stelle (flightpath.js match)
     orbit: { minDistance: 0.03, maxDistance: 120, cineSpeed: 0.5 },
     look: { exposure: 1.0, bloom: 0.07, sat: 1.05 },
     update(dt, t, cam, flying) {

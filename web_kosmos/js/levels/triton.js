@@ -362,6 +362,7 @@ export function create(ctx) {
 
   return {
     scene, camera, home, unit: R_T * 1e3, hotspots, controls, ready,
+    body: { r: 1, host: nepPos },   // Flüge zeigen den Mond in beiden Stationen gleich groß und den Planeten (host) an derselben Stelle (flightpath.js match)
     orbit: { minDistance: 0.012, maxDistance: 1600, cineSpeed: 0.5 },
     look: { exposure: 1.0, bloom: 0.06, sat: 1.02 },
     update(dt, t, cam, flying) {

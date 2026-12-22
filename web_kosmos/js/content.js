@@ -1447,7 +1447,7 @@ export const STATIONS = {
     },
   },
   darkmatter: {
-    n: '05A', title: 'Dunkle Materie', kicker: 'Unsichtbares Gerüst', parent: 'web', width: 7.4e24, dist: 80 * MPC, lookback: 0, size: { v: 5.2e8 * LY, l: 'Durchmesser der Kugel (≈ Laniakea)', s: 'tully-2014' },
+    n: '05A', title: 'Dunkle Materie', kicker: 'Unsichtbares Gerüst', parent: 'web', width: 7.4e24, dist: 80 * MPC, lookback: 0, size: { v: 5.2e8 * LY, l: 'Durchmesser (≈\u00a0Laniakea)', s: 'tully-2014' },
     lead: 'Rund fünf Sechstel aller Materie leuchten nicht: Dunkle Materie verrät sich nur durch ihre Schwerkraft. Sie bildet das Gerüst des kosmischen Netzes – Fäden, Wände und Knoten, in deren Halos die Galaxien entstehen. Woraus sie besteht, weiß bis heute niemand.',
     facts: [
       { c: 'Anteil', v: '26,2', u: '%', l: 'der Energiedichte heute (normale Materie 4,9 %)', s: 'planck-2018' },

@@ -228,7 +228,7 @@ export function create(ctx) {
     voyager: H('voyager', 2.6, (cam) => !hidden(hs.voyager.pos, cam)),
     rings: H('rings', 3.2, (cam) => ringsOn && !hidden(hs.rings.pos, cam)),
     arcs: H('arcs', 0.9, (cam) => ringsOn && !hidden(hs.arcs.pos, cam)),
-    triton: H('triton', 0.45, (cam) => !hidden(hs.triton.pos, cam), { kind: 'dive', to: 'triton' }),   // [E5] Triton
+    triton: H('triton', 0.45, (cam) => !hidden(hs.triton.pos, cam), { kind: 'dive', to: 'triton', radius: () => M.triton.rMean }),   // [E5] Triton
     proteus: H('proteus', 0.08, (cam) => !hidden(hs.proteus.pos, cam)),
     nereid: H('nereid', 0.08, (cam) => !hidden(hs.nereid.pos, cam)),
   };
@@ -263,6 +263,7 @@ export function create(ctx) {
   return {
     scene, camera, home, unit: R_N * 1e3, hotspots, controls, look,
     orbit: { minDistance: 0.004, maxDistance: 700, cineSpeed: 0.5 },
+    body: { r: 1 },   // undurchsichtiger Körper in der Mitte: Flüge führen an ihm vorbei (flightpath.js clearFrame)
     update(dt, t, cam, flying) {
       if (!flying && rotOn) days += dt * SPEEDS[spdIdx][0] / 86400;
       nepU.uTime.value = t * (ctx.still ? 0.2 : 1);

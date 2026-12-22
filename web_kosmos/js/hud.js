@@ -948,11 +948,14 @@ export function createHud(h) {
       el.classList.toggle('is-wrap', fs < min);
     }
     // Einstellungs-Kacheln unten links: was waagrecht über ihnen läge, hebt den Titel über sie (niedrige Fenster)
-    caption.style.bottom = '';
+    caption.style.bottom = caption.style.top = '';
     const box = caption.getBoundingClientRect();   // Lage ohne das Hineingleiten (translateY) der Kinder
     // Panel links am Rand (16 px + --st-w): ragt der Titel in seine Spalte, weicht er, solange es offen ist (kosmos.css .is-crowded)
     const panelR = 32 + parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--st-w'));
     caption.classList.toggle('is-crowded', [...caption.children].some((el) => box.left + el.offsetLeft < panelR));
+    // Handy: die Infotafel liegt unten über die ganze Breite – ragt die Unterschrift hinein, rückt der Titel höher (bis unter die Zeitachse)
+    const sheet = matchMedia('(max-width: 760px)').matches ? $('#panel').getBoundingClientRect() : null;
+    if (sheet?.height && box.bottom + 10 > sheet.top) caption.style.top = `${Math.max(88, caption.offsetTop - (box.bottom + 10 - sheet.top))}px`;
     const dock = document.querySelector('.dock')?.getBoundingClientRect();
     if (!dock?.height) return;
     const lift = Math.max(0, ...[...caption.children].map((el) => {

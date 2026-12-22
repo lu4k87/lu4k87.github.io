@@ -297,6 +297,7 @@ export function create(ctx) {
 
   // ---------- Abzeichen ----------
   const facing = (p, cam) => p.clone().normalize().dot(cam.position.clone().sub(p).normalize());
+  const moonR = (id) => () => M[id].mesh.scale.x;
   const moonFocus = (id) => () => M[id].mesh.scale.x * 9;
   const hs = {
     rings: { id: 'rings', kind: 'info', pos: ansa.clone().multiplyScalar(1.75), focus: () => 3.2 },
@@ -304,8 +305,8 @@ export function create(ctx) {
     shadow: { id: 'shadow', kind: 'info', pos: new THREE.Vector3(), focus: () => 2.6, visible: (cam) => Math.abs(st.ringSun) > 0.5 && facing(hs.shadow.pos, cam) > 0.1 },
     hexagon: { id: 'hexagon', kind: 'info', pos: new THREE.Vector3(), focus: () => 1.6, visible: (cam) => facing(hs.hexagon.pos, cam) > -0.2 },
     ering: { id: 'ering', kind: 'info', pos: ansa.clone().applyAxisAngle(P, 2.6).multiplyScalar(4.6), focus: () => 7, visible: () => ering.visible },
-    titan: { id: 'titan', kind: 'dive', to: 'titan', pos: M.titan.pos, focus: moonFocus('titan') },
-    enceladus: { id: 'enceladus', kind: 'dive', to: 'enceladus', pos: M.enceladus.pos, focus: moonFocus('enceladus') },
+    titan: { id: 'titan', kind: 'dive', to: 'titan', pos: M.titan.pos, focus: moonFocus('titan'), radius: moonR('titan') },
+    enceladus: { id: 'enceladus', kind: 'dive', to: 'enceladus', pos: M.enceladus.pos, focus: moonFocus('enceladus'), radius: moonR('enceladus') },
     ...Object.fromEntries(['mimas', 'tethys', 'dione', 'rhea'].map((id) => [id, { id, kind: 'info', pos: M[id].pos, focus: moonFocus(id) }])),
   };
   const hotspots = hideBehind(Object.values(hs), [{ center: { x: 0, y: 0, z: 0 }, radius: 1 }]);   // Ringe und Monde nie hinter Saturn
@@ -357,6 +358,7 @@ export function create(ctx) {
   return {
     scene, camera, home, unit: R * 1e3, hotspots, controls, look,
     orbit: { minDistance: 0.02, maxDistance: 80, cineSpeed: 0.35 },
+    body: { r: 1 },   // undurchsichtiger Körper in der Mitte: Flüge führen an ihm vorbei (flightpath.js clearFrame)
     update(dt, t, cam, flying) {
       if (!flying && playing) days += dt * SPEEDS[spdIdx][0];
       place(cam);

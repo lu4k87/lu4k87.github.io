@@ -50,11 +50,15 @@ void main() {
   // Vergrößerung uMag und gezeigter Anteil uKeep (Regler „Größe“ und „Anzahl“ der Station Erde, levels/earth.js); Stationen immer
   if (kind != 3 && seed > uKeep) show = 0.0;
   float d = max(-mv.z, 0.05), near = clamp(12.0 / d, 0.0, 1.0), big = smoothstep(1.0, 4.0, uMag);
+  // weiter weg als die Heimpose (36 Erdradien): mit der Erde kleiner und blasser werden, sonst schrumpft nur die Kugel im Pelz
+  // (2,747 = Bildmaß bei 40° Blickwinkel; auf dem Smartphone ist er weiter und die Erde bei gleichem Abstand kleiner)
+  float far = min(1.0, 40.0 / d * min(1.0, projectionMatrix[1][1] / 2.747)); far *= far;
   float base = kind == 3 ? 7.0 + 3.0 * (uMag - 1.0) : (kind == 2 ? 1.4 : 1.7) * uMag * (1.0 + 0.4 * big);
-  vPx = uPx * base * (0.9 + 1.3 * near);
+  // im Überblick klein (feine Wolke aus Lichtpunkten), erst nah dran Symbole: gleich groß gezeichnet stand die Erde in einem Pelz
+  vPx = uPx * base * mix(0.9 + 1.3 * near, 0.26 + 1.94 * near * near, kind == 3 ? 0.0 : big) * max(0.5, far);
   gl_PointSize = vPx * show;
   // bei 1× („echt“) kleine, aber sichtbare Lichtpunkte (deckend gemischt, alle 19.470 bleiben ein feiner Schleier), vergrößert deutlich
-  vA = show * (kind == 3 ? 1.0 : mix(0.6 + 0.3 * near * near, 0.85 + 0.15 * near, big));
+  vA = show * (kind == 3 ? 1.0 : mix(0.6 + 0.3 * near * near, 0.85 + 0.15 * near, big)) * far;
   vRot = seed * 40.0;
   vKind = float(kind);
   vCol = kind == 0 ? vec3(1.0, 0.91, 0.77) : kind == 1 ? vec3(0.56, 0.78, 1.0) : kind == 2 ? vec3(1.0, 0.54, 0.36) : vec3(0.95, 0.71, 0.32);

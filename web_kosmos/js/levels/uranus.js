@@ -143,7 +143,7 @@ export function create(ctx) {
   // ---------- Abzeichen ----------
   const ringPos = new THREE.Vector3(), polePos = north.clone().multiplyScalar(1.45);
   const hotspots = [
-    ...moons.map((m) => ({ id: m.id, kind: m.dive ? 'dive' : 'info', to: m.dive && m.id, pos: m.pos, focus: () => Math.max(m.rv * 9, 0.3) })),
+    ...moons.map((m) => ({ id: m.id, kind: m.dive ? 'dive' : 'info', to: m.dive && m.id, pos: m.pos, focus: () => Math.max(m.rv * 9, 0.3), radius: () => m.rv })),
     { id: 'rings', kind: 'info', pos: ringPos, focus: () => 3.2, visible: () => rings.visible },
     { id: 'axis', kind: 'info', pos: polePos, focus: () => 4.5 },
   ];
@@ -161,6 +161,7 @@ export function create(ctx) {
   return {
     scene, camera, home, unit: R_U * 1e3, hotspots, look,
     orbit: { minDistance: 1.2, maxDistance: 160, cineSpeed: 0.5 },
+    body: { r: 1 },   // undurchsichtiger Körper in der Mitte: Flüge führen an ihm vorbei (flightpath.js clearFrame)
     update(dt, t, cam, flying) {
       if (!flying && playing) days += dt * SPEEDS[spdIdx][0];
       const jd = jdAt();

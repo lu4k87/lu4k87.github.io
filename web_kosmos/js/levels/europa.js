@@ -476,6 +476,7 @@ export function create(ctx) {
 
   return {
     scene, camera, home, unit: 1e6, hotspots, controls, ready,
+    body: { r: R, host: jupPos },   // Flüge zeigen den Mond in beiden Stationen gleich groß und den Planeten (host) an derselben Stelle (flightpath.js match)
     orbit: { minDistance: 0.02, maxDistance: 60, cineSpeed: 0.5 },
     look: { exposure: 1.0, bloom: 0.06, sat: 1.04 },
     // Welt weiterrücken (ohne Kamera): Zeit, Lage von Jupiter, Monden, Sonne und Clipper – läuft vor der Kamera (main.js

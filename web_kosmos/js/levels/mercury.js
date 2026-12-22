@@ -303,6 +303,7 @@ export function create(ctx) {
   const look = { exposure: 1.0, bloom: 0.08 };
   return {
     scene, camera, home, unit: INNER.mercury.r * 1e3, hotspots: hs, controls, look,
+    body: { r: 1 },   // Körper der Station: Flüge zeigen ihn in beiden Stationen gleich groß (flightpath.js match)
     orbit: { minDistance: 0.003, maxDistance: 80, cineSpeed: 0.35 },
     update(dt, tt, cam, flying) {
       t = tt;

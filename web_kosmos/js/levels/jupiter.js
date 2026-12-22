@@ -228,7 +228,7 @@ export function create(ctx) {
   const grsPos = new THREE.Vector3(), bandPos = new THREE.Vector3(), shadowPos = new THREE.Vector3(), sunPos = new THREE.Vector3(), resPos = new THREE.Vector3();
   let shadowOn = false;
   const moonHs = moons.map((x) => ({
-    id: x.id, kind: STATIONS[x.id] ? 'dive' : 'info', to: STATIONS[x.id] ? x.id : undefined, pos: x.pos, focus: () => Math.max(x.r * 9, 0.12),
+    id: x.id, kind: STATIONS[x.id] ? 'dive' : 'info', to: STATIONS[x.id] ? x.id : undefined, pos: x.pos, focus: () => Math.max(x.r * 9, 0.12), radius: () => x.r,
   }));
   const hotspots = [
     { id: 'grs', kind: 'info', pos: grsPos, focus: () => 0.7, visible: (cam) => facing(grsPos, cam) > 0.08 },
@@ -324,6 +324,7 @@ export function create(ctx) {
   return {
     scene, camera, home, unit: RJ * 1e3, hotspots, controls, widget, widgetTick,
     orbit: { minDistance: 0.05, maxDistance: 90, cineSpeed: 0.4 },
+    body: { r: 1 },   // undurchsichtiger Körper in der Mitte: Flüge führen an ihm vorbei (flightpath.js clearFrame)
     look: { exposure: 1.0, bloom: 0.07 },
     update(dt, t, cam, flying) {
       if (!flying && playing) jd += dt * SPEEDS[spdIdx][0];

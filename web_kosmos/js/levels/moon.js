@@ -363,6 +363,7 @@ export function create(ctx) {
     // Station verlassen: gewählten Blick lösen, sonst springt die Kamera nach der nächsten Landung hart auf die alte Pose
     onActive(on) { if (!on) { releaseView(); controls[0].value = 'moon'; } },
     scene, camera, home, unit: 1e6, hotspots, controls, ready,
+    body: { r: R_M, host: earthPos },   // Flüge zeigen den Mond in beiden Stationen gleich groß und den Planeten (host) an derselben Stelle (flightpath.js match)
     orbit: { minDistance: 0.02, maxDistance: 120, cineSpeed: 0.5 },
     look: { exposure: 1.0, bloom: 0.05, sat: 1.04 },
     update(dt, t, cam, flying) {

@@ -422,6 +422,11 @@ export function create(ctx) {
   spin.add(aurora);
   const auroraGlow = new THREE.Mesh(new THREE.SphereGeometry(R_E + 0.11, 160, 80), new THREE.ShaderMaterial({ vertexShader: AURORA_GLOW_VERT, fragmentShader: AURORA_GLOW_FRAG, uniforms: auroraU, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
   spin.add(auroraGlow);
+  // Polarlicht und Nachtleuchten blenden beim Anflug auf Satelliten aus: riesig und unscharf läge der grüne Saum sonst quer über
+  // dem Horizont der nächsten Station (p = Anteil des Anflugs)
+  const air = atmoMat.uniforms.uAir.value;
+  let auroraGain = 1;
+  const nightGlow = (p) => { const k = 1 - THREE.MathUtils.smoothstep(p, 0.12, 0.45); auroraU.uGain.value = auroraGain * k; atmoMat.uniforms.uAir.value = air * k; };
   const auroraPos = new THREE.Vector3(), poleW = new THREE.Vector3(), qSpin = new THREE.Quaternion();
 
   // ---------- Satelliten und Trümmer (CelesTrak-Schnappschuss, sats.js) ----------
@@ -561,7 +566,7 @@ export function create(ctx) {
   const hotspots = [
     { id: 'atmo', kind: 'info', pos: limb.clone().multiplyScalar(R_E * 1.02).addScaledVector(upL, 1.2) },
     { id: 'night', kind: 'info', pos: limb.clone().multiplyScalar(-0.62).addScaledVector(v, 0.7).normalize().multiplyScalar(R_E) },
-    { id: 'moon', kind: 'dive', to: 'moon', pos: moonPos, focus: () => R_M * 6 },
+    { id: 'moon', kind: 'dive', to: 'moon', pos: moonPos, focus: () => R_M * 6, radius: () => R_M },
     { id: 'aurora', kind: 'info', pos: auroraPos, visible: () => aurora.visible },
     { id: 'sats', kind: 'info', pos: d.clone().multiplyScalar(R_E + 0.55), visible: () => !!sats && show.sats },
     { id: 'geo', kind: 'info', pos: orbitPoint(side.clone().negate(), GEO) },
@@ -606,7 +611,7 @@ export function create(ctx) {
     { id: 'auroraSub', type: 'toggle', label: 'Teilsturm (Zyklus 22 s)', value: true, sub: true, set: (v) => { auroraU.uSub.value = v ? 1 : 0; },
       hint: 'Ausbuchtung um Mitternacht wächst polwärts und nach Westen. Echte Teilstürme dauern ein bis zwei Stunden, hier gerafft.' },
     { id: 'auroraPulse', type: 'toggle', label: 'Pulsierende Flecken (Morgensektor)', value: true, sub: true, set: (v) => { auroraU.uPulse.value = v ? 1 : 0; } },
-    { id: 'auroraGain', type: 'range', label: 'Leuchtstärke', value: 1, min: 0.3, max: 5, step: 0.1, sub: true, unit: '×', set: (v) => { auroraU.uGain.value = v; } },
+    { id: 'auroraGain', type: 'range', label: 'Leuchtstärke', value: 1, min: 0.3, max: 5, step: 0.1, sub: true, unit: '×', set: (v) => { auroraGain = v; nightGlow(0); } },
     { id: 'sats', type: 'toggle', group: 'Erdumlaufbahn', label: 'Satelliten (CelesTrak-Katalog)', value: true, set: (v) => { show.sats = v; applyShow(); } },
     { id: 'satSize', type: 'range', label: 'Größe', value: 6, min: 1, max: 12, step: 0.5, sub: true, fmt: (v) => (v <= 1 ? 'echt · Lichtpunkt' : `${String(v).replace('.', ',')}×`), set: (v) => { satView.mag = v; applySats(); },
       hint: 'Maßstab: im Bild der ganzen Erde deckt ein Pixel über zehn Kilometer – selbst die ISS (109 m) wäre ein Hundertstel Pixel. „Echt“ zeigt darum jedes Objekt als Lichtpunkt von einem Pixel; Raumstationen bleiben als Symbol.' },
@@ -622,7 +627,9 @@ export function create(ctx) {
   return {
     scene, camera, home, intro, unit: 1e6, hotspots, controls, ready: ready.then(() => Promise.all([satsReady, l2Ready])),
     orbit: { minDistance: R_E * 1.28, maxDistance: 1000, cineSpeed: 0.8 },
+    body: { r: R_E },   // undurchsichtiger Körper in der Mitte: Flüge führen an ihm vorbei (flightpath.js clearFrame)
     look: { exposure: 1.05, bloom: 0.05, sat: 1.06 },
+    flight: nightGlow,
     update(dt, t, cam) {
       jd += rate ? dt * rate : dt / DAY;
       place();

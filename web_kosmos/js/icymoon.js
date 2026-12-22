@@ -297,35 +297,40 @@ export function createIcyMoon(ctx, cfg) {
   // ---------- Zeit, Ereignisse ----------
   let spdIdx = cfg.speed0 ?? 2, dayOn = !ctx.still, note = '', noteT = 0;
   const jdNow = () => jd0 + days;
-  // erster Zeitpunkt ab jd, an dem pred wahr wird (Schritt P/240, Eintritt auf ≈ 1 s genau)
-  function scan(pred, horizon, jd = jdNow()) {
-    const step = el.P / (cfg.scanDiv ?? 240);
-    let was = pred(jd);
-    for (let t = jd + step; t < jd + horizon; t += step) {
-      const now = pred(t);
+  // erster Zeitpunkt ab jd, an dem der Mond in die Schattenlinie des Planeten tritt (side −1 = Finsternis hinter ihm, +1 = eigener
+  // Schatten auf ihm). Schritt P/240; steht der Mond q Planetenradien neben der Linie, springt die Suche so weit vor, wie er bis
+  // zum Rand mindestens braucht (qv = höchstes Tempo) – Titan sucht 15 Jahre voraus, das hielt nach der Landung das Bild an.
+  // Eintritt auf ≈ 1 s genau
+  const qv = 1.1 * 2 * Math.PI * (el.a / PL.r) / el.P * Math.sqrt((1 + (el.e || 0)) / (1 - (el.e || 0)));
+  function scan(side, horizon, jd = jdNow()) {
+    const step = el.P / (cfg.scanDiv ?? 240), line = (t) => sys.line(sys.state(t, [cfg.id]), cfg.id), hit = (l) => l.s * side > 0 && l.q < 1;
+    let l = line(jd), was = hit(l);
+    for (let t = jd; t < jd + horizon;) {
+      const dt = Math.max(step, (l.q - 1) / qv);
+      t += dt;
+      l = line(t);
+      const now = hit(l);
       if (now && !was) {
-        let lo = t - step, hi = t;
-        for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (pred(m)) hi = m; else lo = m; }
+        let lo = t - dt, hi = t;
+        for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (hit(line(m))) hi = m; else lo = m; }
         return hi;
       }
       was = now;
     }
     return null;
   }
-  const eclipsed = (t) => { const l = sys.line(sys.state(t, [cfg.id]), cfg.id); return l.s < 0 && l.q < 1; };
-  const transit = (t) => { const l = sys.line(sys.state(t, [cfg.id]), cfg.id); return l.s > 0 && l.q < 1; };
   const goTo = (what) => (t) => { days = t - cfg.eclLead - jd0; spdIdx = 1; dayOn = true; note = `${what} ab ${fmtDate(t)}`; noteT = 12; refreshLayers(); };
-  function jump(pred, what) {
-    const t = scan(pred, cfg.horizon);
+  function jump(side, what) {
+    const t = scan(side, cfg.horizon);
     if (t !== null) { goTo(what)(t); return; }
     note = `kein${what === 'Finsternis' ? 'e' : ''} ${what} bis ${fmtDate(jdNow() + cfg.horizon)}`;
     noteT = 12;
     refreshLayers();
   }
-  const jumpEclipse = () => jump(eclipsed, 'Finsternis');
-  const jumpTransit = () => jump(transit, 'Schattendurchgang');
+  const jumpEclipse = () => jump(-1, 'Finsternis');
+  const jumpTransit = () => jump(1, 'Schattendurchgang');
   // Zeitachse im Reiter Station: Eintritte zwischen a und b
-  const between = (pred) => (a, b) => scan(pred, b - a, a);
+  const between = (side) => (a, b) => scan(side, b - a, a);
 
   // ---------- Erweiterungen der Station (Magnetfeld, Becken …) ----------
   const ext = cfg.extra ? cfg.extra(ctx, { scene, moon, sunL, jupL, frame, inWedge, jdNow, homeDir: dCam, cutU: { uCut: moonU.uCut, uCutA: moonU.uCutA, uCutB: moonU.uCutB } }) : {};
@@ -339,9 +344,9 @@ export function createIcyMoon(ctx, cfg) {
     ...(ext.layers || []),
     { id: 'cut', type: 'toggle', group: 'Innerer Aufbau', label: 'Schnitt durch den Mond (schematisch)', value: false, set: (v) => { cut.visible = v; moonU.uCut.value = v ? 1 : 0; } },
     { id: 'ecl', type: 'action', show: true, label: `Finsternis im ${sys.name}schatten`, button: 'Zur nächsten', run: jumpEclipse,
-      mark: 'Finsternis', at: between(eclipsed), go: goTo('Finsternis'), horizon: cfg.horizon },
+      mark: 'Finsternis', at: between(-1), go: goTo('Finsternis'), horizon: cfg.horizon },
     { id: 'transit', type: 'action', show: true, label: `Eigener Schatten auf ${sys.name}`, button: 'Zum nächsten', run: jumpTransit,
-      mark: `Schatten auf ${sys.name}`, at: between(transit), go: goTo('Schattendurchgang'), horizon: cfg.horizon },
+      mark: `Schatten auf ${sys.name}`, at: between(1), go: goTo('Schattendurchgang'), horizon: cfg.horizon },
   ]);
 
   // ---------- Infotafel ----------
@@ -399,6 +404,7 @@ export function createIcyMoon(ctx, cfg) {
   const look = { exposure: 1.0, bloom: 0.06 };
   return {
     scene, camera, home, unit: R * 1e3, hotspots, controls, look,
+    body: { r: 1, host: jupL },   // Flüge zeigen den Mond in beiden Stationen gleich groß und den Planeten (host) an derselben Stelle (flightpath.js match)
     orbit: { minDistance: 0.05, maxDistance: 40, cineSpeed: 0.5 },
     update(dt, t, cam, flying) {
       if (!flying && dayOn) days += dt * SPD[spdIdx][0];

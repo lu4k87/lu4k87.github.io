@@ -69,22 +69,29 @@ void main() {
   if (uMix >= 0.0) { gl_FragColor = vec4(mix(sampleLevel(tA, vUv, uEhtA), sampleLevel(tB, vUv, uEhtB), uMix), 1.0); return; }
   vec2 d = (vUv - uAnchor) * vec2(uAspect, 1.0);
   float r = length(d);
-  vec3 ca = zoomed(tA, vUv, uAnchor, uBlur, uEhtA);
   // inneres Bild ist um den Anker verschoben: außerhalb seines Rahmens gibt es nichts – dort weich auf das äußere Bild
   // zurückfallen (sonst zeichnet sich der Rahmen als Rechteck ab)
   vec2 uvB = vUv - uAnchor + uInner;
-  vec2 eb = smoothstep(vec2(0.0), vec2(0.04), uvB) * smoothstep(vec2(1.0), vec2(0.96), uvB);
+  // der Saum ist nur so breit wie der Versatz: decken sich beide Bilder, blieb sonst ringsum ein heller Rahmen des äußeren Bildes
+  vec2 hem = min(vec2(0.04), abs(uInner - uAnchor) * 1.5) + 1e-4;
+  vec2 eb = smoothstep(vec2(0.0), hem, uvB + 1e-4) * smoothstep(vec2(1.0), 1.0 - hem, uvB - 1e-4);
   float inside = eb.x * eb.y;
-  vec3 cb = zoomed(tB, clamp(uvB, 0.0, 1.0), uInner, uBlur, uEhtB);
   // Iris mit weichem, natuerlichem Verlauf; Iris und flächiges Aufblenden am Ende stetig vereint
   float m = 1.0 - smoothstep(max(0.01, uMaskR * 0.15), max(0.08, uMaskR * 1.25), r);
   float iris = m * smoothstep(0.0, 0.22, uProg), all = smoothstep(0.58, 1.0, uProg);
   float wB = (1.0 - (1.0 - iris) * (1.0 - all)) * mix(inside, 1.0, smoothstep(0.88, 1.0, uProg));
-  // gleicher Raum (beide Bilder decken sich): flächig überblenden statt Iris
+  // gleicher Raum, gleicher Körper (beide Bilder decken sich): flächig überblenden statt Iris
   if (uFade >= 0.0) wB = uFade;
+  // Iris am Anfang nur aufhellend: das Ziel leuchtet im äußeren Bild auf, sein schwarzer Himmel stanzt kein Loch in Erde oder Nebel
+  float glow = uFade < 0.0 ? 1.0 - smoothstep(0.2, 0.62, uProg) : 0.0;
+  // nur das Bild lesen, das hier zu sehen ist (je 10 Stützstellen); das andere ist in diesem Bild evtl. nicht gezeichnet (main.js)
+  vec3 ca = wB < 0.998 || glow > 0.0 ? zoomed(tA, vUv, uAnchor, uBlur, uEhtA) : vec3(0.0);
+  vec3 cb = wB > 0.002 ? zoomed(tB, clamp(uvB, 0.0, 1.0), uInner, uBlur, uEhtB) : vec3(0.0);
+  wB = wB < 0.002 ? 0.0 : wB > 0.998 ? 1.0 : wB;
   // gemischt in gestauchten Werten wie die Zoom-Unschärfe: ein überhelles Bild (Sonne) überstrahlt das andere nicht,
   // die Überblendung läuft für das Auge gleichmäßig
-  vec3 ta = ca / (1.0 + luma(ca)), tm = mix(ta, cb / (1.0 + luma(cb)), wB);
+  vec3 ta = ca / (1.0 + luma(ca)), tb = cb / (1.0 + luma(cb)), tm = mix(ta, tb, wB);
+  tm = mix(tm, ta + tb * wB * max(1.0 - ta, 0.0), glow);
   vec3 col = tm / max(1.0 - luma(tm), 0.02);
   // Lichtschleier: dezenter, realistischer optischer Vorwärts-Glow um den Zielanker
   // Weicher Kern + weit auslaufender Halo statt scharfer Kreisfläche, kein Vergrauen des Raums

@@ -161,7 +161,8 @@ export function create(ctx) {
 
   // ---------- Abzeichen (Gazetteer: Länge Ost); Wolken-Abzeichen ziehen mit der Wolkendecke ----------
   const facing = (p, cam) => p.clone().normalize().dot(cam.position.clone().sub(p).normalize());
-  const spot = (id, lat, lon, focus, on = spin, r = 1.01) => {
+  // Bodenpunkte knapp über der Wolkenschale: darunter (vorher 1,01) lagen sie am Rand hinter ihr
+  const spot = (id, lat, lon, focus, on = spin, r = CLOUD_R + 0.002) => {
     const h = { id, kind: 'info', pos: new THREE.Vector3(), focus: () => focus, visible: (cam) => facing(h.pos, cam) > 0.08, lat, lon, on, r };
     return h;
   };
@@ -192,6 +193,7 @@ export function create(ctx) {
   const look = { exposure: 0.95, bloom: 0.07 };
   return {
     scene, camera, home, unit: INNER.venus.r * 1e3, hotspots: hs, controls, look,
+    body: { r: 1 },   // Körper der Station: Flüge zeigen ihn in beiden Stationen gleich groß (flightpath.js match)
     orbit: { minDistance: 0.003, maxDistance: 60, cineSpeed: 0.3 },
     update(dt, tt, cam, flying) {
       if (!flying && playing) days += dt * SPEEDS[spdIdx][0];

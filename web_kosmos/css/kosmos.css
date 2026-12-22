@@ -215,7 +215,11 @@ body.ui-off .qg--view::before { display: none !important; }
 .bd-in { position: absolute; inset: 0; }
 /* Messlineal (Route:C): Nummer über dem Strich, Name darunter, Skalenstrich je Station; nur die aktuelle Station cyan mit Ring.
    Ohne Rahmen und Fläche: Namen und Nummern halten sich per Schatten vom Bild ab */
-.bd-node, .bd-moon { text-shadow: 0 0 3px #000, 0 0 10px rgba(0, 0, 0, 0.85); }
+:root { --halo: 0 0 1px #000, 0 0 3px #000, 0 0 5px rgba(0, 0, 0, 0.95), 0 0 9px rgba(0, 0, 0, 0.9), 0 0 16px rgba(0, 0, 0, 0.8), 0 0 28px rgba(0, 0, 0, 0.6); }   /* dichter Schattensaum: hält Namen auch vor Jupiter, Europa und dem Pulsar lesbar */
+.bd-node, .bd-moon { text-shadow: var(--halo); }
+/* weich auslaufender Schattenfleck hinter Nummer + Name: auf dunklem Himmel unsichtbar, vor hellen Körpern (Jupiter, Pulsar) trägt er die Schrift */
+.bd-node::before { content: ""; position: absolute; inset: -6px -14px; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgba(4, 6, 12, 0.52), rgba(4, 6, 12, 0.36) 55%, transparent); }
+.band.is-dots .bd-node::before { display: none; }
 .bd-cv { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .bd-wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .bd-grp { position: absolute; top: 0; bottom: 0; }
@@ -726,7 +730,7 @@ body:is(.st-open, .cfg-open) .stage > .hint { left: calc(50% + (var(--st-w) + 16
    Infotext ohne Kasten, Schatten hält ihn über hellen Wolken lesbar */
 .hsb--dive .hsb-label { color: var(--accent); font-weight: 600; border: 1px solid rgba(var(--accent-rgb), 0.6); background: linear-gradient(rgba(var(--accent-rgb), 0.18), rgba(var(--accent-rgb), 0.18)), rgba(7, 9, 14, 0.62); }
 .hsb--dive:hover .hsb-label { color: var(--ink); }
-.hsb--info .hsb-label { font-weight: 400; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.8); }
+.hsb--info .hsb-label { font-weight: 400; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; text-shadow: var(--halo); }
 .hsl {
   position: absolute; left: 0; top: 0; padding: 2px 6px; border: 0; border-radius: 6px; background: rgba(0, 0, 0, 0.35); cursor: pointer; pointer-events: auto;
   font-size: 12.5px; color: var(--ink); white-space: nowrap; transition: opacity 0.3s, background 0.2s;
@@ -1044,7 +1048,7 @@ body:is(.st-open, .cfg-open) .caption.is-crowded { visibility: hidden; }
 .cap-sub.is-fields span { padding: 7px 16px; border-left: 1px solid rgba(238, 242, 248, 0.4); }
 .cap-sub.is-fields span:first-child { border-left: 0; }
 .cap-sub.is-fields.is-wrap { flex-wrap: wrap; row-gap: 2px; }
-.cap-sub.is-fields.is-wrap span { border-left: 0; padding: 3px 8px; }   /* umgebrochen: keine Trennstriche am Zeilenanfang */
+.cap-sub.is-fields.is-wrap span { border-left: 0; padding: 1px 8px; max-width: 100%; white-space: normal; text-wrap: balance; line-height: 1.4; }   /* umgebrochen: keine Trennstriche am Zeilenanfang, langes Feld (Dunkle Materie) bricht am Handy um */
 /* Infotafel im Flug: Inhalt blendet beim Abflug aus (Zwischenstationen bleiben unsichtbar), bei der Ankunft gestaffelt
    wieder ein, während der Kapitel-Titel noch steht – kein harter Wechsel */
 .panel-body > * { transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out); transition-delay: calc(0.2s + var(--i, 0) * 80ms); }

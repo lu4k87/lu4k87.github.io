@@ -5,10 +5,11 @@ import * as THREE from 'three';
 import { guessTier } from './gpu.js';
 
 // Auto-Qualität: first/win = erstes bzw. weiteres Messfenster (s, nur ruhige Bilder), slow = Bildzeit (ms) „zu langsam“,
-// fast = „Luft“ für die Auflösung, hold = Pause nach einer Änderung (s; neue Renderziele kosten selbst Bilder),
+// fast = „Luft“ für die Auflösung, soft = Untergrenze ohne Grafikkarte, hold = Pause nach einer Änderung (s; neue Renderziele kosten selbst Bilder),
 // step/min = Auflösung je Schritt und Untergrenze, patience = Fenster mit Luft, bevor die Auflösung wieder steigt
+// crawl = Bildzeit (ms), ab der drei Bilder als Messung genügen (sonst dauert schon das Messen eine halbe Minute)
 // rise = Bildzeit (ms), unter der Grafik im Prozessor nach der ersten Messung von „Niedrig“ auf „Mittel“ steigt
-export const AUTO = { first: 4, win: 2.5, slow: 40, fast: 20, rise: 12, hold: 4, step: 0.8, min: 0.5, patience: 3 };
+export const AUTO = { first: 4, win: 2.5, slow: 40, fast: 20, rise: 12, hold: 4, step: 0.8, min: 0.5, soft: 0.3, crawl: 400, patience: 3 };
 // v2 (13.11.2026): Startstufe nach Art der Grafikkarte (gpu.js) – alte Messungen aus v1 gelten nicht mehr
 const KEY = 'kosmos.autoq.v2';
 
@@ -28,7 +29,7 @@ export function startQuality(renderer, days = 7) {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* privates Fenster: nur schätzen */ }
   if (saved && saved.gpu === gpu && [1, 2, 3].includes(saved.q) && Date.now() - saved.at < days * 864e5) {
-    return { gpu, cls, q: saved.q, dyn: Math.min(1, Math.max(AUTO.min, +saved.dyn || 1)), saved: true };
+    return { gpu, cls, q: saved.q, dyn: Math.min(1, Math.max(cls === 'soft' ? AUTO.soft : AUTO.min, +saved.dyn || 1)), saved: true };
   }
   return { gpu, cls, q, dyn: cls === 'soft' ? 0.7 : 1, saved: false };
 }
@@ -39,7 +40,8 @@ export function startQuality(renderer, days = 7) {
 // Auflösung; die Auflösung kehrt zurück, wenn wieder Luft ist (nach jedem Rückfall mit doppelter Geduld).
 // apply(q, dyn) setzt um; gemerkt je Grafikkarte, damit der nächste Besuch gleich richtig startet.
 export function createAuto(start, apply) {
-  const a = { q: start.q, dyn: start.dyn, first: !start.saved, t: 0, ms: [], hold: 0, slow: 0, fast: 0, patience: AUTO.patience, raised: false };
+  const min = start.cls === 'soft' ? AUTO.soft : AUTO.min;   // Grafik im Prozessor darf gröber werden
+  const a = { cls: start.cls, q: start.q, dyn: start.dyn, first: !start.saved, t: 0, ms: [], hold: 0, slow: 0, fast: 0, patience: AUTO.patience, raised: false };
   const set = (q, dyn) => {
     if (q === a.q && dyn === a.dyn) return;
     a.q = q; a.dyn = dyn; a.hold = AUTO.hold;
@@ -49,14 +51,18 @@ export function createAuto(start, apply) {
   a.step = (dt, calm, cap) => {
     if (a.hold > 0) { a.hold -= dt; return; }
     if (!calm) return;
+    dt = Math.min(dt, 1);   // Fenster war verdeckt: zählt wie ein langsames Bild (das langsamste Zehntel fällt weg)
     a.ms.push(dt * 1000);
     a.t += dt;
-    if (a.t < (a.first ? AUTO.first : AUTO.win)) return;
+    const crawl = a.q === 1 && a.ms.length >= 3 && a.ms.every((x) => x > AUTO.crawl);
+    if (!crawl && a.t < (a.first ? AUTO.first : AUTO.win)) return;
     const s = a.ms.sort((x, y) => x - y).slice(0, Math.max(1, Math.ceil(a.ms.length * 0.9)));
     const ms = s.reduce((x, y) => x + y, 0) / s.length;
     a.ms = []; a.t = 0;
     // gedrosselte Bildrate (Zahnrad „Bildrate“) ist kein „zu langsam“
     const slow = Math.max(AUTO.slow, cap ? 1250 / cap : 0), fast = Math.max(AUTO.fast, cap ? 1100 / cap : 0);
+    const less = () => Math.max(min, Math.round(a.dyn * Math.max(AUTO.step ** 3, Math.min(AUTO.step, Math.sqrt(slow / ms))) * 100) / 100);
+    if (crawl) { a.first = false; return set(1, less()); }
     if (a.first) {
       // wie früher: deutlich zu langsam → Leicht, sehr schnell auf feinem Schirm → Fein; von „Leicht“ mit Luft → Mittel
       a.first = false;
@@ -75,7 +81,7 @@ export function createAuto(start, apply) {
       if (a.raised) a.patience *= 2;
       a.raised = false;
       if (a.q > 1) set(a.q - 1, a.dyn);
-      else if (a.dyn > AUTO.min) set(1, Math.max(AUTO.min, Math.round(a.dyn * AUTO.step * 100) / 100));
+      else if (a.dyn > min) set(1, less());   // weit zu langsam → bis zu drei Schritte auf einmal
     } else if (a.fast >= a.patience && a.dyn < 1) {
       a.fast = 0;
       a.raised = true;

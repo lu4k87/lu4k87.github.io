@@ -314,7 +314,7 @@ export function create(ctx) {
     spot('caps', 84, 0, 2.2),
     spot('storms', -30, 40, 2.6),
     { id: 'shadow', kind: 'info', pos: shadowPos, focus: () => 1.6, visible: (cam) => shadowOn && facing(shadowPos, cam) > 0.15 },
-    ...moons.map((x) => ({ id: x.id, kind: 'dive', to: x.id, pos: x.pos, focus: () => Math.max(x.mesh.scale.x * x.m.axes[0] * 10, 0.08) })),
+    ...moons.map((x) => ({ id: x.id, kind: 'dive', to: x.id, pos: x.pos, focus: () => Math.max(x.mesh.scale.x * x.m.axes[0] * 10, 0.08), radius: () => x.mesh.scale.x * x.m.r })),
   ];
   hideBehind(hs, [{ center: { x: 0, y: 0, z: 0 }, radius: 1 }]);   // Monde und Orte nie hinter Mars
 
@@ -356,6 +356,7 @@ export function create(ctx) {
   return {
     scene, camera, home, unit: R * 1e3, hotspots: hs, controls, look,
     orbit: { minDistance: 0.003, maxDistance: 60, cineSpeed: 0.35 },
+    body: { r: 1 },   // undurchsichtiger Körper in der Mitte: Flüge führen an ihm vorbei (flightpath.js clearFrame)
     update(dt, tt, cam, flying) {
       t = tt;
       if (!flying && playing) days += dt * SPEEDS[spdIdx][0];

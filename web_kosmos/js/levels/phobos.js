@@ -238,6 +238,9 @@ export function createMarsMoon(ctx, cfg) {
     orbit.update(jd, tmp);
   }
   place();
+  // Ankunft mitten in einer Finsternis (Phobos fast jeder Umlauf, bis 54 min): der Mond stünde schwarz vor Schwarz → die
+  // angezeigte Zeit beginnt am Ende der Finsternis; der Knopf „Nächste Finsternis“ zeigt sie
+  if (state.vis < 0.9) { for (let i = 0; i < 200 && state.vis < 0.98; i++) { jd += m.P / 400; place(); } jd += m.P / 100; place(); }
 
   // ---------- Posen ----------
   // Mond: von der Mars-abgewandten Seite, seitlich versetzt → der Körper links angeschnitten, Mars füllt rechts den Himmel;
@@ -314,9 +317,18 @@ export function createMarsMoon(ctx, cfg) {
   // Zeitpunkt oder null (Deimos: nur um die Tagundnachtgleichen des Mars, daher sucht der Knopf bis zu 2 Marsjahre voraus)
   function eclipseAt(from, until) {
     const step = m.P / 200;
-    const dark = (jj) => { const s = new THREE.Vector3(...marsState(jj).sun), p = tmp2.set(...moonScene(cfg.id, jj)); return s.dot(p) < 0 && p.clone().addScaledVector(s, -s.dot(p)).length() < MARS.rm; };
-    let was = dark(from);
-    for (let j = from + step; j < until; j += step) { const now = dark(j); if (now && !was) return j; was = now; }
+    // steht der Mond d km neben der Schattenlinie, springt die Suche so weit vor, wie er bis zum Rand mindestens braucht
+    const v = 1.1 * 2 * Math.PI * m.a / m.P * Math.sqrt((1 + m.e) / (1 - m.e)), s = new THREE.Vector3();
+    const gap = (jj) => { s.set(...marsState(jj).sun); const p = tmp2.set(...moonScene(cfg.id, jj)), k = s.dot(p); return { back: k < 0, d: p.addScaledVector(s, -k).length() }; };
+    const dark = (g) => g.back && g.d < MARS.rm;
+    let g = gap(from), was = dark(g);
+    for (let j = from; j < until;) {
+      j += Math.max(step, (g.d - MARS.rm) / v);
+      g = gap(j);
+      const now = dark(g);
+      if (now && !was) return j;
+      was = now;
+    }
     return null;
   }
   function goEclipse(t) { jd = t - (m.P / 200) * 3; refreshLayers(); }
@@ -345,6 +357,7 @@ export function createMarsMoon(ctx, cfg) {
     // Station verlassen: gewählten Blick lösen, sonst springt die Kamera nach der nächsten Landung hart auf die alte Pose
     onActive(on) { if (!on) { releaseView(); controls[0].value = 'home'; } },
     scene, camera, home, unit: 1e3, hotspots, controls, ready,
+    body: { r: m.r, host: uPos },   // Flüge zeigen den Mond in beiden Stationen gleich groß und den Planeten (host) an derselben Stelle (flightpath.js match)
     orbit: { minDistance: 0.02, maxDistance: Math.ceil(state.dist * 4), cineSpeed: 0.5 },
     look: { exposure: cfg.exposure, bloom: 0.06, sat: 1.02 },
     update(dt, t, cam, flying) {

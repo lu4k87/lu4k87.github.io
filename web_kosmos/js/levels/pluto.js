@@ -107,7 +107,7 @@ void main() {
     sum += exp(-alt / 0.22) * (1.0 - smoothstep(0.75, 1.0, alt)) * vis * ds / thick;
   }
   float altT = max(sqrt(max(dot(oc, oc) - b * b, 0.0)) - uRp, 0.0) / thick;
-  sum *= 0.6 + 0.4 * sin(altT * 75.0);
+  sum *= 0.86 + (0.12 * sin(altT * 75.0) + 0.08 * sin(altT * 47.0 + 1.3)) * (1.0 - 0.6 * altT);   // zarte, ungleiche Lagen statt Rillen
   float ct = dot(rd, uSunDir), g = 0.65;
   float hg = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * ct, 1.5);
   gl_FragColor = vec4(vec3(0.32, 0.55, 1.0) * sum * (0.12 + 0.45 * hg) * uGain, 1.0);
@@ -302,6 +302,7 @@ export function create(ctx) {
   const axis = pole.clone();
   return {
     scene, camera, home, unit: R_P * 1e3, hotspots, controls, look,
+    body: { c: plutoPos, r: 1 },   // Körper der Station: Flüge zeigen ihn in beiden Stationen gleich groß (flightpath.js match)
     orbit: { minDistance: 0.4, maxDistance: 320, cineSpeed: 0.35 },
     update(dt, t, cam, flying) {
       const l0 = lambda;

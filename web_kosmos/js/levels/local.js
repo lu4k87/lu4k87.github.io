@@ -311,12 +311,12 @@ export function create(ctx) {
     { id: 'future', label: 'Zukunft', type: 'range', show: true, min: 0, max: Math.ceil(tMax / 20) * 20, step: 20, value: 0, fmt: (v) => (v ? `+${(v / 1000).toFixed(1).replace('.', ',')} Mrd. J.` : 'heute'), set: (v) => setFuture(v) },
   ];
   // Blick über die Milchstraße hinweg auf Andromeda: beide auf einer Linie, die Kamera darüber (Abstand oben/unten
-  // statt links/rechts, damit das Bild auch im Hochformat trägt)
+  // statt links/rechts, damit das Bild auch im Hochformat trägt). Kamera so tief, dass die Milchstraße über dem Schriftzug steht
   const u = m31pos.clone().normalize();
   const side = new THREE.Vector3().crossVectors(u, UP).normalize();
   const lift = new THREE.Vector3().crossVectors(side, u).normalize();
-  const target = u.clone().multiplyScalar(170);
-  let home = { pos: u.clone().multiplyScalar(-210).addScaledVector(lift, 135).addScaledVector(side, 45), target };
+  const target = u.clone().multiplyScalar(60);
+  let home = { pos: u.clone().multiplyScalar(-210).addScaledVector(lift, 92).addScaledVector(side, 62), target };
   // Screenshots: ?view=mw | m31 | m33 | lmc setzt die Heimpose nah an die Galaxie
   const view = new URLSearchParams(location.search).get('view');
   const near = { mw: [mw, 48], m31: [m31, 80], m33: [m33, 34], lmc: [lmcG, 26] }[view];

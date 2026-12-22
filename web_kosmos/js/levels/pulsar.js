@@ -589,10 +589,10 @@ export function create(ctx) {
       const ang = Math.acos(Math.min(Math.max(cs, cs2), 1));
       pulse = pulseOn * Math.exp(-((ang / 0.45) ** 2)) * (cs >= cs2 ? 1 : 0.62);
       glare.scale.setScalar(dist * 0.3 * (1 + 0.5 * pulse));
-      glare.material.uniforms.uI.value = THREE.MathUtils.smoothstep(dist, 400, 2000) * (1 + 2.4 * pulse);
+      glare.material.uniforms.uI.value = THREE.MathUtils.smoothstep(dist, 400, 2000) * (1 + 1.3 * pulse);
       glow.scale.setScalar(1 + 0.6 * pulse);
       glow.material.uniforms.uRing.value = lensU.uLens.value * Math.sqrt(2 * R_S * dist) / R_NS;
-      look.bloom = lookBase().bloom + 0.3 * pulse;
+      look.bloom = lookBase().bloom + 0.15 * pulse;
       nsMat.uniforms.uT.value = swirl.userData.u.uT.value = t;
       hs.beam.pos.copy(base.beam).applyMatrix4(mag.matrixWorld);
       hs.field.pos.copy(base.field).applyMatrix4(mag.matrixWorld);
@@ -607,7 +607,7 @@ export function create(ctx) {
       u.uTime.value = t;
       u.uWT.value = windT;
       u.uPhase.value = phase;
-      u.uGain.value = 0.09 * (1 + 1.2 * pulse);
+      u.uGain.value = 0.09 * (1 + 0.35 * pulse);   // heller, wenn der Strahl uns trifft, aber das Bild brennt nicht aus
       wu.uT.value = windT;
       wu.uPhase.value = phase;
       wu.uCam.value = dist;
