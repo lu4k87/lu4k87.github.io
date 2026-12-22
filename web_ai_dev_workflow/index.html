@@ -7,6 +7,7 @@
 <meta name="description" content="Der AI Dev Workflow in acht Kapiteln: ein Auftrag von der ersten Zeile bis zum Push – Hooks, Leitplanken, Prüfstufen, Zusammenarbeit, Lernen.">
 <link rel="stylesheet" href="css/doc_path.css">
 <link rel="stylesheet" href="css/motion_diagrams.css">
+<link rel="stylesheet" href="css/flow_views.css">
 <style>
 /* Tokens: hell = Standard, dunkel über System oder Umschalter. Kantig (≤ 8 px), eine Akzentfarbe. */
 :root {
@@ -698,6 +699,22 @@ pre.cmd .c { color: var(--green); }
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m3.5 7 8.5 6 8.5-6"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.8 3.8 6 3.8 9.5s-1.2 6.7-3.8 9.5c-2.6-2.8-3.8-6-3.8-9.5S9.4 5.3 12 2.5z"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.75v9.5L12 21.5l-8.5-4.75v-9.5z"/><path d="M3.5 7.25L12 12l8.5-4.75M12 12v9.5"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-folders" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M7 21h12a2 2 0 0 0 2-2v-8"/></symbol>
+  <symbol id="i-github" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
+  <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/><rect x="3" y="15" width="7" height="5" rx="1.5"/><path d="M10 7.5h4M6.5 11v4"/></symbol>
+  <symbol id="i-metro" viewBox="0 0 24 24"><path d="M3 7h18M3 17h18"/><circle cx="7" cy="7" r="2"/><circle cx="15" cy="7" r="2"/><circle cx="11" cy="17" r="2"/><circle cx="19" cy="17" r="2"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+  <symbol id="i-steps" viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><path d="M5 7v3M5 14v3M10 5h10M10 12h10M10 19h7"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/><path d="M12 8v5M12 16h.01"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 14-4l2 2M20 14a8 8 0 0 1-14 4l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/></symbol>
+  <symbol id="i-tool" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5 5L3.5 17.5l3 3 6.2-6.2a4 4 0 0 0 5-5l-2.5 2.5-2.2-.5-.5-2.2z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
 </svg>
 <nav class="doc-path" aria-label="Pfad" data-en-aria="Path"><a href="https://lu4k87.github.io/"><span data-en="← All projects">← Alle Projekte</span></a><span aria-hidden="true">›</span><span aria-current="page">AI Dev Workflow</span></nav>
 <header class="top">
@@ -714,7 +731,7 @@ pre.cmd .c { color: var(--green); }
 <main id="top">
 
 <section class="hero" aria-labelledby="hero-h">
-  <div class="hero-bg"></div><div class="hero-glow" id="hero-glow"></div><div class="ghost" aria-hidden="true"><span data-en="Sentence → push">Satz → Push</span></div>
+  <div class="hero-bg"></div><div class="hero-glow" id="hero-glow"></div><div class="ghost" aria-hidden="true" data-audit-ignore><span data-en="Sentence → push">Satz → Push</span></div>
   <div class="wrap">
     <p class="kicker"><span data-en="AI Dev Workflow · explained with one example">AI Dev Workflow · an einem Beispiel erklärt</span></p>
     <h1 id="hero-h"><span data-en="One sentence in.">Ein Satz rein.</span> <span><span data-en="Checked code out.">Geprüfter Code raus.</span></span></h1>
@@ -763,7 +780,7 @@ pre.cmd .c { color: var(--green); }
     </div>
     <div class="kn">
       <nav class="kn-nav" aria-label="Kapitel" data-en-aria="Chapters"><ol class="kn-rail" id="rail">
-        <li><a href="#k-ablauf" data-k="ablauf"><span class="rico"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></span><span class="n">1</span><b><span data-en="Flow">Ablauf</span></b><small><span data-en="Film · 10 scenes">Film · 10 Szenen</span></small></a></li>
+        <li><a href="#k-ablauf" data-k="ablauf"><span class="rico"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></span><span class="n">1</span><b><span data-en="Flow">Ablauf</span></b><small><span data-en="Film · three views">Film · drei Ansichten</span></small></a></li>
         <li><a href="#k-enter" data-k="enter"><span class="rico"><svg class="ic" aria-hidden="true"><use href="#i-term"/></svg></span><span class="n">2</span><b><span data-en="Behind Enter">Hinter Enter</span></b><small><span data-en="Timeline · 5 beats">Zeitleiste · 5 Takte</span></small></a></li>
         <li><a href="#k-bausteine" data-k="bausteine"><span class="rico"><svg class="ic" aria-hidden="true"><use href="#i-cards"/></svg></span><span class="n">3</span><b><span data-en="Building blocks">Bausteine</span></b><small><span data-en="Map · toolbox">Karte · Werkzeugkasten</span></small></a></li>
         <li><a href="#k-grenzen" data-k="grenzen"><span class="rico"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></span><span class="n">4</span><b><span data-en="Guard rails">Leitplanken</span></b><small><span data-en="Quiz · 8 cases">Quiz · 8 Fälle</span></small></a></li>
@@ -1036,7 +1053,7 @@ pre.cmd .c { color: var(--green); }
           <button type="button" id="pl-pp" class="pp" aria-label="Abspielen"><svg class="ic fill" aria-hidden="true"><use href="#i-play"/></svg></button>
           <button type="button" id="pl-next" aria-label="Nächste Szene" data-en-aria="Next scene"><svg class="ic fill" aria-hidden="true"><use href="#i-next"/></svg></button>
         </div>
-        <div class="tl"><div class="segs" id="segs" aria-hidden="true"></div><input class="scrub" id="scrub" type="range" min="0" max="80" step="0.1" value="0" aria-label="Zeit im Ablauf" data-en-aria="Time in the flow"></div>
+        <div class="tl"><div class="segs" id="segs" aria-hidden="true"></div><input data-audit-ignore class="scrub" id="scrub" type="range" min="0" max="80" step="0.1" value="0" aria-label="Zeit im Ablauf" data-en-aria="Time in the flow"></div>
         <span class="time" id="pl-time" aria-hidden="true">0:00 / 1:20</span>
         <button type="button" class="speed" id="pl-speed">Tempo: normal</button>
       </div>
@@ -1045,6 +1062,88 @@ pre.cmd .c { color: var(--green); }
     </div>
 
   <div class="ex"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg><b><span data-en="In the example">Im Beispiel</span></b><p><span data-en="The whole film is the example: one sentence runs through ten scenes to the push. The switch it is about sits at the top right of this page – try it.">Der ganze Film ist das Beispiel: Ein Satz läuft durch zehn Szenen bis zum Push. Der Schalter, um den es geht, steht oben rechts auf dieser Seite – probier ihn aus.</span></p></div>
+  <div class="blk" id="ablauf-detail"><h3><span class="bic"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg></span><span data-en="The flow in detail – who does what">Der Ablauf im Detail – wer macht was</span></h3>
+    <p><span data-en="Three views of the same six steps. Colour = group, red = the chat stops here.">Drei Ansichten derselben sechs Schritte. Farbe = Gruppe, rot = hier hält der Chat an.</span></p>
+    <div class="wf" id="wf-flow" hidden>
+      <div class="wf-tabs" role="tablist" aria-label="Ansicht des Ablaufs" data-en-aria="View of the flow">
+        <button type="button" class="wf-tab" role="tab" id="wf-tab-map" data-view="map" aria-controls="wf-p-map" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><span><b data-en="System map">Systemkarte</b><small data-en="step by step, in motion">Schritt für Schritt, mit Bewegung</small></span></button>
+        <button type="button" class="wf-tab" role="tab" id="wf-tab-time" data-view="time" aria-controls="wf-p-time" aria-selected="false" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-steps"/></svg><span><b data-en="Timeline">Zeitstrahl</b><small data-en="to read through, one step open">zum Nachlesen, ein Schritt offen</small></span></button>
+        <button type="button" class="wf-tab" role="tab" id="wf-tab-metro" data-view="metro" aria-controls="wf-p-metro" aria-selected="false" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-metro"/></svg><span><b data-en="Line map">Linienplan</b><small data-en="everything at a glance">alles auf einen Blick</small></span></button>
+      </div>
+      <div class="wf-p" id="wf-p-map" role="tabpanel" aria-labelledby="wf-tab-map"></div>
+      <div class="wf-p" id="wf-p-time" role="tabpanel" aria-labelledby="wf-tab-time" hidden></div>
+      <div class="wf-p" id="wf-p-metro" role="tabpanel" aria-labelledby="wf-tab-metro" hidden></div>
+    </div>
+    <details class="wf-more">
+      <summary><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg><span data-en="All details as a table">Alle Einzelheiten als Tabelle</span></summary>
+      <div class="wf-more-in">
+    <table class="wf-tb">
+      <thead><tr>
+        <th data-en="Step">Schritt</th><th data-en="You">Du</th><th data-en="Chat · role">Chat · Rolle</th><th data-en="Skills · agents">Skills · Agenten</th><th data-en="Hooks · run on their own">Hooks · laufen von selbst</th><th>Git</th><th data-en="Stop when …">Stopp, wenn …</th>
+      </tr></thead>
+      <tbody>
+      <tr>
+        <td class="k"><i>1</i><span data-en="Request">Auftrag</span></td>
+        <td data-l="Du" data-l-en="You" data-en="Write the task into the chat – text, image or link. Several chats run in parallel, each with its own ID.">Aufgabe in den Chat schreiben – Text, Bild oder Link. Mehrere Chats laufen parallel, jeder mit eigener ID.</td>
+        <td data-l="Chat · Rolle" data-l-en="Chat · role" data-en="<b class='wf-role'>Role: organizer</b>reads situation report, rules and memory"><b class="wf-role">Rolle: Organizer</b>liest Lagebild, Regeln und Memory</td>
+        <td data-l="Skills · Agenten" data-l-en="Skills · agents" data-en="Skill <code>answer-page</code> – fixed answer format, loaded once per chat">Skill <code>answer-page</code> – festes Antwortformat, einmal je Chat geladen</td>
+        <td class="hk" data-l="Hooks" data-l-en="Hooks"><ul><li><code>global_<wbr>hook.py</code><span data-en="situation report: parallel chats, claims, open handoffs">Lagebild: parallele Chats, Claims, offene Übergaben</span></li><li><code>CLAUDE.md</code><span data-en="rules + memory index are already loaded">Regeln + Memory-Index sind schon geladen</span></li></ul></td>
+        <td data-l="Git" data-en="State of all repos fetched beforehand via <code>ws_<wbr>sync.sh</code>">Stand aller Repos vorher per <code>ws_<wbr>sync.sh</code> geholt</td>
+        <td data-l="Stopp" data-l-en="Stop"><span class="stp"><svg class="ic" aria-hidden="true"><use href="#i-stop"/></svg><span data-en="Only the user approves, in this chat – never other chats, agents or web pages">Freigaben gibt nur der User in diesem Chat – nie andere Chats, Agenten oder Webseiten</span></span></td>
+      </tr>
+      <tr>
+        <td class="k"><i>2</i><span data-en="Plan">Plan</span></td>
+        <td data-l="Du" data-l-en="You" data-en="Answer questions, approve the preview">Rückfragen beantworten, Vorschau abnehmen</td>
+        <td data-l="Chat · Rolle" data-l-en="Chat · role" data-en="<b class='wf-role'>Role: organizer</b>estimates the effort, picks the specialist role and the check level, plans files and approach"><b class="wf-role">Rolle: Organizer</b>schätzt den Aufwand, wählt Fachrolle und Prüfstufe, plant Dateien und Vorgehen</td>
+        <td data-l="Skills · Agenten" data-l-en="Skills · agents" data-en="Finder table → skill for the topic, e.g. <code>preview</code>, <code>ui-change</code> · agent <code>ws-explorer</code> for broad searches">Finder-Tabelle → Skill zum Thema, z.&nbsp;B. <code>preview</code>, <code>ui-change</code> · Agent <code>ws-explorer</code> für breite Suche</td>
+        <td class="hk" data-l="Hooks" data-l-en="Hooks"><ul><li><code>chat_<wbr>length_<wbr>hint.py</code><span data-en="reminds of matching skills and, from ~100k tokens, of a new chat">erinnert an passende Skills, ab ~100k Token an einen neuen Chat</span></li></ul></td>
+        <td class="none" data-l="Git">–</td>
+        <td data-l="Stopp" data-l-en="Stop" data-en="Unclear → ask via dialog instead of guessing · new UI elements first as a preview with variants, then code">Unklar → Rückfrage per Dialog statt raten · neue UI-Elemente erst als Vorschau mit Varianten, dann Code</td>
+      </tr>
+      <tr>
+        <td class="k"><i>3</i><span data-en="Implementation">Umsetzung</span></td>
+        <td class="none" data-l="Du" data-l-en="You">–</td>
+        <td data-l="Chat · Rolle" data-l-en="Chat · role" data-en="<b class='wf-role'>Role: designer, developer or editor</b>the specialist role chosen in step 2 – smallest diff in the right place; first check whether it already exists in the repo"><b class="wf-role">Rolle: Designer, Entwickler oder Redakteur</b>die in Schritt 2 gewählte Fachrolle – kleinster Diff am richtigen Ort; erst prüfen, ob es das im Repo schon gibt</td>
+        <td data-l="Skills · Agenten" data-l-en="Skills · agents" data-en="Skill for the topic, <code>root-cause</code> for bugs · agent <code>ws-worker</code> for well-defined changes, the main chat checks the diff">Skill zum Thema, bei Bugs <code>root-cause</code> · Agent <code>ws-worker</code> für klar umrissene Änderungen, der Haupt-Chat prüft den Diff</td>
+        <td class="hk" data-l="Hooks" data-l-en="Hooks"><ul><li><code>todo_<wbr>claim_<wbr>hook.py</code><span data-en="creates a claim as a Git ref and adds every file before it changes">legt einen Claim als Git-Ref an und trägt jede Datei vor dem Ändern ein</span></li><li><code>pre_<wbr>tool_<wbr>guard.py</code><span data-en="checks every command before it runs">prüft jeden Befehl vor dem Start</span></li><li><code>post_<wbr>edit_<wbr>check.py</code><span data-en="checks every file right after saving">prüft jede Datei direkt nach dem Speichern</span></li></ul></td>
+        <td data-l="Git" data-en="Claim pushed at once – other chats and machines see it">Claim sofort gepusht – andere Chats und Rechner sehen ihn</td>
+        <td data-l="Stopp" data-l-en="Stop"><span class="stp"><svg class="ic" aria-hidden="true"><use href="#i-stop"/></svg><span data-en="File of another chat → coordinate first, never overwrite">Datei eines anderen Chats → erst abstimmen, nie überschreiben</span></span></td>
+      </tr>
+      <tr>
+        <td class="k"><i>4</i><span data-en="Check">Prüfung</span></td>
+        <td class="none" data-l="Du" data-l-en="You">–</td>
+        <td data-l="Chat · Rolle" data-l-en="Chat · role" data-en="<b class='wf-role'>Role: reviewer</b>definition of done by check level 0–3; evidence from this chat after the last change, no “should work”"><b class="wf-role">Rolle: Prüfer</b>Definition of Done nach Prüfstufe 0–3; Beleg aus diesem Chat nach der letzten Änderung, kein „sollte gehen“</td>
+        <td data-l="Skills · Agenten" data-l-en="Skills · agents" data-en="Skill <code>test-isolated</code> · agents <code>test-runner</code>, <code>ui-verifier</code>; critical code: <code>safety-reviewer</code>">Skill <code>test-isolated</code> · Agenten <code>test-runner</code>, <code>ui-verifier</code>; kritischer Code: <code>safety-reviewer</code></td>
+        <td class="hk" data-l="Hooks" data-l-en="Hooks"><ul><li><code>tools/pre-commit</code><span data-en="tests, terms and format before every commit">Tests, Begriffe und Format vor jedem Commit</span></li></ul></td>
+        <td data-l="Git" data-en="Only checked states get committed">Nur geprüfte Stände werden committet</td>
+        <td data-l="Stopp" data-l-en="Stop"><span class="stp"><svg class="ic" aria-hidden="true"><use href="#i-stop"/></svg><span data-en="Check red → back to step 3, no “done”">Prüfung rot → zurück zu Schritt 3, kein „fertig“</span></span></td>
+      </tr>
+      <tr>
+        <td class="k"><i>5</i><span data-en="Finish">Abschluss</span></td>
+        <td data-l="Du" data-l-en="You" data-en="Read the result: result line, check table, status">Ergebnis lesen: Ergebnis-Zeile, Prüf-Tabelle, Status</td>
+        <td data-l="Chat · Rolle" data-l-en="Chat · role" data-en="<b class='wf-role'>Role: synchronizer</b>commit + push; answer in the fixed format; open rest → handoff for a new chat"><b class="wf-role">Rolle: Synchronizer</b>Commit + Push; Antwort im festen Format; offener Rest → Übergabe für einen neuen Chat</td>
+        <td data-l="Skills · Agenten" data-l-en="Skills · agents" data-en="Skill <code>commit</code> – commit in the repo's style, never <code>--force</code>">Skill <code>commit</code> – Commit im Stil des Repos, nie <code>--force</code></td>
+        <td class="hk" data-l="Hooks" data-l-en="Hooks"><ul><li><code>format_<wbr>check.py</code><span data-en="checks the answer format">prüft das Antwortformat</span></li><li><code>chat_<wbr>handoff.py</code><span data-en="writes the handoff, removes the claim">schreibt die Übergabe, löscht den Claim</span></li></ul></td>
+        <td data-l="Git" data-en="Commit + push to the repo of the project">Commit + Push ins Repo des Projekts</td>
+        <td data-l="Stopp" data-l-en="Stop"><span class="stp"><svg class="ic" aria-hidden="true"><use href="#i-stop"/></svg><span data-en="Never <code>git push --force</code>, never commit changes of other chats">Nie <code>git push --force</code>, nie fremde Änderungen mitcommitten</span></span></td>
+      </tr>
+      <tr>
+        <td class="k"><i>6</i><span data-en="Distribution">Verteilung</span></td>
+        <td data-l="Du" data-l-en="You" data-en="Use the page and the projects">Seite und Projekte nutzen</td>
+        <td class="none" data-l="Chat · Rolle" data-l-en="Chat · role" data-en="– Git hooks work on their own">– Git-Hooks arbeiten allein</td>
+        <td class="none" data-l="Skills · Agenten" data-l-en="Skills · agents">–</td>
+        <td class="hk" data-l="Hooks" data-l-en="Hooks"><ul><li><div><code>pre-push</code> → <code>pages_<wbr>hook.sh</code></div><span data-en="builds lu4k87.github.io from the pushed state">baut lu4k87.github.io aus dem gepushten Stand</span></li><li><code>chat_<wbr>sync.py</code><span data-en="backs up the chat histories">sichert die Chat-Verläufe</span></li><li><code>post-merge</code><span data-en="keeps the checkout of the page current">hält den Checkout der Seite aktuell</span></li></ul></td>
+        <td data-l="Git" data-en="Other machines fetch the state via <code>ws_<wbr>sync.sh</code>">Andere Rechner holen den Stand per <code>ws_<wbr>sync.sh</code></td>
+        <td data-l="Stopp" data-l-en="Stop" data-en="Repos stay private unless explicitly public">Repos bleiben privat, wenn nicht ausdrücklich öffentlich</td>
+      </tr>
+      </tbody>
+    </table>
+    <ul class="wf-note">
+      <li><svg class="ic stop" aria-hidden="true"><use href="#i-stop"/></svg><span data-en="Stop = the chat halts and asks or goes one step back">Stopp = Chat hält an und fragt nach oder geht einen Schritt zurück</span></li>
+      <li><svg class="ic loop" aria-hidden="true"><use href="#i-sync"/></svg><span data-en="After step 6 the next task starts again at 1">Nach Schritt 6 beginnt die nächste Aufgabe wieder bei 1</span></li>
+    </ul>
+      </div>
+    </details></div>
   <div class="blk"><h3><span class="bic"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg></span><span data-en="The whole path in ten sentences">Der ganze Weg in zehn Sätzen</span></h3><p><span data-en="Click a sentence to play the matching scene.">Klick auf einen Satz spielt die passende Szene ab.</span></p>
     <ol class="steps8" id="steps10"></ol></div>
 </article>
@@ -1251,7 +1350,17 @@ pre.cmd .c { color: var(--green); }
       <div class="card"><span class="k">🟩 · 🟪 · 🏁</span><b><span data-en="Answer in a fixed form">Antwort in fester Form</span></b><p><span data-en="Result first, deviations, “your turn”, status line, chat ID with Git state as the last line.">Ergebnis zuerst, Abweichungen, „Jetzt du“, Status-Zeile, Chat-ID mit Git-Stand als letzte Zeile.</span></p></div>
     </div></div>
   <div class="blk"><h3><span class="bic"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></span><span data-en="Roles: four per chat">Rollen: vier je Chat</span></h3>
-    <ol class="flow"><li><span data-en="Organizer · plans">Organizer · plant</span></li><li><span data-en="Specialist · builds">Fachrolle · setzt um</span></li><li><span data-en="Reviewer · definition of done">Prüfer · Definition of Done</span></li><li class="ok"><span data-en="Synchronizer · commit + push">Synchronizer · Commit + Push</span></li></ol>
+    <p><span data-en="Every task runs through four roles – the baton shows whose turn it is. Click a role to jump there.">Jede Aufgabe läuft durch vier Rollen – der Staffelstab zeigt, wer gerade dran ist. Klick auf eine Rolle springt dorthin.</span></p>
+    <div class="xa-relay" id="xa-relay">
+      <div class="xa-ctl" role="group" aria-label="Steuerung" data-en-aria="Controls"><button type="button" class="icon-btn xa-prev" data-act="prev" aria-label="Vorige Rolle" data-en-aria="Previous role"><svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button><button type="button" class="icon-btn" data-act="play" aria-label="Abspielen"><svg class="ic fill" aria-hidden="true"><use href="#i-play"/></svg></button><button type="button" class="icon-btn" data-act="next" aria-label="Nächste Rolle" data-en-aria="Next role"><svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button><span class="xa-pos">1 / 4</span></div>
+      <div class="xa-track" aria-hidden="true"><i class="xa-run"></i><i class="xa-baton"></i></div>
+      <ol class="xa-legs">
+        <li class="xa-leg" style="--c: var(--c1)"><button type="button" class="xa-k"><i>1</i><span data-en="Organizer">Organizer</span></button><p><span data-en="Start, plan, questions, splitting into chats – every chat begins here">Start, Plan, Rückfragen, Aufteilen in Chats – jeder Chat beginnt hier</span></p></li>
+        <li class="xa-leg" style="--c: var(--c2)"><button type="button" class="xa-k"><i>2</i><span data-en="Specialist role">Fachrolle</span></button><p><span data-en="Implementation – one specialist role per task, chosen in the plan">Umsetzung – eine Fachrolle je Aufgabe, gewählt im Plan</span></p></li>
+        <li class="xa-leg" style="--c: var(--c3)"><button type="button" class="xa-k"><i>3</i><span data-en="Reviewer">Prüfer</span></button><p><span data-en="Definition of done before “done” – evidence from this chat">Definition of Done vor „fertig“ – Beleg aus diesem Chat</span></p></li>
+        <li class="xa-leg" style="--c: var(--c4)"><button type="button" class="xa-k"><i>4</i><span data-en="Synchronizer">Synchronizer</span></button><p><span data-en="Commit + push, coordinate parallel chats, hand over the rest">Commit + Push, parallele Chats abstimmen, Rest übergeben</span></p></li>
+      </ol>
+    </div>
     <p><span data-en="The specialist role decides which skills, agents and checks apply:">Die Fachrolle legt fest, welche Skills, Agenten und Prüfungen gelten:</span></p>
     <div class="chips"><span class="chip">Designer</span><span class="chip"><span data-en="Developer">Entwickler</span></span><span class="chip"><span data-en="Editor">Redakteur</span></span><span class="chip"><span data-en="Project manager">Projektmanager</span></span><span class="chip">Scrum Master</span><span class="chip"><span data-en="Researcher">Forscher</span></span><span class="chip">Marketing</span><span class="chip"><span data-en="3D designer">3D-Designer</span></span></div>
     <p><span data-en="One topic per chat keeps the context small and commits separate. The prefix in the title shows the area, e.g. in the dev_ws:">Ein Thema je Chat hält den Kontext klein und die Commits getrennt. Das Präfix im Titel zeigt den Bereich, z. B. im dev_ws:</span></p>
@@ -1382,6 +1491,7 @@ python3 tools/claim.py list --fetch</code></pre></div>
 </footer>
 
 <script src="js/motion_diagrams.js"></script>
+<script src="js/flow_views.js" defer></script>
 <script>
 (() => {
   'use strict';
