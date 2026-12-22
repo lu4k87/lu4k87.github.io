@@ -203,7 +203,7 @@ export default {
   'asteroid.eros-shape': {
     k: 'scale', h: 60, alt: 'Eros, der Marsmond Phobos und Bennu maßstäblich nebeneinander',
     items: [
-      { l: 'Eros', a: 33, b: 13, t: '33 × 13 × 13 km', hl: true },
+      { l: 'Eros', a: 34, b: 11, t: '34 × 11 × 11 km', hl: true },
       { l: 'Phobos', a: 27, b: 22, t: '27 × 22 × 18 km' },
       { l: 'Bennu', a: 0.49, t: '0,49 km' },
     ],

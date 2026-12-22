@@ -3,7 +3,7 @@
 // Abzeichen mit gewinkelten 45°-Leitlinien (Sechseck wie Biochar), Info-Karte, Messleiste (echtes Maß, Lichtlaufzeit,
 // Entfernung, Blick zurück), Reiseroute, Kapitel-Titel beim Ankommen, Rand-Zug-Anzeige.
 
-import { STATIONS, GROUPS, ROUTE, SOURCES, routeIndex, routeStep, up, entry } from './content.js';
+import { STATIONS, GROUPS, ROUTE, SOURCES, routeIndex, routeStep, up, entry, findStations } from './content.js';
 import { fmtLength, fmtTime, C } from './astro.js';
 import { settings, setSetting, mountSettings, onSettings } from './settings.js';
 import { getLayer, setLayer, fmtVal, paintRange, setControls } from './layers.js';
@@ -21,6 +21,8 @@ const hex = (inner = '', cls = '') => `<svg class="hex ${cls}" viewBox="0 0 40 4
 const num = (id) => String((STATIONS[id] || GROUPS[id]).n).padStart(2, '0');
 // ?dbg: Lage der Abzeichen für tests/overlap.py freigeben (window.__ovl, je Bild neu)
 const DBG = new URLSearchParams(location.search).has('dbg');
+// Trennstellen für lange Namen in den schmalen Handy-Knöpfen – ohne Wörterbuch bricht der Browser sonst mitten in der Silbe („Sonnensy|stem“)
+const soft = (s) => s.replace(/(?<=\p{L}{3})(?=system|nebel|(?:ter)?lings|achtbares|bares|roiden|tarius|fung|straße|misch|versum|ladus|meda)/gu, '\u00ad');
 const hexNum = (n, cls) => hex(`<text x="20" y="24.5" text-anchor="middle">${String(n).padStart(2, '0')}</text>`, cls);
 
 export function createHud(h) {
@@ -164,8 +166,9 @@ export function createHud(h) {
     const q = zbInput.value.trim().toLowerCase();
     zbFound.hidden = !q;
     zbInput.setAttribute('aria-expanded', String(!!q));
-    zbHits = q ? Object.keys(STATIONS).filter((k) => `${STATIONS[k].title} ${STATIONS[k].kicker} ${num(k)}`.toLowerCase().includes(q)).sort(byRank) : [];
-    zbRes.innerHTML = zbHits.map((k) => `<div role="option" class="zb-hit" id="zb-hit-${k}" data-go="${k}" aria-selected="false">${orb(k, 'zb-orb')}<span class="zb-hit-t"><span><b class="n">${num(k)}</b> ${mark(STATIONS[k].title, q)}</span><small>${crumbs(k)} · ${mark(STATIONS[k].kicker, q)}</small></span><span class="w">${esc(fmtLength(STATIONS[k].size.v))}</span></div>`).join('');
+    const found = findStations(q), aka = Object.fromEntries(found.map((f) => [f.id, f.aka]));
+    zbHits = found.map((f) => f.id).sort(byRank);
+    zbRes.innerHTML = zbHits.map((k) => `<div role="option" class="zb-hit" id="zb-hit-${k}" data-go="${k}" aria-selected="false">${orb(k, 'zb-orb')}<span class="zb-hit-t"><span><b class="n">${num(k)}</b> ${mark(STATIONS[k].title, q)}</span><small>${crumbs(k)} · ${mark(STATIONS[k].kicker, q)}${aka[k] ? ` · ${mark(aka[k], q)}` : ''}</small></span><span class="w">${esc(fmtLength(STATIONS[k].size.v))}</span></div>`).join('');
     const all = Object.keys(STATIONS).length;
     zbHint.textContent = zbHits.length ? `${zbHits.length} Treffer aus ${all} Stationen · Pfeiltasten wählen · Enter fliegt hin` : `Keine Station gefunden · Esc leert die Suche`;
     markHit();
@@ -494,12 +497,12 @@ export function createHud(h) {
     // Weiter/Zurück = Reiseroute ohne Rundlauf; Hinaus nur, wenn die Elternstation kein Routen-Nachbar ist (Abstecher)
     const next = routeStep(id, 1), prev = routeStep(id, -1);
     btnOut.hidden = !meta.parent || meta.parent === next || meta.parent === prev;
-    if (meta.parent) $('#nav-out-to').textContent = STATIONS[meta.parent].title;
+    if (meta.parent) $('#nav-out-to').textContent = soft(STATIONS[meta.parent].title);
     btnNext.disabled = !next;
     btnPrev.disabled = !prev;
     $('#nav-next-cap').textContent = next ? `Weiter · ${routeIndex(next) + 1}/${ROUTE.length}` : 'Weiter';
-    $('#nav-next-to').textContent = next ? STATIONS[next].title : 'Ende der Reise';
-    $('#nav-prev-to').textContent = prev ? STATIONS[prev].title : 'Anfang der Reise';
+    $('#nav-next-to').textContent = next ? soft(STATIONS[next].title) : 'Ende der Reise';
+    $('#nav-prev-to').textContent = prev ? soft(STATIONS[prev].title) : 'Anfang der Reise';
     mSizeL.textContent = meta.size ? meta.size.l : 'Größe';
     mSize.textContent = meta.size ? fmtLength(meta.size.v) : '–';
     mLight.textContent = meta.size ? fmtTime(meta.size.v / C) : '–';

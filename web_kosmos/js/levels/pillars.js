@@ -170,7 +170,7 @@ const RES = [0.35, 0.5, 0.7, 1], RES_N = ['Niedrig', 'Mittel', 'Hoch', 'Voll'];
 const STEPS = [64, 96, 128, 160], STEPS_N = ['Grob', 'Mittel', 'Fein', 'Sehr fein'];
 // Zeitraffer des Strömens: Stufen als Vielfaches des Grundtempos
 const SPD = [0.25, 0.5, 1, 2, 4];
-const times = (v) => (v ? `×${String(v).replace('.', ',')}` : 'aus');
+const times = (v) => (v ? `${String(v).replace('.', ',')} ×` : 'aus');
 
 export function create(ctx) {
   const lay = LAYOUT;

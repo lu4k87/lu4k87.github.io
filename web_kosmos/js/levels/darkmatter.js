@@ -19,7 +19,7 @@ import { makeField, atAge, AGE, particleMass } from '../darkmatter.js';
 const N = 128, L = 160, R = 80;
 const T0 = 0.2;   // Start des Zeitraffers [Mrd. Jahre nach dem Urknall, z ≈ 20]
 // Tempo [Mrd. Jahre je Sekunde]; Namen kurz wie an der Erde, sonst ragen sie in der Zeitleiste über den Rand
-const SPEEDS = [[0.25, '250 Mio/s'], [0.5, '500 Mio/s'], [1, '1 Mrd/s'], [2, '2 Mrd/s']];
+const SPEEDS = [[0.25, '250 Mio. J./s'], [0.5, '500 Mio. J./s'], [1, '1 Mrd. J./s'], [2, '2 Mrd. J./s']];
 const SMOOTH = [[0.8, 'sehr fein'], [1.25, 'fein'], [2, 'mittel'], [3.5, 'grob']];
 const num = (v, d = 1) => v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -179,7 +179,7 @@ export function create(ctx) {
 
   const cu = {
     ...shared, uDen: { value: rt.texture }, uInvProj: { value: new THREE.Matrix4() }, uCamWorld: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() },
-    uNbar: { value: n3 / L ** 3 }, uF: { value: 1 }, uView: { value: 0 }, uAbs: { value: 1.1 }, uBg: { value: 0.34 }, uGlow: { value: 1 }, uVel: { value: 1.6 }, uTime: { value: 0 },
+    uNbar: { value: n3 / L ** 3 }, uF: { value: 1 }, uView: { value: 0 }, uAbs: { value: 1.1 }, uBg: { value: 0.35 }, uGlow: { value: 1 }, uVel: { value: 1.6 }, uTime: { value: 0 },
   };
   const comp = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
@@ -318,10 +318,10 @@ export function create(ctx) {
       set: (i, p) => { spdIdx = Math.round(i); if (p && !playing && T >= AGE - 0.01) T = T0; playing = p; }, get: () => ({ value: spdIdx, playing }),
       status: () => `${stamp()} · ${playing ? SPEEDS[spdIdx][1] : 'angehalten'}` },
     { id: 'dmAbs', type: 'range', group: 'Dunkle Materie', label: 'Schwärzung durch die Materie', value: 1.1, min: 0.25, max: 2, step: 0.05, unit: '×', set: (v) => { cu.uAbs.value = v; }, ...lookOnly(0, 'Planetarium') },
-    { id: 'dmBg', type: 'range', label: 'Helligkeit des Hintergrunds', value: 0.34, min: 0.2, max: 1.2, step: 0.05, unit: '×', set: (v) => { cu.uBg.value = v; }, ...lookOnly(0, 'Planetarium') },
+    { id: 'dmBg', type: 'range', label: 'Helligkeit des Hintergrunds', value: 0.35, min: 0.2, max: 1.2, step: 0.05, unit: '×', set: (v) => { cu.uBg.value = v; }, ...lookOnly(0, 'Planetarium') },
     { id: 'dmGlow', type: 'range', label: 'Leuchtkraft der Dichte', value: 1, min: 0.25, max: 3, step: 0.25, unit: '×', set: (v) => { cu.uGlow.value = v; }, active: () => cu.uView.value > 0, only: 'Wirkt in den Looks „Leuchtend“ und „Geschwindigkeit“ (Ansicht).' },
     { id: 'dmVel', type: 'range', label: 'Farbstärke der Geschwindigkeit', value: 1.6, min: 0.5, max: 4, step: 0.1, unit: '×', set: (v) => { cu.uVel.value = v; }, ...lookOnly(2, 'Geschwindigkeit') },
-    { id: 'dmSlab', type: 'range', label: 'Schichtdicke', value: 32, min: 8, max: 160, step: 8, unit: ' Mpc', hint: 'Schnitt quer zur Blickrichtung durch die Mitte; 160 Mpc = ganze Kugel. Dünne Schichten zeigen feine Fäden und Kaustiken, dicke die Überlagerung vieler Strukturen.',
+    { id: 'dmSlab', type: 'range', label: 'Schichtdicke', value: 32, min: 8, max: 160, step: 8, unit: 'Mpc', hint: 'Schnitt quer zur Blickrichtung durch die Mitte; 160 Mpc = ganze Kugel. Dünne Schichten zeigen feine Fäden und Kaustiken, dicke die Überlagerung vieler Strukturen.',
       set: (v) => { shared.uSlab.value = v >= 160 ? 1e4 : v; dirty = true; } },
     { id: 'dmSplat', type: 'range', label: 'Größe der Teilchen', value: 1.6, min: 0.5, max: 2.5, step: 0.1, unit: '× Zelle', set: (v) => { dmMat.uniforms.uSplat.value = v; dirty = true; } },
     { id: 'dmRes', type: 'range', label: 'Auflösung des Dichtebilds', value: ctx.detail > 0.9 ? 0.75 : 0.55, min: 0.35, max: 1, step: 0.05, unit: '×', set: (v) => { resScale = v; fit(); } },

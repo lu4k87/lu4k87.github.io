@@ -164,7 +164,7 @@ export function create(ctx) {
   let spdIdx = 2, wispOn = true, wispT = 0;
   registerLayers('crab', [
     { id: 'clock', type: 'play', group: 'Zeit', label: 'Zeitraffer', value: spdIdx, min: 0, max: SPD.length - 1, step: 1, autoplay: !ctx.still,
-      fmt: (i) => `×${String(SPD[Math.round(i)]).replace('.', ',')}`,
+      fmt: (i) => `${String(SPD[Math.round(i)]).replace('.', ',')} ×`,
       hint: 'Die „Wisps“, Wellen im Wind des Pulsars, laufen vom Ring nach außen zum Torus. Echt dauert das Wochen bis Monate – hier stark beschleunigt.',
       set: (i, playing) => { spdIdx = Math.round(i); wispOn = playing; },
       get: () => ({ value: spdIdx, playing: wispOn }), status: () => (wispOn ? 'Wisps laufen' : 'angehalten') },

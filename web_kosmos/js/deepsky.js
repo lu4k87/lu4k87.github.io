@@ -172,12 +172,12 @@ const strength = () => (URL_K !== null && URL_K !== '' && Number.isFinite(+URL_K
 const live = new Set();
 function apply(group) {
   const k = strength(), { sky, gal, cfg } = group.userData;
-  group.visible = k > 0;
+  group.visible = k > 0 && settings.S.stars;   // „Sternhimmel“ = Hauptschalter, auch an Stationen ohne Sternfeld (Galaxien)
   sky.material.uniforms.uFloor.value = 0.016 * k;
   sky.material.uniforms.uCirrus.value = 0.16 * cfg.cirrus * k;
   if (gal) gal.material.uniforms.uGain.value = cfg.gal * k;
 }
-onSettings((keys) => { if (keys.includes('deep')) live.forEach(apply); });
+onSettings((keys) => { if (keys.includes('deep') || keys.includes('stars')) live.forEach(apply); });
 
 // Hintergrund für Station `id` oder null; group.userData.setPixelRatio(pr) wie beim Sternfeld
 export function createDeepSky(id) {

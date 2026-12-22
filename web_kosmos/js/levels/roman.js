@@ -1,10 +1,10 @@
-// Station 01B4: Nancy-Grace-Roman-Weltraumteleskop (NASA) auf dem Weg nach L2 (Einheit 1 m), Abstecher von Erde & Mond.
+// Station 01B4: Nancy-Grace-Roman-Weltraumteleskop (NASA) am Lagrange-Punkt L2 (Einheit 1 m), Abstecher von Erde & Mond.
 // Szene am Sonne-Erde-System (l2view.js): Sonne bei +x, der Solarflügel-Sonnenschild zeigt zu ihr, das Teleskop blickt
 // quer dazu nach +y. Gestartet am 30.08.2026; Ort ab dem Abtrennen aus den JPL-Bahndaten (l2view.js,
-// `craft: 'roman'`), vor dem Start Modell (`trip`); der Tageszähler der Anreise rechnet bis zur erwarteten Ankunft nach
-// ≈ 100 Tagen.
+// `craft: 'roman'`), vor dem Start Modell (`trip`); der Tageszähler der Anreise rechnet bis zur Ankunft am 08.12.2026,
+// 100 Tage nach dem Start.
 // Modell nach Fotos (Einzelmaße geschätzt): Bus als Sechskant (4 m breit, 2 m hoch, IPAC) mit Antenne (folgt der Erde),
-// Sternsensoren, Düsen; Instrumententräger mit Weitwinkel-Instrument (WFI), Koronograph (CGI) und unteren Sonnenblenden;
+// Sternsensoren, Düsen; Instrumententräger mit Weitwinkel-Instrument (WFI), Koronograf (CGI) und unteren Sonnenblenden;
 // Teleskop in der Außenröhre (2,4-m-Spiegel, Sekundärspiegel auf Streben), Deckel vorn als Hutkrempe auf drei Auslegern;
 // Solarflügel-Sonnenschild aus sechs Feldern (2 fest an der Röhre, 4 ausgeklappt). Details nach Fotos: Spantringe der
 // Außenröhre, Prallblenden innen, Hohlspiegel mit Loch, Streben zu den äußeren Flügeln und Rippen der Felder,

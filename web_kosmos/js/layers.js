@@ -182,7 +182,8 @@ const OPEN_KEY = 'kosmos.cfgopen.v1';
 const openStore = (() => { try { const s = JSON.parse(localStorage.getItem(OPEN_KEY)); return s && typeof s === 'object' ? s : {}; } catch { return {}; } })();
 
 const valid = (l, v) => (l.type === 'toggle' ? typeof v === 'boolean' : typeof v === 'number' && Number.isFinite(v) && v >= l.min && v <= l.max);
-export const fmtVal = (l, v) => (l.fmt ? l.fmt(v) : `${String(v).replace('.', ',')}${l.unit ? ` ${l.unit}` : ''}`);
+// Wert als Text; höchstens 3 Nachkommastellen (Werte aus get() sind krumm), Grad ohne Leerzeichen, echtes Minuszeichen
+export const fmtVal = (l, v) => (l.fmt ? l.fmt(v) : `${String(+(+v).toFixed(3)).replace('.', ',').replace('-', '−')}${l.unit ? `${l.unit === '°' ? '' : ' '}${l.unit}` : ''}`);
 const playing = (l) => (l.get ? !!l.get().playing : !!l.playing);
 const find = (id) => (allOf(currentId) || []).find((l) => l.id === id);
 
@@ -312,8 +313,12 @@ const isWide = (l, subs) => subs.length > 0 || !!picsOf(l) || l.type === 'swatch
 // kurz = passt in eine halbe Spalte: Schalter, Knopf, Auswahlfeld, Zahlen-Regler; ohne Zeitmarken, Detailbild; Name höchstens 30 Zeichen
 // (längere brechen in der halben Kachel auf 4–5 Zeilen um); der Hinweis steht hinter ⓘ und zählt nicht
 // Stufen-Regler mit 3+ benannten Stufen braucht die volle Breite, sonst ragen die Namen („Niedrig“) über den Rand
+// Zwei Werte: Name und Wort des Werts teilen sich eine Zeile („Markierungen | Risse & Chaos“) – zusammen über 20 Zeichen → volle Breite
+const longPair = (l) => choicesOf(l).length === 2 && String(l.label || '').length + Math.max(...choicesOf(l).map(([, n]) => String(n).length)) > 20;
 const isShort = (l) => !l.marks && !l.detail && String(l.label || '').length <= 30 && !(l.ordered && choicesOf(l).length > 2)
-  && (l.type === 'toggle' || l.type === 'action' || isPick(l) || (l.type === 'range' && !isWide(l, [])));
+  && (l.type === 'toggle' || l.type === 'action' || (isPick(l) && !longPair(l)) || (l.type === 'range' && !isWide(l, [])));
+// Unter-Einstellung in halber Spalte: rund 110 px für den Namen – ein Wort über 12 Zeichen („Trümmerwolken“) ragt über den Rand
+const isShortSub = (l) => isShort(l) && String(l.label || '').split(/[\s–-]+/).every((w) => w.length <= 12);
 const shortItem = ({ l, subs }) => isShort(l) && (subs.length === 0 || (subs.length === 1 && isShort(subs[0])));
 // Paare von vorn: zwei kurze Nachbarn → beide halb; eine kurze Zeile allein bleibt voll (keine Lücke im Raster)
 function pairs(list, short) {
@@ -322,7 +327,7 @@ function pairs(list, short) {
   return half;
 }
 const block = (it, half = false) => {
-  const { l, subs } = it, sh = pairs(subs, isShort), cls = (x, xs, h) => `b-item${h ? ' b-half' : isWide(x, xs) ? ' b-wide' : ''}`;
+  const { l, subs } = it, sh = pairs(subs, isShortSub), cls = (x, xs, h) => `b-item${h ? ' b-half' : isWide(x, xs) ? ' b-wide' : ''}`;
   return `<div class="${cls(l, subs, half)}">${rowDev(l)}${subs.length ? `<div class="b-subs"${l.type === 'toggle' ? ` data-subs="${l.id}"` : ''}>${subs.map((x) => `<div class="${cls(x, [], sh.has(x))}">${rowDev(x)}</div>`).join('')}</div>` : ''}</div>`;
 };
 
@@ -366,7 +371,8 @@ const secsOf = (g) => secsHtml(secList(g));
 // Bänder (Design:C): Index -1 = Ereignisse (Block „Zeigen“), sonst Gruppe gs[i]; Kopf = Knopf mit Icon, Name, Kurzstand und Pfeil
 const tid = (i) => (i < 0 ? 'z' : i);
 const evN = () => shows.filter((l) => l.type === 'action').length;
-const bandTitle = (i) => (i < 0 ? 'Ereignisse' : gs[i].segs.length === 1 ? gs[i].segs[0].title : gs[i].title);
+const bandTitle = (i) => (i < 0 ? (evN() ? 'Ereignisse' : 'Zeit') :   // Stationen ohne Ereignis-Knopf: nur Zeitraffer bzw. Zeit-Regler
+   gs[i].segs.length === 1 ? gs[i].segs[0].title : gs[i].title);
 const bandBody = (i) => {
   if (i < 0) return showHtml(shows);
   const g = gs[i];
@@ -376,18 +382,19 @@ const bandBody = (i) => {
 const bandHtml = (i, open) => `<section class="lay-band${open ? ' is-open' : ''}"><h4 class="lay-band-h"><button type="button" class="lay-band-btn" id="lay-t${tid(i)}" data-ltab="${i}" aria-expanded="${open}" aria-controls="lay-p${tid(i)}">`
   + `${icon(i < 0 ? 'time' : gs[i].ico || tabIcon(gs[i].title), 'lay-band-ico')}<span class="lay-band-t">${esc(bandTitle(i))}</span><span class="lay-band-sum" data-bsum="${i}"></span>${icon('chev', 'lay-band-chev')}</button></h4>`
   + `<div class="lay-panel lay-band-b b-body" id="lay-p${tid(i)}" role="region" aria-labelledby="lay-t${tid(i)}"${open ? '' : ' hidden'}>${bandBody(i)}</div></section>`;
-// Kurzstand im Kopf: Schalter an/gesamt, Zahl der Regler, geänderte Werte; Ereignisse: läuft/angehalten · Tempo · nächstes Ereignis
+// Kurzstand im Kopf: Schalter an/gesamt, Zahl der Regler und der Auswahlen, geänderte Werte; Ereignisse: läuft/angehalten · Tempo · nächstes Ereignis
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 function bandSum(i) {
   if (i < 0) {
     const p = shows.find((l) => l.type === 'play');
-    if (!p) return plural(evN(), 'Ereignis', 'Ereignisse');
+    if (!p) return [evN() ? plural(evN(), 'Ereignis', 'Ereignisse') : '', ...shows.filter((l) => l.type === 'range').map((l) => esc(nbsp(fmtVal(l, l.value))))].filter(Boolean).join(' · ');
     const nx = gearEl.querySelector('[data-anext]'), name = nx && !nx.hidden ? nx.querySelector('[data-next-name]').textContent : '';
     return `${playing(p) ? 'läuft' : 'angehalten'} · ${esc(nbsp(fmtVal(p, p.get ? p.get().value : p.value)))}${name ? ` · Nächstes: <b>${esc(name)}</b>` : ''}`;
   }
   const its = itemsOf(gs[i]), tg = its.filter((l) => l.type === 'toggle'), rg = its.filter((l) => l.type === 'range' && !isChoice(l)), dev = its.filter(changed).length;
-  const parts = [tg.length ? `${tg.filter((l) => l.value).length} von ${tg.length} an` : '', rg.length ? plural(rg.length, 'Regler', 'Regler') : ''].filter(Boolean);
-  return `${parts.length ? parts.join(' · ') : plural(its.length, 'Einstellung', 'Einstellungen')}${dev ? ` · <b>${dev} geändert</b>` : ''}`;
+  const ch = its.length - tg.length - rg.length;   // Auswahl: Schalter mit Wort, Stufen, Auswahlfeld, Farbscheiben
+  const parts = [tg.length ? `${tg.filter((l) => l.value).length} von ${tg.length} an` : '', rg.length ? plural(rg.length, 'Regler', 'Regler') : '', ch ? plural(ch, 'Auswahl', 'Auswahlen') : ''].filter(Boolean);
+  return `${parts.join(' · ')}${dev ? ` · <b>${dev} geändert</b>` : ''}`;
 }
 
 function gearHtml(layers) {
@@ -447,8 +454,11 @@ export function rebuildLayers() { render(); }
 // ---------- Zeitachse im Block „Zeigen“ ----------
 const DAY_FMT = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
 const dateOf = (jd) => new Date((jd - 2440587.5) * 864e5);
+const WEEK_FMT = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', timeZone: 'UTC' });   // Wochenschritt: „12. Jan.“ statt „Di 12.“
 const dayLabel = (jd) => { const p = Object.fromEntries(DAY_FMT.formatToParts(dateOf(jd)).map((x) => [x.type, x.value])); return `${p.weekday.replace('.', '')} ${p.day}.`; };
-const inTime = (d) => {
+export const inTime = (d) => {
+  if (d >= 730) return `in ${(d / 365.25).toFixed(1).replace('.', ',')} Jahren`;
+  if (d >= 60) return `in ${Math.round(d)} Tagen`;   // so weit voraus sagen Stunden nichts mehr
   const m = Math.round(d * 1440), dd = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
   if (dd) return `in ${dd} ${dd === 1 ? 'Tag' : 'Tagen'}${h ? ` ${h} h` : ''}`;
   return h ? `in ${h} h${mm ? ` ${mm} min` : ''}` : `in ${Math.max(1, mm)} min`;
@@ -518,7 +528,7 @@ function syncAxis(root) {
   const step = span <= 1.5 ? 0.25 : span <= 12 ? 1 : 7, ticks = [];
   for (let t = Math.ceil((now - 0.5) / step) * step + 0.5; t <= now + span; t += step) {
     const mid = Math.abs(((t - 0.5) % 1 + 1) % 1) < 1e-6;
-    ticks.push({ k: String(Math.round(t * 96)), t, label: mid ? dayLabel(t) : `${Math.round((((t - 0.5) % 1 + 1) % 1) * 24)} h` });
+    ticks.push({ k: String(Math.round(t * 96)), t, label: step > 1 ? WEEK_FMT.format(dateOf(t)) : mid ? dayLabel(t) : `${Math.round((((t - 0.5) % 1 + 1) % 1) * 24)} h` });
   }
   const line = ax.querySelector('[data-aline]'), tbox = ax.querySelector('[data-aticks]'), mbox = ax.querySelector('[data-amarks]');
   keyed(line, ticks.map((tk) => ({ ...tk, k: `s${tk.k}` })), () => node('<span class="zg-tick" aria-hidden="true"></span>'), 's').forEach((el, i) => el.style.setProperty('--x', x(ticks[i].t)));
@@ -585,7 +595,7 @@ function sync() {
       const l = find(i.dataset.lay);
       if (!l) return;
       if (i.type === 'checkbox') i.checked = !!l.value;
-      else { const v = l.type === 'play' && l.get ? l.get().value : l.value; if (document.activeElement !== i) i.value = v; const o = root.querySelector(`[data-lout="${l.id}"]`); if (o) o.textContent = nbsp(fmtVal(l, +i.value)); paintRange(i, l.type === 'play' ? undefined : l.def); }
+      else { const v = l.type === 'play' && l.get ? l.get().value : l.value; if (document.activeElement !== i) i.value = v; const o = root.querySelector(`[data-lout="${l.id}"]`), t = nbsp(fmtVal(l, v)); if (o) o.textContent = t; if (i.getAttribute('aria-valuetext') !== t) i.setAttribute('aria-valuetext', t); paintRange(i, l.type === 'play' ? undefined : l.def); }
     });
     root.querySelectorAll('[data-play]').forEach((b) => {
       const l = find(b.dataset.play);

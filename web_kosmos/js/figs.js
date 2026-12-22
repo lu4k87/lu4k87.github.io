@@ -27,7 +27,7 @@ export const nbsp = (s) => String(s)
   .replace(/([≈≙~±≤≥<>×−]|&lt;|&gt;) (?=\d)/g, `$1${NB}`)
   .replace(/(\b[A-Za-z]\.) (?=[A-Za-z]\.)/g, `$1${NB}`)
   .replace(/([A-ZÄÖÜ][\wäöüß]*) (?=\d+(?:[\s,.;:)]|$))/g, `$1${NB}`)
-  .replace(/(\w-) (?=(?:und|oder|bis|sowie) )/g, `$1${NB}`)     // Kern- und Halbschatten: „Kern-“ nie allein am Zeilenende
+  .replace(/(\w-) (?=(?:und|oder|bis|sowie) )/g, `$1\u2060${NB}`)   // Kern- und Halbschatten: „Kern-“ nie allein am Zeilenende (ohne U+2060 bricht der Browser hinter „-“ um und rückt die nächste Zeile ein)
   .replace(/ – /g, `${NB}– `);
 export const prose = (s) => nbsp(esc(s));
 export const de = (v, d = 0) => v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });

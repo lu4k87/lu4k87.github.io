@@ -127,7 +127,7 @@ void sampleVol(vec3 p, out vec3 e, out float s) {
 // Zahnrad: Auflösung der Wolke (Anteil der Stationsauflösung) und Schritte je Bildpunkt als benannte Stufen
 const RES = [0.35, 0.5, 0.7, 1], RES_N = ['Niedrig', 'Mittel', 'Hoch', 'Voll'];
 const STEPS = [64, 96, 128, 160], STEPS_N = ['Grob', 'Mittel', 'Fein', 'Sehr fein'];
-const times = (v) => (v ? `×${String(v).replace('.', ',')}` : 'aus');
+const times = (v) => (v ? `${String(v).replace('.', ',')} ×` : 'aus');
 
 export function create(ctx) {
   const scene = new THREE.Scene();

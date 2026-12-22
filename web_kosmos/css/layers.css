@@ -59,7 +59,7 @@
 .b-subs { display: flex; flex-direction: column; gap: 8px; margin-left: 4px; padding-left: 12px; border-left: 1px solid var(--line-strong); transition: opacity 0.2s; }
 /* Ebene ohne Wirkung (Hauptschalter aus bzw. anderer Kanal, layers.js active/only): normale Schrift mit Schloss, nie grau;
    der Grund steht darunter, die Zeile bleibt bedienbar */
-:is(.b-subs.is-off, .b-item.is-idle > .lay) .cfg-label::after { content: ""; display: inline-block; width: 13px; height: 13px; margin-left: 6px; vertical-align: -2px; background: currentColor;
+:is(.b-subs.is-off, .b-item.is-idle > .b-row) .cfg-label::after { content: ""; display: inline-block; width: 13px; height: 13px; margin-left: 6px; vertical-align: -2px; background: currentColor;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center / contain no-repeat; }
 @media (max-width: 600px) {
   .bento { grid-template-columns: minmax(0, 1fr); }
@@ -111,29 +111,28 @@ body.is-flying .tl, body.is-intro .tl { opacity: 0; pointer-events: none; }
    Wert). Schmaler (Handy) richtet sich nach der Breite des Fensters (Container cfg in kosmos.css), nicht nach dem Bildschirm. */
 .cfg-pane { --rst: 26px; --row: 30px; }
 /* Gruppen der Einstellungen als quadratische Kacheln mit Icon (User 28.10.2026), gewählt = Akzentfarbe wie die Knöpfe der Kopfleiste
-   (5 Gruppen, eine Reihe, schmal seitlich wischbar) */
-.cfg-jump { flex: none; display: grid; grid-template-columns: repeat(4, minmax(68px, 1fr)); gap: 6px; padding: 12px 18px; border-bottom: 1px solid var(--line);
+   (5 Gruppen, eine Reihe, schmal seitlich wischbar); alle Kacheln gleich hoch, auch neben zweizeiligen Namen (place-items) */
+.cfg-jump { flex: none; display: grid; place-items: stretch; grid-template-columns: repeat(4, minmax(68px, 1fr)); gap: 6px; padding: 12px 18px; border-bottom: 1px solid var(--line);
   overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .cfg-jump::-webkit-scrollbar { height: 4px; }
 .cfg-jump::-webkit-scrollbar-track { background: transparent; }
 .cfg-jump::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 2px; }
-.cfg-tile { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; padding: 6px 4px;
+.cfg-tile { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; padding: 3px;
   border: 1px solid var(--line); border-radius: var(--radius); background: rgba(255, 255, 255, 0.03); color: var(--ink); font: 500 12px/1.2 var(--font); text-align: center; cursor: pointer; transition: background 0.2s, border-color 0.2s, color 0.2s; }
-.cfg-tile-ico { width: 22px; height: 22px; flex: none; }
+.cfg-tile-ico { width: 20px; height: 20px; flex: none; }
 .cfg-tile:hover { background: rgba(255, 255, 255, 0.07); }
 .cfg-tile[aria-selected="true"] { color: var(--accent); border-color: rgba(var(--accent-rgb), 0.6); background: rgba(var(--accent-rgb), 0.12); }
 .cfg-tile:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* Alle Gruppen in einer Reihe kleiner Quadrate (Vorschau 01.11.2026 Kachel:A, ersetzt 5 × 2 vom 29.10.2026): 8 Spalten in
-   Einstellungen (cfg) und Panel Station (st, 5 Kacheln füllen 5 der 8 Spalten), Symbol 16 px, Name 10,5 px, Zahl 10 px, Kachel ≈ 55 px –
+   Einstellungen (cfg) und Panel Station (st, 5 Kacheln füllen 5 der 8 Spalten), Symbol 16 px, Name und Zahl 11 px, Kachel ≈ 59 px –
    quadratisch bleibt Pflicht (User 29.10.2026: nie flache Knöpfe); unter 530 px Breite tragen 8 Spalten „Oberfläche“ nicht mehr
    (tests/settings.py bei 480 px) → 440–529 px wie bisher 5 × 2, schmaler 4 × 2 */
 @container cfg (min-width: 440px) { .cfg-jump { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; } .cfg-tile { gap: 5px; } .cfg-tile-ico { width: 20px; height: 20px; } }
 @container cfg (min-width: 530px) {
   .cfg-jump { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; padding: 8px 18px; }
-  .cfg-tile { gap: 3px; padding: 3px 2px; }
+  .cfg-tile { gap: 2px; padding: 2px 0; }
   .cfg-tile-ico { width: 16px; height: 16px; }
-  .cfg-tile > span { font-size: 10.5px; line-height: 1.15; }
-  .cfg-tile .st-tab-n { font-size: 10px; }
+  .cfg-tile > span { font-size: 11px; line-height: 1.1; letter-spacing: -0.025em; }   /* „Oberfläche“ sonst am Kachelrand */
 }
 }
 /* Zahl der Einstellungen in der Kachel (Kachel:C), Band über der Liste und Text im Fuß entfallen – Geltung und Summe stehen im Kopf */
@@ -144,6 +143,9 @@ body.is-flying .tl, body.is-intro .tl { opacity: 0; pointer-events: none; }
 /* Hinweis hinter ⓘ neben dem Namen (Zeile:A): Knopf 22 px, Text erst nach Klick */
 .b-info { display: inline-grid; place-items: center; width: 22px; height: 22px; margin: -4px 0 -4px 4px; padding: 0; border-radius: 50%; border: 0; background: none; color: var(--accent); vertical-align: middle; cursor: pointer; }
 .b-info svg { width: 15px; height: 15px; }
+/* ⓘ bleibt beim letzten Wort: Platz am Rand des Namens reserviert, der Knopf zählt beim Umbruch mit Breite 0 (sonst stand er allein in Zeile 2) */
+#cfg .cfg-label:has(> .b-info) { padding-right: 26px; }
+#cfg .cfg-label > .b-info { margin-right: -26px; }
 .b-info:hover, .b-info[aria-expanded="true"] { background: rgba(var(--accent-rgb), 0.16); }
 .b-info:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .cfg-pane .b-item > .cfg-note[hidden] { display: none; }
@@ -386,7 +388,7 @@ body.is-flying .tl, body.is-intro .tl { opacity: 0; pointer-events: none; }
 .lay-band-btn:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .lay-band-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .lay-band-ico { width: 18px; height: 18px; flex: none; }
-.lay-band-t { min-width: 0; text-wrap: balance; }
+.lay-band-t { min-width: min-content; text-wrap: balance; }   /* langer Kurzstand („Nächstes: …“) bricht um, der Name wird nie gequetscht */
 .lay-band-sum { margin-left: auto; min-width: 0; font: 500 12.5px/1.35 var(--mono); color: var(--ink-soft); text-align: right; text-wrap: balance; }
 .lay-band-sum b { font-weight: 600; color: var(--accent); white-space: nowrap; }
 .lay-band-chev { width: 16px; height: 16px; flex: none; color: var(--ink-soft); transform: rotate(-90deg); transition: transform 0.2s var(--ease-out); }

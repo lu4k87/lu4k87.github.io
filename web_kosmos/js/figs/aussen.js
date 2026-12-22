@@ -144,7 +144,7 @@ const OCEAN = (on) => ({
     { l: 'Marianengraben', v: 10.935, t: '10,9' },
   ] }],
   cap: 'Dicke der Eiskruste bis zum Ozean, gezeichnet bis zum oberen Wert; zum Vergleich die tiefste Stelle der Erdmeere (Challenger Deep). Am Südpol von Enceladus ist das Eis am dünnsten – dort steigen die Fontänen auf.',
-  s: ['fulchignoni-2005', 'cadek-2016', 'greenaway-2021'],
+  s: ['nasa-titan', 'nasa-enceladus', 'greenaway-2021'],
 });
 const ORBIT2 = (inner, outer, on) => ({
   k: 'orbit', l: 'Saturn', r: 60268, alt: `Bahnen von ${inner[0]} und ${outer[0]} um Saturn von oben, maßstäblich`,
@@ -263,10 +263,10 @@ export default {
     k: 'bars', alt: 'Höhe der Atmosphäre und Luftdruck am Boden: Titan und Erde',
     groups: [
       { t: 'Höhe der Atmosphäre', u: 'km', items: [{ l: 'Titan', v: 600, t: '≈ 600', hl: true }, { l: 'Erde', v: 60, t: '≈ 60' }] },
-      { t: 'Druck am Boden', u: 'Erde = 1', items: [{ l: 'Titan', v: 1.6, t: '1,6', hl: true }, { l: 'Erde', v: 1, t: '1,0' }] },
+      { t: 'Druck am Boden', u: 'Erde = 1', items: [{ l: 'Titan', v: 1.45, t: '1,45', hl: true }, { l: 'Erde', v: 1, t: '1,0' }] },
     ],
-    cap: 'Titans Lufthülle reicht zehnmal so hoch wie die der Erde, am Boden ist der Druck 60 % höher – bei nur einem Siebtel der Schwerkraft (eigene Rechnung aus Masse und Radius).',
-    s: ['fulchignoni-2005', 'nssdc-satsat'],
+    cap: 'Titans Lufthülle reicht zehnmal so hoch wie die der Erde, am Boden ist der Druck 45 % höher – bei nur einem Siebtel der Schwerkraft (eigene Rechnung aus Masse und Radius).',
+    s: ['nasa-titan', 'fulchignoni-2005', 'nssdc-satsat'],
   },
   'titan.kraken': SEAS('kraken'),
   'titan.ligeia': SEAS('ligeia'),
@@ -509,7 +509,7 @@ export default {
     span: [90, 180], spanL: 'rückläufig',
     marks: [{ v: 7.23, t: '7°', l: 'Nereid' }, { v: 157.35, t: '157°', l: 'Triton' }, { v: 174.8, t: '175°', l: 'Phoebe (Saturn)' }],
     cap: 'Bahnneigung gegen den Äquator des Planeten: über 90° heißt rückwärts. Unter den großen Monden läuft nur Triton so, sonst nur kleine Monde wie Phoebe am Saturn.',
-    s: ['nssdc-nepsat', 'nssdc-satsat', 'tryka-1993'],
+    s: ['nssdc-nepsat', 'nssdc-satsat'],
   },
   'triton.geysers': {
     k: 'peaks', alt: 'Höhe der Geysir-Säulen auf Triton im Vergleich zum Mount Everest',

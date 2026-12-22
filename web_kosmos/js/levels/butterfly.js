@@ -95,7 +95,7 @@ const RES = [0.35, 0.5, 0.7, 1], RES_N = ['Niedrig', 'Mittel', 'Hoch', 'Voll'];
 const STEPS = [96, 128, 176, 224], STEPS_N = ['Grob', 'Mittel', 'Fein', 'Sehr fein'];
 // Zeitraffer der Strömung: Stufen als Vielfaches des Grundtempos
 const SPD = [0.25, 0.5, 1, 2, 3];
-const times = (v) => (v ? `×${String(v).replace('.', ',')}` : 'aus');
+const times = (v) => (v ? `${String(v).replace('.', ',')} ×` : 'aus');
 
 export function create(ctx) {
   const scene = new THREE.Scene();

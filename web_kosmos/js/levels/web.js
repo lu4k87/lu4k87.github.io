@@ -297,7 +297,7 @@ ${GAS_FIELD}` });
     { id: 'gasGain', type: 'range', group: 'Gaswolke', label: 'Helligkeit', value: 1, min: 0.25, max: 4, step: 0.25, unit: '×', set: (v) => { gu.uGain.value = v; gas.invalidate(); }, active: () => gas.quad.visible, only: gasOnly },
     { id: 'gasK', type: 'range', label: 'Bewegung des Gases', value: 1, min: 0, max: 4, step: 0.25, fmt: (v) => (v ? `${v} ×` : 'steht'), set: (v) => { gasK = v; }, active: () => gas.quad.visible, only: gasOnly },
     // Reichweite blendet nur aus (Feld bleibt), Fadenbreite und Kontrast wirken live im Strahl
-    { id: 'gasReach', type: 'range', label: 'Reichweite', value: GAS_EXT, min: 25, max: GAS_EXT, step: 25, unit: ' Mpc', set: (v) => { gu.uReach.value = v; gas.invalidate(); }, active: () => gas.quad.visible, only: gasOnly },
+    { id: 'gasReach', type: 'range', label: 'Reichweite', value: GAS_EXT, min: 25, max: GAS_EXT, step: 25, unit: 'Mpc', set: (v) => { gu.uReach.value = v; gas.invalidate(); }, active: () => gas.quad.visible, only: gasOnly },
     { id: 'gasWidth', type: 'range', label: 'Fadenbreite', value: 1, min: 0.5, max: 1.5, step: 0.25, unit: '×', set: (v) => { gu.uWidth.value = v; gas.invalidate(); }, active: () => gas.quad.visible, only: gasOnly },
     { id: 'gasCon', type: 'range', label: 'Kontrast', value: 1, min: 0.5, max: 2.5, step: 0.25, unit: '×', set: (v) => { gu.uCon.value = v; gas.invalidate(); }, active: () => gas.quad.visible, only: gasOnly },
     { id: 'gasSteps', type: 'range', label: 'Detail (Schritte)', value: gu.uSteps.value, min: 64, max: 160, step: 32, set: (v) => { gu.uSteps.value = v; gas.invalidate(); }, active: () => gas.quad.visible, only: gasOnly },

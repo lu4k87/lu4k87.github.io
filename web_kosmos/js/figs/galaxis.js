@@ -34,8 +34,8 @@ const ARMS = (on) => ({
 const GLOB = [['ω Centauri', -10.26, 5.2, true], ['47 Tucanae', -9.42, 4.5], ['M13 (Herkules)', -8.55, 7.1], ['M4 (Skorpion)', -7.19, 2.2]];
 const lum = (mv) => 10 ** (-0.4 * (mv - 4.83));   // in Sonnen-Leuchtkräften (Sonne M_V = 4,83)
 
-// ---------- 06 Crab-Pulsar ----------
-const P = 0.0338, R_NS = 13;                       // s (heute, content.js) · km (NICER, gerundet)
+// ---------- 06 Krebs-Pulsar ----------
+const P = 0.0339, R_NS = 13;                       // s (heute, content.js) · km (NICER, gerundet)
 const R_LC = lightCylinder(P) / 1e3;               // km
 const capD = (p) => 2 * R_NS * Math.sqrt(R_NS / (lightCylinder(p) / 1e3));   // Polkappe Ø im Dipol: r = R·√(R/R_LC)
 const LG = (v, o = 0) => Math.log10(v) + o;        // Balkenlänge logarithmisch
@@ -271,7 +271,7 @@ export default {
     s: ['nomoto-1982', 'fesen-1997'],
   },
   'crab.sync': {
-    k: 'bars', alt: 'Leistung, die der Crab-Pulsar beim Abbremsen abgibt, im Vergleich zur Sonne',
+    k: 'bars', alt: 'Leistung, die der Krebs-Pulsar beim Abbremsen abgibt, im Vergleich zur Sonne',
     groups: [{ t: 'Leistung', u: 'Sonnen', items: [{ l: 'Pulsar', v: 4.5e31 / 3.828e26, t: '≈ 120.000', hl: true }, { l: 'Sonne', v: 1, t: '1' }] }],
     cap: 'Der Pulsar verliert beim Abbremsen 4,5 · 10³¹ W – so viel, wie rund 120.000 Sonnen abstrahlen (eigene Rechnung). Diese Leistung hält den Synchrotronnebel zum Leuchten.',
     s: ['atnf', 'nasa-sun'],
@@ -297,7 +297,7 @@ export default {
   'crab.xray': ELECTRONS('xray'),
   'crab.radio': ELECTRONS('radio'),
 
-  // ---------- 06 Crab-Pulsar ----------
+  // ---------- 06 Krebs-Pulsar ----------
   'pulsar.star': {
     k: 'scale', h: 110, alt: 'Neutronenstern und Marsmond Phobos maßstäblich nebeneinander',
     items: [{ l: 'Neutronenstern', a: 25.4, t: 'Ø ≈ 25 km', hl: true }, { l: 'Phobos', a: 27, b: 22, t: '27 × 22 km' }],
@@ -305,15 +305,15 @@ export default {
     s: ['nicer-2019', 'nasa-phobos'],
   },
   'pulsar.beam': {
-    k: 'range', min: 0, max: 90, step: 15, u: 'Grad zur Drehachse', alt: 'Neigung der Magnetachse und der Sichtlinie zur Drehachse des Crab-Pulsars',
+    k: 'range', min: 0, max: 90, step: 15, u: 'Grad zur Drehachse', alt: 'Neigung der Magnetachse und der Sichtlinie zur Drehachse des Krebs-Pulsars',
     marks: [{ v: 45, t: '≈ 45°', l: 'Magnetachse' }, { v: 61.3, t: '≈ 61°', l: 'Blick zur Erde' }],
     cap: 'Die Magnetachse ist nach Modellen um rund 45° gegen die Drehachse geneigt (umstritten), unsere Sichtlinie um rund 61° (aus der Form des Torus). Der Kegel trifft uns, weil er breiter ist als der Unterschied.',
     s: ['buhler-2014', 'ng-2004'],
   },
   'pulsar.lc': {
-    k: 'scale', h: 84, alt: 'Lichtzylinder des Crab-Pulsars maßstäblich neben Mond und Erde',
+    k: 'scale', h: 84, alt: 'Lichtzylinder des Krebs-Pulsars maßstäblich neben Mond und Erde',
     items: [
-      { l: 'Neutronenstern', a: 2 * R_NS, t: 'Ø 26 km' },
+      { l: 'Neutronenstern', a: 25.4, t: 'Ø ≈ 25 km' },
       { l: 'Lichtzylinder', a: 2 * R_LC, t: `Ø ${fmt(Math.round(2 * R_LC / 10) * 10)} km`, hl: true },
       { l: 'Mond', a: 3474.8, t: 'Ø 3.475 km' },
       { l: 'Erde', a: 12742, t: 'Ø 12.742 km' },
@@ -322,9 +322,9 @@ export default {
     s: ['atnf', 'nasa-moon', 'nasa-earth'],
   },
   'pulsar.field': {
-    k: 'bars', alt: 'Magnetfeld des Crab-Pulsars im Vergleich zum Erdfeld und zum stärksten Dauermagneten im Labor, logarithmisch',
+    k: 'bars', alt: 'Magnetfeld des Krebs-Pulsars im Vergleich zum Erdfeld und zum stärksten Dauermagneten im Labor, logarithmisch',
     groups: [{ t: 'Magnetfeld', u: 'Tesla, logarithmisch', items: [
-      { l: 'Erde', v: LG(3.1e-5, 6), t: '0,00003' }, { l: 'Labor-Rekord', v: LG(45.5, 6), t: '45,5' }, { l: 'Crab-Pulsar', v: LG(3.8e8, 6), t: '380 Mio.', hl: true },
+      { l: 'Erde', v: LG(3.1e-5, 6), t: '0,00003' }, { l: 'Labor-Rekord', v: LG(45.5, 6), t: '45,5' }, { l: 'Krebs-Pulsar', v: LG(3.8e8, 6), t: '380 Mio.', hl: true },
     ] }],
     cap: `Balken logarithmisch, jeder Schritt eine Zehnerpotenz. Das Feld des Pulsars ist rund ${fmt(Math.round(3.8e8 / 3.1e-5 / 1e12))} Billionen-mal so stark wie das der Erde und zehn Millionen-mal stärker als jeder Magnet im Labor (eigene Rechnung).`,
     s: ['nasa-earth', 'hahn-2019', 'atnf'],
@@ -332,9 +332,9 @@ export default {
   'pulsar.wind': WIND('wind'),
   'pulsar.jet': WIND('jet'),
   'pulsar.polecap': {
-    k: 'bars', alt: 'Durchmesser der Polkappe des Crab-Pulsars im Vergleich zu einem Pulsar mit einer Sekunde Periode',
+    k: 'bars', alt: 'Durchmesser der Polkappe des Krebs-Pulsars im Vergleich zu einem Pulsar mit einer Sekunde Periode',
     groups: [{ t: 'Polkappe (Ø)', u: 'km', items: [
-      { l: 'Crab-Pulsar', v: capD(P), t: fmt(capD(P), 1), hl: true }, { l: 'Pulsar mit 1 s', v: capD(1), t: fmt(capD(1), 1) },
+      { l: 'Krebs-Pulsar', v: capD(P), t: fmt(capD(P), 1), hl: true }, { l: 'Pulsar mit 1 s', v: capD(1), t: fmt(capD(1), 1) },
     ] }],
     cap: 'Fußfläche der offenen Feldlinien im Dipol-Modell: r = R·√(R/R_LC) mit R = 13 km (eigene Rechnung). Je schneller ein Pulsar dreht, desto größer die Kappe; bei einer Sekunde Periode misst sie nur gut 400 m.',
     s: ['atnf', 'nicer-2019'],

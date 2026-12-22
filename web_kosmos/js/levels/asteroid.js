@@ -1,7 +1,7 @@
 // Station 02A: Asteroiden aus der Nähe – (16) Psyche, (101955) Bennu, (433) Eros. Einheit = größte Halbachse des Körpers
 // (wechselt mit dem Körper, die Größenskala folgt). Form: Ikosaederkugel, auf der CPU verformt – Grundform nach den
 // Messdaten (Psyche 278 × 238 × 171 km mit den Senken des Radarmodells, Shepard 2021; Bennu Kreisel mit Äquatorwulst,
-// Barnouin 2019; Eros 33 × 13 × 13 km, gebogen), dazu fBm-Rauschen, Krater mit Wall und (Bennu) Felsblöcke als Modell.
+// Barnouin 2019; Eros 34 × 11 × 11 km, gebogen), dazu fBm-Rauschen, Krater mit Wall und (Bennu) Felsblöcke als Modell.
 // Feinrelief (Kleinkrater, Poren, Blöcke, Körnung) als Höhenfeld im Fragment-Shader, Bump nach Mikkelsen 2010 ohne
 // Textur. Licht: Sonne gerichtet mit Schattenwurf (Schatten in Kratern), bläuliches Fülllicht wie in der Darstellung
 // der NASA von Psyche (künstlerisch, abschaltbar), Linsenreflex. Bennu wirft Steinchen aus (Lauretta 2019), im Bild
@@ -22,7 +22,7 @@ const Y = new THREE.Vector3(0, 1, 0);
 export const BODIES = {
   psyche: { name: '(16) Psyche', a: 139, axes: [1, 171 / 278, 238 / 278], period: 4.195948, size: '278 × 238 × 171 km', kind: 0, feat: 16, exposure: 1.0, seed: 16 },
   bennu: { name: '(101955) Bennu', a: 0.26, axes: [1, 0.9, 0.95], period: 4.296, size: '≈ 490 m', kind: 1, feat: 22, exposure: 1.8, seed: 101955 },
-  eros: { name: '(433) Eros', a: 16.5, axes: [1, 13 / 33, 13 / 33], period: 5.27, size: '33 × 13 × 13 km', kind: 2, feat: 20, exposure: 1.0, seed: 433 },
+  eros: { name: '(433) Eros', a: 17, axes: [1, 11 / 34, 11 / 34], period: 5.27, size: '34 × 11 × 11 km', kind: 2, feat: 20, exposure: 1.0, seed: 433 },
 };
 const fmtH = (h) => `${Math.floor(h)} h ${String(Math.round((h % 1) * 60)).padStart(2, '0')} min`;
 
@@ -522,7 +522,7 @@ export function create(ctx) {
     widget: () => `<table><thead><tr><th>Körper</th><th>Größe</th><th>Umdrehung</th></tr></thead><tbody>
       <tr data-b="psyche"><td>Psyche</td><td class="num">278 × 238 × 171 km</td><td class="num">4 h 12 min</td></tr>
       <tr data-b="bennu"><td>Bennu</td><td class="num">≈ 490 m</td><td class="num">4 h 18 min</td></tr>
-      <tr data-b="eros"><td>Eros</td><td class="num">33 × 13 × 13 km</td><td class="num">5 h 16 min</td></tr></tbody></table>
+      <tr data-b="eros"><td>Eros</td><td class="num">34 × 11 × 11 km</td><td class="num">5 h 16 min</td></tr></tbody></table>
       <p class="w-foot">Psyche: Radarmodell (Shepard 2021) · Bennu, Eros: NASA NSSDCA · Missionen: NASA Science.</p>`,
     widgetTick(el, t) {
       if (t - wT < 0.5) return;

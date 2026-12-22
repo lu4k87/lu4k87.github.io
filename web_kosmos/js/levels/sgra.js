@@ -472,23 +472,23 @@ export function create(ctx) {
   const tdeL = (o) => ({ ...o, active: () => view === 'tde', only: TDE_ONLY });
   registerLayers('sgra', [
     { id: 'clock', type: 'play', group: 'Zeit', label: 'Zeitraffer', value: lapseIdx, min: 0, max: LAPSES.length - 1, step: 1, autoplay: !ctx.still,
-      fmt: (i) => (view === 'tde' ? `Film ×${String(FILM[Math.round(i)]).replace('.', ',')}` : `×${LAPSES[Math.round(i)]}`),
+      fmt: (i) => (view === 'tde' ? `Film ${String(FILM[Math.round(i)]).replace('.', ',')} ×` : `${LAPSES[Math.round(i)]} ×`),
       hint: 'Die Scheibe dreht innen schneller als außen (Kepler); ein Umlauf an der innersten stabilen Bahn dauert echt gut eine halbe Stunde. Pause = Echtzeit. In der Ansicht „Sternzerriss“ steuert der Regler das Tempo des Films (78 s für zehn Jahre).',
       set: (i, playing) => { lapseIdx = Math.round(i); if (view === 'tde' && playing && !lapseOn && film.t >= TDE_DUR - 0.05) film.t = 0; lapseOn = playing; },
       get: () => ({ value: lapseIdx, playing: lapseOn }),
-      status: () => (view === 'tde' && tde ? `Sternzerriss · ${whenText(tau)}` : lapseOn ? `Scheibe ×${LAPSES[lapseIdx]}` : 'Echtzeit') },
-    { id: 'riaf', type: 'range', group: 'Gas um das Loch', label: 'Heiße Strömung', min: 0, max: 4, step: 0.1, value: 1, fmt: (v) => (v ? `×${String(v).replace('.', ',')}` : 'aus'),
+      status: () => (view === 'tde' && tde ? `Sternzerriss · ${whenText(tau)}` : lapseOn ? `Scheibe ${LAPSES[lapseIdx]} ×` : 'Echtzeit') },
+    { id: 'riaf', type: 'range', group: 'Gas um das Loch', label: 'Heiße Strömung', min: 0, max: 4, step: 0.1, value: 1, fmt: (v) => (v ? `${String(v).replace('.', ',')} ×` : 'aus'),
       set: (v) => { hazeBase = v; },
       hint: 'Modell: Sgr A* frisst wenig – das Gas bildet eine dünne, heiße und dicke Strömung um die Scheibe. Ihr Licht läuft auf denselben gekrümmten Wegen; Licht, das das Loch fast umrundet, sammelt sich zum hellen Ring am Schatten.' },
     { id: 'plunge', type: 'toggle', label: 'Einfallzone innerhalb 3 Rs', value: true, set: (v) => { u.uPlunge.value = v ? 1 : 0; },
       hint: 'Modell: Innerhalb der innersten stabilen Bahn stürzt das Gas auf Spiralbahnen ins Loch. Sein Licht wird zum Horizont hin immer stärker rotverschoben und verlischt.' },
     { id: 'gas', type: 'toggle', label: 'Gasströme im Zentrum (Minispirale)', value: true, set: (v) => { u.uGas.value = v ? 1 : 0; },
-      hint: 'Ionisierte Gasfäden von Sgr A West, rund 1 bis 3 Lichtjahre um das Loch; Lage und Form hier als Modell, die Fäden werden hinter dem Loch mit gelinst.' },
+      hint: 'Ionisierte Gasfäden von Sgr A West, rund 1 bis 3 Lichtjahre um das Loch; Lage und Form hier als Modell, hinter dem Loch lenkt die Schwerkraft auch ihr Licht ab.' },
     tdeL({ id: 'tdeBeta', type: 'range', group: 'Sternzerriss', label: 'Eindringtiefe β', min: 2, max: 3, step: 0.5, value: 2, fmt: (v) => `β = ${String(v).replace('.', ',')}`,
       set: (v) => { if (v !== beta) { beta = v; if (tde) build(); } },
       hint: 'Gezeitenradius geteilt durch den kleinsten Abstand der Bahn. Ab β ≈ 1,85 wird ein sonnenähnlicher Stern ganz zerrissen (Guillochon & Ramirez-Ruiz 2013). Je tiefer der Vorbeiflug, desto stärker knickt die Bahn ab und desto näher am Loch kreuzt sich der Strom.' }),
-    tdeL({ id: 'tdeWidth', type: 'range', label: 'Breite des Stroms', min: 1, max: 5, step: 1, value: 3, fmt: (v) => `×${v}`, set: (v) => { wScale = v; },
-      hint: 'Modell: anfangs so breit wie der Stern, nach außen mit der Wurzel des Abstands breiter. ×1 = Modellbreite; im Bild sonst kaum sichtbar.' }),
+    tdeL({ id: 'tdeWidth', type: 'range', label: 'Breite des Stroms', min: 1, max: 5, step: 1, value: 3, fmt: (v) => `${v} ×`, set: (v) => { wScale = v; },
+      hint: 'Modell: anfangs so breit wie der Stern, nach außen mit der Wurzel des Abstands breiter. 1 × = Modellbreite; im Bild sonst kaum sichtbar.' }),
     tdeL({ id: 'tdeRim', type: 'toggle', label: 'Roter Rand im Licht des Rückfalls', value: true, set: (v) => { rimOn = v; },
       hint: 'Sobald Gas zurückfällt und aufleuchtet, wird die Oberfläche des Stroms ionisiert; Wasserstoff leuchtet beim Rekombinieren rot (Hα).' }),
     tdeL({ id: 'tdeWind', type: 'toggle', label: 'Ausfluss', value: true, set: (v) => { windOn = v; },
@@ -623,7 +623,7 @@ export function create(ctx) {
         if (tau < tde.tFirst) return `${w} · Trümmerstrom ${fmtAU(sLen)} lang · die gebundene Hälfte kehrt nach rund ${Math.round(tde.tMin / tde.day)} Tagen zurück, die andere entkommt`;
         return `${w} · Rückfall ${mdotE >= 1 ? `${mdotE.toFixed(1).replace('.', ',')}-fach über` : `${Math.round(mdotE * 100)} % der`} Eddington-Rate · Strom kreuzt sich ${fmtAU(tde.cross.r)} vom Loch`;
       }
-      return `${lapseOn ? `Zeitraffer ×${lapse()}` : 'Echtzeit'} · innerste stabile Bahn: Umlauf echt ${Math.round(TAU / OM_ISCO * RS_C / 60)} min${hotOn ? ` · Flare: Umlauf auf 3,5 Rs echt ≈ ${Math.round(TAU / OM_HOT * RS_C / 60)} min` : ''}`;
+      return `${lapseOn ? `Zeitraffer ${lapse()} ×` : 'Echtzeit'} · innerste stabile Bahn: Umlauf echt ${Math.round(TAU / OM_ISCO * RS_C / 60)} min${hotOn ? ` · Flare: Umlauf auf 3,5 Rs echt ≈ ${Math.round(TAU / OM_HOT * RS_C / 60)} min` : ''}`;
     },
     setDetail(d) { u.uSteps.value = steps(d); u.uOct.value = d > 0.7 ? 4 : 3; },
     setPixelRatio(pr, H) {

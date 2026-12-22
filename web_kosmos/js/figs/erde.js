@@ -33,7 +33,7 @@ const HORIZON = (on) => ({
       { l: 'ISS 420 km', v: dip(420), hl: on === 'iss' },
     ] },
   ],
-  cap: `Eigene Rechnung für eine Kugel mit ${de0(R_E)} km Radius, ohne Lichtbrechung. Aus der Station reicht der Blick rund 500-mal so weit wie aus Augenhöhe, und die Kimm liegt fast 20° tiefer als die Waagerechte.`,
+  cap: `Eigene Rechnung für eine Kugel mit ${de0(R_E)} km Radius, ohne Lichtbrechung. Aus der Station reicht der Blick rund 500-mal so weit wie aus Augenhöhe, und die Kimm liegt rund 20° tiefer als die Waagerechte.`,
   s: ['nasa-earth', 'nasa-iss', 'celestrak'],
 });
 
@@ -47,8 +47,8 @@ const SUNFIG = (id) => {
       { l: 'im Erdschatten', d: n, t: `${Math.round(n)} min`, hl: true },
     ],
     cap: id === 'iss'
-      ? 'Ein Umlauf maßstäblich bei Sonne in der Bahnebene, der längsten Nacht (eigene Rechnung aus Höhe und Umlaufzeit, Erdschatten als Zylinder). Steht die Sonne seitlich zur Bahn, wird die Nacht kürzer; einige Tage im Jahr fällt sie ganz aus. 16 Sonnenaufgänge am Tag.'
-      : 'Ein Umlauf maßstäblich bei Sonne in der Bahnebene, der längsten Nacht (eigene Rechnung aus Höhe und Umlaufzeit, Erdschatten als Zylinder). Steht die Sonne seitlich zur Bahn, wird die Nacht kürzer – ganz ausfallen kann sie bei 41,5° Bahnneigung nicht. Gut 15 Sonnenaufgänge am Tag.',
+      ? 'Ein Umlauf maßstäblich bei Sonne in der Bahnebene, der längsten Nacht (eigene Rechnung aus Höhe und Umlaufzeit, Erdschatten als Zylinder). Steht die Sonne seitlich zur Bahn, wird die Nacht kürzer; einige Tage im Jahr fällt sie ganz aus. 15 bis 16 Sonnenaufgänge am Tag.'
+      : 'Ein Umlauf maßstäblich bei Sonne in der Bahnebene, der längsten Nacht (eigene Rechnung aus Höhe und Umlaufzeit, Erdschatten als Zylinder). Steht die Sonne seitlich zur Bahn, wird die Nacht kürzer – ganz ausfallen kann sie bei 41,5° Bahnneigung nicht. 15 bis 16 Sonnenaufgänge am Tag.',
     s: id === 'iss' ? ['nasa-iss', 'celestrak', 'nasa-earth'] : ['celestrak', 'nasa-earth'],
   };
 };

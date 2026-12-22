@@ -9,7 +9,7 @@
 // `?cfg` (auch `?cfg=global`) zeigt die Einstellungen, `?cfg=lay` das Panel Station.
 // Gespeichert in localStorage `kosmos.settings.v1`; clean() prüft jeden Wert, damit kaputte Einträge nichts stören.
 
-import { mountLayers, rebuildLayers, refreshLayers, devLine, devBar, markDevs, paintRange, icon, pickHtml, pickOf, showPick } from './layers.js';
+import { mountLayers, rebuildLayers, refreshLayers, layersOf, devLine, devBar, markDevs, paintRange, icon, pickHtml, pickOf, showPick } from './layers.js';
 import { nbsp } from './figs.js';
 import { SOLAR_SYSTEM } from './content.js';
 
@@ -107,11 +107,19 @@ export function setSetting(key, value) {
 }
 
 // Bewegung der Info-Grafiken: gleicher Speicher wie cards.js figMotion (der Schalter in jeder Karte ist seit 28.10.2026 weg); ohne gemerkten Wert
-// folgt sie „Bewegung“ und dem System
+// folgt sie „Animation“ und dem System
 const FM_KEY = 'kosmos.figmotion.v1';
 const reducedSys = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const figsOn = () => { let v = null; try { v = localStorage.getItem(FM_KEY); } catch { /* privat */ } return v ? v === 'on' : !(reducedSys() || settings.S.motion === 'off'); };
-const setFigs = (on) => { try { localStorage.setItem(FM_KEY, on ? 'on' : 'off'); } catch { /* privat */ } };
+const figsOn = () => { let v = null; try { v = localStorage.getItem(FM_KEY); } catch { /* privat */ } return v ? v === 'on' : figsDef(); };
+const figsDef = () => !(reducedSys() || settings.S.motion === 'off');
+// on = null: gemerkten Wert löschen (↺), dann folgt sie wieder „Animation“; hud.js zeichnet die offene Karte neu
+const setFigs = (on) => {
+  try { if (on === null) localStorage.removeItem(FM_KEY); else localStorage.setItem(FM_KEY, on ? 'on' : 'off'); } catch { /* privat */ }
+  window.dispatchEvent(new CustomEvent('kosmos:figs'));
+};
+
+// Zahl neben einem Regler: Nachkommastellen aus dem Schritt (0,25 → 2 · 1 → keine), Komma, echtes Minuszeichen
+export const numText = (v, step) => v.toFixed((String(step).split('.')[1] || '').length).replace('.', ',').replace('-', '−');
 
 // Auswahl (layers.js pickHtml): 2 Werte als Schalter, geordnete Stufen (ordered) als Rast-Regler, sonst Auswahlfeld
 const PICK = (key, label, opts, ordered = false) => pickHtml(key, label, opts, { ordered, lid: `cfg-${key}` });
@@ -153,18 +161,22 @@ const nRows = (g) => g.rows.filter(([k]) => k !== '#').length;
 // Stationen, an denen eine Zeile etwas ändert (Stand 28.10.2026); Zeile ohne Wirkungs-Schlüssel wirkt an jeder Station
 const NEAR_EARTH = ['earth', 'iss', 'tiangong', 'hubble', 'jwst', 'euclid', 'roman'];   // Ozean + Lufthülle (EARTH_FRAG, ATMO_FRAG)
 const BODIES = SOLAR_SYSTEM.filter((id) => id !== 'sun');   // Planeten und Monde mit spinAxis (axes.js)
+// PLANET_FRAG mit uLook (planetfx.js); Erde, Mond, Venus, Pluto, Sonne und Asteroid haben eigene Shader (gemessen 22.12.2026)
+const LIT = ['solar', 'mercury', 'mars', 'phobos', 'deimos', 'jupiter', 'io', 'europa', 'ganymede', 'callisto', 'saturn', 'titan', 'enceladus', 'uranus', 'miranda', 'neptune', 'triton'];
 const SYMBOLS = ['solar'];   // Asteroiden (levels/solar.js); Satelliten um die Erde haben eigene Regler an der Station (levels/earth.js)
 // createFlare (flare.js), auch über orbitview, l2view, uranusmoon, createMarsMoon; die Sonne hat eigene Optik-Ebenen (levels/sun.js)
 const FLARE = ['earth', 'moon', 'solar', 'sun', 'io', 'europa', 'triton', 'phobos', 'deimos', 'asteroid', 'miranda', 'iss', 'tiangong', 'hubble', 'jwst', 'euclid', 'roman'];
 const FLARE_NOSUN = FLARE.filter((id) => id !== 'sun');
 // Milchstraßenband am Himmel (createStarfield, band > 0): Sonnensystem und Stationen in der Milchstraße
 const MILKY = [...SOLAR_SYSTEM, 'asteroid', 'orion', 'crab', 'pulsar', 'pillars', 'butterfly', 'spider', 'tornado'];
+const here = () => document.documentElement.dataset.station || 'earth';   // aktive Station (main.js activate), nicht der Hash
 // Stationen des Tiefen Himmels meldet deepsky.js (Tabelle DEEP) – kein Import von dort, sonst Kreis settings ↔ deepsky
 let deepAt = [];
 export function setDeepAt(ids) { deepAt = ids; }
 // [Stationen, Ort im Hinweis „Wirkt hier nicht · nur …“]
 const WHERE = {
-  solar: [SOLAR_SYSTEM, 'an Stationen im Sonnensystem'],
+  solar: [SOLAR_SYSTEM, 'an Sonne, Planeten und Monden'],
+  lit: [LIT, 'am Sonnensystem, an Merkur, Mars und Jupiter bis Neptun samt ihren Monden'],
   near: [NEAR_EARTH, 'an der Erde und den Stationen in ihrer Nähe (ISS, Weltraumteleskope)'],
   bodies: [BODIES, 'an Stationen mit Planeten und Monden'],
   sym: [SYMBOLS, 'im Sonnensystem (Asteroiden)'],
@@ -172,8 +184,14 @@ const WHERE = {
   flareNs: [FLARE_NOSUN, 'an Stationen mit der Sonne im Bild; die Sonne selbst hat eine eigene Optik'],
   sky: [() => [...MILKY, ...deepAt], 'an Stationen mit Sternhimmel'],
   deep: [() => deepAt, 'an Stationen mit Tiefem Himmel'],
+  tl: [() => (layersOf(here()).some((l) => l.type === 'play') ? [here()] : []), 'an Stationen mit Zeitraffer'],
   mw: [MILKY, 'an Stationen mit dem Band der Milchstraße am Himmel'],
 };
+// Zeilen, die nur mit ihrem Hauptschalter wirken: Schloss am Namen wie im Panel Station (layers.css), bleiben bedienbar
+const NEEDS = [[(S) => S.stars, ['deep', ...Object.keys(MW)]], [(S) => S.mw, Object.keys(MW).filter((k) => k !== 'mw')],
+  [(S) => S.lens, ['lensAmt', 'lensOptic', 'lensGhost', 'ghostMotion', 'anamorphic']], [(S) => S.lensGhost, ['ghostMotion']],
+  [(S) => S.cine, ['cineDelay', 'cineK']], [(S) => S.cursor !== 'system', ['cursorAll']]];
+const idle = (S, key) => NEEDS.some(([on, keys]) => !on(S) && keys.includes(key));
 const atOf = (x) => (typeof x === 'function' ? x() : x);
 // Reihenfolge: was im Bild ist (Bild, Himmel, Licht, Planeten), dann Bedienung
 const GROUPS = [
@@ -200,17 +218,17 @@ const GROUPS = [
     ['mwGrain', RANGE('mwGrain', 'Einzelsterne im Band', 0, 1, 0.05, '') + NOTE('Anteil des Bandes als einzelne feine Sterne statt Nebel – am deutlichsten beim Hineinzoomen.'), 'mw'],
     ['mwWidth', RANGE('mwWidth', 'Dicke der Scheibe', 0.4, 3, 0.05, '×') + NOTE('Höhe von Sternen und Staub über der Ebene; das Modell wird neu berechnet.'), 'mw'])] },
   { id: 'light', icon: 'sun', title: 'Licht &amp; Schatten', rows: [
-    ...HALF(['sunK', RANGE('sunK', 'Sonnenlicht', 0.25, 4, 0.05, '×') + NOTE('Stärke des direkten Sonnenlichts auf Planeten und Monden.'), 'solar'],
-    ['shade', RANGE('shade', 'Nachtseite aufhellen', 0, 8, 0.25, '×') + NOTE('Restlicht auf der Schattenseite (schon aufgehellt, echt fast schwarz). 0× = ganz dunkel.'), 'solar'],
-    ['shadow', RANGE('shadow', 'Schatten', 0, 1, 0.05, '×') + NOTE('Ringschatten, Wolkenschatten, Mond- und Planetenschatten bei Finsternissen. 0× = keine, 1× = volle Stärke.'), 'solar'],
-    ['soft', RANGE('soft', 'Weiche Schattengrenze', 0, 4, 0.1, '×') + NOTE('Wie weit die Lufthülle Licht über die Tag-Nacht-Grenze streut; 0× = harte Kante.'), 'solar'],
+    ...HALF(['sunK', RANGE('sunK', 'Sonnenlicht', 0.25, 4, 0.05, '×') + NOTE('Stärke des direkten Sonnenlichts auf Planeten und Monden.'), 'lit'],
+    ['shade', RANGE('shade', 'Nachtseite aufhellen', 0, 8, 0.25, '×') + NOTE('Restlicht auf der Schattenseite (schon aufgehellt, echt fast schwarz). 0× = ganz dunkel.'), 'lit'],
+    ['shadow', RANGE('shadow', 'Schatten', 0, 1, 0.05, '×') + NOTE('Ringschatten, Wolkenschatten, Mond- und Planetenschatten bei Finsternissen. 0× = keine, 1× = volle Stärke.'), 'lit'],
+    ['soft', RANGE('soft', 'Weiche Schattengrenze', 0, 4, 0.1, '×') + NOTE('Wie weit die Lufthülle Licht über die Tag-Nacht-Grenze streut; 0× = harte Kante.'), 'lit'],
     ['spec', RANGE('spec', 'Spiegelung der Ozeane', 0, 6, 0.1, '×') + NOTE('Glanzlicht der Sonne auf dem Meer der Erde.'), 'near'],
-    ['gloss', RANGE('gloss', 'Glanz der Oberflächen', 0, 4, 0.1, '×') + NOTE('Zusätzliches Glanzlicht auf Eis, Wolken und Gestein (künstlerisch). 0× = aus.'), 'solar']),
+    ['gloss', RANGE('gloss', 'Glanz der Oberflächen', 0, 4, 0.1, '×') + NOTE('Zusätzliches Glanzlicht auf Eis, Wolken und Gestein (künstlerisch). 0× = aus.'), 'lit']),
     ['rayleigh', TOG('rayleigh', 'Blaue Dämmerung am Erdrand (Rayleigh)'), 'near']] },
   { id: 'planets', icon: 'orbit', title: 'Planeten', rows: [
     ['axes', TOG('axes', 'Drehachsen der Planeten und Monde') + NOTE('Linie über Nord- und Südpol jedes Planeten und Mondes, neigt und dreht sich mit dem Körper. Nordpol eisblau, Südpol grau.'), 'bodies'],
     ['small', RANGE('small', 'Größe der Symbole', 1, 12, 0.5, '×') + NOTE('Asteroiden als vergrößerte Symbole – je größer, desto weniger Objekte (4× → jedes achte); 1× zeigt alle als Lichtpunkte. Satelliten und Trümmer um die Erde: Regler „Größe“ und „Anzahl“ der Station Erde.'), 'sym']] },
-  { id: 'cam', icon: 'cam', title: 'Kamera &amp; Bewegung', rows: [['motion', PICK('motion', 'Bewegung', [['full', 'Voll'], ['calm', 'Ruhig'], ['off', 'Aus']], true) + NOTE('„Aus“ wirkt wie „Bewegung reduzieren“ im System: keine Fahrt von selbst, Wechsel als kurze Überblendung.')],
+  { id: 'cam', icon: 'cam', title: 'Kamera &amp; Bewegung', rows: [['motion', PICK('motion', 'Animation', [['full', 'Voll'], ['calm', 'Ruhig'], ['off', 'Aus']], true) + NOTE('„Aus“ wirkt wie „Bewegung reduzieren“ im System: keine Fahrt von selbst, Wechsel als kurze Überblendung.')],
     SUB('Steuerung'),
     ['fovK', RANGE('fovK', 'Blickwinkel', 0.6, 1.6, 0.05, '×') + NOTE('Über 1× zeigt mehr vom Raum wie ein Weitwinkel, unter 1× rückt die Szene heran wie ein Teleobjektiv.')],
     ...HALF(['rotK', RANGE('rotK', 'Drehtempo', 0.25, 3, 0.05, '×') + NOTE('Wie weit die Kamera beim Ziehen mit Maus oder Finger dreht.')],
@@ -235,12 +253,12 @@ const GROUPS = [
     SUB('Galaxien im Vorbeiflug'),   // Fahrt Kosmisches Netz → Lokale Gruppe (galaxyflight.js; Vorschau 08.11.2026 „Hubble-Look-Regler“ F2)
     ...HALF(['flyBlue', RANGE('flyBlue', 'Arme blau', 0, 2, 0.1, '×') + NOTE('Farbe der Arme nach außen wie bei NGC 4536; 0× = warmweiß.')],
       ['flyFib', RANGE('flyFib', 'Staubfasern', 0, 2, 0.1, '×') + NOTE('Feine dunkle Fasern in den Armen; 0× = glatte Staubbahnen.')])] },
-  { id: 'ui', icon: 'ui', title: 'Oberfläche', rows: [['panel', TOG('panel', 'Infotafel zeigen')], ['scaleCompare', TOG('scaleCompare', 'Maßstabs-Vergleich')], ['timeline', TOG('timeline', 'Zeitleiste der Station zeigen')],
-    ['', TOG('', 'Grafiken bewegt', '', 'data-figs')],
-    ['cursor', PICK('cursor', 'Mauszeiger', CURSORS) + NOTE('Nur mit Maus oder Touchpad. Bei Bewegung „Ruhig“ oder „Aus“ ohne Umlauf und Schweif.')],
+  { id: 'ui', icon: 'ui', title: 'Oberfläche', rows: [['panel', TOG('panel', 'Infotafel zeigen')], ['scaleCompare', TOG('scaleCompare', 'Maßstabs-Vergleich')], ['timeline', TOG('timeline', 'Zeitleiste der Station zeigen'), 'tl'],
+    ['figs', TOG('', 'Grafiken bewegt', '', 'data-figs') + NOTE('Bewegte Zeichnungen in den Info-Karten. Ohne eigene Wahl folgen sie „Animation“ unter „Kamera &amp; Bewegung“.')],
+    ['cursor', PICK('cursor', 'Mauszeiger', CURSORS) + NOTE('Nur mit Maus oder Touchpad. Bei Animation „Ruhig“ oder „Aus“ ohne Umlauf und Schweif.')],
     ['cursorAll', PICK('cursorAll', 'Mauszeiger gilt', [['scene', 'Nur Szene'], ['all', 'Überall']]) + NOTE('„Nur Szene“: über Panels und Suche der Zeiger des Systems. „Überall“: auch dort, nur in Textfeldern bleibt die Schreibmarke. Wirkt nicht bei Mauszeiger „System“.')]] },
   { id: 'perf', icon: 'perf', title: 'Leistung', rows: [['quality', PICK('quality', 'Qualität', [['auto', 'Auto'], ['1', 'Niedrig'], ['2', 'Mittel'], ['3', 'Hoch']], true)],
-    ['fpsCap', PICK('fpsCap', 'Bildrate', [['0', 'Frei'], ['60', '60 Bilder/s'], ['30', '30 Bilder/s']], true) + NOTE('30 Bilder/s spart am Laptop Strom und Lüfter.')]] },
+    ['fpsCap', PICK('fpsCap', 'Bildrate', [['0', 'Frei'], ['30', '30 Bilder/s'], ['60', '60 Bilder/s']], true) + NOTE('30 Bilder/s spart am Laptop Strom und Lüfter.')]] },
 ];
 const N_GLOBAL = GROUPS.reduce((n, g) => n + nRows(g), 0);
 // „Alle zurücksetzen“ der Einstellungen
@@ -264,7 +282,7 @@ function infoButtons(root) {
     note.hidden = true;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'b-info'; b.innerHTML = INFO_ICO;
-    b.setAttribute('aria-label', 'Hinweis'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', note.id);
+    b.setAttribute('aria-label', `Hinweis zu ${label.textContent.trim()}`); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', note.id);
     b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); note.hidden = !note.hidden; b.setAttribute('aria-expanded', String(!note.hidden)); });
     label.appendChild(b);
   });
@@ -273,7 +291,7 @@ export function mountSettings(root, btn, lay = document.getElementById('btn-lay'
   root.innerHTML = `
     <header class="st-head">
       ${btn.querySelector('svg').outerHTML.replace('<svg ', '<svg class="st-ico" ')}
-      <h2 class="st-h" id="cfg-h"><span>Allgemeine Einstellungen</span><span class="st-n">gilt an allen Stationen · ${N_GLOBAL} Einstellungen</span></h2>
+      <h2 class="st-h" id="cfg-h"><span>Allgemeine Einstellungen</span><span class="st-n">gilt an allen Stationen · ${N_GLOBAL}&nbsp;Einstellungen</span></h2>
       <button type="button" class="icon-btn icon-btn--sm" id="btn-cfg-close" aria-label="Allgemeine Einstellungen schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     </header>
     <div class="cfg-view" id="cfg-v-gl">
@@ -305,10 +323,13 @@ export function mountSettings(root, btn, lay = document.getElementById('btn-lay'
     root.querySelectorAll('input[type=checkbox][data-key]').forEach((i) => { i.checked = !!S[i.dataset.key]; });
     root.querySelectorAll('input[type=range][data-key]').forEach((i) => {
       i.value = S[i.dataset.key];
-      root.querySelector(`[data-out="${i.dataset.key}"]`).textContent = String(S[i.dataset.key].toFixed((String(i.step).split('.')[1] || '').length || 1)).replace('.', ',');   // Stellen aus dem Schritt (0,25 → 2)
+      const o = root.querySelector(`[data-out="${i.dataset.key}"]`), unit = o.parentElement.querySelector('.cfg-unit').textContent;
+      o.textContent = numText(S[i.dataset.key], i.step);
+      i.setAttribute('aria-valuetext', `${o.textContent}${unit[0] === ':' || !unit ? '' : ' '}${unit}`);   // Vorleser: „1,5 ×“ statt „1.5“
       paintRange(i, DEFAULTS[i.dataset.key]);
     });
-    markDevs(root.querySelector('#cfg-v-gl'), (k) => S[k] !== DEFAULTS[k]);
+    root.querySelectorAll('[data-dev-of]').forEach((d) => d.closest('.b-item').classList.toggle('is-idle', idle(S, d.dataset.devOf)));
+    markDevs(root.querySelector('#cfg-v-gl'), (k) => (k === 'figs' ? figsOn() !== figsDef() : S[k] !== DEFAULTS[k]));
   };
   const num = (k, v) => (typeof DEFAULTS[k] === 'number' ? +v : v);
   // Kacheln der Gruppen: genau eine Gruppe sichtbar; Kacheln und Fuß stehen, nur die Gruppe dazwischen scrollt
@@ -323,7 +344,7 @@ export function mountSettings(root, btn, lay = document.getElementById('btn-lay'
   // Ausgrauen (User 28.10.2026): Zeile ohne Wirkung an der aktuellen Station gesperrt + Hinweis „Wirkt hier nicht · nur …“;
   // Kachel abgedimmt, wenn in ihrer Gruppe nichts wirkt; Überschrift nennt die Zahl (Vorschau 28.10.2026 Grau:A)
   applyNA = () => {
-    const id = document.documentElement.dataset.station || 'earth';   // aktive Station (main.js activate), nicht der Hash
+    const id = here();
     vGl.querySelectorAll('.b-item[data-w]').forEach((it) => {
       const na = !atOf(WHERE[it.dataset.w][0]).includes(id);
       it.classList.toggle('is-na', na);
@@ -355,11 +376,11 @@ export function mountSettings(root, btn, lay = document.getElementById('btn-lay'
     const b = e.target.closest('[data-key][data-val]');
     if (b) setSetting(b.dataset.key, num(b.dataset.key, b.dataset.val));
     const r = e.target.closest('[data-reset]');
-    if (r && vGl.contains(r)) for (const k of r.dataset.reset === '*' ? GLOBAL_KEYS : [r.dataset.reset]) setSetting(k, DEFAULTS[k]);
+    if (r && vGl.contains(r)) for (const k of r.dataset.reset === '*' ? GLOBAL_KEYS : [r.dataset.reset]) { if (k === 'figs') { setFigs(null); sync(); } else setSetting(k, DEFAULTS[k]); }
   });
   root.addEventListener('input', (e) => {
     const i = e.target;
-    if (i.matches('[data-figs]')) { setFigs(i.checked); window.dispatchEvent(new CustomEvent('kosmos:figs')); return; }   // hud.js: offene Karte
+    if (i.matches('[data-figs]')) { setFigs(i.checked); sync(); return; }
     if (i.dataset.pick) { setSetting(i.dataset.pick, num(i.dataset.pick, pickOf(i))); return; }
     if (i.matches('[data-mwstyle]')) { if (i.value) for (const [k, v] of Object.entries(MW_STYLES.find(([id]) => id === i.value)[2])) setSetting(k, v); return; }
     if (!i.dataset.key) return;

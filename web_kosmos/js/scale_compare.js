@@ -44,7 +44,7 @@ export const SCALE_COMPARISONS = {
         name: 'Erde & Monde',
         items: [
           { name: 'Erde', size: '12.742 km', r: 46, color: 'radial-gradient(circle at 35% 35%, #60a5fa, #1e3a8a)', type: 'globe' },
-          { name: 'Mond', size: '3.474 km', r: 13, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
+          { name: 'Mond', size: '3.475 km', r: 13, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
         ],
         note: 'Die Erde hat den 3,7-fachen Durchmesser und fasst 50-mal das Volumen des Mondes.',
       },
@@ -53,7 +53,7 @@ export const SCALE_COMPARISONS = {
         items: [
           { name: 'Erde', size: '12.742 km', r: 42, color: 'radial-gradient(circle at 35% 35%, #60a5fa, #1e3a8a)', type: 'globe' },
           { name: 'Venus', size: '12.104 km', r: 40, color: 'radial-gradient(circle at 35% 35%, #fde68a, #d97706)', type: 'globe' },
-          { name: 'Mars', size: '6.779 km', r: 22, color: 'radial-gradient(circle at 35% 35%, #f87171, #991b1b)', type: 'globe' },
+          { name: 'Mars', size: '6.792 km', r: 22, color: 'radial-gradient(circle at 35% 35%, #f87171, #991b1b)', type: 'globe' },
         ],
         note: 'Venus ist fast eine Zwillingsschwester der Erde (95 % des Durchmessers), Mars dagegen nur etwa halb so groß.',
       },
@@ -61,7 +61,7 @@ export const SCALE_COMPARISONS = {
         name: 'vs. Jupiter',
         items: [
           { name: 'Erde', size: '12.742 km', r: 10, color: 'radial-gradient(circle at 35% 35%, #60a5fa, #1e3a8a)', type: 'globe' },
-          { name: 'Jupiter', size: '139.820 km', r: 54, color: 'radial-gradient(circle at 35% 35%, #fed7aa, #c2410c)', type: 'globe' },
+          { name: 'Jupiter', size: '142.984 km', r: 54, color: 'radial-gradient(circle at 35% 35%, #fed7aa, #c2410c)', type: 'globe' },
         ],
         note: 'Jupiter ist elfmal breiter als die Erde; mehr als 1.300 Erdkugeln würden in sein Inneres passen.',
       },
@@ -72,7 +72,7 @@ export const SCALE_COMPARISONS = {
       {
         name: 'Mond vs. Erde',
         items: [
-          { name: 'Mond', size: '3.474 km', r: 16, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
+          { name: 'Mond', size: '3.475 km', r: 16, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
           { name: 'Erde', size: '12.742 km', r: 48, color: 'radial-gradient(circle at 35% 35%, #60a5fa, #1e3a8a)', type: 'globe' },
         ],
         note: 'Der Monddurchmesser entspricht ungefähr der Breite des australischen Kontinents.',
@@ -80,9 +80,9 @@ export const SCALE_COMPARISONS = {
       {
         name: 'Große Eismonde',
         items: [
-          { name: 'Ganymed', size: '5.268 km', r: 38, color: 'radial-gradient(circle at 35% 35%, #e2e8f0, #334155)', type: 'globe' },
+          { name: 'Ganymed', size: '5.262 km', r: 38, color: 'radial-gradient(circle at 35% 35%, #e2e8f0, #334155)', type: 'globe' },
           { name: 'Titan', size: '5.150 km', r: 37, color: 'radial-gradient(circle at 35% 35%, #fde047, #ca8a04)', type: 'globe' },
-          { name: 'Mond', size: '3.474 km', r: 25, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
+          { name: 'Mond', size: '3.475 km', r: 25, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
         ],
         note: 'Unser Mond ist der fünftgrößte Mond im Sonnensystem – Ganymed und Titan sind sogar größer als Merkur.',
       },
@@ -94,8 +94,8 @@ export const SCALE_COMPARISONS = {
         name: 'Mars vs. Erde & Mond',
         items: [
           { name: 'Erde', size: '12.742 km', r: 44, color: 'radial-gradient(circle at 35% 35%, #60a5fa, #1e3a8a)', type: 'globe' },
-          { name: 'Mars', size: '6.779 km', r: 23, color: 'radial-gradient(circle at 35% 35%, #f87171, #991b1b)', type: 'globe' },
-          { name: 'Mond', size: '3.474 km', r: 12, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
+          { name: 'Mars', size: '6.792 km', r: 23, color: 'radial-gradient(circle at 35% 35%, #f87171, #991b1b)', type: 'globe' },
+          { name: 'Mond', size: '3.475 km', r: 12, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
         ],
         note: 'Mars hat gut die halbe Erdgröße, besitzt aber ohne Ozeane fast dieselbe Landfläche wie die Erde.',
       },
@@ -142,8 +142,8 @@ export const SCALE_COMPARISONS = {
       {
         name: 'Gasriesen vs. Erde',
         items: [
-          { name: 'Jupiter', size: '139.822 km', r: 48, color: 'radial-gradient(circle at 35% 35%, #fed7aa, #c2410c)', type: 'globe' },
-          { name: 'Saturn', size: '116.460 km', r: 40, color: 'radial-gradient(circle at 35% 35%, #fef08a, #ca8a04)', type: 'globe' },
+          { name: 'Jupiter', size: '142.984 km', r: 48, color: 'radial-gradient(circle at 35% 35%, #fed7aa, #c2410c)', type: 'globe' },
+          { name: 'Saturn', size: '120.536 km', r: 40, color: 'radial-gradient(circle at 35% 35%, #fef08a, #ca8a04)', type: 'globe' },
           { name: 'Erde', size: '12.742 km', r: 8, color: 'radial-gradient(circle at 35% 35%, #60a5fa, #1e3a8a)', type: 'globe' },
         ],
         note: 'Allein der Große Rote Fleck auf Jupiter ist größer als die gesamte Erde.',
@@ -151,12 +151,12 @@ export const SCALE_COMPARISONS = {
       {
         name: 'Galileische Monde',
         items: [
-          { name: 'Ganymed', size: '5.268 km', r: 32, color: 'radial-gradient(circle at 35% 35%, #e2e8f0, #334155)', type: 'globe' },
+          { name: 'Ganymed', size: '5.262 km', r: 32, color: 'radial-gradient(circle at 35% 35%, #e2e8f0, #334155)', type: 'globe' },
           { name: 'Kallisto', size: '4.821 km', r: 29, color: 'radial-gradient(circle at 35% 35%, #94a3b8, #1e293b)', type: 'globe' },
           { name: 'Io', size: '3.643 km', r: 22, color: 'radial-gradient(circle at 35% 35%, #fef08a, #ea580c)', type: 'globe' },
           { name: 'Europa', size: '3.122 km', r: 19, color: 'radial-gradient(circle at 35% 35%, #e0f2fe, #0284c7)', type: 'globe' },
         ],
-        note: 'Ganymed ist der größte Mond des Sonnensystems und übertrifft sogar den Planeten Merkur (4.880 km).',
+        note: 'Ganymed ist der größte Mond des Sonnensystems und übertrifft sogar den Planeten Merkur (4.879 km).',
       },
     ],
   },
@@ -166,7 +166,7 @@ export const SCALE_COMPARISONS = {
         name: 'vs. Erdmond & Europa',
         items: [
           { name: 'Io', size: '3.643 km', r: 35, color: 'radial-gradient(circle at 35% 35%, #fef08a, #ea580c)', type: 'globe' },
-          { name: 'Erdmond', size: '3.474 km', r: 33, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
+          { name: 'Erdmond', size: '3.475 km', r: 33, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
           { name: 'Europa', size: '3.122 km', r: 30, color: 'radial-gradient(circle at 35% 35%, #e0f2fe, #0284c7)', type: 'globe' },
         ],
         note: 'Io ist fast genau so groß wie unser Mond, wird aber durch Gezeitenkräfte zum vulkanischsten Körper im Sonnensystem.',
@@ -179,7 +179,7 @@ export const SCALE_COMPARISONS = {
         name: 'vs. Erdmond',
         items: [
           { name: 'Europa', size: '3.122 km', r: 32, color: 'radial-gradient(circle at 35% 35%, #e0f2fe, #0284c7)', type: 'globe' },
-          { name: 'Erdmond', size: '3.474 km', r: 36, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
+          { name: 'Erdmond', size: '3.475 km', r: 36, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
         ],
         note: 'Obwohl Europa kleiner als unser Mond ist, birgt ihr globaler Ozean mehr flüssiges Wasser als alle Meere der Erde zusammen.',
       },
@@ -190,9 +190,9 @@ export const SCALE_COMPARISONS = {
       {
         name: 'Größte Monde',
         items: [
-          { name: 'Ganymed', size: '5.268 km', r: 42, color: 'radial-gradient(circle at 35% 35%, #e2e8f0, #334155)', type: 'globe' },
-          { name: 'Merkur', size: '4.880 km', r: 39, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #64748b)', type: 'globe' },
-          { name: 'Erdmond', size: '3.474 km', r: 28, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
+          { name: 'Ganymed', size: '5.262 km', r: 42, color: 'radial-gradient(circle at 35% 35%, #e2e8f0, #334155)', type: 'globe' },
+          { name: 'Merkur', size: '4.879 km', r: 39, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #64748b)', type: 'globe' },
+          { name: 'Erdmond', size: '3.475 km', r: 28, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
         ],
         note: 'Ganymed übertrifft den Planeten Merkur um 8 % an Durchmesser und besitzt als einziger Mond ein eigenes Magnetfeld.',
       },
@@ -203,9 +203,9 @@ export const SCALE_COMPARISONS = {
       {
         name: 'vs. Merkur & Ganymed',
         items: [
-          { name: 'Ganymed', size: '5.268 km', r: 40, color: 'radial-gradient(circle at 35% 35%, #e2e8f0, #334155)', type: 'globe' },
+          { name: 'Ganymed', size: '5.262 km', r: 40, color: 'radial-gradient(circle at 35% 35%, #e2e8f0, #334155)', type: 'globe' },
           { name: 'Kallisto', size: '4.821 km', r: 37, color: 'radial-gradient(circle at 35% 35%, #94a3b8, #1e293b)', type: 'globe' },
-          { name: 'Erdmond', size: '3.474 km', r: 27, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
+          { name: 'Erdmond', size: '3.475 km', r: 27, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
         ],
         note: 'Kallisto erreicht 99 % des Merkur-Durchmessers, hat wegen ihres Eisanteils aber nur ein Drittel seiner Masse.',
       },
@@ -216,11 +216,11 @@ export const SCALE_COMPARISONS = {
       {
         name: 'Saturn & Ringe vs. Erde',
         items: [
-          { name: 'Saturn', size: '116.460 km', r: 36, color: 'radial-gradient(circle at 35% 35%, #fef08a, #ca8a04)', type: 'globe' },
-          { name: 'Ringe', size: '282.000 km', r: 52, color: 'none', type: 'ring' },
+          { name: 'Saturn', size: '120.536 km', r: 36, color: 'radial-gradient(circle at 35% 35%, #fef08a, #ca8a04)', type: 'globe' },
+          { name: 'Ringe', size: '273.560 km', r: 52, color: 'none', type: 'ring' },
           { name: 'Erde', size: '12.742 km', r: 7, color: 'radial-gradient(circle at 35% 35%, #60a5fa, #1e3a8a)', type: 'globe' },
         ],
-        note: 'Saturns Hauptringe spannen 282.000 km weit – mehr als zwei Drittel der Distanz von der Erde zum Mond.',
+        note: 'Saturns Hauptringe spannen rund 274.000 km weit – mehr als zwei Drittel der Distanz von der Erde zum Mond.',
       },
     ],
   },
@@ -231,7 +231,7 @@ export const SCALE_COMPARISONS = {
         items: [
           { name: 'Erde', size: '12.742 km', r: 46, color: 'radial-gradient(circle at 35% 35%, #60a5fa, #1e3a8a)', type: 'globe' },
           { name: 'Titan', size: '5.150 km', r: 27, color: 'radial-gradient(circle at 35% 35%, #fde047, #ca8a04)', type: 'globe' },
-          { name: 'Mond', size: '3.474 km', r: 18, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
+          { name: 'Mond', size: '3.475 km', r: 18, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
         ],
         note: 'Titan ist der zweitgrößte Mond und der einzige Himmelskörper außer der Erde mit einer dichten Stickstoff-Atmosphäre.',
       },
@@ -243,7 +243,7 @@ export const SCALE_COMPARISONS = {
         name: 'vs. Großbritannien',
         items: [
           { name: 'Enceladus', size: '504 km Ø', r: 36, color: 'radial-gradient(circle at 35% 35%, #f8fafc, #94a3b8)', type: 'globe' },
-          { name: 'Mond', size: '3.474 km', r: 52, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
+          { name: 'Mond', size: '3.475 km', r: 52, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
         ],
         note: 'Enceladus würde bequem auf die Fläche Großbritanniens passen, speist aber den gesamten E-Ring des Saturns.',
       },
@@ -254,11 +254,11 @@ export const SCALE_COMPARISONS = {
       {
         name: 'Eisriesen vs. Erde',
         items: [
-          { name: 'Uranus', size: '50.724 km', r: 42, color: 'radial-gradient(circle at 35% 35%, #a5f3fc, #0891b2)', type: 'globe' },
-          { name: 'Neptun', size: '49.244 km', r: 40, color: 'radial-gradient(circle at 35% 35%, #93c5fd, #1d4ed8)', type: 'globe' },
+          { name: 'Uranus', size: '51.118 km', r: 42, color: 'radial-gradient(circle at 35% 35%, #a5f3fc, #0891b2)', type: 'globe' },
+          { name: 'Neptun', size: '49.528 km', r: 40, color: 'radial-gradient(circle at 35% 35%, #93c5fd, #1d4ed8)', type: 'globe' },
           { name: 'Erde', size: '12.742 km', r: 15, color: 'radial-gradient(circle at 35% 35%, #60a5fa, #1e3a8a)', type: 'globe' },
         ],
-        note: 'Uranus ist viermal so breit wie die Erde und rotiert um 98° gekippt fast auf seiner Bahnlinie.',
+        note: 'Uranus ist viermal so breit wie die Erde. Seine Achse ist um 98° gekippt: Er liegt fast auf der Seite.',
       },
     ],
   },
@@ -270,7 +270,7 @@ export const SCALE_COMPARISONS = {
           { name: 'Miranda', size: '471 km', r: 35, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
           { name: 'Enceladus', size: '504 km', r: 38, color: 'radial-gradient(circle at 35% 35%, #f8fafc, #94a3b8)', type: 'globe' },
         ],
-        note: 'Miranda besitzt mit Verona Rupes die höchste bekannte Klippe des Sonnensystems (rund 20 km senkrechter Abgrund).',
+        note: 'Miranda besitzt mit Verona Rupes die höchste bekannte Klippe des Sonnensystems (rund 20 km hoch).',
       },
     ],
   },
@@ -279,8 +279,8 @@ export const SCALE_COMPARISONS = {
       {
         name: 'vs. Uranus & Erde',
         items: [
-          { name: 'Neptun', size: '49.244 km', r: 40, color: 'radial-gradient(circle at 35% 35%, #93c5fd, #1d4ed8)', type: 'globe' },
-          { name: 'Uranus', size: '50.724 km', r: 42, color: 'radial-gradient(circle at 35% 35%, #a5f3fc, #0891b2)', type: 'globe' },
+          { name: 'Neptun', size: '49.528 km', r: 40, color: 'radial-gradient(circle at 35% 35%, #93c5fd, #1d4ed8)', type: 'globe' },
+          { name: 'Uranus', size: '51.118 km', r: 42, color: 'radial-gradient(circle at 35% 35%, #a5f3fc, #0891b2)', type: 'globe' },
           { name: 'Erde', size: '12.742 km', r: 15, color: 'radial-gradient(circle at 35% 35%, #60a5fa, #1e3a8a)', type: 'globe' },
         ],
         note: 'Obwohl minimal kleiner als Uranus, ist Neptun durch seine höhere Dichte massereicher (17 Erdmassen).',
@@ -294,7 +294,7 @@ export const SCALE_COMPARISONS = {
         items: [
           { name: 'Triton', size: '2.707 km', r: 34, color: 'radial-gradient(circle at 35% 35%, #fbcfe8, #be185d)', type: 'globe' },
           { name: 'Pluto', size: '2.376 km', r: 30, color: 'radial-gradient(circle at 35% 35%, #fed7aa, #9a3412)', type: 'globe' },
-          { name: 'Erdmond', size: '3.474 km', r: 44, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
+          { name: 'Erdmond', size: '3.475 km', r: 44, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
         ],
         note: 'Triton ist ein eingefangenes Kuipergürtel-Objekt – er ähnelt Pluto stark, ist aber etwas größer.',
       },
@@ -305,7 +305,7 @@ export const SCALE_COMPARISONS = {
       {
         name: 'Pluto & Charon vs. Mond',
         items: [
-          { name: 'Erdmond', size: '3.474 km', r: 46, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
+          { name: 'Erdmond', size: '3.475 km', r: 46, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
           { name: 'Pluto', size: '2.376 km', r: 31, color: 'radial-gradient(circle at 35% 35%, #fed7aa, #9a3412)', type: 'globe' },
           { name: 'Charon', size: '1.212 km', r: 16, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
         ],
@@ -318,8 +318,8 @@ export const SCALE_COMPARISONS = {
       {
         name: 'Sonne vs. Planeten',
         items: [
-          { name: 'Sonne', size: '1.392.700 km', r: 52, color: 'radial-gradient(circle at 35% 35%, #fef08a, #b45309)', type: 'globe' },
-          { name: 'Jupiter', size: '139.822 km', r: 12, color: 'radial-gradient(circle at 35% 35%, #fed7aa, #c2410c)', type: 'globe' },
+          { name: 'Sonne', size: '1.391.400 km', r: 52, color: 'radial-gradient(circle at 35% 35%, #fef08a, #b45309)', type: 'globe' },
+          { name: 'Jupiter', size: '142.984 km', r: 12, color: 'radial-gradient(circle at 35% 35%, #fed7aa, #c2410c)', type: 'globe' },
           { name: 'Erde', size: '12.742 km', r: 4, color: 'radial-gradient(circle at 35% 35%, #60a5fa, #1e3a8a)', type: 'globe' },
         ],
         note: 'In die Sonne würde die Erde rund 1,3 Millionen Mal hineinpassen; sie vereint 99,86 % der gesamten Masse des Sonnensystems.',
@@ -331,8 +331,8 @@ export const SCALE_COMPARISONS = {
       {
         name: 'Planeten-Ordnung',
         items: [
-          { name: 'Sonne', size: '1.392.700 km', r: 45, color: 'radial-gradient(circle at 35% 35%, #fef08a, #b45309)', type: 'globe' },
-          { name: 'Jupiter', size: '139.822 km', r: 16, color: 'radial-gradient(circle at 35% 35%, #fed7aa, #c2410c)', type: 'globe' },
+          { name: 'Sonne', size: '1.391.400 km', r: 45, color: 'radial-gradient(circle at 35% 35%, #fef08a, #b45309)', type: 'globe' },
+          { name: 'Jupiter', size: '142.984 km', r: 16, color: 'radial-gradient(circle at 35% 35%, #fed7aa, #c2410c)', type: 'globe' },
           { name: 'Erde', size: '12.742 km', r: 6, color: 'radial-gradient(circle at 35% 35%, #60a5fa, #1e3a8a)', type: 'globe' },
         ],
         note: 'Das Sonnensystem besteht zu 99,86 % aus der Sonne. Alle Planeten zusammen sind nur ein winziger Staubrest.',

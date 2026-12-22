@@ -72,7 +72,7 @@ void sampleVol(vec3 p, out vec3 e, out float s) {
   float dTip = (rp * rp - Q) / sqrt(4.0 * rp * rp + dQ * dQ * m * m * m * m) - wave;
   float d = mix((rp - R) / sqrt(1.0 + dR * dR), dTip, smoothstep(LT - 1.2, LT - 0.4, ha))
           - 0.1 * f.g * uWarp;                       // kleinräumig verbeult: der Umriss läuft nirgends als gerade Linie
-  // H2-Haut der Keulen (Webb potm2510a): kein glatter Ballon, sondern ein Netz aus Fäden längs der Strömung; die Haut wird zur
+  // H₂-Haut der Keulen (Webb potm2510a): kein glatter Ballon, sondern ein Netz aus Fäden längs der Strömung; die Haut wird zur
   // Spitze dicker und löchriger, die Kappe reißt auf (offene Enden), außen hängen Strähnen (Ausfransen). Nach außen läuft die
   // Haut weich und ungleich breit aus, Strähnen hängen an der ganzen Wand (an der Spitze am längsten) – eine dünne, scharfe
   // Schale zeichnete am Rand der Keule eine harte, helle Linie
@@ -130,7 +130,7 @@ const RES = [0.35, 0.5, 0.7, 1], RES_N = ['Niedrig', 'Mittel', 'Hoch', 'Voll'];
 const STEPS = [96, 128, 176, 224], STEPS_N = ['Grob', 'Mittel', 'Fein', 'Sehr fein'];
 // Zeitraffer der Knoten: Stufen als Vielfaches des Grundtempos
 const SPD = [0.25, 0.5, 1, 2, 3];
-const times = (v) => (v ? `×${String(v).replace('.', ',')}` : 'aus');
+const times = (v) => (v ? `${String(v).replace('.', ',')} ×` : 'aus');
 // Startformen der Keulen (Vorschau 28.10.2026 „echte Nebelform“: alle drei gewählt → Standard = Mischung aus A, B, C);
 // die Formwahl setzt nur die Regler, jeder bleibt einzeln verstellbar
 const FORM_N = ['Mischung', 'Fadennetz', 'Zerfranst', 'Wellen'];
@@ -248,7 +248,7 @@ export function create(ctx) {
     { id: 'form', type: 'range', group: 'Keulen', label: 'Form der Keulen', min: 0, max: 3, step: 1, value: 0, fmt: (i) => FORM_N[i],
       set: (i) => { if (formReady) for (const [k, v] of Object.entries(FORMS[i])) setLayer('spider', k, v); },
       hint: 'Fadennetz wie bei Webb, zerfranste offene Spitzen, gewellte Wände wie bei Hubble – oder die Mischung. Setzt die Regler darunter.' },
-    { id: 'h2', type: 'range', label: 'H2-Haut der Keulen', min: 0, max: 4, step: 0.25, value: 1, fmt: times, set: to('uH2'),
+    { id: 'h2', type: 'range', label: 'H₂-Haut der Keulen', min: 0, max: 4, step: 0.25, value: 1, fmt: times, set: to('uH2'),
       hint: 'Warmer molekularer Wasserstoff (2,12 µm) umrandet beide Keulen wie eine Blase; angeregt durch Stöße des schnellen Ausflusses.' },
     { id: 'fil', type: 'range', label: 'Fäden in der Haut', min: 0, max: 3, step: 0.25, value: F0.fil, fmt: times, set: to('uFil'),
       hint: 'Die Haut ist ein Netz feiner Fäden längs der Strömung; aus 0 wird eine glatte, gleichmäßig dünne Haut.' },
@@ -291,9 +291,9 @@ export function create(ctx) {
       star.material.uniforms.uGain.value = breathe ? 1 + 0.15 * Math.sin(t * Math.PI * 2 * 0.2) : 1;
       vol.render(cam);
     },
-    live: () => ({ nircam: 'Webb NIRCam: H2-Keulen blau, [Fe II] violett, Kern rot (Brα), Staubkokon orange; Zentralstern rot durch heißen Staub',
+    live: () => ({ nircam: 'Webb NIRCam: H₂-Keulen blau, [Fe II] violett, Kern rot (Brα), Staubkokon orange; Zentralstern rot durch heißen Staub',
       vis: 'Hubble, sichtbares Licht: Hα und [N II] rot, die Innenränder an der Taille als „Hörner“, Zentralstern blau',
-      layers: 'Schichten: H2-Haut, Innenränder, [Fe II], Kern, PAH-Kokon und Torus je in eigener Farbe' })[mode],
+      layers: 'Schichten: H₂-Haut, Innenränder, [Fe II], Kern, PAH-Kokon und Torus je in eigener Farbe' })[mode],
     setPixelRatio(pr, H) {
       sky.userData.setPixelRatio(pr);
       for (const p of [star, field3, knots]) p.userData.setPx(pr, H, camera.fov);

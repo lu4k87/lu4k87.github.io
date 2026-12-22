@@ -406,7 +406,7 @@ export function create(ctx) {
     { id: 'marks', type: 'toggle', label: 'Leuchtpunkte der Stationen', value: true, set: (v) => marks.forEach((k) => { k.m.visible = v; }) },
     ...lookLayers(look, () => gal.userData.setLook(...lookVec(look))),
     { id: 'clock', type: 'play', group: 'Zeit', label: 'Drehung im Zeitraffer', value: spinIdx, min: 0, max: SPINS.length - 1, step: 1, autoplay: false,
-      fmt: (i) => `${num(SPINS[Math.round(i)])} Mio. Jahre/s`,
+      fmt: (i) => `${num(SPINS[Math.round(i)])} Mio. J./s`,
       hint: 'Sterne, Arme und die Leuchtpunkte der Stationen drehen differentiell: innen schneller, außen langsamer (flache Rotationskurve ≈ 230 km/s).',
       set: (i, playing) => { spinIdx = Math.round(i); rate = playing ? SPINS[spinIdx] : 0; },
       get: () => ({ value: spinIdx, playing: rate > 0 }), status: () => (T > 0 ? `Seit heute: ${T.toFixed(0)} Mio. Jahre` : 'Stand heute') },
@@ -416,7 +416,7 @@ export function create(ctx) {
     { id: 'nebDust', type: 'range', sub: true, label: 'Staub', value: 1, min: 0, max: 2, step: 0.1, unit: '×', set: (v) => neb.setDust(v), ...nebOnly },
     { id: 'nebGlim', type: 'toggle', sub: true, label: 'Glimmen der Gaswolken', value: true, set: (v) => neb.setGlim(v), ...nebOnly },
     { id: 'fermiGain', type: 'range', group: 'Fermi-Blasen', label: 'Helligkeit', value: 1, min: 0.25, max: 5, step: 0.25, unit: '×',
-      set: (v) => { fermi.material.uniforms.uGain.value = 0.09 * v; }, active: () => fermi.visible, only: 'Erst im Reiter Station unter Ansicht „Fermi-Blasen“ einschalten.' },
+      set: (v) => { fermi.material.uniforms.uGain.value = 0.09 * v; }, active: () => fermi.visible, only: 'Wirkt erst, wenn „Fermi-Blasen“ unter „Ansicht“ an ist.' },
   ]);
   const controls = [
     { id: 'lines', label: 'Linien', value: 'off', options: [['off', 'Aus'], ['on', 'Sonnenbahn + Sichtlinien']], set: (v) => { sunOrbit.visible = sight.visible = v === 'on'; } },

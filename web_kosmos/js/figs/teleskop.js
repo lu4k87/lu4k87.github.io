@@ -182,11 +182,11 @@ export default {
     s: ['esa-euclid'],
   },
   'euclid.survey': {
-    k: 'bars', alt: 'Himmelsfläche: ganzer Himmel 41.253 Quadratgrad, weite Durchmusterung 15.000, tiefe Felder 50',
+    k: 'bars', alt: 'Himmelsfläche: ganzer Himmel 41.253 Quadratgrad, weite Durchmusterung 14.000, tiefe Felder 53',
     groups: [{ t: 'Fläche am Himmel', u: 'Quadratgrad', items: [
-      { l: 'ganzer Himmel', v: 41253, t: '41.253' }, { l: 'weite Durchmusterung', v: 15000, t: '≈ 15.000', hl: true }, { l: 'drei tiefe Felder', v: 50 },
+      { l: 'ganzer Himmel', v: 41253, t: '41.253' }, { l: 'weite Durchmusterung', v: 14000, t: '≈ 14.000', hl: true }, { l: 'drei tiefe Felder', v: 53 },
     ] }],
-    cap: 'Ganzer Himmel als eigene Rechnung (4π im Bogenmaß). Die Milchstraße und die Ekliptik mit ihrem Staub bleiben ausgespart – darum reicht ein gutes Drittel.',
+    cap: 'Ganzer Himmel als eigene Rechnung (4π im Bogenmaß). Die Milchstraße und die Ekliptik mit ihrem Staub bleiben ausgespart – darum reicht ein Drittel.',
     s: ['mellier-2025', 'esa-euclid'],
   },
   'euclid.data': {
@@ -209,15 +209,16 @@ export default {
   'roman.wfi': SENSORS('wfi'),
   'roman.hga': DATA('roman'),
   'roman.trip': {
-    k: 'timeline', alt: 'Zeitleiste Roman: Start 30.08.2026, Koronograph an 01.09., erstes Testbild 15.09., Instrument scharf 14.10.2026',
+    k: 'timeline', alt: 'Zeitleiste Roman: Start 30.08.2026, Koronograf an 01.09., erstes Testbild 15.09., Instrument scharf 14.10., Ankunft an L2 08.12.2026',
     items: [
       { d: '2026-08-30', t: '30.08.2026', l: 'Start', l2: 'Falcon Heavy' },
-      { d: '2026-09-01', t: '01.09.2026', l: 'Deckel, Antenne', l2: 'Koronograph an' },
+      { d: '2026-09-01', t: '01.09.2026', l: 'Deckel, Antenne', l2: 'Koronograf an' },
       { d: '2026-09-15', t: '15.09.2026', l: 'erstes Testbild', l2: 'Weitwinkel-Instrument' },
-      { d: '2026-10-14', t: '14.10.2026', l: 'scharfgestellt', l2: '63 nm statt 90 nm', hl: true },
+      { d: '2026-10-14', t: '14.10.2026', l: 'scharfgestellt', l2: '63 nm statt 90 nm' },
+      { d: '2026-12-08', t: '08.12.2026', l: 'Ankunft', l2: 'Bahn um L2', hl: true },
     ],
-    cap: 'Inbetriebnahme auf dem Weg nach L2; die Ankunft in der Bahn um L2 wird nach rund 100 Tagen erwartet, also Anfang Dezember 2026.',
-    s: ['nasa-roman-launch', 'stsci-roman-wfi'],
+    cap: 'Inbetriebnahme auf dem Weg nach L2; nach 100 Tagen brachte ein Schub von 6 Sekunden Roman in die Bahn um L2.',
+    s: ['nasa-roman-launch', 'nasa-roman-l2', 'stsci-roman-wfi'],
   },
   'roman.earth': SKY('earth'),
   'roman.moon': SKY('moon'),

@@ -47,12 +47,12 @@ export default {
   'mars.olympus': {
     k: 'peaks', alt: 'Höhe von Olympus Mons, Mauna Kea und Mount Everest maßstäblich',
     items: [
-      { l: 'Olympus Mons', h: 40, t: 'über 40 km', sub: 'Fuß bis Gipfel', wide: true, hl: true },
+      { l: 'Olympus Mons', h: 21.9, t: 'knapp 22 km', sub: 'Fuß bis Gipfel', wide: true, hl: true },
       { l: 'Mauna Kea', h: 10.211, t: '10,2 km', sub: 'ab Meeresgrund' },
       { l: 'Mount Everest', h: 8.848, t: '8,8 km', sub: 'über dem Meer' },
     ],
     cap: 'Höhen maßstäblich, Breiten schematisch. Die Grundfläche von Olympus Mons ist so groß wie der US-Bundesstaat Arizona.',
-    s: ['plescia-2004', 'usgs-hawaii'],
+    s: ['plescia-2004', 'nasa-mars-facts', 'usgs-hawaii'],
   },
   'mars.valles': {
     k: 'bars', alt: 'Valles Marineris und Grand Canyon: Länge, Breite und Tiefe im Vergleich',
@@ -62,7 +62,7 @@ export default {
       { t: 'Tiefe', u: 'km', items: [{ l: 'Valles Marineris', v: 9.3, t: '9,3 (größte)', hl: true }, { l: 'Grand Canyon', v: 1.6, t: '1,6 (mittel)' }] },
     ],
     cap: 'Grand Canyon: Länge entlang des Colorado, größte Breite von Rand zu Rand, mittlere Tiefe (National Park Service).',
-    s: ['plescia-2004', 'nps-grca'],
+    s: ['nasa-mars-facts', 'nps-grca'],
   },
   'mars.caps': {
     k: 'polar', edge: 50, grid: [80, 70, 60], alt: 'Nordpol des Mars von oben: Reifkappe aus Kohlendioxid bis 55° Breite',
