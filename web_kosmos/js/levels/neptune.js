@@ -12,7 +12,7 @@ import { PLANETS, AU, R_SUN, G, julianDate, planetPosition, eclToScene, eclDir, 
 import { createStarfield } from '../stars.js';
 import { BODY_VERT, SHELL_VERT, PLANET_FRAG, ATMO_FRAG, RING_FRAG, ATMOS } from '../planetfx.js';
 import { ringTexture, ringMesh, moonOrbit, tidalQuat } from '../moonsys.js';
-import { registerLayers, refreshLayers, getLayer } from '../layers.js';
+import { registerLayers } from '../layers.js';
 import { spinAxis } from '../axes.js';
 
 const RAD = Math.PI / 180;
@@ -173,7 +173,7 @@ export function create(ctx) {
   scene.add(dots);
 
   // ---------- Zustand, Zeit ----------
-  let days = 0, spdIdx = 1, rotOn = !ctx.still, ringsOn = true, ringGain = 1;
+  let days = 0, spdIdx = 1, rotOn = !ctx.still, ringsOn = true;
   const toN = new THREE.Vector3();
   function place() {
     const jd = jd0 + days;
@@ -201,14 +201,10 @@ export function create(ctx) {
     { id: 'bands', type: 'toggle', group: 'Neptun', label: 'Bänder strömen (Wolkendetail)', value: true, set: (v) => { nepU.uBand.value = v ? BAND : 0; } },
     { id: 'atmo', type: 'toggle', label: 'Methan-Hülle am Rand', value: true, set: (v) => { shell.visible = v; } },
     { id: 'rings', type: 'toggle', group: 'Ringe', label: 'Ringe mit Bögen', value: true, set: (v) => { ringsOn = v; ring.visible = v; } },
-    { id: 'ringGain', type: 'range', label: 'Aufhellung', value: 1, min: 0.3, max: 5, step: 0.1, unit: '×', sub: true, set: (v) => { ringGain = v; ringU.uGain.value = RING_GAIN * v; } },
+    { id: 'ringGain', type: 'range', label: 'Ringe aufhellen', value: 1, min: 0.3, max: 5, step: 0.1, unit: '×', sub: true, set: (v) => { ringU.uGain.value = RING_GAIN * v; } },
     { id: 'orbits', type: 'toggle', group: 'Monde', label: 'Bahnen von Proteus, Triton und Nereid', value: true, set: (v) => { moons.forEach((x) => { x.orbit.line.visible = v; }); } },
     { id: 'dots', type: 'toggle', label: 'Leuchtpunkte der Monde', value: true, set: (v) => { dots.visible = v; } },
   ]);
-  const controls = [
-    { id: 'ring', type: 'range', label: 'Ringe aufhellen', value: ringGain, min: 0.3, max: 5, step: 0.1, fmt: (v) => `${num(v, 1)} ×`,
-      set: (v) => { ringGain = v; ringU.uGain.value = RING_GAIN * v; const l = getLayer('neptune', 'ringGain'); if (l) l.value = v; refreshLayers(); }, get: () => ringGain },   // Ebene „Aufhellung“ zeigt denselben Wert
-  ];
 
   // ---------- Abzeichen ----------
   const facing = (p, cam) => p.clone().normalize().dot(cam.position.clone().sub(p).normalize());
@@ -261,7 +257,7 @@ export function create(ctx) {
   const look = { exposure: 1.1, bloom: 0.07 };
   const fmtDate = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
   return {
-    scene, camera, home, unit: R_N * 1e3, hotspots, controls, look,
+    scene, camera, home, unit: R_N * 1e3, hotspots, controls: [], look,
     orbit: { minDistance: 0.004, maxDistance: 700, cineSpeed: 0.5 },
     body: { r: 1 },   // undurchsichtiger Körper in der Mitte: Flüge führen an ihm vorbei (flightpath.js clearFrame)
     update(dt, t, cam, flying) {

@@ -260,7 +260,7 @@ export function create(ctx) {
 
   // ---------- Ebenen (Zahnrad „Station · Jupiter & Monde“, Zeitleiste) ----------
   const fmt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
-  const dateStr = () => `${fmt.format(new Date((jd - 2440587.5) * 864e5))} UT`;
+  const dateStr = () => `${fmt.format(new Date((jd - 2440587.5) * 864e5))} UTC`;
   function goShadow(t) {
     jd = t + 0.025;   // ≈ 35 min nach dem Eintritt: der Schatten liegt ganz auf der Scheibe
     spdIdx = 1;
@@ -278,7 +278,8 @@ export function create(ctx) {
     { id: 'shadows', type: 'toggle', group: 'Jupiter und Monde', label: 'Schatten und Finsternisse', value: true, set: (v) => { shadowsOn = v; place(); } },
     { id: 'orbits', type: 'toggle', label: 'Bahnen mit Leuchtspur', value: true, set: (v) => moons.forEach((x) => { x.orbit.visible = v; }) },
     { id: 'atmos', type: 'toggle', label: 'Dunstsaum der Atmosphäre', value: true, set: (v) => { shell.visible = v; } },
-    { id: 'band', type: 'toggle', label: 'Strömende Wolkenbänder', value: true, set: (v) => { jupU.uBand.value = v ? 1 : 0; } },
+    { id: 'band', type: 'toggle', label: 'Strömende Wolkenbänder', value: true, set: (v) => { jupU.uBand.value = v ? 1 : 0; },
+      hint: 'Feines Wolkendetail, das mit den Bändern zieht. Zu sehen erst, wenn die Kamera nah an Jupiter heranfährt.' },
     ...auroraLayers(jAur),
   ]);
 

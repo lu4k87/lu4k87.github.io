@@ -106,7 +106,7 @@ export function create(ctx) {
   const surface = new THREE.Mesh(new THREE.SphereGeometry(1, seg, seg / 2), new THREE.ShaderMaterial({ vertexShader: BODY_VERT, fragmentShader: SURF_FRAG, uniforms: surfU }));
   surface.visible = false;
   spin.add(surface);
-  spinAxis(surface);
+  spinAxis(spin, 1);   // an der Drehung, nicht am Boden: der ist nur im Radarbild sichtbar
   const cloudU = { tCloud: { value: ctx.tex(hi ? 'venus_atmosphere_4k.jpg' : 'venus_atmosphere.jpg') }, uSunDir: { value: sunDir }, uMode: { value: 0 }, uTime: { value: 0 }, uVortex: { value: 1 }, uGain: { value: 0.95 } };
   const clouds = new THREE.Mesh(new THREE.SphereGeometry(CLOUD_R, seg, seg / 2), new THREE.ShaderMaterial({ vertexShader: BODY_VERT, fragmentShader: CLOUD_FRAG, uniforms: cloudU }));
   group.add(clouds);

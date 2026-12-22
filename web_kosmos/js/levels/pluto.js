@@ -252,7 +252,7 @@ export function create(ctx) {
   registerLayers('pluto', [
     { id: 'orbit', type: 'play', group: 'Zeit', label: 'Umlauf im Zeitraffer', value: spdIdx, min: 1, max: SPEEDS.length - 1, step: 1, fmt: (i) => SPEEDS[Math.round(i)][1], autoplay: !ctx.still,
       set: (i, p) => { spdIdx = Math.round(i); playing = p; }, get: () => ({ value: spdIdx, playing }),
-      status: () => `${fmtDate.format(new Date((jd - 2440587.5) * 864e5))} UT · ${playing ? `Zeitraffer ${SPEEDS[spdIdx][1]}` : 'angehalten'}` },
+      status: () => `${fmtDate.format(new Date((jd - 2440587.5) * 864e5))} UTC · ${playing ? `Zeitraffer ${SPEEDS[spdIdx][1]}` : 'angehalten'}` },
     { id: 'corot', type: 'toggle', group: 'Ansicht', label: 'Kamera dreht mit dem Paar', value: true, set: (v) => { corot = v; } },
     { id: 'orbits', type: 'toggle', group: 'System', label: 'Bahnen und Schwerpunkt', value: true, set: (v) => { orbits.visible = v; } },
     { id: 'moons', type: 'toggle', label: 'Kleine Monde (vergrößert)', value: true, set: (v) => { moonPts.visible = v; } },
@@ -320,7 +320,7 @@ export function create(ctx) {
         if (d.length() < r) c.object.position.copy(p).addScaledVector(d.normalize(), r);
       }
     },
-    live: () => `${fmtDate.format(new Date((jd - 2440587.5) * 864e5))} UT · Charon ${((lambda / RAD) % 360 + 360) % 360 | 0}° · ${playing ? `Zeitraffer ${SPEEDS[spdIdx][1]}` : 'angehalten'}`,
+    live: () => `${fmtDate.format(new Date((jd - 2440587.5) * 864e5))} UTC · Charon ${((lambda / RAD) % 360 + 360) % 360 | 0}° · ${playing ? `Zeitraffer ${SPEEDS[spdIdx][1]}` : 'angehalten'}`,
     setPixelRatio(pr) { stars.userData.setPixelRatio(pr); moonPts.material.size = 7 * pr; },
     dispose() {
       scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });

@@ -18,12 +18,13 @@ const apply = () => { mat.visible = forced !== null ? forced !== '0' : settings.
 apply();
 onSettings((keys) => { if (keys.includes('axes')) { forced = null; apply(); } });
 
-// Achse an einen Körper hängen; Polradius aus der Geometrie, Abplattung und Größe erbt sie über die Skalierung des Körpers
-export function spinAxis(body) {
+// Achse an einen Körper hängen; Polradius aus der Geometrie (oder r, für eine Gruppe ohne eigene Form), Abplattung und Größe erbt
+// sie über die Skalierung des Körpers. Der Körper muss immer sichtbar sein, sonst verschwindet die Achse mit ihm
+export function spinAxis(body, r) {
   const g = body.geometry;
-  if (!g.boundingBox) g.computeBoundingBox();
+  if (g && !g.boundingBox) g.computeBoundingBox();
   const axis = new THREE.LineSegments(geo, mat);
-  axis.scale.setScalar(g.boundingBox.max.y);
+  axis.scale.setScalar(r ?? g.boundingBox.max.y);
   axis.renderOrder = body.renderOrder;
   axis.raycast = () => {};   // Abzeichen und Klicks treffen weiter nur den Körper
   body.add(axis);

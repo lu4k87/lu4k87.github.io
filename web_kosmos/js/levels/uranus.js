@@ -38,7 +38,7 @@ export const MOONS = [
   { id: 'oberon', r: 761.4, tex: 'oberon.jpg', dot: 0xa3b2b8, el: { a: 583511, e: 0.002, w: 132.2, M: 143.6, i: 0.1, node: 76.8, P: 13.463237, Pw: 158.604, Pn: -192.798 } },
 ];
 // Zeitraffer [Tage je Sekunde]
-const SPEEDS = [[0, 'aus'], [1 / 24, '1 Stunde/s'], [0.25, '6 Stunden/s'], [1, '1 Tag/s'], [4, '4 Tage/s']];
+const SPEEDS = [[0, 'aus'], [1 / 24, '1 h/s'], [0.25, '6 h/s'], [1, '1 Tag/s'], [4, '4 Tage/s']];
 const SUN_ANG = 695700 / (19.19 * 1.495978707e8);   // Winkelradius der Sonne bei 19,19 AE [rad]
 
 export function create(ctx) {

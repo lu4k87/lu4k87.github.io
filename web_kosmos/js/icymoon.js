@@ -29,7 +29,7 @@ const P_JUP = 0.538;     // geometrische Albedo Jupiters (nasa-jupiter-fs)
 const P_SAT = 0.499;     // geometrische Albedo Saturns (NSSDCA Saturn Fact Sheet; die Ringe leuchten zusätzlich, hier außer Acht)
 const SHINE_X = 6;       // Jupiterschein verstärkt (echt ≈ 0,2 % des Sonnenlichts bei Ganymed)
 const SUN_D = 2500;      // Abstand des Sonnen-Sprites [Mondradien], nur Darstellung
-const fmtDate = (jd) => `${new Date((jd - 2440587.5) * 864e5).toLocaleString('de-DE', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })} UT`;
+const fmtDate = (jd) => `${new Date((jd - 2440587.5) * 864e5).toLocaleString('de-DE', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })} UTC`;
 
 // Ort auf der Kugel aus planetographischer Breite und westlicher Länge [°] (Gazetteer: +West, 0–360)
 export function surf(lat, west, r = 1) {
@@ -196,7 +196,7 @@ export const CUT_DISCARD = 'if (uCut > 0.5 && dot(vO, uCutA) > 0.0 && dot(vO, uC
 // (false = Heimpose nicht zur Tagseite drehen)},
 // features [{ id, lat, west, focus, r?, when? }], interior [{ r, c: [r,g,b], f? }] + oceanR, eclLead [d], horizon [d],
 // sys (JUPITER_SYS | SATURN_SYS), speeds [[Tage/s, Name]] + speed0 (Startstufe), scanDiv (Suchschritt = Umlauf / n),
-// viewKeys (Teil von grau/farbe/gelaende), extra(ctx, api) → { layers, controls, hotspots, update(dt, t, jd, cam), live() }
+// viewKeys (Teil von grau/farbe/gelaende), extra(ctx, api) → { layers, controls, view (Zusätze zur Auswahl „Ansicht“, z. B. active + only), hotspots, update(dt, t, jd, cam), live() }
 export function createIcyMoon(ctx, cfg) {
   const sys = cfg.sys ?? JUPITER_SYS, PL = sys.planet, SPD = cfg.speeds ?? SPEEDS;
   const el = sys.els[cfg.id], R = el.r;
@@ -358,7 +358,7 @@ export function createIcyMoon(ctx, cfg) {
   const VIEWS = VIEWS_ALL.filter((v) => cfg.views[v[0]]);
   const controls = [
     // eine einzige Ansicht (Enceladus: nur Relief) braucht keine Auswahl
-    ...(VIEWS.length < 2 ? [] : [{ id: 'view', type: 'swatch', label: 'Ansicht', value: VIEWS[0][0], options: VIEWS.map((v) => [v[0], cfg.viewNames?.[v[0]] ?? v[1], v[2]]), detail: (v) => `<p class="sw-cap">${cfg.views[v]}</p>`,
+    ...(VIEWS.length < 2 ? [] : [{ id: 'view', type: 'swatch', label: 'Ansicht', value: VIEWS[0][0], options: VIEWS.map((v) => [v[0], cfg.viewNames?.[v[0]] ?? v[1], v[2]]), detail: (v) => `<p class="sw-cap">${cfg.views[v]}</p>`, ...ext.view,
       set: (v) => { moonU.uView.value = Math.max(0, VIEWS_ALL.findIndex((x) => x[0] === v)); } }]),
     ...(ext.controls || []),
   ];
