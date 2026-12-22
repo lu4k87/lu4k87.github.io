@@ -539,7 +539,7 @@ Dieser Node empfängt das bereits bereinigte Signal `/joy_check` und übersetzt 
 |-------|--------|--------|-------------|
 | 1 | `0.1` | 20 % | *Ultra-präzise — Feinpositionierung* |
 | 2 | `0.2` | 40 % | *Langsam — Zielanfahrt* |
-| 3 | `0.3` | 60 % | *Normal — Standard-Startstufe* |
+| 3 | `0.3` | 60 % | *Normal — Startstufe im Robot \| Digital Twin; Robot \| Hardware startet immer mit Stufe 1 (`start_speed_index: 0` im Realmove-Launch)* |
 | 4 | `0.4` | 80 % | *Schnell — Weitstreckenfahrt* |
 | 5 | `0.5` | 100 % | *Maximum an Robot \| Hardware ohne Freigabe* |
 | 6 | `0.6` | 120 % | *Robot \| Hardware nur nach Freigabe der UI (`/ui/robot_control/speed_confirm`, 15 s gültig für genau diese Stufe) und nur bis `hardware_max_speed_index` (Realmove-Launch: `5` = Stufe 6 beim Lite 6, sonst `4`); TCP unter Z Collision Level + 50 mm oder keine frische freie Objekt-Zone (`/remote/overspeed_clear`, ≤ 300 ms) → fährt mit dem Tempo von Stufe 5* |

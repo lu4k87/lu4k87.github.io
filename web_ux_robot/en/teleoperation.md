@@ -537,7 +537,7 @@ This node receives the already-sanitized `/joy_check` signal and translates it i
 |-------|--------|--------|-------------|
 | 1 | `0.1` | 20 % | *Ultra-precise — fine positioning* |
 | 2 | `0.2` | 40 % | *Slow — near-target approach* |
-| 3 | `0.3` | 60 % | *Normal — default start level* |
+| 3 | `0.3` | 60 % | *Normal — start level in Robot \| Digital Twin; Robot \| Hardware always starts at level 1 (`start_speed_index: 0` in the realmove launch)* |
 | 4 | `0.4` | 80 % | *Fast — long-range traversal* |
 | 5 | `0.5` | 100 % | *Maximum on Robot \| Hardware without confirmation* |
 | 6 | `0.6` | 120 % | *Robot \| Hardware only after the UI confirmation (`/ui/robot_control/speed_confirm`, valid 15 s for exactly this level) and only up to `hardware_max_speed_index` (realmove launch: `5` = level 6 for the Lite 6, otherwise `4`); TCP below Z Collision Level + 50 mm or no fresh free object zone (`/remote/overspeed_clear`, ≤ 300 ms) → drives at level 5 speed* |

@@ -110,7 +110,7 @@
 >> | Topic / Interface | Msg Type | Description |
 >> |---|---|---|
 >> | **`/ui/robot_control/current_speed`** | `std_msgs/Float32` | *Scales the velocity of the Joint movements synchronously with the UI.* |
->> | **`/ui/scan_speed`** | `std_msgs/Int32` | *Scales the velocity of scan trajectories (0: Slow, 1: Normal, 2: Fast).* |
+>> | **`/ui/scan_speed`** | `std_msgs/Int32` | *Scales the velocity of scan trajectories (0: Slow, 1: Normal, 2: Fast). Start value: Robot \| Hardware 0, Robot \| Digital Twin 1.* |
 >> | **`/ui/emergency_stop_topic`** | `std_msgs/Empty` | *Listens for immediate stop triggers (non-blocking emergency bypass).* |
 >> | **`/joint_states`** | `sensor_msgs/JointState` | *Reads current joint angles.* |
 >> | **`/ui/safety_zone_params`** | `std_msgs/Float32MultiArray` | *Receives live dynamic safety zone parameters `[x, y, radius]` to enforce boundaries.* |

@@ -110,10 +110,13 @@ h1,h2,h3{text-wrap:balance}
 .app.navB{padding:0 10px 10px}
 .app>main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-2);overflow:hidden}
 .brand{display:flex;align-items:center;gap:10px;font-size:15px;white-space:nowrap;color:var(--ink);text-decoration:none}
-/* Logo Usability Lab (_macros.html logo/logo_ic): Bild je Theme aus --logo (161:50), das Symbol ist dessen linker Teil (76:50) */
+/* Logo Usability Lab mit Slogan (_macros.html logo/logo_ic): Bild je Theme aus --logo (1290:401), das Symbol ist dessen linker Teil (76:50).
+   Größe: füllt die Seitenleiste (212 px), auf der Anmeldeseite 322 px (Slogan = 11 px), auf dem Handy 161 px neben dem Namen */
 .mark{display:grid;place-items:center;flex:none;text-decoration:none}
 .logo,.logo-ic{display:block;flex:none;background:var(--logo) 0 0/auto 100% no-repeat}
-.logo{width:161px;height:50px}
+.logo{width:212px;height:66px;background-size:contain}
+.auth .logo{width:min(100%,322px);height:auto;aspect-ratio:1290/401}
+@media (max-width:640px){.logo{width:161px;height:50px}}
 .logo-ic{width:46px;height:30px}
 .side{width:240px;flex:none;display:flex;flex-direction:column;padding:14px 12px 4px 16px;position:sticky;top:10px;height:calc(100vh - 20px);overflow-y:auto}
 .side nav{margin-top:22px;display:flex;flex-direction:column;gap:18px}
@@ -332,7 +335,7 @@ legend{margin-bottom:6px}
 .det dd .lvlchip+small{margin-top:4px}
 .checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 16px}
 .narrow{max-width:600px}
-.pre{white-space:pre-line}
+.pre{white-space:pre-line;overflow-wrap:anywhere}
 @media (max-width:640px){
   .vrow{grid-template-columns:minmax(0,1fr)}
   .vrow .vs{grid-column:1;grid-row:auto;justify-self:start}
@@ -511,6 +514,7 @@ button.hi-team:hover{background:var(--sunken)}
 .wk .tc,.wk .day{display:grid;grid-template-rows:repeat(var(--slots),24px);padding:6px 0}
 .wk .tc span{grid-row-end:span 2;font-size:13px;padding:0 8px;text-align:right;line-height:1;font-variant-numeric:tabular-nums}
 .wk .dh,.wk .day{min-width:max(128px,calc(var(--lanes,1) * 80px))}
+.wk.slim .dh,.wk.slim .day{min-width:96px}  /* UX Lab buchen: 7 Tage neben dem Formular, je Tag eine Spur */
 .wk .day{grid-template-columns:repeat(var(--lanes,1),minmax(0,1fr));column-gap:3px;padding-inline:3px;border-left:1px solid var(--line);background:linear-gradient(to bottom,var(--line) 0 1px,transparent 1px) 0 6px/100% 48px repeat-y}
 .wk .day.list{display:flex;flex-direction:column;gap:4px;padding:6px}
 .wk .we{background-color:var(--weekend)}
