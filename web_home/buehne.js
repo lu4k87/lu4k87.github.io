@@ -1,6 +1,7 @@
 /* Studio: geschwungene Lamellenwand mit Lichtprojektion, runder Labortisch, Kartenrack, Licht */
 import * as THREE from './three/three.module.min.js';
-import {HINTER} from './geist.js?v=4b0a1730';
+import {HINTER} from './geist.js?v=6b056a64';
+import {filmU,FILMKOPF,FILMBILD} from './kino.js?v=6b056a64';
 /* weiche Schatten: nah scharf, fern weich (Halbschatten wächst mit dem Abstand) */
 THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragment.replace('#if defined( SHADOWMAP_TYPE_PCF )',`#if defined( SHADOWMAP_TYPE_PCF )
  float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853,zb=0.,nb=0.,sm=0.;
@@ -15,10 +16,10 @@ export const TOP=.54;
 export function backdrop(tex){
   const p=[];for(let i=0;i<=8;i++)p.push(new THREE.Vector2(.001+(RW-COVE)*i/8,FLOOR));for(let i=1;i<=24;i++){const a=i/24*Math.PI/2;p.push(new THREE.Vector2(RW-COVE+Math.sin(a)*COVE,FLOOR+COVE-Math.cos(a)*COVE))}p.push(new THREE.Vector2(RW,4));
   const g=new THREE.LatheGeometry(p,160);g.translate(0,0,CZ);
-  const u={uLit:{value:new THREE.Color},uShade:{value:new THREE.Color},uLitB:{value:new THREE.Color},uShadeB:{value:new THREE.Color},uGlowB:{value:new THREE.Color},uW1B:{value:new THREE.Vector3},uW2B:{value:new THREE.Vector3},uFr:{value:-9},uO:{value:new THREE.Vector2(0,.6)},uGlow:{value:new THREE.Color},uW1:{value:new THREE.Vector3(1,0,0)},uW2:{value:new THREE.Vector3},uG1:{value:tex[0]},uG2:{value:tex[1]},uL:{value:new THREE.Vector4(-1,1.2,1.6,1.1)},uG:{value:new THREE.Vector3(.5,.9,2)},uGA:{value:.5},uDark:{value:0},uRes:{value:new THREE.Vector2(1,1)},uT:{value:0},uF:{value:1},uM:{value:new THREE.Vector3(0,.6,0)},uCut:{value:0},uLm:{value:1}};
+  const u={uLit:{value:new THREE.Color},uShade:{value:new THREE.Color},uLitB:{value:new THREE.Color},uShadeB:{value:new THREE.Color},uGlowB:{value:new THREE.Color},uW1B:{value:new THREE.Vector3},uW2B:{value:new THREE.Vector3},uFr:{value:-9},uO:{value:new THREE.Vector2(0,.6)},uGlow:{value:new THREE.Color},uW1:{value:new THREE.Vector3(1,0,0)},uW2:{value:new THREE.Vector3},uG1:{value:tex[0]},uG2:{value:tex[1]},uL:{value:new THREE.Vector4(-1,1.2,1.6,1.1)},uG:{value:new THREE.Vector3(.5,.9,2)},uGA:{value:.5},uDark:{value:0},uRes:{value:new THREE.Vector2(1,1)},uT:{value:0},uF:{value:1},uM:{value:new THREE.Vector3(0,.6,0)},uCut:{value:0},uLm:{value:1},uAmF:{value:new THREE.Color},uAmP:{value:new THREE.Vector4(0,1,0,0)}};
   const m=new THREE.ShaderMaterial({uniforms:u,side:THREE.DoubleSide,depthWrite:false,depthTest:false,toneMapped:false,
     vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader:`varying vec3 vW;uniform vec3 uM;uniform vec3 uLit,uShade,uGlow,uW1,uW2,uG,uLitB,uShadeB,uGlowB,uW1B,uW2B;uniform float uFr;uniform vec2 uO;uniform vec4 uL;uniform float uGA,uDark,uT,uF,uCut,uLm;uniform vec2 uRes;uniform sampler2D uG1,uG2;
+    fragmentShader:`varying vec3 vW;uniform vec3 uM;uniform vec3 uLit,uShade,uGlow,uW1,uW2,uG,uLitB,uShadeB,uGlowB,uW1B,uW2B;uniform float uFr;uniform vec2 uO;uniform vec4 uL;uniform float uGA,uDark,uT,uF,uCut,uLm;uniform vec3 uAmF;uniform vec4 uAmP;uniform vec2 uRes;uniform sampler2D uG1,uG2;
     float hash(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
     void main(){vec2 c=vW.xz-vec2(0.,${CZ});if(uCut>.5&&vW.y>.2&&c.y>2.)discard;float a=atan(c.x,-c.y),u=a*${RW.toFixed(1)},h=vW.y,wall=smoothstep(.0,${COVE.toFixed(2)},h);
       float f=a*46.,p=fract(f),w=fwidth(f),vis=uLm*smoothstep(.02,.62,h)*(1.-smoothstep(.2,.55,w)),n=(p-.5)*2.,cz=sqrt(max(0.,1.-n*n));
@@ -35,6 +36,8 @@ export function backdrop(tex){
       col=mix(col,Gw,clamp(G*(1.+cr*.6)*uGA*(1.-n*k*vis*.45-gr*vis*.5)*wall,0.,1.));
       col=mix(col,Gw,mL*mix(.36,.2,uDark)*(1.-gr*.6));float r=length(vW.xz),ao=smoothstep(${(TOP-.03).toFixed(2)},1.02,r);col*=mix(1.,mix(mix(.6,.38,uDark),1.,pow(ao,.5)),1.-smoothstep(0.,.3,h));
       col*=1.-.07*exp(-pow((h-.1)/.16,2.));
+      // Umgebungslicht: das Display taucht die Wand dahinter in die Farbe seines Films (uAmP = Ort, Stärke, Helligkeit)
+      vec2 aq=vec2((u-uAmP.x)/.95,(h-uAmP.y)/.62);float am=exp(-dot(aq,aq))*uAmP.z*wall;col*=mix(vec3(1.),uAmF,am*mix(.34,.5,uDark));col+=uAmF*am*uAmP.w*mix(.03,.25,uDark);
       vec2 v=gl_FragCoord.xy/uRes-.5;col*=1.-dot(v,v)*mix(.2,.55,uDark);
       col+=(hash(gl_FragCoord.xy)-.5)/170.;gl_FragColor=vec4(col,1.);}`});
   const o=new THREE.Mesh(g,m);o.renderOrder=-20;o.frustumCulled=false;o.userData.u=u;return o}
@@ -67,14 +70,15 @@ export function props(M){
   return g}
 /* Projekttafel: Alurahmen, Bild beidseitig, Glasglanz, Griffsteg für die Finger */
 export const PW=.3,PH=.1875,PT=.008;let G;
-function sweep(sh){sh.uniforms.uS=this.userData.uS;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uS;').replace('#include <map_fragment>','#include <map_fragment>\nfloat bS=vMapUv.x+vMapUv.y*.35-uS*1.9+.3;diffuseColor.rgb+=(exp(-bS*bS*46.)*.2+exp(-bS*bS*5.)*.05);')}
+/* Bild der Tafel: Standbild, darüber der Film, darauf der Glanzstreif */
+function sweep(sh){sh.uniforms.uS=this.userData.uS;Object.assign(sh.uniforms,this.film);sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uS;'+FILMKOPF).replace('#include <map_fragment>','#include <map_fragment>\n'+FILMBILD+'float bS=vMapUv.x+vMapUv.y*.35-uS*1.9+.3;diffuseColor.rgb+=(exp(-bS*bS*46.)*.2+exp(-bS*bS*5.)*.05);')}
 export function panel(map,M){
   if(!G){const w=PW,h=PH,r=.0075,sh=(k)=>{const s=new THREE.Shape(),x=w/2-k,y=h/2-k,q=r-k*.7;s.moveTo(-x+q,-y);s.lineTo(x-q,-y);s.absarc(x-q,-y+q,q,-Math.PI/2,0);s.lineTo(x,y-q);s.absarc(x-q,y-q,q,0,Math.PI/2);s.lineTo(-x+q,y);s.absarc(-x+q,y-q,q,Math.PI/2,Math.PI);s.lineTo(-x,-y+q);s.absarc(-x+q,-y+q,q,Math.PI,Math.PI*1.5);return s};
     const f=new THREE.ShapeGeometry(sh(.0022),10),p=f.attributes.position,u=f.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i)/w+.5,p.getY(i)/h+.5);
     const b=new THREE.ExtrudeGeometry(sh(.0008),{depth:PT-.0016,bevelEnabled:true,bevelSize:.0008,bevelThickness:.0008,bevelSegments:2,curveSegments:8});b.translate(0,0,-PT/2+.0008);
     const t=new THREE.Shape(),a=.0165,H=.0215;t.moveTo(-a-.0025,-.002);t.quadraticCurveTo(-a,-.002,-a,.0008);t.lineTo(-a,H-.004);t.quadraticCurveTo(-a,H,-a+.004,H);t.lineTo(a-.004,H);t.quadraticCurveTo(a,H,a,H-.004);t.lineTo(a,.0008);t.quadraticCurveTo(a,-.002,a+.0025,-.002);
     const tg=new THREE.ExtrudeGeometry(t,{depth:PT-.0016,bevelEnabled:true,bevelSize:.0006,bevelThickness:.0008,bevelSegments:2,curveSegments:8});tg.translate(0,PH/2,-PT/2+.0008);G={f,b,tg}}
-  const g=new THREE.Group(),uS={value:-1},im=new THREE.MeshBasicMaterial({map,toneMapped:false});im.onBeforeCompile=sweep;im.userData.uS=uS;const mk=(geo,m,z=0,ry=0)=>{const o=new THREE.Mesh(geo,m);o.position.z=z;o.rotation.y=ry;g.add(o);return o};
+  const g=new THREE.Group(),uS={value:-1},im=new THREE.MeshBasicMaterial({map,toneMapped:false});im.onBeforeCompile=sweep;im.userData.uS=uS;im.film=filmU();const mk=(geo,m,z=0,ry=0)=>{const o=new THREE.Mesh(geo,m);o.position.z=z;o.rotation.y=ry;g.add(o);return o};
   const body=mk(G.b,M.frame);body.castShadow=body.receiveShadow=true;const tab=mk(G.tg,M.tab);tab.castShadow=tab.receiveShadow=true;
   const z=PT/2+.00015,front=mk(G.f,im,z),back=mk(G.f,im,-z,Math.PI);if(M.glass){mk(G.f,M.glass,z+.0002);mk(G.f,M.glass,-z-.0002,Math.PI)}
   g.userData={im,front,back};return g}

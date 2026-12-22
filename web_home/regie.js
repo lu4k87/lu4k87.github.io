@@ -1,8 +1,8 @@
 /* Regie des Zwillings: Farbe, Platz und Bewegung je Motiv. Die Punkte liegen fest in motive.js, hier bewegen sich nur ihre Knochen.
    z.t Zeit · z.a Akt 0–1 (beim Scrollen durch das Projekt) · z.seit Zeit seit Aufbau · z.m Maus im Motiv {x,y,z,w} · z.k Sekunden seit Klick */
 import * as THREE from './three/three.module.min.js';
-import {Rig,ik} from './rig.js?v=4b0a1730';
-import {KARTON,BAND,PAL,BAHN,HIER,BU,STATION,WEG,STUFE,ORT,BETRIEB,KERZEN,KX,STELEN,BUCHUNG,ZELLE,TOR} from './motive.js?v=4b0a1730';
+import {Rig,ik} from './rig.js?v=6b056a64';
+import {KARTON,BAND,PAL,BAHN,HIER,BU,STATION,WEG,STUFE,ORT,BETRIEB,KERZEN,KX,STELEN,BUCHUNG,ZELLE,TOR} from './motive.js?v=6b056a64';
 const PI=Math.PI,rad=PI/180,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)},nah=(d,r)=>Math.exp(-d*d/(2*r*r));
 const E=new THREE.Euler(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),W=new THREE.Vector3(),M0=new THREE.Matrix4();
 export const NB=64;
@@ -37,7 +37,9 @@ export const PLATZ={
   buero:{t:{fx:.36,fy:.25,tief:1.3,s:.62},s:{fx:.785,fy:.27,tief:1,s:.325},h:{fx:.5,fy:.24,tief:1.3,s:.34}},
   karte:{t:{fx:.4,fy:.3,tief:1.35,s:.62},s:{fx:.785,fy:.28,tief:1,s:.27},h:{fx:.5,fy:.26,tief:1.35,s:.3}},
   accredo:{s:{fx:.772,fy:.25,tief:.95,s:.235}},kreislauf:{s:{fx:.785,fy:.31,tief:.95,s:.35}},kalender:{s:{fx:.785,fy:.25,tief:.95,s:.33}},stele:{s:{fx:.785,fy:.27,tief:.95,s:.3}},
-  hirn:{s:{fx:.785,fy:.27,tief:.95,s:.36}},kurse:{s:{fx:.785,fy:.225,tief:.95,s:.255}},radial:{s:{fx:.785,fy:.3,tief:.95,s:.27}},ablauf:{s:{fx:.785,fy:.235,tief:.95,s:.24}}};
+  hirn:{s:{fx:.785,fy:.27,tief:.95,s:.36}},kurse:{s:{fx:.785,fy:.225,tief:.95,s:.255}},radial:{s:{fx:.785,fy:.3,tief:.95,s:.27}},ablauf:{s:{fx:.785,fy:.235,tief:.95,s:.24},e:{fx:.235,fy:.27,tief:.85,s:.285},h:{fx:.47,fy:.16,tief:.9,s:.125}}};
+/* Ablauf am Seitenende: eine Runde dauert RUNDE Sekunden, das Licht steht zur Zeit torZeit(i) in Tor i, danach laufen Fäden zu allen Tafeln */
+export const RUNDE=9.5,ANLAUF=1.1,torZeit=i=>(1.6+TOR(i))/3.1/1.12;
 /* Neigung und Eigenbewegung je Motiv: [rx, ry] in rad */
 export const NEIGE={zelle:()=>[0,0],blick:z=>[-z.m.y*.12*z.m.w,z.m.x*.18*z.m.w],welle:z=>[.06,-.32+Math.sin(z.t*.3)*.08],haken:z=>[0,-.3+Math.sin(z.t*.5)*.18],
   kosmos:z=>{const g=ss(.28,.42,z.a)*(1-ss(.64,.84,z.a)),so=ss(.09,.2,z.a)*(1-ss(.3,.42,z.a));return[g*56*rad+so*34*rad+.16,0]},
@@ -127,7 +129,7 @@ export const TICK={
     this.v??=new Float32Array(8);for(let i=0;i<8;i++){this.v[i]=lerp(this.v[i],i===wahl?1:0,1-Math.exp(-z.dt*7));const v=this.v[i],a=PI/2-i*PI/4,e=ss(.05*i,.5+.05*i,z.seit);B.setze(2+i,Math.cos(a)*v*.045,Math.sin(a)*v*.045,v*.12,lerp(.55,1,e),{a:e*(.72+.28*v),g:v*.6});B.setze(10+i,0,0,v*.09,lerp(.76,1,v),{a:v,g:.15})}
     B.setze(1,0,0,0,lerp(.5,1,e0),{a:e0,rz:0});const w=PI/2-wahl*PI/4;this.p??=[0,0];const zx=m.w>.4?clamp(m.x,-.9,.9):Math.cos(w)*.42,zy=m.w>.4?clamp(m.y,-.9,.9):Math.sin(w)*.42;this.p[0]=lerp(this.p[0],zx,1-Math.exp(-z.dt*6));this.p[1]=lerp(this.p[1],zy,1-Math.exp(-z.dt*6));B.setze(18,this.p[0],this.p[1],.16,1.15,{a:1,g:.3})},
 
-  ablauf(B,z){const m=z.m,T=9.5,p=(z.t%T)/T;for(let i=0;i<5;i++){const x=TOR(i),d=lerp(-1.6,1.5,p*1.12),n=m.w*nah(m.x-x,.16);B.setze(1+i,x,0,0,1+n*.08,{g:nah(d-x,.12)*.95+n*.5,ry:0})}B.setze(39);
+  ablauf(B,z){const m=z.m,p=((z.o==='e'?Math.max(0,z.seit-ANLAUF):z.t)%RUNDE)/RUNDE;for(let i=0;i<5;i++){const x=TOR(i),d=lerp(-1.6,1.5,p*1.12),n=m.w*nah(m.x-x,.16);B.setze(1+i,x,0,0,1+n*.08,{g:nah(d-x,.12)*.95+n*.5,ry:0})}B.setze(39);
     // ein Satz geht hinein, hinter „Bauen“ wird daraus Code, hinter „Prüfen“ ist er bestätigt
     for(let i=0;i<32;i++){const r=Math.floor(i/4),sp=i%4,erste=i===14,start=erste?0:.3+r*.012+sp*.02,x=lerp(-1.6,1.5,p*1.12)-(erste?0:sp*.1+r*.012),da=erste?ss(-1.6,-1.4,x):ss(TOR(1)+.2,TOR(2)+.12,x),y=erste?lerp(0,.02,ss(-.4,0,x)):lerp(0,(3.5-r)*.062,ss(TOR(1)+.1,TOR(2)+.2,x)),zz=erste?0:lerp(0,(sp-1.5)*.13,ss(TOR(1)+.1,TOR(2)+.2,x)),weg=ss(TOR(4)-.28,TOR(4)+.02,x);B.setze(6+i,x,lerp(y,0,weg),lerp(zz,0,weg),lerp(1,.3,weg),{a:da*(1-weg),g:ss(TOR(3)-.04,TOR(3)+.1,x)*.7})}
     const ax=lerp(-1.6,1.5,p*1.12),e=ss(TOR(4)+.02,TOR(4)+.3,ax)*(1-ss(.965,1,p));B.setze(38,TOR(4)+.02+ss(TOR(4)+.1,1.5,ax)*.34,.0,0,lerp(.4,1.15,e),{ry:.5+z.t*.3,a:e,g:.35})}};
