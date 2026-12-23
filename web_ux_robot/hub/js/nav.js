@@ -1,9 +1,12 @@
-/* Navigation: Linearachse am unteren Rand, der Schlitten fährt beim Scrollen mit; oben Marke, alte Version, Sprache, Hell/Dunkel */
+/* Navigation: Linearachse am unteren Rand, der Schlitten fährt beim Scrollen mit; oben Marke, neue und alte Version, Sprache, Hell/Dunkel */
 import {$, $$, ico, horcher} from './teile.js';
 import {D, sprache, t} from './sprache.js';
+const NEU = new URL('../../project_docs.html', import.meta.url).href;
 const ALT = new URL('../../project_docs_alt.html', import.meta.url).href;
+const version = (href, lang, kurz) =>
+  `<a class="n-alt" href="${href}"><span class="n-lang">${lang}</span><span class="n-kurz" aria-hidden="true">${kurz}</span></a>`;
 const werk = () =>
-  `<span class="n-w"><a class="n-alt" href="${ALT}">${t('Alte Version', 'Old version')}</a><button type="button" class="n-t" data-sprache lang="${sprache === 'de' ? 'en' : 'de'}" aria-label="${sprache === 'de' ? 'Switch to English' : 'Auf Deutsch umstellen'}">${sprache === 'de' ? 'EN' : 'DE'}</button><button type="button" class="n-t" data-thema aria-label="${t('Hell oder dunkel', 'Light or dark')}">${ico('sonne', 'hs')}${ico('mond', 'hm')}</button></span>`;
+  `<span class="n-w">${version(NEU, t('Neue Version', 'New version'), t('Neu', 'New'))}${version(ALT, t('Alte Version', 'Old version'), t('Alt', 'Old'))}<button type="button" class="n-t" data-sprache lang="${sprache === 'de' ? 'en' : 'de'}" aria-label="${sprache === 'de' ? 'Switch to English' : 'Auf Deutsch umstellen'}">${sprache === 'de' ? 'EN' : 'DE'}</button><button type="button" class="n-t" data-thema aria-label="${t('Hell oder dunkel', 'Light or dark')}">${ico('sonne', 'hs')}${ico('mond', 'hm')}</button></span>`;
 
 export default function leiste(z) {
   const H = horcher(),

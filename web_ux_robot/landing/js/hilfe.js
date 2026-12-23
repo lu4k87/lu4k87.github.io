@@ -1,0 +1,47 @@
+// Kleine Rechenhilfen + Sprache (DE/EN)
+export const RUHIG = matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const klemm = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+export const anteil = (x, a, b) => klemm((x - a) / (b - a));
+export const weich = (k) => k * k * (3 - 2 * k);
+export const sanft = (k) => k * k * k * (k * (6 * k - 15) + 10);
+export const stufe = (x, a, b) => weich(anteil(x, a, b));
+export const misch = (a, b, k) => a + (b - a) * k;
+/** weiches Nachführen, unabhängig von der Bildrate */
+export const nach = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
+export const rad = Math.PI / 180;
+export const winkelnah = (w, bei) => bei + Math.atan2(Math.sin(w - bei), Math.cos(w - bei));
+
+let en = false;
+const urtext = new WeakMap(), hoerer = [];
+export const T = (de, e) => (en ? e : de);
+export const istEn = () => en;
+export const beiSprache = (f) => {
+  hoerer.push(f);
+  f(en);
+};
+const FELDER = [
+  ['data-en', null],
+  ['data-en-aria', 'aria-label'],
+  ['data-en-alt', 'alt'],
+  ['data-en-content', 'content']
+];
+const setze = (el, attr, ziel) => {
+  if (!urtext.has(el)) urtext.set(el, {});
+  const o = urtext.get(el);
+  if (!(attr in o)) o[attr] = ziel ? el.getAttribute(ziel) : el.innerHTML;
+  const w = en ? el.getAttribute(attr) : o[attr];
+  if (ziel) el.setAttribute(ziel, w);
+  else el.innerHTML = w;
+};
+/** später erzeugte Teile (Schilder, Griffe) gleich in der gewählten Sprache zeigen */
+export const sprachlich = (el) => {
+  if (en) for (const [attr, ziel] of FELDER) if (el.hasAttribute(attr)) setze(el, attr, ziel);
+};
+export function setzeSprache(neu) {
+  en = neu;
+  const W = document.documentElement;
+  W.lang = en ? 'en' : 'de';
+  for (const [attr, ziel] of FELDER) for (const el of document.querySelectorAll(`[${attr}]`)) setze(el, attr, ziel);
+  document.title = en ? W.dataset.titelEn : W.dataset.titelDe;
+  hoerer.forEach((f) => f(en));
+}

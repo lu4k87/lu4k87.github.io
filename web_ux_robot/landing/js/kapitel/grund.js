@@ -1,0 +1,455 @@
+// Einstieg und Grundlage: Arm folgt dem Zeiger · sechs Gelenke · Digital Twin mit Vorschau · Übersicht aller Komponenten
+import * as THREE from 'three';
+import { ladeArm, ik, fk } from '../arm.js';
+import { Faden, kreis } from '../faden.js';
+import { farbe, uni } from '../buehne.js';
+import { HEIM } from '../fuehrung.js';
+import { rund, bauU } from '../teile.js';
+import { patch, tiefe } from '../stoffe.js';
+import { klemm, stufe, sanft, misch, nach, rad, T, winkelnah } from '../hilfe.js';
+const V = THREE.Vector3, v = new V(), n = new V(), e1 = new THREE.Plane();
+
+/** Zeiger auf die senkrechte Ebene durch den Arm, die zur Kamera schaut */
+function zeigerAmArm(A, aus) {
+  const K = A.B.K, R = A.regie, g = A.griffe;
+  g.strahl.setFromCamera({ x: A.maus.ex / innerWidth * 2 - 1, y: 1 - A.maus.ey / R.Hv * 2 }, K);
+  n.set(K.position.x, K.position.y, 0).normalize();
+  e1.setFromNormalAndCoplanarPoint(n, v.copy(n).multiplyScalar(0.16));
+  return g.strahl.ray.intersectPlane(e1, aus);
+}
+
+export const held = {
+  kamera: [
+    { c: [1.02, -1.12, 0.60], t: [0.02, 0.01, 0.235], f: 27, b: 0.006, vs: -0.13 },
+    { c: [1.16, -0.86, 0.34], t: [0.04, 0, 0.24], f: 27, b: 0.006, vs: -0.13 }
+  ],
+  ring: -0.6,
+  async bau(A) {
+    const z = new V(0.3, 0, 0.2), w = new V();
+    return {
+      teile: { blau: [0.27, -0.17, 0.5], rot: [0.33, 0.05, 1.2], gruen: [0.17, 0.25, 0] },
+      fuehrt: true,
+      bild({ aktiv, t, dt }) {
+        if (!aktiv) return;
+        const m = A.maus, da = m.da && t - (m.t ?? -99) < 4 && !m.auf && !A.RUHIG;
+        if (da && zeigerAmArm(A, w)) {
+          z.lerp(w, 1 - Math.exp(-dt * 7));
+          A.F.traege = 0.09;
+        } else z.lerp(
+          w.set(0.27 + 0.07 * Math.sin(t * 0.7), 0.20 * Math.sin(t * 0.43), 0.17 + 0.08 * Math.sin(t * 0.9 + 1)),
+          1 - Math.exp(-dt * 1.6)
+        );
+        A.F.folge(v.copy(z), Math.atan2(z.y, z.x) * 0.4);
+      },
+      aus() { A.F.traege = 0.05; }
+    };
+  },
+};
+
+export const gelenke = {
+  kamera: [
+    { c: [0.62, -1.28, 0.42], t: [0.10, 0, 0.255], f: 27, b: 0.004 },
+    { c: [0.30, -1.34, 0.40], t: [0.11, 0, 0.255], f: 27, b: 0.004 }
+  ],
+  ring: -0.6,
+  async bau(A, k) {
+    const g = new THREE.Group();
+    A.B.S.add(g);
+    const F = A.F,
+      f = farbe('akzent'),
+      lot = new Faden(2, { farbe: f, breite: 1.6, strich: 0.012, grundk: 0.75 }),
+      bogen = [],
+      ganz = [],
+      zeiger = [],
+      RAD = [0.078, 0.082, 0.072, 0.062, 0.066, 0.05],
+      AB = [0.062, 0, 0, 0, 0, 0.012];
+    g.add(lot);
+    for (let i = 0; i < 6; i++) {
+      const b = new Faden(40, { farbe: f, breite: 3.4 }),
+        r = new Faden(72, { farbe: farbe('text'), breite: 1.1 }),
+        s = new Faden(2, { farbe: f, breite: 1.6 });
+      r.U.uK.value = 0.32;
+      g.add(b, r, s);
+      bogen.push(b);
+      ganz.push(r);
+      zeiger.push(s);
+    }
+    const o = new V(),
+      x = new V(),
+      y = new V(),
+      z = new V(),
+      P = Array.from({ length: 72 }, () => new V()),
+      ort = Array.from({ length: 6 }, () => new V()),
+      text = [];
+    for (let i = 0; i < 6; i++) {
+      const s = A.schilder.neu({
+        kap: k,
+        text: [`J${i + 1} <b class="zahl">0°</b>`],
+        ort: () => ort[i],
+        seite: i % 2 || !i ? 'l' : 'r',
+        still: true
+      });
+      text.push(s.el.querySelector('b'));
+      s.el.querySelector('span').removeAttribute('data-en');
+    }
+    let hand = null, letzt = 0;
+    const ziel = new V(0.29, 0, 0.2), start = new V(), tv = new V();
+    A.griffe.neu({
+      kap: k,
+      name: ['Greiferspitze bewegen', 'Move the gripper tip'],
+      mass: 64,
+      ort: () => A.arm.spitze,
+      beginn: () => {
+        start.copy(F.p);
+        hand = true;
+      },
+      zieh: (dx, dy, e) => {
+        const p = zeigerAmArm(A, tv);
+        if (p) ziel.copy(F.klemme(p));
+      },
+      ende: () => {
+        hand = null;
+      },
+      taste: (a, b) => {
+        hand = a || b ? [a, b] : null;
+      }
+    });
+    return {
+      gruppe: g,
+      fuehrt: true,
+      teile: {},
+      bild({ e, aktiv, t, dt }) {
+        g.visible = e > 0.01;
+        if (!g.visible) return;
+        if (aktiv) {
+          if (Array.isArray(hand)) {
+            ziel.z += hand[1] * dt * 0.14;
+            ziel.x += hand[0] * dt * 0.14;
+          } else if (!hand && A.selbst(3)) {
+            const s = 0.5 - 0.5 * Math.cos(t * 0.85);
+            ziel.lerp(v.set(0.29, 0, 0.075 + 0.27 * s), 1 - Math.exp(-dt * 3));
+          }
+          F.klemme(ziel);
+          F.folge(v.copy(ziel), 0);
+        }
+        const S = A.arm.spitze;
+        lot.setze([v.set(S.x, S.y, 0.05).clone(), new V(S.x, S.y, 0.38)]);
+        lot.U.uK.value = e * 0.8;
+        for (let i = 0; i < 6; i++) {
+          const E = A.arm.M[i].elements, q = A.arm.q[i], c = Math.cos(-q), s = Math.sin(-q);
+          o.set(E[12], E[13], E[14]);
+          z.set(E[8], E[9], E[10]);
+          o.addScaledVector(z, i === 0 ? -0.055 : i === 5 ? 0.02 : 0);
+          x.set(E[0] * c + E[4] * s, E[1] * c + E[5] * s, E[2] * c + E[6] * s);
+          y.crossVectors(z, x);
+          const r = RAD[i];
+          for (let j = 0; j < 72; j++) {
+            const a = j / 71 * Math.PI * 2;
+            P[j].copy(o).addScaledVector(x, Math.cos(a) * r).addScaledVector(y, Math.sin(a) * r);
+          }
+          ganz[i].setze(P);
+          const Q = [];
+          for (let j = 0; j < 40; j++) {
+            const a = q * j / 39;
+            Q.push(new V().copy(o).addScaledVector(x, Math.cos(a) * r).addScaledVector(y, Math.sin(a) * r));
+          }
+          bogen[i].setze(Q);
+          zeiger[i].setze([Q[39].clone().lerp(o, 0.22), Q[39].clone().lerp(o, -0.16)]);
+          ort[i].copy(Q[39]).lerp(o, -0.3);
+          bogen[i].U.uK.value = e;
+          ganz[i].U.uK.value = e * 0.3;
+          zeiger[i].U.uK.value = e;
+        }
+        if (t - letzt > 0.07) {
+          letzt = t;
+          for (let i = 0; i < 6; i++)
+            text[i].textContent = (Math.round(A.arm.q[i] / rad) || 0).toString().replace('-', '−') + '°';
+        }
+      }
+    };
+  },
+};
+
+/** Durchscheinender Arm (Vorschau) in Zwillings-Blau */
+export function geistStoff(f, k = 1) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthFunc: THREE.LessEqualDepth,
+    uniforms: { uF: { value: f }, uK: { value: k }, uHell: uni.uHell, uZeit: uni.uZeit },
+    vertexShader: 'varying vec3 n,p,w; void main(){ vec4 q=modelViewMatrix*vec4(position,1.); p=-q.xyz; n=normalMatrix*normal; w=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*q; }',
+    fragmentShader: `varying vec3 n,p,w; uniform vec3 uF; uniform float uK,uHell,uZeit; void main(){ float f=pow(1.-abs(dot(normalize(n),normalize(p))),1.8); float l=smoothstep(.5,.0,abs(fract(w.z*150.)-.5))*.12; float a=(.13+.75*f+l)*uK; gl_FragColor=vec4(uF*mix(.55+.9*f,.9,uHell),mix(a,min(1.,a*1.25),uHell));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  }`
+  });
+}
+export async function geist(A, f) {
+  const m = geistStoff(f),
+    g = await ladeArm(A.basis, { weiss: m, ring: m, alu: m, glanz: m, silikon: m }),
+    tief = tiefe(m.uniforms.uK);
+  g.stoff = m;
+  const alle = [];
+  g.traverse((o) => {
+    if (o.isMesh) alle.push(o);
+  });
+  for (const o of alle) {
+    o.castShadow = o.receiveShadow = false;
+    o.renderOrder = 5;
+    const d = new THREE.Mesh(o.geometry, tief);
+    d.renderOrder = 4;
+    o.parent.add(d);
+  }
+  return g;
+}
+
+/** Strecke um den Sockel herum und über Hindernisse; k 0…1 → Punkt */
+export function strecke(a, b, hind) {
+  const wa = Math.atan2(a.y, a.x),
+    wb = winkelnah(Math.atan2(b.y, b.x), wa),
+    ra = Math.hypot(a.x, a.y),
+    rb = Math.hypot(b.x, b.y),
+    P = [],
+    N = 60;
+  const heb = new Float32Array(N + 1);
+  for (let i = 0; i <= N; i++) {
+    const k = i / N, w = misch(wa, wb, k), r = misch(ra, rb, k);
+    P.push(new V(Math.cos(w) * r, Math.sin(w) * r, misch(a.z, b.z, k)));
+  }
+  for (let i = 0; i <= N; i++) for (const h of hind) {
+    const d = Math.hypot(P[i].x - h.x, P[i].y - h.y);
+    if (d < h.r + 0.05) heb[i] = Math.max(heb[i], h.h + 0.05 - P[i].z);
+  }
+  const g = heb.map((_, i) => {
+    let m = 0;
+    for (let j = 0; j <= N; j++) m = Math.max(m, heb[j] * Math.exp(-(((i - j) / 11) ** 2)));
+    return m;
+  });
+  for (let i = 1; i < N; i++) P[i].z += g[i] * Math.min(1, i / 9, (N - i) / 9);
+  return P;
+}
+export const anStrecke = (P, k, aus) => {
+  const x = klemm(k) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(x));
+  return aus.lerpVectors(P[i], P[i + 1], x - i);
+};
+
+export const zwilling = {
+  kamera: [
+    { c: [1.00, -1.05, 0.78], t: [0.12, 0.0, 0.15], f: 27, b: 0.004 },
+    { c: [1.18, -0.74, 0.74], t: [0.12, 0.0, 0.15], f: 27, b: 0.004 }
+  ],
+  ring: -0.6,
+  async bau(A, k) {
+    const g = new THREE.Group();
+    A.B.dinge.add(g);
+    const blau = farbe('twin'), G = await geist(A, blau), F = A.F;
+    g.add(G);
+    const bahn = new Faden(61, { farbe: blau, breite: 3, schweif: 0.1, grundk: 0.42 }),
+      ringe = [new Faden(64, { farbe: blau, breite: 2.6 }), new Faden(64, { farbe: blau, breite: 1.3 })],
+      lot = new Faden(2, { farbe: blau, breite: 1.2, strich: 0.008 });
+    g.add(bahn, ...ringe, lot);
+    const bau = bauU(0, 0.16, farbe('akzent')),
+      kiste = new THREE.Mesh(
+        rund(0.075, 0.15, 0.15, 0.004),
+        patch(new THREE.MeshPhysicalMaterial({ color: '#8d9396', roughness: 0.6 }), { korn: 0.5, bau })
+      );
+    kiste.position.set(0.27, 0.02, 0);
+    kiste.rotation.z = 0.15;
+    kiste.castShadow = kiste.receiveShadow = true;
+    g.add(kiste);
+    const hind = [{ x: 0.27, y: 0.02, r: 0.075, h: 0.15 }];
+    const HOCH = 0.06, ziel = new V(0.22, 0.24, HOCH), start = new V(0.24, -0.22, HOCH), start2 = new V();
+    let P = strecke(start, ziel, hind), t0 = 0, zug = null, faehrt = false, da = false, hand = null;
+    const p = new V(),
+      ghostQ = { q: null },
+      knopf = k.el.querySelector('[data-tu=bestaetigen]'),
+      weg = k.el.querySelector('[data-tu=verwerfen]');
+    const plane = () => {
+      P = strecke(F.p, ziel, hind);
+      bahn.setze(P);
+      t0 = A.zeit;
+      da = false;
+    }, sperre = () => {
+      knopf.disabled = faehrt || da;
+      weg.disabled = faehrt;
+    };
+    const setze = (q) => {
+      if (faehrt) return;
+      const r = Math.hypot(q.x, q.y);
+      if (r < 0.17) return;
+      ziel.set(q.x, q.y, 0.2);
+      F.klemme(ziel);
+      ziel.z = HOCH;
+      for (const h of hind) {
+        const dx = ziel.x - h.x, dy = ziel.y - h.y, d = Math.hypot(dx, dy) || 1e-3, m = h.r + 0.04;
+        if (d < m) {
+          ziel.x = h.x + dx / d * m;
+          ziel.y = h.y + dy / d * m;
+        }
+      }
+      plane();
+      sperre();
+    };
+    const G1 = A.griffe.neu({
+      kap: k,
+      name: ['Ziel verschieben', 'Move the target'],
+      mass: 72,
+      ort: () => p.set(ziel.x, ziel.y, 0.004),
+      an: () => !faehrt,
+      zieh: (dx, dy, e) => {
+        const q = A.griffe.aufEbene(e, 0.004, v);
+        if (q) setze(q);
+      },
+      taste: (a, b) => {
+        hand = a || b ? [a, b] : null;
+      }
+    });
+    const s = A.schilder.neu({
+      kap: k,
+      text: ['Hindernis', 'Obstacle'],
+      ort: () => v.set(0.27, 0.02, 0.165),
+      seite: 'o',
+      still: true
+    });
+    void s;
+    void G1;
+    return {
+      gruppe: g,
+      fuehrt: true,
+      teile: {},
+      plane,
+      an() {
+        faehrt = da = false;
+        F.fahre([{ p: start, w: 0 }]).then((ok) => {
+          if (ok) {
+            plane();
+            sperre();
+          }
+        });
+        P = strecke(start, ziel, hind);
+        bahn.setze(P);
+        sperre();
+      },
+      tu: {
+        async bestaetigen() {
+          if (faehrt || da) return;
+          faehrt = true;
+          sperre();
+          A.fluss.puls();
+          const Q = P.slice();
+          const ok = await F.fahre([{ warte: 0.35 }, { bahn: (x, aus) => anStrecke(Q, x, aus), T: 2.6 }]);
+          faehrt = false;
+          da = ok;
+          sperre();
+          if (ok) setTimeout(() => {
+            if (da) {
+              const a = Math.atan2(ziel.y, ziel.x);
+              ziel.set(Math.cos(-a) * 0.33, Math.sin(-a) * 0.33, HOCH);
+              plane();
+              sperre();
+            }
+          }, 1500);
+        },
+        verwerfen() {
+          if (faehrt) return;
+          ziel.set(0.22, ziel.y > 0 ? -0.26 : 0.26, HOCH);
+          plane();
+          sperre();
+        }
+      },
+      bild({ e, t, dt, aktiv }) {
+        g.visible = e > 0.004;
+        bau.uBau.value = e;
+        if (!g.visible) return;
+        if (hand && !faehrt) {
+          const c = Math.cos(A.regie.pose.w + Math.PI), s = Math.sin(A.regie.pose.w + Math.PI);
+          setze(
+            v.set(
+              ziel.x + (s * hand[0] + c * hand[1]) * dt * 0.16,
+              ziel.y + (-c * hand[0] + s * hand[1]) * dt * 0.16,
+              0
+            )
+          );
+        }
+        const l = (t - t0) % 3.4,
+          kk = sanft(klemm((l - 0.25) / 2.1)),
+          sicht = faehrt || da ? 0 : stufe(l, 0, 0.3) * (1 - stufe(l, 2.9, 3.35));
+        anStrecke(P, kk, p);
+        ghostQ.q = ik(p, ghostQ.q || F.q, 0);
+        G.stelle(ghostQ.q);
+        G.stoff.uniforms.uK.value = nach(G.stoff.uniforms.uK.value, sicht * e * 0.95, 14, dt);
+        G.visible = G.stoff.uniforms.uK.value > 0.01;
+        bahn.U.uK.value = e * (da ? 0.25 : 1);
+        bahn.U.uKopf.value = kk * bahn.laenge;
+        const puls = 1 + 0.06 * Math.sin(t * 3);
+        ringe[0].setze(kreis(0.028 * puls, 0.003, 64, 0, Math.PI * 2, v.set(ziel.x, ziel.y, 0)));
+        ringe[1].setze(kreis(0.040, 0.003, 64, 0, Math.PI * 2, v));
+        lot.setze([new V(ziel.x, ziel.y, 0.004), new V(ziel.x, ziel.y, HOCH)]);
+        for (const r of [...ringe, lot]) r.U.uK.value = e;
+        void aktiv;
+      }
+    };
+  },
+};
+
+export const uebersicht = {
+  kamera: [
+    { c: [1.75, -1.95, 1.62], t: [0.0, 0.0, 0.04], f: 34.5, hub: 0.05 },
+    { c: [2.05, -1.55, 1.42], t: [0.0, 0.0, 0.04], f: 34.5 }
+  ],
+  ring: (u) => -0.6 + u * 0.35,
+  kleinAb: true,
+  async bau(A, k) {
+    await A.ladeKleinLauf;
+    const F = A.F, p = new V(), links = [...k.el.querySelectorAll('.wahl a')];
+    let an = -1;
+    links.forEach((a, i) => {
+      for (const [ev, x] of [['pointerenter', i], ['focus', i], ['pointerleave', -1], ['blur', -1]])
+        a.addEventListener(ev, () => {
+          an = x;
+        });
+    });
+    const heb = new Float32Array(12);
+    let naechst = 0;
+    const namen = links.map((a, i) => A.schilder.neu({
+      kap: k,
+      text: [a.dataset.kurz, a.dataset.kurzEn].map((n) => `<b class="nr">${i + 1}</b><span class="nam">${n}</span>`),
+      ort: () => {
+        A.B.plaetze[i].getWorldPosition(p);
+        p.x *= 1.0;
+        p.z = 0.17 + heb[i] * 0.05;
+        return p;
+      },
+      seite: 'o',
+      still: true,
+      da: () => A.klein[i].k || 0,
+      matt: () => (an < 0 || an === i ? 1 : 0.4)
+    }));
+    return {
+      fuehrt: true,
+      teile: { blau: [0.27, -0.17, 0.5], rot: [0.33, 0.05, 1.2], gruen: [0.17, 0.25, 0] },
+      bild({ t, dt, e, aktiv }) {
+        A.kleinWelle = e < 0.98;
+        for (let i = 0; i < 12; i++) {
+          heb[i] = nach(heb[i], an === i ? 1 : 0, 9, dt);
+          const K = A.klein[i];
+          if (K.g) K.g.position.z = K.g.userData.z ??= K.g.position.z;
+          if (K.g) K.g.position.z = K.g.userData.z + heb[i] * 0.045;
+          A.B.plaetze[i].userData.l.material.uniforms.uK.value = 0.12 + heb[i] * 1.0;
+          namen[i].el.classList.toggle('stark', an === i);
+        }
+        if (!aktiv) {
+          if (e < 0.01) for (let i = 0; i < 12; i++) A.B.plaetze[i].userData.l.material.uniforms.uK.value = 0.12;
+          return;
+        }
+        naechst -= dt;
+        if (naechst < 0) {
+          naechst = 2.4;
+          A.fluss.puls();
+        }
+        const w = t * 0.5;
+        F.folge(v.set(Math.cos(w) * 0.30, Math.sin(w) * 0.30 * 0.8, 0.2 + 0.05 * Math.sin(t * 1.1)), 0);
+      }
+    };
+  },
+};

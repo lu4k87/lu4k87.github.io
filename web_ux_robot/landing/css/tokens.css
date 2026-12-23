@@ -1,0 +1,59 @@
+/* UX Robot · Landingpage: alle Design-Variablen (dunkel = Vorgabe, hell per data-theme="light") */
+:root {
+  color-scheme: dark;
+  --bg: #0d0f11;
+  --flaeche: #16191c;
+  --fg: #eef2f3;
+  --akzent: #2ee6c8;
+  --auf-akzent: #04211c;
+  --rot: #ff4438;
+  --rot-flaeche: #c9281c;
+  --linie: rgb(238 242 243 / .16);
+  --linie-stark: rgb(238 242 243 / .34);
+  --hauch: rgb(238 242 243 / .07);
+  --hauch-stark: rgb(238 242 243 / .15);
+  --sans: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --t-h1: clamp(2.4rem, 1.45rem + 3vw, 4.6rem);
+  --t-h2: clamp(1.85rem, 1.3rem + 1.55vw, 3rem);
+  --t-h3: 1.25rem;
+  --t-satz: clamp(1.0625rem, 1rem + .22vw, 1.3125rem);
+  --t-daten: clamp(1rem, .96rem + .1vw, 1.125rem);
+  --t-klein: .9375rem;
+  --a1: .25rem;
+  --a2: .5rem;
+  --a3: .75rem;
+  --a4: 1rem;
+  --a5: 1.5rem;
+  --a6: 2rem;
+  --a7: 3rem;
+  --ueber: .65rem;
+  --radius: 4px;
+  --radius-karte: 6px;
+  --radius-tafel: 8px;
+  --kopf: 3.5rem;
+  --rand: clamp(1.25rem, 5vw, 9.5rem);
+  --spalte: min(39rem, 41vw);
+  --sicht: 47svh;
+  --lage: hoch;
+  --weg: 0;
+  --aus: cubic-bezier(.2, .7, .2, 1);
+  --auf-rot: #ffffff;
+  --warn: #f5b942;
+  --auf-warn: #1b1300;
+  --abdeckung: rgb(0 0 0 / .6);
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #edf3f4;
+  --flaeche: #fbfcfc;
+  --fg: #14181a;
+  --akzent: #0a7a6d;
+  --auf-akzent: #ffffff;
+  --rot: #c21f14;
+  --rot-flaeche: #c21f14;
+  --linie: rgb(20 24 26 / .18);
+  --linie-stark: rgb(20 24 26 / .42);
+  --hauch: rgb(20 24 26 / .06);
+  --hauch-stark: rgb(20 24 26 / .13);
+}

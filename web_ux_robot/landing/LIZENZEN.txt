@@ -1,0 +1,17 @@
+Fremde Bestandteile der Projektseite UX Robot / Third-party parts of the UX Robot project page
+
+Bestandteil / Part                              Lizenz / License     Text
+three.js r186 (lib/)                            MIT                  lib/LICENSE
+  https://github.com/mrdoob/three.js
+Plus Jakarta Sans (fonts/plus-jakarta-sans-*)   SIL OFL 1.1          fonts/OFL-plus-jakarta-sans.txt
+JetBrains Mono (fonts/jetbrains-mono-*)         SIL OFL 1.1          fonts/OFL-jetbrains-mono.txt
+Microsoft Rocketbox, Female_Adult_01            MIT                  m/figur/LICENSE
+  (m/figur/, m/figur/hd/ davon abgeleitet / derived from it)
+  https://github.com/microsoft/Microsoft-Rocketbox
+UFACTORY xArm Lite 6 mit Greifern               BSD (3-Clause)       m/geraete/LICENSE-xarm
+  (m/geraete/arm.bin / with grippers)
+  https://github.com/xArm-Developer/xarm_ros2
+
+Übrige Modelle, Szenen, Bilder, Texte und Programme: Projekt UX Robot.
+All other models, scenes, images, texts and programs: UX Robot project.
+Produktnamen und Marken gehören ihren Inhabern. / Product names and trademarks belong to their owners.

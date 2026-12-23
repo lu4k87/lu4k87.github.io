@@ -1,0 +1,720 @@
+// Steuerungskomponenten 6 bis 8: Sprache · Eye-Tracking an echten Objekten · Gaze-UI am Bildschirm
+import * as THREE from 'three';
+import { Auftritt } from '../auftritt.js';
+import { Ablauf } from '../ablauf.js';
+import { Schirm, zahlenfeld } from '../schirm.js';
+import { Faden, kreis } from '../faden.js';
+import { farbe, uni } from '../buehne.js';
+import { V, sicht, sichtfeld, schein, Worte, Marke, Blick, Spurbild, NAMEN } from './helfer.js';
+import { klemm, nach, stufe, misch, rad, RUHIG, T, istEn } from '../hilfe.js';
+
+const SAGT = {
+  s_start: ['„Fahre zur Startposition“', '“Go to the start position”', 'MoveTo: initial'],
+  s_scan: ['„Szene scannen“', '“Scan the scene”', 'MoveTo: scan'],
+  s_zu: ['„Greifer schließen“', '“Close the gripper”', 'Gripper: close'],
+  s_schnell: ['„Schneller“', '“Faster”', 'Speed: faster'],
+  s_aus: ['„Not-Aus“', '“Emergency stop”', 'E-Stop']
+};
+const HEIM = { blau: [0.30, -0.14, 0.2], rot: [0.345, 0.05, 0.5], gruen: [0.24, 0.20, 0] };
+export const sprache = {
+  schmal: 1.05,
+  kamera: [
+    { c: [1.34, -0.46, 0.44], t: [0.752, -0.525, 0.125], f: 27, b: 0.012, fo: 0.66 },
+    { c: [1.72, -0.36, 0.60], t: [0.42, -0.31, 0.19], f: 34, b: 0.003, fo: 1.05 }
+  ],
+  ring: 5,
+  haeltStopp: false,
+  async bau(A, k) {
+    const P = new Auftritt(A, 5),
+      F = A.F,
+      B = new Ablauf(A, { frei: true }),
+      m = await P.lade('mikro', { dreh: [0, 0, 112 * rad], ort: [0, 0, 0.004] }),
+      Tm = m.teile;
+    P.spanne();
+    const S = A.B.S, kopf = new V(), ak = farbe('akzent');
+    // Pegelring: 72 Balken um den Fuß, zugleich die fünf Sekunden Aufnahme
+    const N = 72, mb = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
+    mb.color = ak;
+    const bg = new THREE.BoxGeometry(0.0026, 0.0026, 1);
+    bg.translate(0, 0, 0.5);
+    const bal = new THREE.InstancedMesh(bg, mb, N), M = new THREE.Matrix4();
+    bal.position.z = 0.004;
+    bal.userData.ohneBau = true;
+    bal.renderOrder = 3;
+    bal.frustumCulled = false;
+    P.innen.add(bal);
+    const pegel = new Float32Array(N);
+    const wel = [2.6, 1.3, 1.3].map((b) => {
+      const f = new Faden(110, { farbe: ak, breite: b });
+      S.add(f);
+      return f;
+    }), ringe = [0, 1, 2, 3].map(() => {
+      const f = new Faden(64, { farbe: ak, breite: 1.8 });
+      S.add(f);
+      return f;
+    }), feld = sichtfeld(0.012, 0.17, 0.3);
+    S.add(feld);
+    const strich = new Faden(2, { farbe: ak, breite: 3 });
+    S.add(strich);
+    const mitte = new V(),
+      a = new V(),
+      b = new V(),
+      quer = new V(),
+      satz = new Worte(A, k, { ort: () => mitte, seite: 'o' }),
+      bef = new Worte(A, k, { ort: () => (A.regie.quer ? a : mitte), seite: 'r', schmal: 'u' }),
+      marken = ['blau', 'rot', 'gruen'].map((n) => new Marke(A, k, n, { farbe: 'vis' }));
+    bef.S.el.classList.add('fest');
+    let L = null, env = 0, reihe = 0, warte = 0.8, scan = 0, gefunden = {}, kegel = 0;
+    const aus = k.el.querySelector('[data-tu="s_aus"] span'), knopf = {};
+    k.el.querySelectorAll('[data-tu]').forEach((x) => {
+      knopf[x.dataset.tu] = x;
+    });
+    let ausAlt = null;
+    const start = (n) => {
+      if (F.stopp && n !== 's_aus') {
+        n = 'gesperrt';
+      }
+      if (n === 's_aus' && F.stopp) {
+        A.stopp(false);
+        return;
+      }
+      if (n === 'gesperrt') return;
+      const t = T(SAGT[n][0], SAGT[n][1]), w = t.split(' ').length;
+      L = { n, t: 0, w, D: 0.34 + w * 0.26, en: istEn() };
+      satz.setze(t);
+      satz.bis(0);
+      bef.setze(SAGT[n][2]);
+      bef.bis(0);
+    };
+    const tue = {
+      s_start: () => {
+        F.faktor = 1;
+        return B.heim();
+      },
+      s_zu: () => (F.teil ? null : B.hole()),
+      s_schnell: () => {
+        F.faktor = 1.9;
+        return F.fahre([
+          { p: new V(0.30, -0.13, 0.17), w: 0.2, tempo: 0.34 },
+          { p: new V(0.25, 0.19, 0.20), w: 0.9, tempo: 0.34 },
+          { p: new V(0.27, 0, 0.26), w: 0, tempo: 0.34 }
+        ]).then(() => {
+          F.faktor = 1;
+        });
+      },
+      s_aus: () => A.stopp(true),
+      s_scan: () => {
+        scan = 1;
+        gefunden = {};
+        return F.fahre([
+          { p: new V(0.25, -0.20, 0.335), w: 0, tempo: 0.34 },
+          { p: new V(0.27, 0.0, 0.345), w: 0, tempo: 0.13 },
+          { p: new V(0.22, 0.24, 0.335), w: 0, tempo: 0.13, warte: 0.2 }
+        ]).then(() => {
+          scan = 0;
+        });
+      }
+    };
+    return {
+      gruppe: P.g,
+      fuehrt: true,
+      teile: HEIM,
+      an: () => {
+        B.an();
+        reihe = 0;
+        warte = 0.5;
+        L = null;
+      },
+      aus: () => {
+        L = null;
+        scan = 0;
+        F.faktor = 1;
+      },
+      tu: Object.fromEntries(Object.keys(SAGT).map((n) => [n, () => start(n)])),
+      bild({ e, aktiv, dt, t }) {
+        P.zeige(stufe(e, 0.1, 0.8));
+        const da = stufe(e, 0.7, 1);
+        if (!P.g.visible) {
+          for (const f of [...wel, ...ringe, strich, feld]) f.visible = false;
+          satz.k = bef.k = 0;
+          marken.forEach((x) => x.bild(dt, 0));
+          return;
+        }
+        if (aktiv) {
+          B.schritt(dt, null);
+          if (!L && !F.plan && !F.stopp && A.selbst(4)) {
+            warte -= dt;
+            if (warte < 0) {
+              start(['s_start', 's_scan', 's_zu', 's_schnell'][reihe++ % 4]);
+              warte = 1.1;
+              if (reihe % 4 === 0 && F.teil) {
+                const x = F.teil;
+                F.loese();
+                x.nach(...HEIM[Object.keys(A.teile).find((n) => A.teile[n] === x)]);
+              }
+            }
+          }
+          if (!L && F.teil && reihe % 4 === 1 && A.selbst(4) && !F.plan) {
+            const x = F.teil;
+            F.loese();
+            x.nach(...HEIM[Object.keys(A.teile).find((n) => A.teile[n] === x)]);
+          }
+        }
+        const st = F.stopp;
+        if (st + '' + istEn() !== ausAlt) {
+          ausAlt = st + '' + istEn();
+          aus.textContent = st ? T('Entriegeln', 'Release') : T(SAGT.s_aus[0], SAGT.s_aus[1]);
+        }
+        let spricht = 0;
+        if (L) {
+          L.t += dt;
+          const q = L.t - 0.22;
+          spricht = q > 0 && L.t < L.D ? 1 : 0;
+          satz.bis(Math.floor((q - 0.05) / 0.26) + 1);
+          satz.k = nach(satz.k, 1, 14, dt);
+          if (L.t > L.D + 0.1 && !L.ab) {
+            L.ab = true;
+            bef.bis(9);
+            A.fluss.puls();
+            if (L.n === 's_aus') tue.s_aus();
+          }
+          bef.k = nach(bef.k, L.ab ? 1 : 0, 16, dt);
+          if (L.ab && !L.los && L.t > L.D + 0.5) {
+            L.los = true;
+            if (L.n !== 's_aus') tue[L.n]?.();
+          }
+          if (L.t > L.D + 2.6 && !F.plan && !F.stopp) L = null;
+        } else {
+          satz.k = nach(satz.k, 0, 7, dt);
+          bef.k = nach(bef.k, 0, 7, dt);
+        }
+        for (const n in knopf) knopf[n].classList.toggle('gedrueckt', !!L && L.n === n && L.t < L.D + 0.8);
+        const silbe = spricht ? 0.35 + 0.65 * Math.abs(Math.sin(t * 12.1) * Math.sin(t * 5.3 + 0.7)) : 0;
+        env = nach(env, silbe, spricht ? 26 : 9, dt);
+        const an = L && L.t < L.D + 0.1 ? 1 : 0;
+        // Balken
+        for (let i = 0; i < N; i++) {
+          const h = Math.min(i, N - i) / (N / 2),
+            f = Math.abs(Math.sin(i * 2.17 + t * 9.3) * Math.sin(i * 0.61 - t * 6.1)) * (1 - 0.55 * h),
+            z = env * f;
+          pegel[i] = nach(pegel[i], z, z > pegel[i] ? 34 : 10, dt);
+          const fort = L ? klemm(L.t / 5) : 0,
+            w = -i / N * 6.2832 + 1.2,
+            r = 0.070,
+            H = (0.0018 + (i / N < fort && L ? 0.004 : 0) + pegel[i] * 0.058) * da;
+          M.makeRotationZ(w);
+          M.scale(a.set(1, 1, Math.max(H, 1e-4)));
+          M.setPosition(Math.cos(w) * r, Math.sin(w) * r, 0);
+          bal.setMatrixAt(i, M);
+        }
+        bal.instanceMatrix.needsUpdate = true;
+        mb.opacity = da * 0.95;
+        Tm.ring2.material.emissiveIntensity = 0.5 + 2.4 * an;
+        Tm.taste.material.emissiveIntensity = 0.4 + 3 * an;
+        // Schallringe vor dem Korb + laufende Welle zum Arm
+        Tm.korb.localToWorld(kopf.set(0, -0.012, 0.162));
+        m.updateWorldMatrix(true, false);
+        m.localToWorld(kopf.set(0, -0.048, 0.160));
+        const K = A.B.K;
+        quer.set(1, 0, 0).applyQuaternion(K.quaternion);
+        b.set(0, 1, 0).applyQuaternion(K.quaternion);
+        ringe.forEach((f, i) => {
+          const p = (t * 0.9 + i / 4) % 1, s = env * (1 - p) * da;
+          f.visible = s > 0.02;
+          if (!f.visible) return;
+          const r = 0.034 + p * 0.11, Q = [];
+          for (let j = 0; j < 64; j++) {
+            const w = j / 63 * 6.2832;
+            Q.push(new V().copy(kopf).addScaledVector(quer, Math.cos(w) * r).addScaledVector(b, Math.sin(w) * r));
+          }
+          f.setze(Q);
+          f.U.uK.value = s * 0.9;
+        });
+        const z0 = kopf, z1 = a.copy(A.arm.spitze);
+        z1.z += 0.055;
+        mitte.lerpVectors(z0, z1, 0.40);
+        mitte.z += 0.085;
+        const wk = nach(this.wk || 0, L ? 1 : 0, 8, dt);
+        this.wk = wk;
+        wel.forEach((f, i) => {
+          f.visible = wk * da > 0.02;
+          if (!f.visible) return;
+          const Q = [], lauf = L ? klemm(L.t * 1.6) : 1;
+          for (let j = 0; j < 110; j++) {
+            const s = j / 109 * lauf,
+              h = Math.sin(Math.PI * Math.min(1, s * 1.02)) ** 0.8,
+              y = env * 0.034 * h * (Math.sin(
+                s * (58 + i * 23) - t * (17 + i * 6)
+              ) * 0.6 + Math.sin(s * (23 + i * 11) - t * 11 + i) * 0.4);
+            Q.push(new V().lerpVectors(z0, z1, s).addScaledVector(b, y + Math.sin(Math.PI * s) * 0.055));
+          }
+          f.setze(Q);
+          f.U.uK.value = wk * da * (i ? 0.38 : 0.95) * (i ? env * 1.4 : 1);
+        });
+        a.copy(A.arm.spitze);
+        a.z += 0.075;
+        a.x += 0.02;
+        // Scan: Kegel unter dem Greifer, gefundene Teile
+        kegel = nach(kegel, scan, 8, dt);
+        feld.visible = strich.visible = kegel > 0.02;
+        if (feld.visible) {
+          const s = A.arm.spitze, h = Math.max(0.05, s.z);
+          feld.position.set(s.x, s.y, h / 2 + 0.001);
+          feld.scale.set(h / 0.335, h / 0.335, h / 0.3);
+          feld.rotation.z = Math.PI / 4 * 0;
+          feld.material.uniforms.uK.value = kegel;
+          const w = 0.12 * h / 0.335, y = Math.sin(t * 5) * w;
+          strich.setze([new V(s.x - w, s.y + y, 0.003), new V(s.x + w, s.y + y, 0.003)]);
+          strich.U.uK.value = kegel;
+          if (scan)
+            for (const n in A.teile)
+              if (Math.hypot(A.teile[n].p.x - s.x, A.teile[n].p.y - s.y) < 0.10) gefunden[n] ||= t;
+        }
+        marken.forEach((x) => x.bild(dt, gefunden[x.n] && t - gefunden[x.n] < 6 && A.teile[x.n] !== F.teil ? da : 0));
+      }
+    };
+  },
+};
+
+const PLAETZE = [[0.315, -0.15, 0.2], [0.35, 0.045, 0.5], [0.255, 0.215, 0], [0.15, -0.29, 0.35]];
+export const blick = {
+  zeiger: true,
+  schmal: 1.1,
+  rand: 0.03,
+  kamera: [
+    { c: [0.86, 0.33, 0.40], t: [0.578, -0.282, 0.250], f: 17, b: 0.010, fo: 0.72 },
+    { c: [1.66, -0.20, 0.66], t: [0.47, -0.21, 0.15], f: 36, b: 0.002, fo: 1.2 },
+    { c: [1.62, -0.12, 0.64], t: [0.44, -0.18, 0.15], f: 36, b: 0.002, fo: 1.2 },
+    { c: [1.56, 0.02, 0.60], t: [0.40, -0.14, 0.15], f: 36, b: 0.002, fo: 1.15 }
+  ],
+  ring: 6,
+  async bau(A, k) {
+    const P = new Auftritt(A, 6), F = A.F, B = new Ablauf(A, { frei: true }), O = new THREE.Group();
+    P.innen.add(O);
+    const m = await P.lade('tobii', { in: O });
+    for (const n in m.teile) if (n.startsWith('einheit')) m.teile[n].position.set(0.10, 0.11, -0.272);
+    O.position.set(-0.135, 0.195, 0.285);
+    O.rotation.z = 140 * rad;
+    P.spanne();
+    const bl = new Blick(A, O),
+      sp = new Spurbild(A),
+      G = new V(0.3, 0, 0),
+      Z = new V(0.3, 0, 0),
+      h = new V(),
+      marken = Object.fromEntries(
+        ['blau', 'rot', 'gruen'].map((n) => [n, new Marke(A, k, n, { still: () => fr === n })])
+      ),
+      frage = k.el.querySelector('[data-frage]'),
+      wort = k.el.querySelector('[data-objekt]');
+    frage.setAttribute('aria-live', 'polite');
+    let ziel = null, zeit = 0, fr = null, frT = 0, lenk = -9, plan = 0, planT = 0, wunsch = null, nk = null;
+    const belegt = { blau: 0, rot: 1, gruen: 2 },
+      schau = [[0.36, -0.05], 'gruen', [0.22, 0.05], 'rot', 'blau'],
+      frei = () => [0, 1, 2, 3].find((i) => !Object.values(belegt).includes(i));
+    let eigen = false;
+    const stell = (n, e) => {
+      fr = n;
+      frT = 0;
+      eigen = !!(n && e);
+      frage.hidden = !n;
+      frage.classList.toggle('eigen', eigen);
+      k.frage = frage;
+      k.hol = eigen ? frage : null;
+      if (n) wort.textContent = NAMEN[n];
+    }, ja = async () => {
+      const n = fr;
+      if (!n || F.teil) return;
+      stell(null);
+      zeit = 0;
+      const z = frei();
+      if (await B.hole(A.teile[n])) {
+        belegt[n] = z;
+        await B.lege(PLAETZE[z]);
+      }
+      wunsch = null;
+      planT = 0.6;
+    };
+    const nein = () => {
+      stell(null);
+      zeit = -0.8;
+      wunsch = null;
+      planT = 0.4;
+    };
+    for (const n of ['blau', 'rot', 'gruen']) A.griffe.neu({
+      kap: k,
+      name: [`${NAMEN[n]} ansehen`, `Look at ${NAMEN[n]}`],
+      art: 'leer',
+      mass: 64,
+      ort: () => {
+        const t = A.teile[n];
+        return h.set(t.p.x, t.p.y, t.p.z + t.h * 0.6);
+      },
+      an: () => A.teile[n].da > 0.8 && A.teile[n] !== F.teil,
+      klick: () => {
+        wunsch = n;
+        lenk = A.zeit;
+        if (fr && fr !== n) stell(null);
+      }
+    });
+    const f1 = A.schilder.neu({
+      kap: k,
+      text: ['„Do you want to grasp object?“', '“Do you want to grasp object?”'],
+      ort: () => {
+        const t = A.teile[fr || nk || 'blau'];
+        return h.set(t.p.x, t.p.y, t.p.z + t.h + 0.075);
+      },
+      seite: 'o',
+      still: true,
+      da: () => (fr ? 1 : 0)
+    });
+    void f1;
+    const s2 = A.schilder.neu({
+      kap: k,
+      text: ['zwei Augenkameras je Auge', 'two eye cameras per eye'],
+      ort: () => O.localToWorld(h.set(0.045, 0, -0.017)),
+      seite: 'r',
+      still: true,
+      da: () => 1 - stufe(k.u, 0.2, 0.35)
+    });
+    void s2;
+    return {
+      gruppe: P.g,
+      fuehrt: true,
+      teile: { blau: PLAETZE[0], rot: PLAETZE[1], gruen: PLAETZE[2] },
+      an: () => {
+        B.an();
+        Object.assign(belegt, { blau: 0, rot: 1, gruen: 2 });
+        stell(null);
+        zeit = 0;
+        plan = 0;
+        planT = 0.2;
+        wunsch = null;
+      },
+      aus: () => {
+        stell(null);
+      },
+      tu: { ja, nein },
+      bild({ e, aktiv, dt, t }) {
+        P.zeige(stufe(e, 0.1, 0.8));
+        const da = stufe(e, 0.6, 1);
+        if (!P.g.visible) {
+          bl.bild(G, 0, t);
+          sp.bild(G, 0, dt);
+          for (const n in marken) marken[n].bild(dt, 0);
+          return;
+        }
+        if (aktiv) {
+          B.schritt(dt, null);
+          const mm = A.maus, hand = mm.da && !mm.auf && A.zeit - (mm.t ?? -9) < 3 && mm.ex > A.regie.frei.x;
+          if (hand) lenk = A.zeit;
+          ziel = null;
+          if (hand || wunsch) {
+            if (!wunsch) A.griffe.aufEbene({ clientX: mm.ex, clientY: mm.ey }, 0.01, Z) && Z.clampLength(0, 0.56);
+            let d = 58;
+            for (const n in A.teile) {
+              const q = A.teile[n];
+              if (q.da < 0.6 || q === F.teil) continue;
+              const p = A.griffe.px(h.set(q.p.x, q.p.y, q.p.z + q.h * 0.6)),
+                l = wunsch ? (wunsch === n ? 0 : 99) : Math.hypot(p.x - mm.ex, p.y - mm.ey);
+              if (l < d) {
+                d = l;
+                ziel = n;
+              }
+            }
+            if (fr && !eigen && ziel)
+              stell(ziel === fr ? fr : null, true); /* Besucher übernimmt die Frage der Vorführung */
+          }
+          else if (F.teil || F.plan) {
+            Z.copy(A.arm.spitze);
+            Z.z = Math.max(0.01, Z.z - 0.03);
+          } else if (!fr) {
+            planT -= dt;
+            if (planT < 0) {
+              const s = schau[plan++ % schau.length];
+              nk = typeof s === 'string' ? s : null;
+              if (!nk) Z.set(s[0], s[1], 0.005);
+              planT = nk ? (plan % schau.length === 0 || plan % 3 === 1 ? 2.6 : 0.65) : 0.5;
+            }
+            if (nk) ziel = nk;
+          } else ziel = fr;
+          if (ziel) {
+            const q = A.teile[ziel];
+            Z.set(q.p.x, q.p.y, q.p.z + q.h * 0.72);
+          }
+          const el = document.activeElement;
+          void el;
+          const kann = ziel && !fr && !F.plan && !F.teil;
+          if (kann && ziel === this.zv) zeit = Math.min(2, zeit + dt);
+          else if (!kann || ziel !== this.zv) zeit = zeit < 0 ? Math.min(0, zeit + dt) : Math.max(0, zeit - dt * 5);
+          this.zv = ziel;
+          if (kann && zeit >= 2) {
+            stell(ziel, hand || wunsch);
+            zeit = 0;
+            A.fluss.puls(5);
+          }
+          if (fr) {
+            frT += dt;
+            if (!eigen && A.zeit - lenk > 3.5 && A.selbst(4) && frT > 2.2)
+              ja(); /* selbst ausgelöst: nur ein Ja des Besuchers zählt */
+            else if (frT > 10) nein();
+          }
+        }
+        const sprung = G.distanceTo(Z);
+        G.lerp(Z, RUHIG ? 1 : 1 - Math.exp(-dt * (sprung > 0.05 ? 20 : 12)));
+        const zit = RUHIG ? 0 : 0.0009;
+        h.set(G.x + Math.sin(t * 31) * zit, G.y + Math.sin(t * 27 + 1) * zit, G.z);
+        O.position.z = 0.285 + (RUHIG ? 0 : Math.sin(t * 0.9) * 0.002);
+        const dx = G.x - 0.614, dy = G.y + 0.40;
+        O.rotation.z = nach(O.rotation.z, Math.atan2(dy, dx) + Math.PI / 2, 3, dt || 1);
+        O.rotation.x = nach(O.rotation.x, 0.16, 3, dt || 1);
+        O.updateWorldMatrix(true, true);
+        bl.bild(h.clone(), da, t);
+        sp.bild(h.set(G.x, G.y, Math.max(0.003, G.z)), da * 0.8, dt);
+        for (const n in marken)
+          marken[n].bild(
+            dt,
+            aktiv && (ziel === n || fr === n) && A.teile[n] !== F.teil ? da : 0,
+            fr === n ? 1 : ziel === n ? zeit / 2 : 0
+          );
+        void stufe;
+      }
+    };
+  },
+};
+
+const RF = {
+  fl: [319, 132, 1, 1, 0],
+  fwd: [694, 132, 1, 0, 0],
+  fr: [1069, 132, 1, -1, 0],
+  rot_l: [319, 290.8, 0, 0, 0, 1],
+  up: [1069, 290.8, 0, 0, 1],
+  left: [319, 449.5, 0, 1, 0],
+  right: [1069, 449.5, 0, -1, 0],
+  rot_r: [319, 608.3, 0, 0, 0, -1],
+  down: [1069, 608.3, 0, 0, -1],
+  bl: [319, 767, -1, 1, 0],
+  back: [694, 767, -1, 0, 0],
+  br: [1069, 767, -1, -1, 0],
+  stop: [1406, 10, 0, 0, 0, 0, 180, 52],
+  home: [1299, 479, 0, 0, 0, 0, 274, 108],
+  grip: [1299, 361, 0, 0, 0, 0, 274, 108]
+};
+const FN = {
+  fl: ['Vor links', 'Forward left'],
+  fwd: ['Vor, X+', 'Forward, X+'],
+  fr: ['Vor rechts', 'Forward right'],
+  rot_l: ['Drehen, Rz+', 'Rotate, Rz+'],
+  up: ['Hoch, Z+', 'Up, Z+'],
+  left: ['Links, Y+', 'Left, Y+'],
+  right: ['Rechts, Y−', 'Right, Y−'],
+  rot_r: ['Drehen, Rz−', 'Rotate, Rz−'],
+  down: ['Runter, Z−', 'Down, Z−'],
+  bl: ['Zurück links', 'Back left'],
+  back: ['Zurück, X−', 'Back, X−'],
+  br: ['Zurück rechts', 'Back right'],
+  stop: ['STOPP', 'STOP'],
+  home: ['Home-Pose', 'Move to home'],
+  grip: ['Greifer an / aus', 'Gripper on / off']
+};
+export const gazeui = {
+  zeiger: true,
+  schmal: 1.12,
+  kamera: [
+    { c: [1.66, -0.56, 0.44], t: [0.80, -0.535, 0.205], f: 25, b: 0.008, fo: 0.92 },
+    { c: [1.80, -0.44, 0.60], t: [0.50, -0.34, 0.19], f: 33, b: 0.002, fo: 1.1 }
+  ],
+  ring: 7,
+  async bau(A, k) {
+    const P = new Auftritt(A, 7),
+      F = A.F,
+      B = new Ablauf(A, { frei: true }),
+      mo = await P.lade('monitor', { mass: 0.66 }),
+      O = new THREE.Group();
+    mo.rotation.z = 93 * rad;
+    mo.position.z = 0.004;
+    const s = await Schirm.lade(
+      A,
+      {
+        mass: [0.597, 0.336],
+        px: [1600, 900],
+        bilder: { a: 'gaze' },
+        an: { datei: 'gaze_an', feld: [0, 0, 1600, 900] },
+        an2: 'gaze_aktiv',
+        blick: [308, 121, 964, 765],
+        kamera: 'zed'
+      }
+    );
+    s.m.position.set(0, -0.0034, 0.3315);
+    mo.add(s.m);
+    for (const n in RF) {
+      const r = RF[n];
+      s.taste(n, [r[0], r[1], r[6] || 192, r[7] || 108]);
+    }
+    s.zahl(
+      [210, 460, 71, 19],
+      zahlenfeld(() => Math.round(F.p.z * 1000) + ' mm', { gross: 11.5, aus: 'right', grund: '#0a121e' })
+    );
+    // vier Marker außen an den Bildschirmecken
+    const tm = await new THREE.TextureLoader().loadAsync(A.basis + 'ui/marker.webp');
+    tm.colorSpace = THREE.SRGBColorSpace;
+    [[-1, 1], [1, 1], [1, -1], [-1, -1]].forEach(([x, z], i) => {
+      const g = new THREE.PlaneGeometry(0.038, 0.038);
+      g.rotateX(Math.PI / 2);
+      const uv = g.attributes.uv;
+      for (let j = 0; j < 4; j++) uv.setX(j, (uv.getX(j) + i) / 4);
+      const q = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tm, roughness: 0.8 }));
+      q.position.set(x * 0.3135, -0.0052, 0.3315 + z * 0.1835);
+      q.userData.ohneBau = true;
+      mo.add(q);
+    });
+    const m = await P.lade('tobii', { in: O });
+    for (const n in m.teile) if (n.startsWith('einheit')) m.teile[n].visible = false;
+    O.scale.setScalar(0.72);
+    O.position.set(0.28, 0.12, 0.155);
+    P.innen.add(O);
+    P.spanne();
+    P.bau.uVon.value = 0;
+    const bl = new Blick(A, O),
+      sp = new Spurbild(A, 5),
+      ring = new Faden(48, { farbe: new THREE.Color('#ffffff'), breite: 1.8 }),
+      bogen = new Faden(48, { farbe: farbe('safe'), breite: 4 });
+    A.B.S.add(ring, bogen);
+    const g = [790, 500], z = [790, 500], G = new V(), ex = new V(), ez = new V(), h = new V(), v = new V();
+    let feld = null, zeit = 0, lenk = -9, taste = null, i = 0, planT = 0.3, war = null, still = 0;
+    const WEG = ['fwd', 'left', 'down', 'right', 'back', 'up'];
+    const unter = (x, y) => {
+      for (const n in RF) {
+        const r = RF[n];
+        if (x >= r[0] && y >= r[1] && x <= r[0] + (r[6] || 192) && y <= r[1] + (r[7] || 108)) return n;
+      }
+      return null;
+    }, mitte = (n) => [RF[n][0] + (RF[n][6] || 192) / 2, RF[n][1] + (RF[n][7] || 108) / 2];
+    s.knoepfe(k, Object.keys(RF).map((n) => ({
+      n,
+      name: FN[n],
+      rect: [RF[n][0], RF[n][1], RF[n][6] || 192, RF[n][7] || 108],
+      halt: (an) => {
+        taste = an ? n : null;
+        lenk = A.zeit;
+      }
+    })));
+    return {
+      gruppe: P.g,
+      fuehrt: true,
+      teile: { blau: [0.31, -0.14, 0.2], gruen: [0.24, 0.2] },
+      an: () => {
+        B.an();
+        zeit = 0;
+        i = 0;
+        planT = 0.4;
+      },
+      aus: () => {
+        taste = null;
+      },
+      bild({ e, aktiv, dt, t }) {
+        P.zeige(stufe(e, 0.1, 0.8));
+        if (!P.g.visible) {
+          bl.bild(G, 0, t);
+          sp.bild(G, 0, dt);
+          ring.visible = bogen.visible = false;
+          return;
+        }
+        s.bild(dt, stufe(e, 0.62, 1));
+        const da = stufe(e, 0.75, 1);
+        let ein = null, dw = 0;
+        if (aktiv) {
+          const mm = A.maus;
+          let tr = null;
+          if (mm.da && !mm.auf && A.zeit - (mm.t ?? -9) < 4) tr = s.treffer(mm.ex, mm.ey);
+          if (tr) lenk = A.zeit;
+          if (taste) [z[0], z[1]] = mitte(taste);
+          else if (tr) [z[0], z[1]] = tr;
+          else if (A.zeit - lenk > 2) {
+            planT -= dt;
+            if (planT < 0) {
+              const n = i % 2 ? null : WEG[(i / 2) % WEG.length];
+              if (n) {
+                const q = mitte(n);
+                z[0] = q[0] + 12;
+                z[1] = q[1] - 6;
+                planT = 2.7;
+              } else {
+                z[0] = 700 + (i * 53) % 190;
+                z[1] = 420 + (i * 37) % 130;
+                planT = 0.55;
+              }
+              i++;
+            }
+          } else if (lenk > 0) {
+            z[0] = 790;
+            z[1] = 500;
+          } /* Blick verlässt das Feld: sofort Halt */
+          const d = Math.hypot(z[0] - g[0], z[1] - g[1]), f = 1 - Math.exp(-dt * (d > 60 ? 22 : 12));
+          g[0] += (z[0] - g[0]) * f;
+          g[1] += (z[1] - g[1]) * f;
+          const n = unter(g[0], g[1]);
+          if (n !== feld) {
+            feld = n;
+            zeit = 0;
+          } else if (n) zeit += dt;
+          const bed = n === 'stop' ? 0.6 : 1.4, an = n && zeit >= bed;
+          if (an && war !== n) {
+            war = n;
+            if (n === 'home') B.heim();
+            if (n === 'grip') B.greifer();
+            if (n === 'stop') {
+              F.abbruch();
+              still = 1;
+            }
+          }
+          if (!an) war = null;
+          for (const q in RF) s.druck(q, q === n ? 1 : 0, an ? 1 : 0);
+          if (an) {
+            const r = RF[n];
+            if (r[2] || r[3] || r[4]) {
+              ein = v.set(r[2], r[3], r[4]).normalize().multiplyScalar(0.075);
+              const w = F.ziel;
+              if ((r[4] < 0 && w.z < 0.075) || Math.hypot(w.x + ein.x * 0.1, w.y + ein.y * 0.1) > 0.40 ||
+                (r[2] < 0 && w.x < 0.17))
+                ein = null;
+            }
+            dw = (r[5] || 0) * 0.5;
+          }
+          B.schritt(dt, ein, dw);
+          still = Math.max(0, still - dt);
+        }
+        O.updateWorldMatrix(true, true);
+        s.punkt(g[0], g[1], G);
+        ex.set(1, 0, 0).transformDirection(s.m.matrixWorld);
+        ez.set(0, 0, 1).transformDirection(s.m.matrixWorld);
+        h.copy(G);
+        const dl = h.clone();
+        O.worldToLocal(dl);
+        bl.bild(G.clone(), da, t);
+        sp.bild(G, da * 0.7, dt, [ex, ez]);
+        const b0 = feld === 'stop' ? 0.6 : 1.4, q = klemm(zeit / b0), K = (r, a, b) => {
+          const Q = [];
+          for (let j = 0; j < 48; j++) {
+            const w = a + (b - a) * j / 47;
+            Q.push(new V().copy(G).addScaledVector(ex, Math.sin(w) * r).addScaledVector(ez, Math.cos(w) * r));
+          }
+          return Q;
+        };
+        ring.visible = da > 0.02;
+        ring.setze(K(0.0082, 0, 6.2832));
+        ring.U.uK.value = da * 0.9;
+        bogen.visible = da > 0.02 && feld && q > 0.01;
+        if (bogen.visible) {
+          bogen.setze(K(0.0118, 0, 6.2832 * q));
+          bogen.U.uK.value = da;
+          bogen.U.uF.value = farbe(q >= 1 ? 'vis' : 'safe');
+        }
+        void sicht;
+        void misch;
+        void kreis;
+        void uni;
+        void schein;
+      }
+    };
+  },
+};

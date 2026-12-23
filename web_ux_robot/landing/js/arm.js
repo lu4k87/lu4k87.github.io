@@ -1,0 +1,175 @@
+// xArm Lite 6: Netz aus den CAD-Daten, Gelenkrechnung (z oben, Meter), weiche Führung der Greiferspitze
+import * as THREE from 'three';
+import { roh } from './modell.js';
+import { patch } from './stoffe.js';
+const JO = [
+  [0, 0, 0.2435, 0, 0, 0],
+  [0, 0, 0, 1.5708, -1.5708, 3.1416],
+  [0.2002, 0, 0, -3.1416, 0, 1.5708],
+  [0.087, -0.22761, 0, 1.5708, 0, 0],
+  [0, 0, 0, 1.5708, 0, 0],
+  [0, 0.0625, 0, -1.5708, 0, 0]
+];
+export const TCP = 0.061, REICH = 0.44;
+const FEST = JO.map(
+  ([x, y, z, r, p, w]) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(r, p, w, 'ZYX')).setPosition(
+    x,
+    y,
+    z
+  )
+),
+  rz = new THREE.Matrix4(),
+  T = FEST.map(() => new THREE.Matrix4());
+export function fk(q, aus = FEST.map(() => new THREE.Matrix4())) {
+  for (let i = 0; i < 6; i++) {
+    if (i) aus[i].copy(aus[i - 1]).multiply(FEST[i]);
+    else aus[i].copy(FEST[0]);
+    aus[i].multiply(rz.makeRotationZ(q[i]));
+  }
+  return aus;
+}
+const knick = (q2, q3) => {
+  const e = fk([0, q2, q3, 0, q3 - q2, 0], T)[4].elements;
+  return [e[12], e[14]];
+};
+const richtung = (q) => {
+  const e = fk(q, T)[5].elements;
+  return Math.atan2(e[5], e[4]);
+};
+/** Gelenke zur Greiferspitze p, Sauger zeigt nach unten, Drehung bleibt w; startet bei q (Newton) */
+export function ik(p, q, w) {
+  let [, q2, q3] = q;
+  const r = Math.max(0.09, Math.hypot(p.x, p.y)), z = p.z + 0.0625 + TCP;
+  for (let i = 0; i < 14; i++) {
+    const [fr, fz] = knick(q2, q3), a = r - fr, b = z - fz;
+    if (Math.hypot(a, b) < 1e-5) break;
+    const h = 1e-4,
+      [a1, b1] = knick(q2 + h, q3),
+      [a2, b2] = knick(q2, q3 + h),
+      m = [(a1 - fr) / h, (a2 - fr) / h, (b1 - fz) / h, (b2 - fz) / h],
+      d = m[0] * m[3] - m[1] * m[2];
+    if (Math.abs(d) < 1e-7) break;
+    let u = (a * m[3] - m[1] * b) / d, v = (m[0] * b - a * m[2]) / d;
+    const g = Math.max(Math.abs(u), Math.abs(v));
+    if (g > 0.25) {
+      u *= 0.25 / g;
+      v *= 0.25 / g;
+    }
+    q2 += u;
+    q3 += v;
+  }
+  if (!isFinite(q2 + q3)) return q;
+  const q1 = Math.atan2(p.y, p.x),
+    n = [q[0] + Math.atan2(Math.sin(q1 - q[0]), Math.cos(q1 - q[0])), q2, q3, 0, q3 - q2, q[5]],
+    ist = richtung(n),
+    s = Math.sign(Math.sin(richtung([...n.slice(0, 5), n[5] + 0.01]) - ist)) || 1;
+  n[5] += Math.atan2(Math.sin(w - ist), Math.cos(w - ist)) * s;
+  return n;
+}
+/** Freie Lage: Greiferspitze p, Werkzeugachse a (Einheitsvektor vom Flansch weg), gedämpfte kleinste Quadrate; Drehung um a bleibt frei */
+export function ikFrei(p, a, q0, n = 40) {
+  const q = q0.slice(),
+    e = new THREE.Vector3(),
+    z = new THREE.Vector3(),
+    o = new THREE.Vector3(),
+    g = new THREE.Vector3(),
+    d = new THREE.Vector3(),
+    c = new THREE.Vector3();
+  for (let it = 0; it < n; it++) {
+    const M = fk(q, T), E = M[5].elements;
+    z.set(E[8], E[9], E[10]);
+    e.set(E[12], E[13], E[14]).addScaledVector(z, TCP);
+    d.subVectors(p, e);
+    c.crossVectors(z, a);
+    if (z.dot(a) < -0.98) c.set(0, 1, 0);
+    if (d.length() < 2e-4 && c.length() < 2e-3) break;
+    const J = [], f = [d.x, d.y, d.z, c.x * 0.25, c.y * 0.25, c.z * 0.25];
+    for (let i = 0; i < 6; i++) {
+      const m = M[i].elements;
+      g.set(m[8], m[9], m[10]);
+      o.set(e.x - m[12], e.y - m[13], e.z - m[14]).cross(g).negate();
+      J.push([o.x, o.y, o.z, g.x * 0.25, g.y * 0.25, g.z * 0.25]);
+    }
+    const A = Array.from(
+      { length: 6 },
+      (_, i) => Array.from(
+        { length: 7 },
+        (_, k) => (k < 6
+          ? J[i].reduce((s, x, r) => s + x * J[k][r], 0) + (i === k ? 4e-5 : 0)
+          : J[i].reduce((s, x, r) => s + x * f[r], 0))
+      )
+    );
+    for (let i = 0; i < 6; i++) {
+      let b = i;
+      for (let k = i + 1; k < 6; k++) if (Math.abs(A[k][i]) > Math.abs(A[b][i])) b = k;
+      [A[i], A[b]] = [A[b], A[i]];
+      for (let k = i + 1; k < 6; k++) {
+        const h = A[k][i] / A[i][i];
+        for (let l = i; l < 7; l++) A[k][l] -= h * A[i][l];
+      }
+    }
+    const x = Array(6).fill(0);
+    for (let i = 5; i >= 0; i--) {
+      x[i] = A[i][6];
+      for (let k = i + 1; k < 6; k++) x[i] -= A[i][k] * x[k];
+      x[i] /= A[i][i];
+    }
+    const m = Math.max(...x.map(Math.abs)), s = m > 0.3 ? 0.3 / m : 1;
+    for (let i = 0; i < 6; i++) q[i] += x[i] * s;
+  }
+  return q;
+}
+const mat = (c, r, x = {}) => new THREE.MeshPhysicalMaterial({
+  color: new THREE.Color().setRGB(...c),
+  roughness: r,
+  ...x
+});
+export const armStoffe = (o = {}) => ({
+  weiss: patch(mat([0.86, 0.86, 0.85], 0.26, { clearcoat: 0.55, clearcoatRoughness: 0.14 }), { ao: true, ...o }),
+  ring: patch(mat([0.13, 0.135, 0.14], 0.3, { clearcoat: 0.4 }), { ao: true, ...o }),
+  alu: patch(mat([0.62, 0.63, 0.64], 0.32, { metalness: 1 }), { ao: true, ...o }),
+  glanz: patch(mat([0.88, 0.88, 0.87], 0.16, { clearcoat: 1 }), { ao: true, ...o }),
+  silikon: patch(mat([0.80, 0.82, 0.82], 0.38), { ao: true, ...o })
+});
+export async function ladeArm(basis, stoffe = armStoffe()) {
+  const K = await roh(basis + 'geraete/arm'), g = new THREE.Group(), M = FEST.map(() => new THREE.Matrix4());
+  g.glied = {};
+  g.stoffe = stoffe;
+  for (const t of K.teile) {
+    const [n, s] = t.name.split('_');
+    if (!g.glied[n]) {
+      const o = new THREE.Group();
+      o.matrixAutoUpdate = false;
+      g.glied[n] = o;
+      g.add(o);
+    }
+    const m = new THREE.Mesh(t.geo, stoffe[s] || stoffe.weiss);
+    m.castShadow = m.receiveShadow = true;
+    m.userData.stoff = s;
+    g.glied[n].add(m);
+  }
+  g.flansch = new THREE.Group();
+  g.flansch.matrixAutoUpdate = false;
+  g.add(g.flansch);
+  g.q = [0, 0, 0, 0, 0, 0];
+  g.spitze = new THREE.Vector3();
+  g.achse = new THREE.Vector3();
+  g.stelle = (q) => {
+    for (let i = 0; i < 6; i++) g.q[i] = q[i];
+    fk(q, M);
+    for (let i = 0; i < 6; i++) {
+      g.glied['l' + (i + 1)].matrix.copy(M[i]);
+      g.glied['l' + (i + 1)].matrixWorldNeedsUpdate = true;
+    }
+    g.glied.sauger.matrix.copy(M[5]);
+    g.glied.sauger.matrixWorldNeedsUpdate = true;
+    g.flansch.matrix.copy(M[5]);
+    g.flansch.matrixWorldNeedsUpdate = true;
+    const e = M[5].elements;
+    g.achse.set(e[8], e[9], e[10]);
+    g.spitze.set(e[12], e[13], e[14]).addScaledVector(g.achse, TCP);
+  };
+  g.M = M;
+  return g;
+}
+export { richtung };

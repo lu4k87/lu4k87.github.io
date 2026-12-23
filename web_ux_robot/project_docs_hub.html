@@ -1,0 +1,62 @@
+<!doctype html>
+
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projekt-Doku · UX Robot</title>
+<meta name="description" content="UX Robot ist eine modulare Forschungs- und Lehrplattform für Shared Control, Human-Robot Interaction und assistive Robotik mit dem xArm Lite 6.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="UX Robot · Projekt-Doku">
+<meta property="og:description" content="Der Mensch führt. Die KI assistiert. Zehn Steuerwege, Digital Twin, KI-Assistenz und Evaluation auf ROS 2 Jazzy.">
+<meta property="og:url" content="https://lu4k87.github.io/web_ux_robot/project_docs_hub.html">
+<meta property="og:image" content="https://lu4k87.github.io/web_ux_robot/img/project_docs/rcu_viewport.jpg">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="UX Robot · Projekt-Doku">
+<meta name="twitter:description" content="Zehn Steuerwege, Digital Twin, KI-Assistenz und Evaluation für den xArm Lite 6.">
+<meta name="twitter:image" content="https://lu4k87.github.io/web_ux_robot/img/project_docs/rcu_viewport.jpg">
+<meta name="theme-color" content="#dbe6eb">
+<script>
+/* vor dem ersten Bild: Adresse > gespeichert > System (Thema) bzw. Deutsch (Sprache) */
+(function (r) {
+  var q = new URLSearchParams(location.search);
+  var lies = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var gilt = function (a, l) { return l.indexOf(a) >= 0 ? a : ''; };
+  r.dataset.theme = gilt(q.get('theme'), ['dark', 'light']) || gilt(lies('project_docs_theme'), ['dark', 'light']) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  r.lang = gilt(q.get('lang'), ['de', 'en']) || gilt(lies('project_docs_lang'), ['de', 'en']) || 'de';
+})(document.documentElement);
+</script>
+<link rel="stylesheet" href="hub/css/seite.css">
+<link rel="stylesheet" href="hub/css/bereiche.css">
+<link rel="modulepreload" href="hub/three/three.module.min.js">
+</head>
+<body>
+<a class="sprung" href="#start">Zum Inhalt</a>
+<div id="nav"></div>
+<main>
+<section class="bereich" id="start"><div class="inhalt"></div></section>
+<section class="bereich" id="steuer"><div class="inhalt"></div></section>
+<section class="bereich" id="befehl"><div class="inhalt"></div></section>
+<section class="bereich" id="atlas"><div class="inhalt"></div></section>
+<section class="bereich" id="aufbau"><div class="inhalt"></div></section>
+<section class="bereich" id="doku"><div class="inhalt"></div></section>
+</main>
+<footer id="kontakt"></footer>
+<noscript>
+<div class="wrap abschnitt">
+<h1>Der Mensch führt. Die KI assistiert.</h1>
+<p class="lead">The human leads. The AI assists. Diese Seite braucht JavaScript, ohne geht es hier weiter: / This page needs JavaScript, without it continue here:</p>
+<ul>
+<li><a href="project_docs.html">Neue Version der Projekt-Doku / New version of the project docs</a></li>
+<li><a href="project_docs_alt.html">Alte Version der Projekt-Doku / Old version of the project docs</a></li>
+<li><a href="present_presentation.html">Projektvorstellung / Project presentation</a></li>
+<li><a href="operate_setup_guide.html">Setup-Guide / Setup guide</a></li>
+<li><a href="operate_manual.html">Handbuch / Manual</a></li>
+</ul>
+</div>
+</noscript>
+<script type="module" src="hub/js/app.js"></script>
+</body>
+</html>

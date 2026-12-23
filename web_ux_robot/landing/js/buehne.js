@@ -1,0 +1,564 @@
+// Bühne: Innenscheibe (Arbeitsfläche) · Prüfring aus sieben Segmenten · drehbarer Außenring mit zwölf Plätzen · Spiegelboden · Licht hell/dunkel
+import * as THREE from 'three';
+import { Nach } from './nach.js';
+import { lichtkarte } from './studio.js';
+export const MASS = {
+  innen: 0.6,
+  prA: 0.617,
+  prB: 0.713,
+  auA: 0.73,
+  auB: 1.1,
+  platz: 0.915,
+  boden: -0.05,
+  plaetze: 12
+};
+const C = (h) => new THREE.Color(h), V3 = THREE.Vector3;
+export const PAL = {
+  dunkel: {
+    grund: C('#0d0f11'),
+    schein: C('#20272a'),
+    boden: C('#0a0c0d'),
+    akzent: C('#2ee6c8'),
+    text: C('#eef2f3'),
+    metall: C('#1b1e20'),
+    metall2: C('#131517'),
+    gravur: C('#9fb4b8'),
+    rot: C('#ff4438'),
+    twin: C('#60a5fa'),
+    safe: C('#f5b942'),
+    vis: C('#4ade80'),
+    ai: C('#a78bfa'),
+    mon: C('#f472b6')
+  },
+  hell: {
+    grund: C('#e4e8e8'),
+    schein: C('#ffffff'),
+    boden: C('#d9dede'),
+    akzent: C('#0a7a6d'),
+    text: C('#14181a'),
+    metall: C('#8b9294'),
+    metall2: C('#747b7d'),
+    gravur: C('#20282a'),
+    rot: C('#d0251a'),
+    twin: C('#1d4ed8'),
+    safe: C('#9a5b00'),
+    vis: C('#15803d'),
+    ai: C('#6d28d9'),
+    mon: C('#be185d')
+  }
+};
+/** Farben, die mit dem Lichtschalter mitgehen: farbe('akzent') liefert ein THREE.Color, das sich selbst nachführt */
+let hellJetzt = 0, alarmJetzt = 0;
+const lebend = new Map();
+export const farbe = (n) => {
+  if (!lebend.has(n)) lebend.set(n, PAL.dunkel[n].clone().lerp(PAL.hell[n], hellJetzt));
+  return lebend.get(n);
+};
+export const uni = {
+  uHell: { value: 0 },
+  uGrund: { value: farbe('grund') },
+  uSchein: { value: farbe('schein') },
+  uAkzent: { value: farbe('akzent') },
+  uZeit: { value: 0 },
+  uScheinRicht: { value: new V3(-0.8, 0.5, 0.05).normalize() },
+  uAlarm: { value: 0 },
+  uWeg: { value: 0 },
+  uDa: { value: 1e3 }
+};
+/** Bühne gibt den Raum frei: innerhalb uWeg (Szene wächst) und außerhalb uDa (Bühne kehrt zurück) wird nichts gezeichnet */
+const LOCH = (v) => `{ float rw=length(${v}); if(rw<uWeg||rw>uDa) discard; }`;
+export const HIMMEL = `uniform vec3 uGrund,uSchein,uScheinRicht; uniform float uHell; vec3 himmel(vec3 d){ float h=clamp(d.z,-1.,1.); float k=pow(max(dot(normalize(d+vec3(0,0,.02)),uScheinRicht),0.),5.); float s=exp(-abs(h-.03)*5.5)*k; return mix(uGrund*(1.-.35*smoothstep(.0,.9,h)*(1.-uHell)),uSchein,s*mix(.95,.8,uHell)); }`;
+
+const mische = () => {
+  for (const [n, c] of lebend) {
+    c.copy(PAL.dunkel[n]).lerp(PAL.hell[n], hellJetzt);
+    if (n === 'akzent') c.lerp(PAL[hellJetzt > 0.5 ? 'hell' : 'dunkel'].rot, alarmJetzt);
+  }
+};
+export const setzeAlarm = (k) => {
+  if (Math.abs(k - alarmJetzt) > 0.002 || (k === 0 && alarmJetzt)) {
+    alarmJetzt = k;
+    uni.uAlarm.value = k;
+    mische();
+  }
+};
+const spiegelU = { tSpiegel: { value: null }, uSm: { value: new THREE.Matrix4() }, uSpiegel: { value: 1 } };
+
+function drehkoerper(profil, n = 256) {
+  const g = new THREE.LatheGeometry(profil.map(([r, z]) => new THREE.Vector2(r, z)).reverse(), n);
+  g.rotateX(Math.PI / 2);
+  return g;
+}
+function ringprofil(a, b, oben, dicke, f = 0.0022) {
+  return [
+    [a, oben - dicke],
+    [a, oben - f],
+    [a + f * 0.3, oben - f * 0.3],
+    [a + f, oben],
+    [b - f, oben],
+    [b - f * 0.3, oben - f * 0.3],
+    [b, oben - f],
+    [b, oben - dicke]
+  ];
+}
+const nk = (p) => {
+  const o = [];
+  p.forEach((x, i) => {
+    o.push(x);
+    if (i && i < p.length - 1) o.push(x);
+  });
+  return p;
+};
+/** Gravur in Polarkoordinaten: Teilstriche + Kreise, kantenglatt aus fwidth; uGravur = Strichplan je Fläche */
+function metall(o, muster) {
+  const m = new THREE.MeshPhysicalMaterial({
+    color: farbe(o.f || 'metall'),
+    metalness: 0.92,
+    roughness: o.r ?? 0.42,
+    anisotropy: 0.65,
+    anisotropyRotation: 0
+  });
+  m.color = farbe(o.f || 'metall');
+  m.defines = { ...m.defines, MUSTER: muster };
+  m.userData.u = { uDreh: { value: 0 }, uPuls: { value: 0 }, uGlimm: { value: o.glimm || 0 } };
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, uni, spiegelU, m.userData.u, { uGravur: { value: farbe('gravur') } });
+    s.vertexShader = s.vertexShader.replace(
+      '#include <common>',
+      '#include <common>\nvarying vec3 vO; varying vec3 vNo; varying vec3 vWm;'
+    ).replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nvO=position; vNo=normal; vWm=(modelMatrix*vec4(position,1.)).xyz;'
+    );
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <shadowmap_pars_fragment>',
+      '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>'
+    ).replace(
+      '#include <common>',
+      `#include <common>
+      varying vec3 vO; varying vec3 vNo; varying vec3 vWm; uniform sampler2D tSpiegel; uniform mat4 uSm; uniform float uSpiegel; uniform vec3 uGravur,uAkzent; uniform float uDreh,uPuls,uGlimm,uHell,uZeit,uWeg,uDa; float gGl=0.;
+      float str(float x,float b,float w){ return 1.-smoothstep(b-w,b+w,abs(x)); }
+      float teil(float a,float n,float r,float b,float px){ float t=a*n/6.2831853; float d=abs(fract(t+.5)-.5)/n*6.2831853*r; return 1.-smoothstep(b-px*.6,b+px*.6,d); }
+      float zone(float r,float a,float b,float px){ return smoothstep(a-px,a+px,r)*(1.-smoothstep(b-px,b+px,r)); }`)
+      .replace('#include <clipping_planes_fragment>', LOCH('vWm'))
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { float r=length(vO.xy),a=atan(vO.y,vO.x),px=max(length(fwidth(vO.xy)),1e-5)*.75; float g=0.; if(vNo.z>.9){
+      #if MUSTER==1
+        g=max(g,teil(a,360.,r,.00035,px)*zone(r,.578,.588,px)*.75); g=max(g,teil(a,72.,r,.0005,px)*zone(r,.571,.588,px)); g=max(g,teil(a,12.,r,.0007,px)*zone(r,.556,.588,px));
+        g=max(g,(str(r-.2,.0004,px)+str(r-.3,.0004,px)+str(r-.44,.0006,px))*.55); g=max(g,(str(vO.x,.0003,px)*step(.1,abs(vO.y))+str(vO.y,.0003,px)*step(.1,abs(vO.x)))*step(r,.5)*.30);
+        float k=str(fract(a*180./3.14159265/3.+.0)*3.-1.5,.75,px*60./max(r,.05)); g*=1.; g+=str(r-.44,.0006,px)*0.*k;
+      #elif MUSTER==2
+        g=max(g,teil(a,240.,r,.0005,px)*zone(r,1.072,1.086,px)*.6); g=max(g,teil(a,48.,r,.0007,px)*zone(r,1.064,1.086,px)); g=max(g,(str(r-.752,.0004,px)+str(r-1.055,.0004,px))*.5);
+      #endif
+      }
+      float dst=1./(1.+px*260.); g=clamp(g,0.,1.); diffuseColor.rgb=mix(diffuseColor.rgb,uGravur*mix(.9,.35,uHell),g*mix(.62,.85,uHell)*mix(.55,1.,dst)); gGl=g; }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n { float r=length(vO.xy); float px=length(fwidth(vO.xy)); float b=mix(fract(sin(floor(r*2600.)*78.233)*43758.5453),.5,smoothstep(.00012,.00045,px)); roughnessFactor*=.90+.20*b; roughnessFactor=mix(roughnessFactor,.75,gGl*.6); }')
+      .replace('#include <opaque_fragment>', `
+      { float sch=1.; 
+      #ifdef USE_SHADOWMAP
+        sch=getShadowMask();
+      #endif
+        outgoingLight*=mix(1.,sch,mix(.42,.46,uHell));
+        if(uSpiegel>0.&&vNo.z>.9){ vec2 rd=normalize(vWm.xy+1e-5); vec4 sp=vec4(0.); float w=0.,j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); for(int i=0;i<11;i++){ float o=(float(i)-5.+j-.5)/5.; vec4 q=uSm*vec4(vWm.xy+rd*o*.055,0.,1.); float g=exp(-o*o*2.6); vec4 t=textureLod(tSpiegel,q.xy/q.w,1.6); sp+=vec4(min(t.rgb,vec3(3.)),t.a)*g; w+=g; } sp/=w; float f=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.); outgoingLight=outgoingLight*(1.-sp.a*mix(.62,.40,uHell))+sp.rgb*mix(.105+.30*f,.16+.25*f,uHell)*uSpiegel; }
+        outgoingLight+=uAkzent*(uGlimm*gGl+uPuls)*mix(1.,.4,uHell); }
+      #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'metall2' + muster;
+  return m;
+}
+/** Leuchtfuge: gleiche Fläche, Stärke je Winkel über uKopf (Lichtpuls läuft um) */
+export function leuchtband(farbname = 'akzent', x = {}) {
+  const m = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uF: { value: farbe(farbname) },
+      uK: { value: 1 },
+      uGrundk: { value: 0.35 },
+      uKopf: { value: 0 },
+      uBreit: { value: 0.0 },
+      uHell: uni.uHell,
+      uWeg: uni.uWeg,
+      uDa: uni.uDa,
+      ...x.uniforms
+    },
+    vertexShader: 'varying vec3 vO,vWm; void main(){ vO=position; vWm=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `varying vec3 vO,vWm; uniform vec3 uF; uniform float uK,uGrundk,uKopf,uBreit,uHell,uWeg,uDa;
+    void main(){ ${LOCH('vWm')} float a=atan(vO.y,vO.x); float d=mod(uKopf-a+6.2831853*2.,6.2831853); float p=uBreit>0.?exp(-d/uBreit):0.; float k=uGrundk+p*(1.-uGrundk)*1.6; gl_FragColor=vec4(uF*mix(uK*k*2.4,1.,uHell),mix(1.,clamp(uK*k*1.3,0.,1.),uHell));
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    }`
+  });
+  return m;
+}
+export function sektor(a, b, w0, w1, oben, dicke, fase = 0.0016) {
+  const s = new THREE.Shape(), n = 40;
+  for (let i = 0; i <= n; i++) {
+    const w = w0 + (w1 - w0) * i / n;
+    s[i ? 'lineTo' : 'moveTo'](Math.cos(w) * (b - fase), Math.sin(w) * (b - fase));
+  }
+  for (let i = n; i >= 0; i--) {
+    const w = w0 + (w1 - w0) * i / n;
+    s.lineTo(Math.cos(w) * (a + fase), Math.sin(w) * (a + fase));
+  }
+  const g = new THREE.ExtrudeGeometry(
+    s,
+    {
+      depth: dicke - 2 * fase,
+      bevelEnabled: true,
+      bevelThickness: fase,
+      bevelSize: fase,
+      bevelSegments: 3,
+      curveSegments: 1
+    }
+  );
+  g.translate(0, 0, oben - dicke + fase);
+  return g;
+}
+
+export class Buehne {
+  constructor(flaeche, guete = 3) {
+    const R = this.R = new THREE.WebGLRenderer({
+      canvas: flaeche,
+      antialias: false,
+      powerPreference: 'high-performance',
+      failIfMajorPerformanceCaveat: true,
+      stencil: false,
+      depth: false
+    });
+    const gl = R.getContext(),
+      info = gl.getExtension('WEBGL_debug_renderer_info'),
+      name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    if (/swiftshader|llvmpipe|softpipe|basic render/i.test(name)) {
+      R.dispose();
+      throw new Error('Keine Grafikbeschleunigung: ' + name);
+    } // Standbilder statt weniger Bilder je Sekunde
+    R.toneMapping = THREE.NeutralToneMapping;
+    R.toneMappingExposure = 1.12;
+    R.shadowMap.enabled = true;
+    R.shadowMap.type = THREE.PCFShadowMap;
+    R.info.autoReset = false;
+    this.guete = guete;
+    this.S = new THREE.Scene();
+    this.dinge = new THREE.Group();
+    this.S.add(this.dinge);
+    this.spiegelZ = 0;
+    this.K = new THREE.PerspectiveCamera(28, 1, 0.08, 40);
+    this.K.up.set(0, 0, 1);
+    this.nach = new Nach(R);
+    this.hell = 0;
+    this.licht();
+    this.boden();
+    this.scheiben();
+    this.staub();
+    this.umwelt();
+    flaeche.addEventListener('webglcontextrestored', () => this.umwelt());
+  }
+  umwelt() {
+    this.karten = {
+      dunkel: lichtkarte(this.R, { grund: 0.045, boden: 0.02, decke: 4.2, streif: 15, kante: 9 }),
+      hell: lichtkarte(this.R, { grund: 0.82, boden: 0.5, decke: 4.0, streif: 7.5, kante: 3.4, ton: 1 })
+    };
+    this.S.environment = this.karten[this.hell > 0.5 ? 'hell' : 'dunkel'];
+  }
+  licht() {
+    const k = this.sonne = new THREE.DirectionalLight(0xfff8ef, 2.2);
+    k.position.set(1.5, -1.7, 2.9);
+    k.castShadow = true;
+    k.shadow.mapSize.set(2048, 2048);
+    k.shadow.radius = 5;
+    k.shadow.normalBias = 0.0035;
+    k.shadow.bias = -0.0002;
+    Object.assign(k.shadow.camera, { left: -1.25, right: 1.25, top: 1.25, bottom: -1.25, near: 0.8, far: 6.5 });
+    const g = this.gegen = new THREE.DirectionalLight(0xbfe9ff, 0.9);
+    g.position.set(-2.4, 1.6, 1.5);
+    this.S.add(k, k.target, g);
+    const dom = new THREE.Mesh(
+      new THREE.SphereGeometry(18, 48, 32),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: uni,
+        vertexShader: 'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
+        fragmentShader: `varying vec3 d; ${HIMMEL} void main(){ gl_FragColor=vec4(himmel(normalize(d)),1.); }`
+      })
+    );
+    dom.frustumCulled = false;
+    dom.renderOrder = -10;
+    this.dom = dom;
+    this.S.add(dom);
+  }
+  boden() {
+    this.spiegel = new THREE.WebGLRenderTarget(
+      8,
+      8,
+      { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }
+    );
+    this.sk = new THREE.PerspectiveCamera();
+    this.sm = spiegelU.uSm.value;
+    spiegelU.tSpiegel.value = this.spiegel.texture;
+    const m = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0 });
+    m.color = farbe('boden');
+    this.bu = { uAuge: { value: new V3() }, uWeit: { value: 1 } };
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, uni, this.bu);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\n vW=(modelMatrix*vec4(transformed,1.)).xyz;'
+      );
+      s.fragmentShader = s.fragmentShader.replace(
+        '#include <common>',
+        `#include <common>\nvarying vec3 vW; uniform float uWeit,uWeg,uDa; uniform vec3 uAuge,uAkzent;\n${HIMMEL}`
+      ).replace(
+        '#include <clipping_planes_fragment>',
+        LOCH('vW')
+      ).replace(
+        '#include <opaque_fragment>',
+        `
+        vec3 d=normalize(vW-uAuge); float r=length(vW.xy); float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;
+        outgoingLight*=mix(1.,smoothstep(1.02,1.42,r),.85); float rs=max(r-1.09,0.); outgoingLight+=uAkzent*(exp(-rs*26.)*.30+exp(-rs*6.)*.045)*mix(1.,.25,uHell)*(1.+n*.12);
+        float weg=smoothstep(1.5,4.6,r)*uWeit; outgoingLight=mix(outgoingLight,himmel(vec3(d.xy,abs(d.z)*.15)),weg);
+        #include <opaque_fragment>`);
+    };
+    const b = this.flur = new THREE.Mesh(new THREE.CircleGeometry(17, 96), m);
+    b.position.z = MASS.boden;
+    b.receiveShadow = true;
+    b.renderOrder = -5;
+    this.S.add(b);
+  }
+  /** Feiner Staub im Licht: wenige Punkte, sehr leise, gibt der Luft Tiefe */
+  staub() {
+    const n = 420, p = new Float32Array(n * 3), z = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.2832, r = 0.15 + Math.sqrt(Math.random()) * 1.9;
+      p[i * 3] = Math.cos(a) * r;
+      p[i * 3 + 1] = Math.sin(a) * r;
+      p[i * 3 + 2] = 0.02 + Math.random() * 1.1;
+      z[i] = Math.random();
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    g.setAttribute('zufall', new THREE.BufferAttribute(z, 1));
+    this.su = { uGross: { value: 1 }, uDa: { value: 1 } };
+    const m = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: { ...uni, ...this.su },
+      vertexShader: `attribute float zufall; uniform float uZeit,uGross; varying float vA; void main(){ vec3 q=position; float t=uZeit*.05+zufall*40.; q.xy+=vec2(sin(t*1.3+zufall*20.),cos(t+zufall*33.))*.07; q.z=mod(q.z+uZeit*.006*(.4+zufall),1.12); vec4 v=modelViewMatrix*vec4(q,1.); gl_Position=projectionMatrix*v; float e=-v.z; gl_PointSize=clamp(uGross*(.0011+.0016*zufall)/e,1.,7.); vA=(.25+.75*zufall)*smoothstep(.25,.6,e)*smoothstep(3.6,1.4,e)*(.6+.4*sin(uZeit*.6+zufall*50.))*smoothstep(0.,.08,q.z)*smoothstep(1.12,.8,q.z); }`,
+      fragmentShader: `varying float vA; uniform float uHell,uDa; void main(){ float d=length(gl_PointCoord-.5); float a=smoothstep(.5,.0,d)*vA*(1.-uHell)*uDa*.34; gl_FragColor=vec4(vec3(.78,.95,.95)*a,a); }`
+    });
+    this.staubkorn = new THREE.Points(g, m);
+    this.staubkorn.frustumCulled = false;
+    this.staubkorn.renderOrder = 8;
+    this.S.add(this.staubkorn);
+  }
+  scheiben() {
+    const g = this.buehne = new THREE.Group(), M = MASS, netz = (geo, m, schatten = false) => {
+      const o = new THREE.Mesh(geo, m);
+      o.receiveShadow = true;
+      o.castShadow = schatten;
+      return o;
+    };
+    this.S.add(g);
+    this.mInnen = metall({ f: 'metall', r: 0.44 }, 1);
+    g.add(this.innen = netz(drehkoerper([[0, 0], ...ringprofil(0.0001, M.innen, 0, 0.03).slice(4)]), this.mInnen));
+    const tief = netz(drehkoerper(ringprofil(0.55, 1.09, -0.012, 0.03)), (() => {
+      const m = new THREE.MeshStandardMaterial({ color: '#050606', roughness: 0.8 });
+      m.onBeforeCompile = (s) => {
+        s.uniforms.uWeg = uni.uWeg;
+        s.uniforms.uDa = uni.uDa;
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWm;').replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvWm=(modelMatrix*vec4(position,1.)).xyz;'
+        );
+        s.fragmentShader = s.fragmentShader.replace(
+          '#include <common>',
+          '#include <common>\nvarying vec3 vWm; uniform float uWeg,uDa;'
+        ).replace(
+          '#include <clipping_planes_fragment>',
+          LOCH('vWm')
+        );
+      };
+      return m;
+    })(), false);
+    g.add(tief);
+    this.fuge1 = new THREE.Mesh(new THREE.RingGeometry(M.innen + 0.004, M.prA - 0.004, 256, 1), leuchtband());
+    this.fuge1.position.z = -0.0085;
+    this.fuge2 = new THREE.Mesh(new THREE.RingGeometry(M.prB + 0.004, M.auA - 0.004, 256, 1), leuchtband());
+    this.fuge2.position.z = -0.0085;
+    g.add(this.fuge1, this.fuge2);
+    this.pruef = [];
+    for (let i = 0; i < 7; i++) {
+      const w = Math.PI * 2 / 7,
+        a = i * w + 0.0045,
+        b = (i + 1) * w - 0.0045,
+        m = metall({ f: 'metall2', r: 0.36 }, 0),
+        s = new THREE.Group(),
+        k = netz(sektor(M.prA, M.prB, a, b, 0, 0.024), m);
+      s.add(k);
+      const l = new THREE.Mesh(
+        new THREE.RingGeometry(M.prB - 0.012, M.prB - 0.008, 48, 1, a + 0.03, b - a - 0.06),
+        leuchtband()
+      );
+      l.position.z = 0.0004;
+      l.material.uniforms.uK.value = 0.0;
+      s.add(l);
+      s.userData = { m, l, w: (a + b) / 2 };
+      g.add(s);
+      this.pruef.push(s);
+    }
+    const r = this.ring = new THREE.Group();
+    g.add(r);
+    this.mAussen = metall({ f: 'metall', r: 0.46 }, 2);
+    r.add(netz(drehkoerper(ringprofil(M.auA, M.auB, 0, 0.04)), this.mAussen));
+    this.plaetze = [];
+    const puck = drehkoerper([[0, 0.004], [0.079, 0.004], [0.0815, 0.0028], [0.0825, 0.0005], [0.0825, -0.002]], 96),
+      pr = new THREE.RingGeometry(0.0845, 0.0875, 96, 1),
+      pm = metall({ f: 'metall2', r: 0.3 }, 0);
+    for (let i = 0; i < M.plaetze; i++) {
+      const w = i * Math.PI * 2 / M.plaetze, p = new THREE.Group();
+      p.position.set(Math.cos(w) * M.platz, Math.sin(w) * M.platz, 0);
+      p.rotation.z = w;
+      p.add(netz(puck, pm));
+      const l = new THREE.Mesh(pr, leuchtband());
+      l.position.z = 0.0006;
+      l.material.uniforms.uK.value = 0.12;
+      p.add(l);
+      p.userData = { l, w };
+      r.add(p);
+      this.plaetze.push(p);
+    }
+    this.kante = new THREE.Mesh(drehkoerper([[M.auB - 0.012, -0.0445], [M.auB - 0.012, -0.0405]]), leuchtband());
+    this.kante.material.uniforms.uGrundk.value = 1;
+    g.add(this.kante);
+  }
+  /** 0 = dunkel, 1 = hell; Farben weich, Lichtkarte wechselt im dunkelsten Moment */
+  setzeHell(h) {
+    this.hell = h;
+    uni.uHell.value = h;
+    hellJetzt = h;
+    mische();
+    this.S.environment = this.karten[h > 0.5 ? 'hell' : 'dunkel'];
+    const t = Math.abs(h - 0.5) * 2;
+    this.S.environmentIntensity = this.umlicht = (h > 0.5 ? 0.92 : 1) * (0.25 + 0.75 * t);
+    this.sonne.intensity = THREE.MathUtils.lerp(2.1, 2.5, h) * (0.3 + 0.7 * t);
+    this.gegen.intensity = THREE.MathUtils.lerp(0.9, 0.3, h);
+    this.nach.vig = THREE.MathUtils.lerp(0.34, 0.06, h);
+    this.nach.glueh = THREE.MathUtils.lerp(0.16, 0.02, h);
+    this.nach.schwelle = THREE.MathUtils.lerp(0.95, 1.6, h);
+    this.nach.korn = THREE.MathUtils.lerp(0.016, 0.008, h);
+  }
+  /** Licht der aktiven Szene (oder null = Bühne); k 0…1 dämpft den Wechsel der Lichtkarte */
+  weltlicht(w, k = 1) {
+    const h = this.hell, t = 0.35 + 0.65 * k;
+    if (w) {
+      this.S.environment = w.karte;
+      this.S.environmentIntensity = this.umlicht = THREE.MathUtils.lerp(w.umDunkel, w.umHell, h) * t;
+      this.sonne.intensity = THREE.MathUtils.lerp(w.sonneDunkel, w.sonneHell, h) * t;
+      this.gegen.intensity = 0;
+      this.nach.schwelle = THREE.MathUtils.lerp(1.0, 1.35, h);
+      this.nach.glueh = THREE.MathUtils.lerp(0.14, 0.05, h);
+      this.mitWelt = true;
+    } else if (this.mitWelt) {
+      this.mitWelt = false;
+      this.setzeHell(h);
+    }
+  }
+  masse(b, h, d) {
+    if (b === this.b && h === this.h && d === this.d) return;
+    this.d = d;
+    this.R.setPixelRatio(d);
+    this.R.setSize(b, h, false);
+    const w = Math.round(b * d), k = Math.round(h * d);
+    this.nach.masse(w, k);
+    this.spiegel.setSize(w >> 1, k >> 1);
+    this.su.uGross.value = k / 2 / Math.tan(14 * Math.PI / 180);
+    this.K.aspect = b / h;
+    this.b = b;
+    this.h = h;
+  }
+  spiegelbild() {
+    const { K, sk, R, S } = this, z = this.spiegelZ;
+    sk.near = K.near;
+    sk.far = K.far;
+    K.updateMatrixWorld();
+    sk.projectionMatrix.copy(K.projectionMatrix);
+    sk.projectionMatrix.elements[8] *= -1;
+    sk.projectionMatrixInverse.copy(sk.projectionMatrix).invert();
+    sk.matrixAutoUpdate = false;
+    sk.matrixWorldAutoUpdate = false;
+    sk.matrixWorld.copy(F1.makeScale(1, 1, -1).setPosition(0, 0, 2 * z)).multiply(K.matrixWorld).multiply(
+      F2.makeScale(-1, 1, 1)
+    );
+    sk.matrixWorldInverse.copy(sk.matrixWorld).invert();
+    this.sm.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(sk.projectionMatrix).multiply(
+      sk.matrixWorldInverse
+    );
+    const weg = S.children.filter((o) => o.visible && !o.isLight && o !== this.dinge && !o.userData.spiegeln);
+    for (const o of weg) o.visible = false;
+    const cc = R.getClearAlpha();
+    R.setClearColor(0, 0);
+    R.shadowMap.autoUpdate = false;
+    R.setRenderTarget(this.spiegel);
+    R.clear();
+    R.render(S, sk);
+    R.shadowMap.autoUpdate = true;
+    R.setClearAlpha(cc);
+    for (const o of weg) o.visible = true;
+  }
+  /** Programme, Netze und Texturen neuer Körper vorab auf die Grafikkarte bringen, ohne sie zu zeigen */
+  async waerme(L) {
+    const { R, S } = this;
+    if (!L.length) return;
+    const z = R.getRenderTarget();
+    R.setRenderTarget(this.nach.szene);
+    const W = L.map((g) => R.compileAsync(g, this.K, S));
+    R.setRenderTarget(z);
+    await Promise.all(W);
+    if (!this.wk) {
+      this.wk = new THREE.OrthographicCamera(-30, 30, 30, -30, -40, 40);
+      this.wk.layers.set(6);
+      this.wz = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+      for (const l of [this.sonne, this.gegen]) l.layers.enable(6);
+    }
+    const M = [], merk = (o) => {
+      M.push([o, o.visible, o.layers.mask, o.frustumCulled]);
+      o.visible = true;
+    };
+    for (const g of L) {
+      for (let p = g.parent; p && p !== S; p = p.parent) merk(p);
+      g.traverse((o) => {
+        merk(o);
+        if (!o.isLight) o.layers.enable(6);
+        o.frustumCulled = false;
+      });
+    }
+    const au = R.shadowMap.autoUpdate;
+    R.shadowMap.autoUpdate = false;
+    R.setRenderTarget(this.wz);
+    R.render(S, this.wk);
+    R.setRenderTarget(z);
+    R.shadowMap.autoUpdate = au;
+    for (const [o, v, m, f] of M.reverse()) {
+      o.visible = v;
+      o.layers.mask = m;
+      o.frustumCulled = f;
+    }
+  }
+  zeichne(zeit) {
+    const { R, K, S } = this;
+    R.info.reset();
+    uni.uZeit.value = zeit;
+    K.getWorldPosition(this.bu.uAuge.value);
+    const sp = this.guete > 1 && this.innen.visible && this.buehne.visible;
+    spiegelU.uSpiegel.value = sp ? 1 : 0;
+    if (sp) this.spiegelbild();
+    R.setRenderTarget(this.nach.szene);
+    R.clear();
+    R.render(S, K);
+    this.nach.fertig(K, zeit);
+  }
+}
+const F1 = new THREE.Matrix4(), F2 = new THREE.Matrix4();

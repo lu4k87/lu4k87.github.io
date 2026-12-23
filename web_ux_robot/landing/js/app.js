@@ -1,0 +1,691 @@
+// UX Robot – Scroll-Seite: Start, Bildschleife, Bedienung (Licht, Sprache, Kapitel)
+import * as THREE from 'three';
+import { Buehne, uni, farbe, setzeAlarm } from './buehne.js';
+import { ladeArm, armStoffe, ik } from './arm.js';
+import { Fuehrung, HEIM } from './fuehrung.js';
+import { baueTeile, bauU } from './teile.js';
+import { Regie } from './regie.js';
+import { Griffe, Schilder } from './griff.js';
+import { ladeKlein, winkelFuer } from './auftritt.js';
+import { Fluss } from './fluss.js';
+import { bild as fadenBild } from './faden.js';
+import { uni as stoffUni } from './stoffe.js';
+import { RUHIG, T, setzeSprache, istEn, nach, stufe, winkelnah, klemm } from './hilfe.js';
+import { Twin } from './twin.js';
+import { KAPITEL } from './kapitel/alle.js';
+
+const W = document.documentElement,
+  $ = (s, e = document) => e.querySelector(s),
+  $$ = (s, e = document) => [...e.querySelectorAll(s)];
+const A = {
+  THREE,
+  ik,
+  basis: new URL('../m/', import.meta.url).href,
+  handy: Math.min(screen.width, screen.height) < 600,
+  RUHIG,
+  T,
+  maus: { x: 0, y: 0, ex: 0, ey: 0, da: false },
+  klein: Array.from({ length: 12 }, () => ({ soll: 1, k: 0 })),
+  kleinDa: 0,
+  letzte: -99,
+  zeit: 0,
+  hell: 0,
+  alarm: 0,
+  fehler: []
+};
+A.beruehrt = () => {
+  A.letzte = A.zeit;
+  A.wach = 5;
+  A.hand = A.zeit + 20;
+};
+A.selbst = (s = 4) => !RUHIG && !A.pause && A.zeit - A.letzte > s;
+addEventListener('error', (e) => A.fehler.push(String(e.message)));
+addEventListener('unhandledrejection', (e) => A.fehler.push(String(e.reason?.stack || e.reason)));
+
+// ── Licht + Sprache ──
+const merke = (k, v) => {
+  try {
+    v === undefined ? 0 : localStorage.setItem(k, v);
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+};
+const setzeThema = (t, fest) => {
+  W.dataset.theme = t;
+  $('meta[name=theme-color]').content = t === 'light' ? '#e4e8e8' : '#0d0f11';
+  const b = $('#licht');
+  b.setAttribute('aria-pressed', String(t === 'light'));
+  if (fest) merke('project_docs_theme', t);
+};
+setzeThema(W.dataset.theme || 'dark');
+$('#licht').addEventListener('click', () => setzeThema(W.dataset.theme === 'light' ? 'dark' : 'light', true));
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
+  if (!merke('project_docs_theme')) setzeThema(e.matches ? 'light' : 'dark');
+});
+const sprich = (en) => {
+  setzeSprache(en);
+  $('#sprachwahl').setAttribute('aria-label', en ? 'Sprache: Deutsch' : 'Language: English');
+  $('#sprachwahl').textContent = en ? 'DE' : 'EN';
+  $('#sprachwahl').lang = en ? 'de' : 'en';
+};
+$('#sprachwahl').addEventListener('click', () => {
+  sprich(!istEn());
+  merke('project_docs_lang', istEn() ? 'en' : 'de');
+  if (A.regie) neuMessen();
+});
+sprich(
+  (new URLSearchParams(location.search).get('lang') || merke('project_docs_lang') ||
+    (navigator.language?.startsWith('de') ? 'de' : 'en')) === 'en'
+);
+/* Die übrigen Projektseiten übernehmen Sprache und Licht aus dem Speicher */
+document.addEventListener('click', (e) => {
+  if (e.target.closest('a[data-seite]')) {
+    merke('project_docs_lang', istEn() ? 'en' : 'de');
+    merke('project_docs_theme', W.dataset.theme);
+  }
+});
+
+// ── Kapitel ──
+const kap = $$('section.kap').map(
+  (el, i) => ({ id: el.id, el, i, kamera: [{ c: [1.25, -1.5, 0.75], t: [0, 0, 0.2] }], ...(KAPITEL[el.id] || {}) })
+),
+  text = kap.map((k) => $('.text', k.el));
+const zuKapitel = (i, weich = true) => {
+  const y = A.regie ? A.regie.ruhe(i) : kap[i].el.offsetTop;
+  scrollTo({ top: y, behavior: weich && !RUHIG ? 'smooth' : 'instant' });
+};
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+    const i = kap.findIndex((k) => '#' + k.id === a.getAttribute('href'));
+    if (i >= 0) {
+      e.preventDefault();
+      $('#menue').open && $('#menue').close();
+      zuKapitel(i, Math.abs(i - (A.regie?.akt || 0)) < 4);
+      history.pushState(null, '', '#' + kap[i].id);
+      const h = $('h1,h2', kap[i].el);
+      h.tabIndex = -1;
+      h.focus({ preventScroll: true });
+    }
+    return;
+  }
+  const b = e.target.closest('[data-tu]');
+  if (b) {
+    const k = kap.find((x) => x.el.contains(b));
+    A.beruehrt();
+    k?.o?.tu?.[b.dataset.tu]?.(b, k);
+  }
+});
+addEventListener('popstate', () => {
+  const i = kap.findIndex((k) => '#' + k.id === location.hash);
+  if (i >= 0) zuKapitel(i, false);
+});
+document.addEventListener('focusin', (e) => {
+  const i = kap.findIndex((k) => k.el.contains(e.target)),
+    da = i >= 0 && A.regie?.quer && e.target.matches(':focus-visible');
+  for (const k of kap) if (k.hol && k.hol !== k.frage) k.hol = null;
+  if (!da) return;
+  if (e.target.closest('.text')) {
+    kap[i].hol = e.target;
+    A.schmutz = true;
+  }
+  if (kap[i].te < 0.5) zuKapitel(i, false); /* schmal: der Browser holt das Element selbst ins Bild (scroll-padding) */
+});
+// Tasten zum Halten (Zeiger + Tastatur)
+for (const b of $$('[data-halt]')) {
+  const k = kap.find((x) => x.el.contains(b)), sag = (an) => {
+    if (b.an === an) return;
+    b.an = an;
+    b.classList.toggle('gedrueckt', an);
+    A.beruehrt();
+    k.o?.halt?.(b.dataset.halt, an, b);
+  };
+  b.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    b.setPointerCapture(e.pointerId);
+    sag(true);
+  });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) b.addEventListener(n, () => sag(false));
+  b.addEventListener('keydown', (e) => {
+    if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+      e.preventDefault();
+      sag(true);
+    }
+  });
+  b.addEventListener('keyup', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') sag(false);
+  });
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+for (const r of $$('[data-regler]')) r.addEventListener('input', () => {
+  A.beruehrt();
+  kap.find((x) => x.el.contains(r)).o?.regler?.(+r.value / 100);
+});
+addEventListener('pointermove', (e) => {
+  const m = A.maus;
+  m.ex = e.clientX;
+  m.ey = e.clientY;
+  m.x = e.clientX / innerWidth * 2 - 1;
+  m.y = e.clientY / innerHeight * 2 - 1;
+  m.da = e.pointerType !== 'touch';
+  m.auf = !!e.target.closest?.('.text a,.text button,.kopf,.leiste,dialog');
+  m.t = A.zeit;
+}, { passive: true });
+addEventListener('pointerdown', (e) => {
+  A.maus.unten = true;
+  A.maus.ex = e.clientX;
+  A.maus.ey = e.clientY;
+}, { passive: true });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => {
+  A.maus.unten = false;
+}, { passive: true });
+
+// ── Ansicht drehen: auf freier Fläche ziehen oder Pfeil links/rechts ──
+let zug = null;
+const frei = (e) => {
+  const R = A.regie;
+  return R && !RUHIG && !kap[R.akt].ohneDreh &&
+    !e.target.closest?.('a,button,input,label,dialog,.kopf,.leiste,.text.da,.kap .text:not(.live *)') &&
+    (R.quer ? e.clientX > R.frei.x - 24 : e.clientY < R.Hv);
+}, zugAus = () => {
+  if (!zug) return;
+  zug = null;
+  A.regie.zieht = false;
+  W.classList.remove('dreht');
+};
+addEventListener('pointerdown', (e) => {
+  if (e.button || !e.isPrimary || !frei(e)) return;
+  const R = A.regie;
+  zug = { id: e.pointerId, x: e.clientX, y: e.clientY, d: R.dSoll, n: R.nSoll, los: false };
+}, { passive: true });
+addEventListener('pointermove', (e) => {
+  if (!zug || e.pointerId !== zug.id) return;
+  const dx = e.clientX - zug.x, dy = e.clientY - zug.y, R = A.regie;
+  if (!zug.los) {
+    if (Math.hypot(dx, dy) < 5) return;
+    zug.los = R.zieht = true;
+    W.classList.add('dreht');
+  }
+  if (!A.pause) A.beruehrt();
+  R.dSoll = zug.d - dx * 0.0046;
+  if (e.pointerType !== 'touch') R.nSoll = zug.n + dy * 0.0036;
+}, { passive: true });
+for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, zugAus, { passive: true });
+addEventListener('keydown', (e) => {
+  if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey ||
+    RUHIG ||
+    !A.regie ||
+    e.target.closest?.('button,input,dialog,a'))
+    return;
+  A.regie.dSoll += e.key === 'ArrowLeft' ? -0.16 : 0.16;
+});
+
+// ── Leiste, Menü ──
+const marken = new Map($$('.leiste a[href]').map((a) => [a.getAttribute('href').slice(1), a])), menue = $('#menue');
+$('#kapitelknopf').addEventListener('click', () => {
+  menue.showModal();
+  $(`#menue a[href="#${kap[A.regie?.akt || 0].id}"]`)?.focus();
+});
+menue.addEventListener('click', (e) => {
+  if (e.target === menue) menue.close();
+});
+const zeigeAktiv = (i) => {
+  for (const [id, a] of marken) {
+    const an = id === kap[i].id;
+    a.toggleAttribute('aria-current', an);
+    if (an) a.setAttribute('aria-current', 'step');
+  }
+  const g = kap[i].el.dataset.gruppe;
+  for (const l of $$('.leiste > ol > li')) l.classList.toggle('offen', l.dataset.gruppe === g);
+  W.dataset.kapitel = kap[i].id;
+};
+zeigeAktiv(0);
+
+// ── Werteanzeige ──
+const wx = $('#w-x'), wy = $('#w-y'), wz = $('#w-z'), wzust = $('#w-zustand'), hud = $('.werte');
+let hudT = 0, hudS = '';
+function werte(dt) {
+  hudT -= dt;
+  if (hudT > 0) return;
+  hudT = 0.08;
+  const F = A.F, mm = (v) => String(Math.round(v * 1000) || 0).replace('-', '−');
+  wx.textContent = mm(F.p.x);
+  wy.textContent = mm(F.p.y);
+  wz.textContent = mm(F.p.z);
+  const s = F.stopp ? 'stopp' : F.v > 0.006 ? 'faehrt' : 'bereit';
+  if (s + istEn() !== hudS) {
+    hudS = s + istEn();
+    hud.dataset.zustand = s;
+    wzust.textContent = { stopp: 'E-STOP', faehrt: T('Fährt', 'Moving'), bereit: T('Bereit', 'Ready') }[s];
+  }
+}
+
+// ── Start ──
+const neuMessen = () => {
+  const c = $('#buehne'), r = c.parentElement.getBoundingClientRect();
+  A.regie.messen();
+  A.dpr = Math.min(devicePixelRatio || 1, 2) * A.feinheit;
+  const px = r.width * r.height * A.dpr * A.dpr, max = 5.2e6 * (A.B.guete > 1 ? 1 : 0.4);
+  if (px > max) A.dpr *= Math.sqrt(max / px);
+  A.B.masse(Math.round(r.width), Math.round(r.height), A.dpr);
+  fadenBild.uBild.value.set(r.width, r.height);
+  A.schmutz = true;
+};
+A.feinheit = 1;
+A.lade = {};
+/** Was ein Kapitel beim Bauen in die Szene hängt, bleibt unsichtbar, bis es fertig ist (sonst blitzt es im laufenden Kapitel auf) */
+const halte = () => {
+  const B = A.B, O = [B.S, B.dinge, B.buehne, B.ring, ...B.plaetze], neu = [], add = THREE.Object3D.prototype.add;
+  A.arm.traverse((o) => O.push(o));
+  for (const h of O) h.add = function(...x) {
+    for (const o of x) {
+      neu.push([o, o.visible]);
+      o.visible = false;
+    }
+    return add.apply(this, x);
+  };
+  return {
+    neu,
+    los(da) {
+      for (const h of O) delete h.add;
+      for (const [o, s] of neu) o.visible = da && s;
+    }
+  };
+};
+/** Kapitel i vorbereiten (einmal, nacheinander); Fehler betreffen nur dieses Kapitel */
+const baue = (k) => (k.bauen ||= (async () => {
+  const H = halte();
+  try {
+    A.imBau = k;
+    const v = k.bau ? k.bau(A, k) : {};
+    A.imBau = null;
+    const o = await v;
+    k.neu = H.neu.map((x) => x[0]);
+    await A.B.waerme(k.neu);
+    await A.welten?.lichtkarten();
+    H.los(true);
+    o.bild?.({ x: -1, u: 0, e: 0, te: 0, aktiv: false, dt: 0, t: A.zeit });
+    k.o = o;
+  } catch (e) {
+    console.error(k.id, e);
+    H.los(false);
+    A.fehler.push(k.id + ': ' + (e.stack || e));
+    k.o = {};
+  }
+})());
+/** Grafikspeicher ging verloren (Treiber, Ruhezustand): Lichtkarten und Programme neu anlegen, bevor sie gebraucht werden */
+async function nachVerlust() {
+  for (const w of A.welten?.liste?.values() || []) w.karte = null;
+  for (const k of kap) if (k.neu) await A.B.waerme(k.neu);
+  await A.welten?.lichtkarten();
+}
+async function start() {
+  const flaeche = $('#buehne');
+  for (const n of ['webglcontextlost', 'webglcontextrestored']) flaeche.addEventListener(n, () => {
+    (A.verlust ||= []).push(n.slice(12));
+    if (n.endsWith('restored') && A.B) nachVerlust();
+  });
+  let B;
+  try {
+    if (!window.WebGL2RenderingContext) throw new Error('WebGL 2 fehlt');
+    B = A.B = new Buehne(flaeche, matchMedia('(pointer: coarse)').matches ? 1 : 3);
+  } catch (e) {
+    console.warn(e);
+    ohne3d();
+    return;
+  }
+  A.S = B.dinge;
+  A.akzent = farbe('akzent');
+  A.griffe = new Griffe(A);
+  A.schilder = new Schilder(A);
+  A.regie = new Regie(A, kap);
+  W.classList.add('live');
+  neuMessen();
+  A.regie.g = A.regie.soll();
+  A.hell = W.dataset.theme === 'light' ? 1 : 0;
+  B.setzeHell(A.hell);
+  A.armBau = bauU(-0.01, 0.62, farbe('akzent'));
+  A.armBau.uBau.value = 0;
+  A.arm = await ladeArm(A.basis, armStoffe({ bau: A.armBau }));
+  A.S.add(A.arm);
+  A.F = new Fuehrung(A.arm);
+  A.teile = baueTeile(farbe('akzent'));
+  for (const t of Object.values(A.teile)) A.S.add(t.m);
+  A.fluss = new Fluss(A);
+  A.twin = new Twin(A);
+  A.haende = [];
+  A.armDa = 0;
+  A.ringW = winkelFuer(-0.6);
+  B.ring.rotation.z = A.ringW;
+  A.ladeKleinLauf = ladeKlein(A).then(() => {
+    A.kleinFertig = true;
+  }).catch((e) => A.fehler.push(String(e)));
+  if (location.hash) {
+    const i = kap.findIndex((k) => '#' + k.id === location.hash);
+    if (i > 0) {
+      zuKapitel(i, false);
+      A.regie.g = A.regie.soll();
+    }
+  }
+  A.regie.schritt(0);
+  await baue(kap[A.regie.akt]);
+  addEventListener('resize', neuMessen);
+  new ResizeObserver(() => {
+    clearTimeout(A.rt);
+    A.rt = setTimeout(neuMessen, 120);
+  }).observe(document.body);
+  document.fonts?.ready.then(neuMessen);
+  const spalten = new ResizeObserver(() => {
+    A.regie.spalten();
+    A.schmutz = true;
+  });
+  for (const t of text) spalten.observe(t);
+  requestAnimationFrame(laufe);
+  W.classList.add('bereit');
+  // Rest im Leerlauf, vom aktuellen Kapitel aus vorwärts
+  const ruhe = () => new Promise(
+    (r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 700 }) : setTimeout(r, 60))
+  );
+  for (let n = 1; n < kap.length + 1; n++) {
+    await ruhe();
+    const offen = kap.filter((k) => !k.o);
+    if (!offen.length) break;
+    const a = A.regie.akt;
+    offen.sort((x, y) => (x.i < a ? x.i + 100 : x.i) - (y.i < a ? y.i + 100 : y.i));
+    await baue(offen[0]);
+    A.schmutz = true;
+  }
+  A.alles = true;
+}
+
+/** Kein 3D möglich: Text und Standbilder bleiben, Bedienelemente ohne Wirkung werden abgeschaltet */
+function ohne3d() {
+  A.anhalten = true;
+  W.classList.remove('live', 'bereit');
+  W.classList.add('ohne3d');
+  $$('img[data-src]').forEach((i) => {
+    i.src = i.dataset.src;
+    i.removeAttribute('data-src');
+  });
+  $$('main button').forEach((b) => {
+    b.disabled = true;
+  });
+  for (const t of $$('.text')) t.removeAttribute('style');
+}
+
+// ── Bildschleife ──
+let vor = 0, zeiten = [];
+function laufe(ms) {
+  requestAnimationFrame(laufe);
+  if (document.hidden || A.B.R.getContext().isContextLost()) {
+    vor = ms;
+    return;
+  }
+  const roh = (ms - vor) / 1000;
+  vor = ms;
+  const dt = Math.min(roh, 0.05);
+  if (A.anhalten) return;
+  if (RUHIG || A.pause) return standbild(dt);
+  guete(roh); /* vor dem Zeichnen: ein Größenwechsel leert die Bühne */
+  schritt(dt);
+}
+/** Reduzierte Bewegung (Systemeinstellung) oder „Bewegung anhalten“: Jedes Kapitel steht als fertiges Bild; Scrollen und Drehen gehen weiter, eine Bedienung lässt Arm und Anzeige einige Sekunden laufen */
+let standKap = -1;
+A.wach = A.hand = 0;
+A.schmutz = true;
+function standbild(dt) {
+  A.wach = Math.max(0, A.wach - dt);
+  if (A.wach > 0 || (A.F.plan && A.zeit < A.hand)) {
+    schritt(dt);
+    return;
+  }
+  const R = A.regie,
+    bewegt = Math.abs(R.soll() - R.g) > 1e-4 || A.hell !== (W.dataset.theme === 'light' ? 1 : 0) || R.zieht ||
+      Math.abs(R.dSoll - R.dreh) + Math.abs(R.nSoll - R.neig) > 3e-3;
+  if (A.schmutz || bewegt) {
+    A.schmutz = false;
+    schritt(RUHIG || !bewegt ? 1e-3 : dt);
+    if (!RUHIG) return;
+  }
+  const n = kap[A.akt];
+  if (n?.o && standKap !== n.i) {
+    standKap = n.i;
+    A.hand = 0;
+    for (let i = 0; i < 80; i++) schritt(1 / 30, i === 79);
+  }
+}
+const steht = () => RUHIG || A.pause, wecke = (s) => { A.wach = Math.max(A.wach, s); };
+for (const n of ['pointerdown', 'pointerup', 'click', 'keydown', 'input', 'resize']) addEventListener(n, (e) => {
+  const z = e.target instanceof Element ? e.target : null;
+  if (!steht() || z?.closest('[data-ruhe]')) return;
+  const bedient = n === 'keydown'
+    ? (e.key !== 'Tab' && z?.closest('.griff, .text input')) ||
+    (/^(Enter| )$/.test(e.key) && z?.closest('.text button')) ||
+    (kap[A.akt]?.id === 'tastatur' && /^(t|r|g|enter|escape|delete)$/i.test(e.key))
+    : z?.closest('.griff, .text button, .text input');
+  if (!bedient) {
+    A.schmutz = true;
+    return;
+  }
+  wecke(9);
+  A.hand = A.zeit + 24;
+}, { passive: true });
+addEventListener('pointermove', () => { if (steht() && kap[A.akt]?.zeiger) wecke(2.2); }, { passive: true });
+for (const b of $$('[data-ruhe]')) b.addEventListener('click', () => {
+  A.pause = !A.pause;
+  A.wach = A.hand = 0;
+  standKap = A.akt;
+  A.schmutz = true;
+  W.classList.toggle('ruht', A.pause);
+});
+function schritt(dt, zeichne = true) {
+  A.zeit += dt;
+  stoffUni.uZeit.value = A.zeit;
+  const { B, F, regie: R } = A, ziel = W.dataset.theme === 'light' ? 1 : 0;
+  if (A.hell !== ziel) {
+    const d = RUHIG ? 1 : dt / 0.8;
+    A.hell = ziel > A.hell ? Math.min(ziel, A.hell + d) : Math.max(ziel, A.hell - d);
+    B.setzeHell(A.hell);
+  }
+  R.schritt(dt);
+  if (R.akt !== A.akt) {
+    const v = kap[A.akt], n = kap[R.akt];
+    v?.o?.aus?.(n);
+    A.akt = R.akt;
+    zeigeAktiv(R.akt);
+    if (A.gestartet) history.replaceState(null, '', R.akt ? '#' + n.id : location.pathname + location.search);
+    A.gestartet = true;
+    F.abbruch();
+    if (F.stopp && !n.haeltStopp) A.stopp(false);
+    F.achse = null;
+    F.eigen = null;
+    F.unten = null;
+    F.faktor = 1;
+    F.tempo = 0.3;
+    A.neuAn = true;
+  }
+  const n = kap[A.akt];
+  if (A.neuAn && n.o) {
+    A.neuAn = false;
+    A.letzte = A.zeit - 3;
+    ordne(n.o.teile);
+    n.o.an?.();
+  }
+  A.armDa = RUHIG ? 1 : Math.min(1, A.armDa + dt / 1.7);
+  A.armBau.uBau.value = A.armDa * (A.armWeg ? 0 : 1);
+  A.arm.visible = !A.armWeg;
+  for (const k of kap) {
+    const sicht = k.e > 0.001 || k.sah;
+    if (k.o?.bild && sicht) try {
+      k.o.bild({ x: k.x, u: k.u, e: k.e, te: k.te, aktiv: k.i === A.akt, dt: k.e > 0.001 ? dt : 9, t: A.zeit });
+    } catch (f) {
+      console.error(k.id, f);
+      A.fehler.push(k.id + ': ' + (f.stack || f));
+      k.o.bild = null;
+      if (k.o.gruppe) k.o.gruppe.visible = false;
+    }
+    k.sah = k.e > 0.001;
+  }
+  A.welten?.bild(dt);
+  if (A.immer) for (const f of A.immer) f(dt);
+  if (!n.o?.fuehrt) ruhelage(dt);
+  F.schritt(dt);
+  try {
+    A.person?.bild(dt);
+  } catch (f) {
+    A.fehler.push('person: ' + (f.stack || f));
+    A.person = null;
+  }
+  for (const t of Object.values(A.teile)) t.schritt(dt, 0);
+  // Ring + kleine Geräte
+  let rw = null;
+  for (const k of kap) if (k.ring != null) {
+    if (k.s <= R.g + 0.001 || rw == null) {
+      const nx = kap.slice(k.i + 1).find((q) => q.ring != null),
+        a = winkelFuer(typeof k.ring === 'function' ? k.ring(k.u) : k.ring);
+      rw = a;
+      if (nx) {
+        const t = stufe(R.g, nx.s - R.ringVor, nx.s + 0.17);
+        rw = a + (winkelFuer(typeof nx.ring === 'function' ? nx.ring(0) : nx.ring) - a) * t;
+      }
+    }
+  }
+  A.ringW = rw ?? A.ringW;
+  B.ring.rotation.z = A.ringW;
+  const ks = kap.find((k) => k.kleinAb);
+  const kz = ks && ks.e > 0 ? 1 : ks && R.g > ks.s ? 1 : 0;
+  A.klein.forEach((o, i) => {
+    if (!o.g) return;
+    if (R.quer) {
+      const x = A.griffe.px(B.plaetze[i].getWorldPosition(tv)).x;
+      o.imText = x < R.frei.x + (o.imText ? 24 : -8);
+    } else o.imText = false;
+    const s = kz * (o.soll ?? 1) * (n.ohneKlein || (o.imText && n.id !== 'uebersicht') ? 0 : 1);
+    o.verz = s
+      ? Math.min(1, (o.verz || 0) + dt * 2.4 / (1 + (A.kleinWelle ? i * 0.25 : 0)))
+      : Math.max(0, (o.verz || 0) - dt * 3.2);
+    if (o.verz !== o.k) {
+      o.k = o.verz;
+      o.bau.uBau.value = o.k;
+      o.g.visible = o.k > 0.002;
+    }
+  });
+  A.alarm = nach(A.alarm, F.stopp ? 1 : 0, 14, dt);
+  setzeAlarm(A.alarm < 0.004 ? 0 : A.alarm);
+  B.nach.rot = A.alarm;
+  A.fluss.bild(dt, A.zeit);
+  B.ring.updateMatrixWorld();
+  if (R.quer) kap.forEach((k, i) => {
+    const t = text[i], q = devicePixelRatio || 1, p = k.te > 0 ? Math.round(R.pan(k, dt) * q) / q : 0;
+    if (Math.abs((t.te ?? -1) - k.te) > 0.003 || (t.te !== k.te && (k.te === 0 || k.te === 1)) || p !== t.pan) {
+      t.te = k.te;
+      t.pan = p;
+      t.style.opacity = k.te.toFixed(3);
+      t.style.translate = `0 ${((RUHIG ? 0 : (1 - k.te) * (k.x < k.L / 2 ? 22 : -22)) - p).toFixed(2)}px`;
+      t.classList.toggle('da', k.te > 0.5);
+    }
+  });
+  else if (A.warQuer) for (const t of text) {
+    t.style.opacity = t.style.translate = '';
+    t.te = -1;
+    t.classList.add('da');
+  }
+  A.warQuer = R.quer;
+  W.style.setProperty('--weg', (R.g / R.ende).toFixed(4));
+  werte(dt);
+  R.kamera(dt);
+  A.griffe.bild();
+  A.schilder.bild();
+  for (const h of A.haende) h.stoff.uniforms.uHell.value = A.hell;
+  if (!zeichne) return;
+  A.twin.rendere();
+  A.B.zeichne(A.zeit);
+}
+const ruhelage = () => {
+  const F = A.F;
+  if (F.plan) return;
+  F.folge(
+    tv.set(
+      HEIM.x + Math.sin(A.zeit * 0.5) * 0.02,
+      Math.sin(A.zeit * 0.31) * 0.05,
+      HEIM.z + Math.sin(A.zeit * 0.43) * 0.015
+    ),
+    0
+  );
+}, tv = new THREE.Vector3();
+/** Teile der Grundszene anordnen: {blau:[x,y,w,z?], …}; fehlende verschwinden */
+function ordne(o = {}) {
+  const F = A.F;
+  if (F.teil) F.loese();
+  for (const [n, t] of Object.entries(A.teile)) o[n] ? t.nach(...o[n]) : t.weg();
+}
+A.ordne = ordne;
+A.stopp = (an) => {
+  A.F.stopp = an;
+  W.classList.toggle('estop', an);
+};
+A.pruefeKlein = () => A.kleinFertig;
+/** Bildrate halten: erst Feinheit, dann Spiegel + Tiefenunschärfe. Läuft es nach einem Rückgang wieder flüssig, geht es stufenweise hoch
+ *  (nach jedem Rückfall wartet der nächste Versuch doppelt so lange). Hilft auch die kleinste Stufe nicht, bremst nicht die Grafik,
+ *  sondern der Bildschirmtakt (30 Hz, Energiesparen): Dann gilt wieder die volle Qualität. */
+const STUFEN = [[1, 3], [0.84, 3], [0.71, 3], [0.6, 3], [0.6, 2], [0.6, 1]],
+  G = { stufe: 0, seit: 0, warten: 8, hoch: false, erst: 0 };
+function setzeStufe(i) {
+  const B = A.B;
+  G.max ??= B.guete;
+  G.stufe = i;
+  G.seit = A.zeit;
+  A.feinheit = STUFEN[i][0];
+  B.guete = Math.min(G.max, STUFEN[i][1]);
+  B.nach.dof = B.guete > 2;
+  neuMessen();
+}
+function guete(dt) {
+  if (dt > 0.2) return;
+  zeiten.push(dt);
+  if (zeiten.length < 70) return;
+  const mittel = zeiten.reduce((a, b) => a + b) / 70,
+    m = zeiten.sort((a, b) => a - b)[35]; /* Median: einzelne Aussetzer beim Laden kosten keine Schärfe */
+  zeiten = [];
+  if (A.festeGuete || A.zeit < 4) return;
+  if (m > 0.0245) {
+    if (G.stufe === STUFEN.length - 1) {
+      if (A.alles && m > G.erst * 0.85) {
+        A.festeGuete = true;
+        setzeStufe(0);
+      }
+      return;
+    }
+    if (!G.stufe) G.erst = m;
+    if (G.hoch) {
+      G.hoch = false;
+      G.warten = Math.min(240, G.warten * 2);
+    }
+    setzeStufe(G.stufe + 1);
+  } else if (G.stufe && mittel < 0.0185 && A.alles && A.zeit - G.seit > G.warten) {
+    G.hoch = true;
+    setzeStufe(G.stufe - 1);
+  }
+}
+A.stufe = G;
+
+// ── Zugriff für Prüfwerkzeuge ──
+window.A = A;
+window.__zu = (id, u = 0.4) => {
+  const i = kap.findIndex((k) => k.id === id);
+  if (A.regie.quer) scrollTo({ top: A.regie.ruhe(i, u), behavior: 'instant' });
+  else scrollTo({ top: A.regie.ruhe(i, u), behavior: 'instant' });
+  A.regie.g = A.regie.soll();
+  A.schmutz = true;
+};
+window.__schritt = (n = 1, dt = 1 / 60) => {
+  for (let i = 0; i < n; i++) schritt(dt);
+};
+window.__fertig = () => !!A.alles && document.fonts.status === 'loaded';
+window.__kap = () => kap.map((k) => ({ id: k.id, s: k.s, L: k.L, da: !!k.o }));
+start().catch((e) => {
+  A.fehler.push(String(e.stack || e));
+  console.error(e);
+  ohne3d();
+});

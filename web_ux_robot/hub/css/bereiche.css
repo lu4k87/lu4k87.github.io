@@ -60,6 +60,21 @@
   text-decoration: none;
   white-space: nowrap;
 }
+.n-kurz {
+  display: none;
+}
+@media (max-width: 560px) {
+  .n-lang {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .n-kurz {
+    display: inline;
+  }
+}
 @media (max-width: 420px) {
   .n-alt {
     padding: 0 11px;
