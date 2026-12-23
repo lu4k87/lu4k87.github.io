@@ -19,8 +19,12 @@ export class Rig{
   }
   set(q,g){for(let i=0;i<6;i++)this.j[i].rotation.z=q[i];this.f1.position.y=g;this.f2.position.y=-g}
 }
-export function decode(buf){
-  const n=new DataView(buf).getUint32(0,true),meta=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))),b=4+n;
-  return meta.map(m=>{const q=new Uint16Array(buf,b+m.p,m.v*3),o=new Int16Array(buf,b+m.n,m.v*3),p=new Float32Array(m.v*3),k=new Float32Array(m.v*3);
+/* Modell laden: gzip, darin je Wert der Unterschied zum Vorgänger, erst alle unteren, dann alle oberen Bytes (gepackt mit packen.py) */
+export async function decode(antwort){
+  const buf=await new Response(antwort.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),n=new DataView(buf).getUint32(0,true),meta=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))),B=new Uint8Array(buf,4+n);
+  let start=0;const zug=(je,Typ,k)=>{const alle=meta.reduce((s,m)=>s+m[je]*k,0),lo=start,hi=start+alle;let q=0;start+=2*alle;
+    return meta.map(m=>{const z=m[je],o=new Typ(z*k);for(let c=0;c<k;c++)for(let i=0,w=0;i<z;i++,q++){const v=B[lo+q]|B[hi+q]<<8;w+=(v>>>1)^-(v&1);o[i*k+c]=w}return o})};
+  const orte=zug('v',Uint16Array,3),normalen=zug('v',Int16Array,3),index=zug('i',Uint16Array,1);
+  return meta.map((m,t)=>{const q=orte[t],o=normalen[t],p=new Float32Array(m.v*3),k=new Float32Array(m.v*3);
     for(let i=0;i<p.length;i++){p[i]=q[i]*m.s+m.lo[i%3];k[i]=o[i]/32767}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(k,3));g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf,b+m.x,m.i),1));return{link:m.link,mat:m.mat,geo:g}})}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(k,3));g.setIndex(new THREE.BufferAttribute(index[t],1));return{link:m.link,mat:m.mat,geo:g}})}

@@ -1,7 +1,7 @@
-/* Studio: geschwungene Lamellenwand mit Lichtprojektion, runder Labortisch, Kartenrack, Licht */
+/* Studio: geschwungene Wand, runder Labortisch, Kartenrack, Licht */
 import * as THREE from './three/three.module.min.js';
-import {HINTER} from './geist.js?v=6b056a64';
-import {filmU,FILMKOPF,FILMBILD} from './kino.js?v=6b056a64';
+import {HINTER} from './geist.js?v=4c9b29c9';
+import {filmU,FILMKOPF,FILMBILD} from './kino.js?v=4c9b29c9';
 /* weiche Schatten: nah scharf, fern weich (Halbschatten wächst mit dem Abstand) */
 THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragment.replace('#if defined( SHADOWMAP_TYPE_PCF )',`#if defined( SHADOWMAP_TYPE_PCF )
  float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853,zb=0.,nb=0.,sm=0.;
@@ -13,28 +13,22 @@ THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragm
 #elif defined( SHADOWMAP_TYPE_PCF_OLD )`);
 export const FLOOR=-.05,RW=3.6,CZ=1.5,COVE=.55;
 export const TOP=.54;
-export function backdrop(tex){
+export function backdrop(){
   const p=[];for(let i=0;i<=8;i++)p.push(new THREE.Vector2(.001+(RW-COVE)*i/8,FLOOR));for(let i=1;i<=24;i++){const a=i/24*Math.PI/2;p.push(new THREE.Vector2(RW-COVE+Math.sin(a)*COVE,FLOOR+COVE-Math.cos(a)*COVE))}p.push(new THREE.Vector2(RW,4));
   const g=new THREE.LatheGeometry(p,160);g.translate(0,0,CZ);
-  const u={uLit:{value:new THREE.Color},uShade:{value:new THREE.Color},uLitB:{value:new THREE.Color},uShadeB:{value:new THREE.Color},uGlowB:{value:new THREE.Color},uW1B:{value:new THREE.Vector3},uW2B:{value:new THREE.Vector3},uFr:{value:-9},uO:{value:new THREE.Vector2(0,.6)},uGlow:{value:new THREE.Color},uW1:{value:new THREE.Vector3(1,0,0)},uW2:{value:new THREE.Vector3},uG1:{value:tex[0]},uG2:{value:tex[1]},uL:{value:new THREE.Vector4(-1,1.2,1.6,1.1)},uG:{value:new THREE.Vector3(.5,.9,2)},uGA:{value:.5},uDark:{value:0},uRes:{value:new THREE.Vector2(1,1)},uT:{value:0},uF:{value:1},uM:{value:new THREE.Vector3(0,.6,0)},uCut:{value:0},uLm:{value:1},uAmF:{value:new THREE.Color},uAmP:{value:new THREE.Vector4(0,1,0,0)}};
+  const C=()=>({value:new THREE.Color}),u={uLit:C(),uShade:C(),uGlow:C(),uLitB:C(),uShadeB:C(),uGlowB:C(),uFr:{value:-9},uO:{value:new THREE.Vector2(0,.6)},uL:{value:new THREE.Vector4(-1,1.2,1.6,1.1)},uDark:{value:0},uRes:{value:new THREE.Vector2(1,1)},uM:{value:new THREE.Vector3(0,.6,0)},uCut:{value:0},uAmF:C(),uAmP:{value:new THREE.Vector4(0,1,0,0)}};
   const m=new THREE.ShaderMaterial({uniforms:u,side:THREE.DoubleSide,depthWrite:false,depthTest:false,toneMapped:false,
     vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader:`varying vec3 vW;uniform vec3 uM;uniform vec3 uLit,uShade,uGlow,uW1,uW2,uG,uLitB,uShadeB,uGlowB,uW1B,uW2B;uniform float uFr;uniform vec2 uO;uniform vec4 uL;uniform float uGA,uDark,uT,uF,uCut,uLm;uniform vec3 uAmF;uniform vec4 uAmP;uniform vec2 uRes;uniform sampler2D uG1,uG2;
+    fragmentShader:`varying vec3 vW;uniform vec3 uM,uLit,uShade,uGlow,uLitB,uShadeB,uGlowB,uAmF;uniform float uFr,uDark,uCut;uniform vec2 uO,uRes;uniform vec4 uL,uAmP;
     float hash(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
     void main(){vec2 c=vW.xz-vec2(0.,${CZ});if(uCut>.5&&vW.y>.2&&c.y>2.)discard;float a=atan(c.x,-c.y),u=a*${RW.toFixed(1)},h=vW.y,wall=smoothstep(.0,${COVE.toFixed(2)},h);
-      float f=a*46.,p=fract(f),w=fwidth(f),vis=uLm*smoothstep(.02,.62,h)*(1.-smoothstep(.2,.55,w)),n=(p-.5)*2.,cz=sqrt(max(0.,1.-n*n));
       vec2 q=vec2((u-uL.x)/uL.z,(h-uL.y)/uL.w);float L=exp(-dot(q,q));
       vec2 fl=vec2((vW.x-uL.x*.8)/(uL.z*1.5),(vW.z+.1)/2.1);float Lf=exp(-dot(fl,fl))*.86;L=mix(Lf,L,wall);
-      float k=clamp((u-uL.x)/.9,-1.,1.)*.86;float lam=(max(0.,n*-k+cz*sqrt(1.-k*k)*.75)-.62);
       float dw=length(vec2((u-uO.x)*.8,h-uO.y)),B=1.-smoothstep(uFr,uFr+1.5,dw),cr=exp(-pow((dw-uFr-.75)/.5,2.))*step(-1.6,uFr);
-      vec3 Lt=mix(uLit,uLitB,B),Sh=mix(uShade,uShadeB,B),Gw=mix(uGlow,uGlowB,B),w1=mix(uW1,uW1B,B),w2=mix(uW2,uW2B,B);
+      vec3 Lt=mix(uLit,uLitB,B),Sh=mix(uShade,uShadeB,B),Gw=mix(uGlow,uGlowB,B);
       vec3 col=mix(Sh,Lt,min(1.,L+cr*mix(.1,.07,uDark)));
-      float aa=clamp(min(p,1.-p)/max(w,.0001),0.,1.);lam*=aa;vec2 mq=vec2((u-uM.x)/.62,(h-uM.y)/.5);float mL=exp(-dot(mq,mq))*uM.z*wall;lam+=mL*n*-clamp((u-uM.x)/.35,-1.,1.)*.55*aa;float gr=pow(1.-cz,3.)*mix(.6,1.,aa);col*=1.+vis*(lam*mix(.165,.42,uDark)-gr*mix(.12,.4,uDark))*mix(.3,1.,smoothstep(-2.,.4,u))*uF;
-      vec2 g=vec2(u-uG.x+n*vis*.018,h-uG.y)/uG.z+.5;float G=0.;
-      if(g.x>0.&&g.x<1.&&g.y>0.&&g.y<1.)G=dot(texture2D(uG1,g).rgb,w1)+dot(texture2D(uG2,g).rgb,w2);
-      G*=1.+mL*1.6;G*=.82+.18*sin(u*1.7+uT*.35)*sin(h*1.3-uT*.27);
-      col=mix(col,Gw,clamp(G*(1.+cr*.6)*uGA*(1.-n*k*vis*.45-gr*vis*.5)*wall,0.,1.));
-      col=mix(col,Gw,mL*mix(.36,.2,uDark)*(1.-gr*.6));float r=length(vW.xz),ao=smoothstep(${(TOP-.03).toFixed(2)},1.02,r);col*=mix(1.,mix(mix(.6,.38,uDark),1.,pow(ao,.5)),1.-smoothstep(0.,.3,h));
+      vec2 mq=vec2((u-uM.x)/.62,(h-uM.y)/.5);float mL=exp(-dot(mq,mq))*uM.z*wall;col=mix(col,Gw,mL*mix(.34,.19,uDark));
+      float r=length(vW.xz),ao=smoothstep(${(TOP-.03).toFixed(2)},1.02,r);col*=mix(1.,mix(mix(.6,.38,uDark),1.,pow(ao,.5)),1.-smoothstep(0.,.3,h));
       col*=1.-.07*exp(-pow((h-.1)/.16,2.));
       // Umgebungslicht: das Display taucht die Wand dahinter in die Farbe seines Films (uAmP = Ort, Stärke, Helligkeit)
       vec2 aq=vec2((u-uAmP.x)/.95,(h-uAmP.y)/.62);float am=exp(-dot(aq,aq))*uAmP.z*wall;col*=mix(vec3(1.),uAmF,am*mix(.34,.5,uDark));col+=uAmF*am*uAmP.w*mix(.03,.25,uDark);

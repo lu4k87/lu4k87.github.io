@@ -2,14 +2,14 @@
    strömt ihr Inhalt daraus und baut sich im Raum als Motiv des Projekts auf (motive.js), beim Zurückstellen fließt er wieder hinein.
    Jeder Punkt ist ein Texel: Ort und Tempo rechnet die Grafikkarte, Ziele kommen aus zwei Datensätzen A → B. */
 import * as THREE from './three/three.module.min.js';
-import {tint} from './geist.js?v=6b056a64';
-import {RW,CZ,FLOOR,PW,PH,TOP} from './buehne.js?v=6b056a64';
-import {Knochen,TICK,NEIGE,PLATZ,FARBE,MOTIV,FOLGE,TAKT,LIEGT,NB,pendel} from './regie.js?v=6b056a64';
+import {tint} from './geist.js?v=4c9b29c9';
+import {RW,CZ,FLOOR,PW,PH,TOP} from './buehne.js?v=4c9b29c9';
+import {Knochen,TICK,NEIGE,PLATZ,FARBE,MOTIV,FOLGE,TAKT,LIEGT,NB,RUNDE,ANLAUF,torZeit,pendel} from './regie.js?v=4c9b29c9';
 const PI=Math.PI,rad=PI/180,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 const BR=384;
 
-/* Text und Kacheln bleiben ruhig: im Kasten uMk (Mitte, halbe Größe, im Bild 0–1 von oben links) und unter der Kopfzeile (uKo = 0) tritt der Hintergrund zurück */
-const RUHE=`uniform vec4 uMk;uniform float uMm,uKo;float ruhe(vec2 q){q.y=1.-q.y;vec2 e=max(abs(q-uMk.xy)-uMk.zw,0.);return mix(uMm,1.,smoothstep(0.,.17,min(length(e*vec2(1.,.75)),max(q.y-.05,0.)+uKo)));}`;
+/* Text und Kacheln bleiben ruhig: im Kasten uMk (Mitte, halbe Größe, im Bild 0–1 von oben links) und unter der Kopfzeile (uKo = 0, außer im freien Mittelstück uKb) tritt der Hintergrund zurück */
+const RUHE=`uniform vec4 uMk;uniform float uMm,uKo,uKb;float ruhe(vec2 q){q.y=1.-q.y;vec2 e=max(abs(q-uMk.xy)-uMk.zw,0.);return mix(uMm,1.,smoothstep(0.,.17,min(length(e*vec2(1.,.75)),max(q.y-.05,0.)+uKo+max(uKb-abs(q.x-.5),0.))));}`;
 const KOPF=`precision highp float;precision highp int;precision highp sampler2D;
  #define BR ${BR}
  uniform sampler2D tA1,tA2,tB1,tB2,tK;uniform vec4 uRolle;
@@ -82,8 +82,8 @@ export function zwilling({scene,U,teile,rig,panels,bodies,view,schmal}){
   /* ---------- Datensätze aus dem Worker ---------- */
   const satz={},wartet=new Set();let werk=null;
   const nimm=({name,pos,inf,seg})=>{const t=(a,typ)=>{const x=new THREE.DataTexture(a,BR,NZ,THREE.RGBAFormat,typ);x.needsUpdate=true;return x};satz[name]={p:t(pos,THREE.FloatType),i:t(inf,THREE.UnsignedByteType),l:seg.map(s=>{const g=new THREE.BufferGeometry();g.setIndex(new THREE.BufferAttribute(s,1));return g})};wartet.delete(name);if(!wartet.size&&werk){werk.terminate();werk=null}wecker?.()};
-  const hol=name=>{if(satz[name]||wartet.has(name))return;wartet.add(name);if(werk)werk.postMessage({name,N});else import('./motive.js?v=6b056a64').then(m=>{m.modellteile(teile);nimm({name,...m.baue(name,N)})})};
-  let wecker=null;try{werk=new Worker(new URL('./motive.js?v=6b056a64',import.meta.url),{type:'module'});werk.onmessage=e=>nimm(e.data);werk.onerror=()=>{werk=null;const l=[...wartet];wartet.clear();l.forEach(hol)};werk.postMessage({teile})}catch(e){werk=null}
+  const hol=name=>{if(satz[name]||wartet.has(name))return;wartet.add(name);if(werk)werk.postMessage({name,N});else import('./motive.js?v=4c9b29c9').then(m=>{m.modellteile(teile);nimm({name,...m.baue(name,N)})})};
+  let wecker=null;try{werk=new Worker(new URL('./motive.js?v=4c9b29c9',import.meta.url),{type:'module'});werk.onmessage=e=>nimm(e.data);werk.onerror=()=>{werk=null;const l=[...wartet];wartet.clear();l.forEach(hol)};werk.postMessage({teile})}catch(e){werk=null}
   const SAETZE={kosmos:['kosmos1','kosmos2'],kohle:['kohle1','kohle2']},saetze=b=>SAETZE[b]||[b],da=b=>saetze(b).every(s=>satz[s]);
   for(const b of['zwilling','zelle','kosmos','kohle','buero','karte','blick','welle','haken','accredo','kreislauf','kalender','stele','hirn','kurse','radial','ablauf'])saetze(b).forEach(hol);
 
@@ -91,7 +91,7 @@ export function zwilling({scene,U,teile,rig,panels,bodies,view,schmal}){
   const leer=new THREE.DataTexture(new Float32Array(4),1,1,THREE.RGBAFormat,THREE.FloatType);leer.needsUpdate=true;
   const kd=new Float32Array(NB*16*2),tK=new THREE.DataTexture(kd,NB*4,2,THREE.RGBAFormat,THREE.FloatType),v=x=>({value:x}),V3=()=>v(new THREE.Vector3()),F3=()=>v(new THREE.Color());
   const u={tA1:v(leer),tA2:v(leer),tB1:v(leer),tB2:v(leer),iA1:v(leer),iA2:v(leer),iB1:v(leer),iB2:v(leer),tK:v(tK),tP:v(null),tV:v(null),uRolle:v(new THREE.Vector4()),uMp:v(1),uKa:v(0),uT:v(0),uMl:v(0),uZahl:v(N),uC:V3(),uCx:V3(),uCy:V3(),uRo:V3(),uRd:v(new THREE.Vector3(0,0,-1)),
-    uDt:v(0),uNeu:v(1),uMv:V3(),uS:v(new THREE.Vector4(0,0,0,9)),uSa:v(0),uTa:F3(),uXa:F3(),uEa:F3(),uTb:F3(),uXb:F3(),uEb:F3(),uPx:v(1000),uFok:v(2.6),uBl:v(1),uVor:v(new THREE.Matrix4),uSi:v(new THREE.Vector2(.016,0)),uZd:v(0),uTief:v(2),uA:v(1),uTempo:v(.16),uStufe:v(1),uMk:v(new THREE.Vector4(1,0,.4,.2)),uMm:v(.2),uKo:v(1),uAdd:tint.uAdd,uZug:v(0),uRes:U.uRes};
+    uDt:v(0),uNeu:v(1),uMv:V3(),uS:v(new THREE.Vector4(0,0,0,9)),uSa:v(0),uTa:F3(),uXa:F3(),uEa:F3(),uTb:F3(),uXb:F3(),uEb:F3(),uPx:v(1000),uFok:v(2.6),uBl:v(1),uVor:v(new THREE.Matrix4),uSi:v(new THREE.Vector2(.016,0)),uZd:v(0),uTief:v(2),uA:v(1),uTempo:v(.16),uStufe:v(1),uMk:v(new THREE.Vector4(1,0,.4,.2)),uMm:v(.2),uKo:v(1),uKb:v(0),uAdd:tint.uAdd,uZug:v(0),uRes:U.uRes};
   const ziel=()=>new THREE.WebGLRenderTarget(BR,NZ,{count:2,type:THREE.FloatType,format:THREE.RGBAFormat,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false,generateMipmaps:false});let R=[ziel(),ziel()];
   const roh=o=>new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,uniforms:u,...o}),durch={transparent:true,depthWrite:false,premultipliedAlpha:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor};
   const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),roh({vertexShader:'in vec3 position;void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:SCHRITT,depthTest:false,depthWrite:false})),qs=new THREE.Scene(),qc=new THREE.Camera();quad.frustumCulled=false;qs.add(quad);
@@ -133,7 +133,9 @@ export function zwilling({scene,U,teile,rig,panels,bodies,view,schmal}){
     return{b:'zwilling',o:x.start>.5?'s':'t',k:null,karte:x.start>.5?letzte:-1,zug:.6}}
 
   /* Knochen, Lage und Rollen einer Seite für dieses Bild */
-  function stelleSeite(k,x){const f=fig[k],b=f.b,B=K[k],hoch=x.narrow;let l,w,rx=0,ry=0;B.leer();f.t+=x.dt;
+  function stelleSeite(k,x){const f=fig[k],b=f.b,B=K[k],hoch=x.narrow;let l,w,rx=0,ry=0;B.leer();
+    // Seitenende: ohne Zeiger läuft die Runde von selbst, über einem Schritt fährt das Licht zu dessen Tor (nach dem letzten Tor erst die Runde zu Ende)
+    if(b==='ablauf'&&f.o==='e'){const ph=(f.t-ANLAUF)%RUNDE;f.tv=lerp(f.tv??1,x.tor<0?1:clamp((torZeit(x.tor)*RUNDE+(ph>torZeit(4)*RUNDE+.1?RUNDE:0)-ph)*3,-6,9),1-Math.exp(-x.dt*12));f.t+=f.tv*x.dt}else f.t+=x.dt;
     const z={o:f.o,t:x.t,dt:x.dt,a:f.a??.5,seit:f.t,m:{x:0,y:0,z:0,w:0},gier,nick,welt:{rig,panels,bodies,held:x.held,aim:x.aim,greift:x.greift,P:x.P,vq}};
     if(b==='zwilling'){// steht hinter dem Roboter, von jeder Kamera aus gesehen; am Start rechts, unterwegs links im freien Bild
       const q=ss(.15,.95,1-x.start)*(1-x.ende);w=x.sicht;l={fx:hoch?.5:lerp(.8,.27,q),fy:hoch?.62:lerp(.86,.97,q),tief:1.05,s:hoch?.9:lerp(1.36,1.62,q),welt:1}}
@@ -152,7 +154,6 @@ export function zwilling({scene,U,teile,rig,panels,bodies,view,schmal}){
     // Fenster oder Kamerabahn neu: Blicke nachziehen
     mass(n){sichten=[...Array(n+1)].map((_,m)=>view(m))},
     welle(p){welle=0;wo.copy(p)},stoss(s){welle=0;wo.copy(s.origin).addScaledVector(s.direction,tiefM)},
-    wand(){U.uLm.value=0;U.uGA.value=0},
     update(x){const{dt,t,night,calm}=x;if(!satz.zwilling){gruppe.visible=false;return true}gruppe.visible=true;zeit+=dt;let an=false;
       if(u.tA1.value===leer){seite(0,'zwilling');seite(1,'zwilling')}
       {const j=rig.j;for(let i=0;i<6;i++){const q=j[i].rotation.z;vq[i]=lerp(vq[i],(q-qp[i])/Math.max(dt,.004),1-Math.exp(-dt*6));qp[i]=q}}
@@ -167,7 +168,7 @@ export function zwilling({scene,U,teile,rig,panels,bodies,view,schmal}){
       // das Motiv strahlt den Roboter von hinten an
       {const k=ss(.2,.8,mp),a=F[0].elements,b=F[1].elements;lampe.position.set(lerp(a[12],b[12],k)*.7,lerp(a[13]+(fig[0].b==='zwilling'?.5:0),b[13]+(fig[1].b==='zwilling'?.5:0),k)+.35,lerp(a[14],b[14],k)*.8);lF.copy(u.uTa.value).lerp(u.uTb.value,k);const m=Math.max(lF.r,lF.g,lF.b,.05);lampe.color.setRGB(lF.r/m*.6+.4,lF.g/m*.6+.4,lF.b/m*.6+.4).convertSRGBToLinear();lampe.intensity=lerp(.14,.4,night)*lerp(fig[0].b==='zwilling'?.55:1,fig[1].b==='zwilling'?.55:1,k)}
       /* Maske: Kante rechts neben Text bzw. Kacheln, hochkant oben/unten; ohne Text überall voll */
-      {const{narrow,start,karte,cb,W}=x,k0=ss(.2,.8,start),r=(cb.l+cb.w*lerp(.265,.565,k0))/W;u.uKo.value=1-k0;if(narrow){const b=Math.max(0,x.unten)*.5;u.uMk.value.set(.5,lerp(.82,b,k0),.6,lerp(.24,b,k0))}else u.uMk.value.set(r/2-.1,lerp(.72,.34,k0),r/2+.1,lerp(.4,.44,k0));u.uMm.value=1-Math.max(start*.88,karte*.8)}
+      {const{narrow,start,karte,cb,W}=x,k0=ss(.2,.8,start),r=(cb.l+cb.w*lerp(.265,.565,k0))/W;u.uKo.value=1-Math.max(k0,x.kopf);u.uKb.value=k0>.01?0:.5-(W-cb.w)/2/W-330/W;if(narrow){const b=Math.max(0,x.unten)*.5;u.uMk.value.set(.5,lerp(.82,b,k0),.6,lerp(.24,b,k0))}else u.uMk.value.set(r/2-.1,lerp(.72,.34,k0),r/2+.1,lerp(.4,.44,k0));u.uMm.value=1-Math.max(start*.88,karte*.8)}
       auf=calm?1:Math.min(1,auf+dt/.9);u.uA.value=ss(0,1,auf);u.uT.value=t;u.uPx.value=U.uRes.value.y/(x.tf||TF);tiefM=x.d+1.15;
       // Schärfe: in der Fahrt offen, bei der Ankunft zieht sie weich auf das Motiv; wer am Tisch etwas anfasst, dem folgt der Blick
       {const f=calm?0:Math.max(x.fahrt*.85,x.nah*.6);fokus=lerp(fokus,f,1-Math.exp(-dt*(f>fokus?4.5:2.1)));u.uFok.value=x.d+lerp(1.15,.12,fokus);u.uBl.value=1+fokus*1.9}
