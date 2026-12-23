@@ -1,0 +1,365 @@
+/* UX Robot, Projekt-Doku: gemeinsame Werte. Look der Startseite lu4k87.github.io (Hanken Grotesk, Graphit-Blau, xArm Lite 6).
+   Farbe trägt Bedeutung: Hellblau = geplant oder virtuell, Gelb = wartet auf Freigabe, Rot = Stopp. Alles Echte bleibt neutral. */
+@font-face {
+  font-family: "Hanken";
+  src: url(../font/HankenGrotesk-normal-latin.woff2) format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+:root {
+  --bg: #dbe6eb;
+  --panel: #e8f0f3;
+  --hell: #f3f8fa;
+  --fg: #0e171c;
+  --linie: rgb(14 23 28/0.17);
+  --linie2: rgb(14 23 28/0.4);
+  --knopf: #0e171c;
+  --knopf-t: #f3f8fa;
+  --plan: #066a8e;
+  --plan-f: #1fc4ea;
+  --plan-z: rgb(31 196 234/0.2);
+  --warte: #7a4a00;
+  --warte-f: #f2b53a;
+  --warte-t: #1a1000;
+  --stopp: #b3221a;
+  --stopp-f: #b3221a;
+  --stopp-t: #fff;
+  --r: 10px;
+  --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --f: "Hanken", system-ui, sans-serif;
+  --rand: clamp(20px, 4.2vw, 76px);
+  --t0: 0.9375rem;
+  --t1: 1.0625rem;
+  --t2: 1.3125rem;
+  --t3: 1.75rem;
+  --t4: clamp(1.95rem, 3.9vw, 4.25rem);
+  --t4h: max(2.4rem, var(--t4));
+  --t5: clamp(2.75rem, 5.4vw, 6rem);
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --bg: #121c21;
+  --panel: #1a272e;
+  --hell: #22323a;
+  --fg: #eef4f6;
+  --linie: rgb(238 244 246/0.17);
+  --linie2: rgb(238 244 246/0.42);
+  --knopf: #eef4f6;
+  --knopf-t: #121c21;
+  --plan: #6bdcf3;
+  --plan-f: #22d3ee;
+  --plan-z: rgb(34 211 238/0.17);
+  --warte: #f5c364;
+  --warte-f: #f2b53a;
+  --stopp: #ff877b;
+  --stopp-f: #c9342a;
+  --stopp-t: #fff;
+  color-scheme: dark;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
+  background: var(--bg);
+  scrollbar-width: thin;
+  scrollbar-color: var(--linie2) transparent;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--linie2);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 var(--t1)/1.55 var(--f);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.5s;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+table {
+  margin: 0;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+a {
+  color: inherit;
+}
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+  touch-action: manipulation;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+p {
+  text-wrap: pretty;
+}
+:focus-visible {
+  outline: 3px solid var(--plan);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+h1 {
+  font-size: var(--t5);
+  line-height: 0.98;
+  font-weight: 740;
+  letter-spacing: -0.03em;
+}
+h2 {
+  font-size: calc(var(--t4) * 0.94);
+  line-height: 1.04;
+  font-weight: 720;
+  letter-spacing: -0.025em;
+}
+h3 {
+  font-size: var(--t2);
+  line-height: 1.25;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+}
+.wrap {
+  max-width: 1640px;
+  margin-inline: auto;
+  padding-inline: var(--rand);
+  width: 100%;
+}
+.i {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lead {
+  font-size: var(--t2);
+  line-height: 1.42;
+}
+.klein {
+  font-size: var(--t0);
+  line-height: 1.45;
+}
+.zahl {
+  font-variant-numeric: tabular-nums;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: var(--r);
+  background: var(--knopf);
+  color: var(--knopf-t);
+  font-weight: 640;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    transform 0.15s var(--ease);
+}
+.knopf:hover {
+  background: color-mix(in srgb, var(--knopf) 84%, var(--bg));
+}
+.knopf:active {
+  transform: translateY(1px);
+}
+.knopf.leise {
+  background: transparent;
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--linie2);
+}
+.knopf.leise:hover {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+.knopf.exec {
+  background: var(--warte-f);
+  color: var(--warte-t);
+}
+.knopf.exec:hover {
+  background: color-mix(in srgb, var(--warte-f) 86%, #fff);
+}
+.knopf.stopp {
+  background: var(--stopp-f);
+  color: var(--stopp-t);
+}
+.knopf.stopp:hover {
+  background: color-mix(in srgb, var(--stopp-f) 86%, #000);
+}
+.knopf[disabled] {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+}
+.knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.bereich {
+  position: relative;
+}
+.abschnitt {
+  padding-block: clamp(72px, 8.4vw, 148px);
+}
+.kopfzeile {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  column-gap: clamp(24px, 4vw, 72px);
+  row-gap: 20px;
+  align-items: end;
+  margin-bottom: clamp(32px, 3.6vw, 60px);
+}
+.kopfzeile.eins {
+  grid-template-columns: minmax(0, 1fr);
+}
+.b3d {
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+}
+.b3d > .c3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.9s var(--ease);
+}
+.b3d.hat3d > .c3d {
+  opacity: 1;
+}
+.b3d.eng > .c3d {
+  -webkit-mask-image: linear-gradient(transparent, #000 110px, #000 calc(100% - 90px), transparent);
+  mask-image: linear-gradient(transparent, #000 110px, #000 calc(100% - 90px), transparent);
+}
+.b3d.voll {
+  height: 100svh;
+  min-height: 660px;
+}
+.masken > .c3d {
+  -webkit-mask-image: linear-gradient(#000 80%, transparent);
+  mask-image: linear-gradient(#000 80%, transparent);
+}
+.taste {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--linie2);
+  font-weight: 640;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.taste:hover {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+.taste.an,
+.taste:active {
+  background: var(--knopf);
+  color: var(--knopf-t);
+}
+.ger {
+  width: 100%;
+  height: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ger .f {
+  fill: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+.ger .d {
+  stroke-dasharray: 3 4;
+}
+.ger .t {
+  stroke-width: 1;
+}
+@media (max-width: 900px) {
+  .lead {
+    font-size: 1.1875rem;
+  }
+  .kopfzeile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .b3d.voll {
+    min-height: 560px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

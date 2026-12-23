@@ -1,4 +1,4 @@
-/* Funktionsatlas in docs/project_docs.html (Abschnitt 05, #atlas-list): Signalbus (Atlas:B) – Band aus 85 Strichen, Readout, Namensstreifen, Platine mit Flow-Graph + Ring.
+/* Funktionsatlas in docs/project_docs_alt.html (Abschnitt 05, #atlas-list): Signalbus (Atlas:B) – Band aus 85 Strichen, Readout, Namensstreifen, Platine mit Flow-Graph + Ring.
    Früher eigene Seite present_function_atlas.html (jetzt Weiterleitung), eingebaut auf Wunsch User 06.10.2026.
    Alles unter .fna (nicht .fa: über den UX | Nexus Launcher lädt die Seite Font Awesome, dessen .fa sonst Icon-Schrift + line-height 1 erzwingt), weil die Hauptseite eigene .chip/.tag/.panel/.stage hat; Tokens (Farben, --t-*, --shadow) kommen von der Hauptseite.
    Logik + Daten: js/function_atlas.js. */

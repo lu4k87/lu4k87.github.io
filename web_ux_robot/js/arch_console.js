@@ -1,4 +1,4 @@
-/* Architektur-Leitstand (docs/project_docs.html #architektur, css/arch_console.css)
+/* Architektur-Leitstand (docs/project_docs_alt.html #architektur, css/arch_console.css)
    8 Bedienarten → Prüfungen ihres Wegs → xArm Lite 6 (FAKE), Digital Twin, UX | Monitoring.
    Wege + Prüfungen aus docs/operate_manual.html (PATHS, Schritte je Bedienart); Demo-Zähler nur im Browser, keine Live-Daten.
    Bewegung: Lichtpakete auf SVG-Kanten, Lichtstreifen im Canvas – nur sichtbar, prefers-reduced-motion = Standbild. */

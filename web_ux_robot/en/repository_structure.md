@@ -28,6 +28,8 @@ dev_ws/
 │   └── network.yaml                                                       # Robot IP, IP cameras, Tobii - read via dev_ws_network
 ├── docs/                                                                  # Documentation pages (overview: README.md / readme-de.md)
 │   ├── project_docs.html                                                  # Project docs: one entry page for manual, setup card, poster, project pages (Nexus: /ws/docs/project_docs.html)
+│   ├── project_docs_alt.html                                              # Previous project docs ("Old version" button on the new page)
+│   ├── hub/                                                               # New project docs: js/ (sections, content daten.js + daten_en.js), css/, img/, set/ (3D model, light), three/
 │   ├── operate_manual.html                                                # Operator manual (German, self-contained HTML; Nexus: /manuals/operate_manual.html)
 │   ├── operate_setup_guide.html                                           # Setup guide DE/EN: commissioning checklist, pre-installed PC or bare Ubuntu (/manuals/operate_setup_guide.html)
 │   ├── present_presentation.html                                          # Project presentation: interactive page on shared control, AI/VLA, vision, UI/UX, evaluation (images: img/presentation/)

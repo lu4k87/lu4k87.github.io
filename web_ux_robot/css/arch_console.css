@@ -1,4 +1,4 @@
-/* Architektur-Leitstand „Acht Wege, eigene Prüfungen“ (docs/project_docs.html #architektur, js/arch_console.js)
+/* Architektur-Leitstand „Acht Wege, eigene Prüfungen“ (docs/project_docs_alt.html #architektur, js/arch_console.js)
    Vorschau Variante A Glas-Leitstand, Effekte „wie im Bild“ (Entscheidung User 06.10.2026): Lichtstreifen, Glow, Dauer-Fluss –
    nur in der dark-zone, pausiert außerhalb des Bildschirms, prefers-reduced-motion = Standbild (Skill motion-viz §1 Ausnahme).
    Glow der Leitungen als SVG-Doppellinie ohne filter; Farbe = Bereichsfarbe --hue (Architektur: indigo), Rot nur Not-Aus. */

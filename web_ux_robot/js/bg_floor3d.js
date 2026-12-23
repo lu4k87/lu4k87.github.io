@@ -1,4 +1,4 @@
-/* Seitenhintergrund „Hallenboden des Digital Twin“ (docs/project_docs.html; Vorschau „dezenter three.js-Hintergrund“, Wahl User 20.10.2026: Bg:C):
+/* Seitenhintergrund „Hallenboden des Digital Twin“ (docs/project_docs_alt.html; Vorschau „dezenter three.js-Hintergrund“, Wahl User 20.10.2026: Bg:C):
    Bodenraster in Perspektive im unteren Drittel, wandert beim Scrollen um höchstens eine Rasterweite; über der Textspalte (Inhalt ≤ 1240 px)
    auf 35 % abgeschwächt. Einziger Blickfang: ein Lichtstreif quert alle 12 s den Boden (2,4 s), pausiert bei sichtbarem Hero und im Hintergrund-Tab.
    Fester Canvas hinter dem Inhalt (z-index -1): dark-zones (Hero, Atlas, Showcase, Architektur, Kontakt) decken ihn ab.

@@ -1,7 +1,7 @@
-/* Funktionsatlas in docs/project_docs.html (Abschnitt 05, #atlas-list): alle Funktionen als Karten, je Ablauf ein animierter
+/* Funktionsatlas in docs/project_docs_alt.html (Abschnitt 05, #atlas-list): alle Funktionen als Karten, je Ablauf ein animierter
    Flow-Graph, Kreisläufe zusätzlich als Ring. Früher eigene Seite present_function_atlas.html (jetzt Weiterleitung, #<id> bleibt gültig).
    Flow-Engine = Kopie aus .claude/skills/flow-graph/flow_graph_template.html, erweitert um `via` (Rückweg über eigene Zeile).
-   Neue Funktion: <article class="fn"> im Bereich in project_docs.html ergänzen (data-a Bereich, data-f Ablauf, data-s Stufen s/p/r).
+   Neue Funktion: <article class="fn"> im Bereich in project_docs_alt.html ergänzen (data-a Bereich, data-f Ablauf, data-s Stufen s/p/r).
    Neuer Ablauf: Eintrag in FLOWS (SPEC wie Skill flow-graph, Topics per grep belegt; loop = Ring-Stationen).
    Styles: css/function_atlas.css (alles unter .fa). */
 /* ═════════ FlowGraph-Engine (aus .claude/skills/flow-graph/flow_graph_template.html, + via) ═════════
@@ -1258,7 +1258,7 @@ const FLOWS = (() => {
 
 
 /* ═════════ Atlas in der Hauptseite – Signalbus (Atlas:B, Wahl User 20.10.2026): Band aus 85 Strichen, Readout, Namensstreifen,
-   Platine mit Lichtpaket (Ticker t1…tn); #cards bleibt Datenquelle aller Texte (DE/EN, #id-Links). Theme + Sprache steuert project_docs.html ═════════ */
+   Platine mit Lichtpaket (Ticker t1…tn); #cards bleibt Datenquelle aller Texte (DE/EN, #id-Links). Theme + Sprache steuert project_docs_alt.html ═════════ */
 (() => {
   const root = document.documentElement;
   const box = document.getElementById('atlas-list');
@@ -1568,7 +1568,7 @@ const FLOWS = (() => {
     box.scrollIntoView();
   });
 
-  // Sprache schaltet project_docs.html (data-en); danach Karten, Chips und Ablauf neu
+  // Sprache schaltet project_docs_alt.html (data-en); danach Karten, Chips und Ablauf neu
   const setPh = () => box.querySelectorAll('[data-en-ph]').forEach(el => {
     if (el.dataset.dePh === undefined) el.dataset.dePh = el.placeholder;
     el.placeholder = lang() === 'en' ? el.dataset.enPh : el.dataset.dePh;

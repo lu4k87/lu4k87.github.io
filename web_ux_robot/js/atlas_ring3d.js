@@ -1,4 +1,4 @@
-/* Funktionsatlas als 3D-Ring „Skala“ (docs/project_docs.html, #atlas-sec; Vorschau „Funktionsatlas-Ring“, Wahl User 20.10.2026):
+/* Funktionsatlas als 3D-Ring „Skala“ (docs/project_docs_alt.html, #atlas-sec; Vorschau „Funktionsatlas-Ring“, Wahl User 20.10.2026):
    flache Sektoren in den unverfälschten Bereichsfarben, an der Innenkante ein Strich je Funktion (85), Name + Zahl außen, Hub mit der Gesamtzahl.
    Der gewählte Bereich dreht nach rechts zur Karte (HTML-Karte der Seite, #at-detail), Leitlinie + einmaliger Ping; Zeiger hellt auf.
    Aufbau einmal beim ersten Einblenden in drei Takten (Striche → Sektoren im Uhrzeigersinn → Namen, Außenring), danach nur der Außenring (sehr langsam).
