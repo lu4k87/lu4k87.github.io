@@ -174,18 +174,28 @@ function soilTex(rand, S, px = PX) {
       wrap(x, y, r * 2, (X, Y) => blob(cx, hx, X, Y, r, shade([0.1, 0.075, 0.055], rand, 0.35), 0.3, rand));
     }
     const litter = [0x35251a, 0x3f2b1d, 0x4a3322, 0x2e2219, 0x4f3a2a, 0x3a3026].map(hex);
-    cx.filter = 'blur(1.6px)';                             // Laubstückchen 0,3–4 mm; ältere Lage unscharf, halb zersetzt
+    // Laubstückchen 0,3–4 mm; ältere Lage (die ersten 2200) unscharf, halb zersetzt: eigene Fläche, EINMAL weichgezeichnet.
+    // Filter je Form = 2200 × ganze Fläche: 26 s auf dem Prozessor; auf der Grafikkarte sprengt es unter macOS das Zeitlimit,
+    // der Grafikprozess bricht ab und Chrome sperrt WebGL für die ganze Domain. PAD: Umbruch bleibt an den Kachelrändern nahtlos
+    const N = cx.canvas.width, PAD = 8, old = makeCanvas(N + 2 * PAD), ox = old.getContext('2d');
+    ox.setTransform(N / W, 0, 0, N / W, PAD, PAD);
     for (let i = 0; i < 3600; i++) {
-      if (i === 2200) cx.filter = 'none';
+      if (i === 2200) {
+        cx.save();
+        cx.resetTransform();
+        cx.filter = 'blur(1.6px)';
+        cx.drawImage(old, -PAD, -PAD);
+        cx.restore();
+      }
+      const lx = i < 2200 ? ox : cx;
       const x = rand() * W, y = rand() * W, r = 3 + Math.pow(rand(), 3) * 46, c = shade(litter[Math.floor(rand() * litter.length)], rand, 0.25);
       const rot = rand() * 6.28, el = 1 + rand() * 1.2, a = (i < 2200 ? 0.4 : 0.5) + 0.4 * rand();
       if (rand() < at(x, y) * 0.85) continue;
       wrap(x, y, r * 2.5, (X, Y) => {
-        blob(cx, hx, X, Y, r, css(c, a), 0.07, rand, el, rot);
-        if (r > 26) strand(cx, hx, [[X - Math.cos(rot) * r * el * 0.7, Y - Math.sin(rot) * r * 0.7], [X + Math.cos(rot) * r * el * 0.7, Y + Math.sin(rot) * r * 0.7]], 1.2, css(mix3(c, [0.7, 0.6, 0.45], 0.18), 0.5 * a), 0.2);
+        blob(lx, hx, X, Y, r, css(c, a), 0.07, rand, el, rot);
+        if (r > 26) strand(lx, hx, [[X - Math.cos(rot) * r * el * 0.7, Y - Math.sin(rot) * r * 0.7], [X + Math.cos(rot) * r * el * 0.7, Y + Math.sin(rot) * r * 0.7]], 1.2, css(mix3(c, [0.7, 0.6, 0.45], 0.18), 0.5 * a), 0.2);
       });
     }
-    cx.filter = 'none';
     for (let i = 0; i < 2000; i++) {                       // Kohlestückchen, schwarz und kantig
       const x = rand() * W, y = rand() * W, r = 2 + Math.pow(rand(), 2.8) * 22;
       if (rand() > 0.2 + 0.8 * at(x, y)) continue;

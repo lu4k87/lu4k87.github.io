@@ -57,13 +57,13 @@ Bereichs-Leiste → **Remote Teleop** → Seite **MR headset** (Brillen-Symbol, 
 
 | Teil | Was er zeigt |
 |---|---|
-| Statusring **MR ready** | linke Hälfte = Ausrichtung, rechte Hälfte = Brillen-Nutzer; grün = bereit, gelb = prüfen, neutral = aus; daneben der Zustand in Worten (`±mm` und Abstand des Brillen-Nutzers stehen unter Status). Großer Knopf rechts = **MR** der Viewport-Leiste (hier **MR preview** zum Ein- und Ausblenden, im Browser der Magic Leap 2 **Enter MR** = Brillen-Ansicht) |
+| Schild **MR ready** / **Not ready** | neben der Überschrift; bereit = Ausrichtung gut und Brillen-Nutzer verbunden. Großer Knopf unten = **MR** der Viewport-Leiste (hier **MR preview** zum Ein- und Ausblenden, im Browser der Magic Leap 2 **Enter MR** = Brillen-Ansicht) |
 | **What is MR?** | 3 Schritte für Neulinge; offen, bis die Ausrichtung gut ist |
 | Status | Ausrichtung (Bewertung Good ≤ 10 mm / OK ≤ 25 mm / Measure again, Quelle, Zeit) und Brillen-Nutzer (verbunden / Signal weg / nicht verbunden aus `/mr/operator`, Abstand zur Basis-Achse, Warnung **Inside the reach**) |
 | Layers | Matrix **Headset** \| **PC preview**: jede Ebene hat je Ansicht einen eigenen Schalter (`localStorage rcu.mr.layers` `{headset, pc, v: 2}`; eine ältere einzelne Einstellung gilt für beide, ein Schalterstand von **Joint limits** vor v 2 nicht mehr). **Headset user** ist in der Spalte Headset gesperrt (der Nutzer sähe einen Ring um den eigenen Kopf) |
 | Alignment – last 3 | Zeit, Quelle, Fehler, Bewertung (`localStorage rcu.mr.calib.hist`, auch Ausrichtungen, die vom Node zurückkommen; Feinschritte ändern den letzten Eintrag) |
 
-Die Seite **VR headset** hat oben den großen Knopf **Enter VR** (Meta Quest 3) mit Zustand daneben; darunter stehen **MR Headset (Magic Leap 2)**, **Passthrough AR (Meta Quest 3)** und **VR mirror window** als Tabelle mit je einem Knopf.
+Die Seite **VR headset** listet fünf Funktionen, je mit Stand und einem Knopf: **Meta Quest 3** (VR-Teleoperation), **Passthrough AR**, **MR headset (Magic Leap 2)**, **VR mirror window** und **Mixed Reality Mode** (nur mit Robot \| Hardware); der große Knopf **Enter VR** steht unten.
 
 ### Desktop: wer die Brille trägt
 
