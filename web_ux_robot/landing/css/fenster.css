@@ -104,7 +104,7 @@
 }
 .fenster-ui .milch {
   position: absolute;
-  background: rgb(11 17 32 / .38);
+  background: rgb(11 17 32 / .8); /* der helle Tisch liegt dahinter */
   backdrop-filter: blur(10px);
   border-radius: 1.2% / 1%;
 }

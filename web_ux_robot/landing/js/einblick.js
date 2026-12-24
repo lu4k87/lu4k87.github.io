@@ -250,6 +250,44 @@ const SVG = (n, o) => {
   for (const k in o) e.setAttribute(k, o[k]);
   return e;
 };
+/** Achsenkreuz oben links wie in der Oberfläche (drawNavGizmo in twin/digital_twin.js), dreht mit der Fenster-Kamera; ersetzt das feste im Bild */
+const KREUZ = { x: 81.6, y: 81.4, r: 70, achse: 47.8, kugel: 14.8 };
+function achsenkreuz(L, bilder) {
+  const { x, y, r, achse, kugel } = KREUZ, g = SVG('g', { transform: `translate(${x} ${y})`, 'stroke-linecap': 'round' }), v = new V(), q = new THREE.Quaternion(), alt = new THREE.Quaternion(0, 0, 0, 0),
+    loch = `radial-gradient(${r / L.b * 100}% ${r / L.h * 100}% at ${x / L.b * 100}% ${y / L.h * 100}%, transparent 99%, #000 100%)`;
+  for (const i of bilder) i.style.maskImage = loch;
+  g.append(SVG('circle', { r, fill: 'rgb(9 15 22 / .62)' }));
+  const A6 = [['X', '#ef4444', 1, 0, 0], ['Y', '#10b981', 0, 1, 0], ['Z', '#38bdf8', 0, 0, 1]].flatMap(([n, f, ...d]) => [1, -1].map((s) => {
+    const e = SVG('g', {}), k = SVG('circle', { r: kugel, fill: s > 0 ? f : '#0e1018', 'fill-opacity': 0.92, stroke: s > 0 ? 'none' : f, 'stroke-width': 1.6 }), l = s > 0 && SVG('line', { stroke: f, 'stroke-width': 2 }),
+      t = s > 0 && SVG('text', { 'text-anchor': 'middle', fill: '#0a0e17', 'font-family': 'JetBrains Mono, monospace', 'font-size': 19, 'font-weight': 700 });
+    if (l) e.append(l);
+    e.append(k);
+    if (t) {
+      t.textContent = n;
+      e.append(t);
+    }
+    g.append(e);
+    return { e, k, l, t, d: new V(...d).multiplyScalar(s) };
+  }));
+  return {
+    g,
+    stelle(K) {
+      if (alt.equals(K.quaternion)) return;
+      q.copy(alt.copy(K.quaternion)).invert();
+      for (const a of A6) {
+        v.copy(a.d).applyQuaternion(q);
+        const px = (v.x * achse).toFixed(1), py = (-v.y * achse).toFixed(1);
+        a.z = v.z;
+        a.k.setAttribute('cx', px);
+        a.k.setAttribute('cy', py);
+        a.e.setAttribute('opacity', (0.72 + 0.28 * (v.z + 1) / 2).toFixed(2));
+        a.l && (a.l.setAttribute('x2', px), a.l.setAttribute('y2', py));
+        a.t && (a.t.setAttribute('x', px), a.t.setAttribute('y', (+py + 6.8).toFixed(1)));
+      }
+      g.append(...[...A6].sort((a, b) => a.z - b.z).map((a) => a.e)); /* Vorderes liegt oben */
+    }
+  };
+}
 /** Oberfläche am PC während der Gestensteuerung · H Handmodell · kneif() 0…1 · an() gekuppelt */
 export async function gestenFenster(A, kap, { H, kneif, an, da }) {
   const F = A.F, L = await fetch(A.basis + 'ui/leap.json').then((r) => r.json()), ui = document.createElement('div'), b = A.basis + (A.handy ? 'ui/klein/' : 'ui/');
@@ -271,7 +309,8 @@ export async function gestenFenster(A, kap, { H, kneif, an, da }) {
   T.ir.textContent = '180.0';
   T.ip.textContent = '0.0';
   const dz = SVG('text', { x: L.zeile[0] * L.b, y: L.zeile[1] * L.h + 11.5, fill: '#dbe4ef', 'font-family': 'JetBrains Mono, monospace', 'font-size': 11 });
-  s.append(dz);
+  const kreuz = achsenkreuz(L, ui.querySelectorAll('img'));
+  s.append(dz, kreuz.g);
   ui.append(s);
   const geist = new Geist(), welt = new THREE.Group(), mitte = new V(), anker = new V(), J2 = Array.from({ length: 21 }, () => new V());
   welt.add(geist.g);
@@ -290,8 +329,9 @@ export async function gestenFenster(A, kap, { H, kneif, an, da }) {
     inhalt: 1.6,
     fov: 42,
     kamera: (K, dt) => {
-      K.position.set(-0.62, -1.02, 0.50);
-      K.lookAt(0.12, 0, 0.17);
+      K.position.set(0.88, -0.78, 0.50); /* schräg von vorn: Greifer und Hand zeigen zur Kamera */
+      K.lookAt(0.15, 0.02, 0.20);
+      kreuz.stelle(K);
       gelenke(H, geist.J, mitte);
       geist.J.forEach((j, i) => J2[i].copy(j));
       const E = F.p, k = kneif(), g2 = an();

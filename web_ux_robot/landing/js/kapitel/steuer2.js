@@ -375,7 +375,7 @@ export const mr = {
   },
 };
 
-/** Erfassungsfeld der Leap Motion 2: Lichtkegel mit hellen Kanten, aufsteigenden Schnittebenen und heller Zone in Handhöhe */
+/** Erfassungsfeld der Leap Motion 2: zarter Lichtkegel mit feinen Kanten, aufsteigenden Schnittebenen und Zone in Handhöhe – die Hand bleibt der Blickfang */
 function leuchtkegel(oben, unten, h) {
   const G = new THREE.Group(), u = { uH: { value: 0.5 }, uZu: { value: 0 } }, kopf = 'uniform float uH,uZu;', hoehe = h.toFixed(3),
     pyramide = (o, n) => {
@@ -386,18 +386,18 @@ function leuchtkegel(oben, unten, h) {
     schein(
       pyramide(oben, unten),
       `float h=p.z/${hoehe}+.5; float kante=abs(fract(u.x*4.+.5)-.5)/max(fwidth(u.x*4.),1e-5);
-      float k=smoothstep(2.4,.8,kante)+.35*smoothstep(12.,0.,kante); float lauf=fract(h*4.-uZeit*.35); float l=smoothstep(.10,0.,abs(lauf-.5));
+      float k=smoothstep(2.4,.8,kante)+.10*smoothstep(12.,0.,kante); float lauf=fract(h*4.-uZeit*.35); float l=smoothstep(.10,0.,abs(lauf-.5));
       float zone=exp(-pow((h-uH)/.055,2.)); float rand=smoothstep(.985,.995,h);
-      a=(.025+.05*(1.-h)+.07*l+.62*k+(.05+.07*uZu)*zone)*smoothstep(1.02,.62,h)+.5*rand; a*=mix(1.,1.5,uHell); c=mix(uF,vec3(1.),(.35*k+.25*zone)*(1.-uHell));`,
+      a=(.006+.012*(1.-h)+.012*l+.13*k+(.012+.025*uZu)*zone)*smoothstep(1.02,.62,h)+.08*rand; a*=mix(1.,1.5,uHell); c=mix(uF,vec3(1.),(.35*k+.25*zone)*(1.-uHell));`,
       { u, kopf }
     ),
     /* Kern: Licht direkt über dem Gerät */
-    schein(pyramide(oben * 0.62, unten * 0.7), `float h=p.z/${hoehe}+.5; a=.20*pow(1.-h,2.4)*mix(1.,1.4,uHell);`, { u, kopf })
+    schein(pyramide(oben * 0.62, unten * 0.7), `float h=p.z/${hoehe}+.5; a=.05*pow(1.-h,2.4)*mix(1.,1.4,uHell);`, { u, kopf })
   );
   /* Schnittebene in Handhöhe */
   const e = schein(
     new THREE.PlaneGeometry(1, 1),
-    `vec2 q=abs(u-.5)*2.; float r=max(q.x,q.y); float w=fwidth(r); a=.015+.50*smoothstep(1.-3.*w,1.-w,r)+.07*smoothstep(.6,1.,r); a*=mix(1.,1.5,uHell);`,
+    `vec2 q=abs(u-.5)*2.; float r=max(q.x,q.y); float w=fwidth(r); a=.004+.11*smoothstep(1.-3.*w,1.-w,r)+.015*smoothstep(.6,1.,r); a*=mix(1.,1.5,uHell);`,
     { u, kopf }
   );
   G.add(e);
