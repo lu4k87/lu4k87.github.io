@@ -58,7 +58,7 @@ export async function vrFenster(A, kap, { dreh, hand, griffAn }) {
   const L = document.createElement('canvas');
   L.width = 680;
   L.height = 944;
-  const c = L.getContext('2d'), lt = new THREE.CanvasTexture(L);
+  const c = L.getContext('2d', { willReadFrequently: true }), lt = new THREE.CanvasTexture(L);
   lt.colorSpace = THREE.SRGBColorSpace;
   lt.anisotropy = 8;
   const rechts = schale(lt, 27.5, -7.1, 0.34, 0.472, 0.144);

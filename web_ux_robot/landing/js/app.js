@@ -488,10 +488,6 @@ async function nachVerlust() {
 }
 async function start() {
   const flaeche = $('#buehne');
-  for (const n of ['webglcontextlost', 'webglcontextrestored']) flaeche.addEventListener(n, () => {
-    (A.verlust ||= []).push(n.slice(12));
-    if (n.endsWith('restored') && A.B) nachVerlust();
-  });
   let B;
   try {
     if (!window.WebGL2RenderingContext) throw new Error('WebGL 2 fehlt');
@@ -501,6 +497,11 @@ async function start() {
     ohne3d();
     return;
   }
+  // erst nach der Bühne anmelden: three.js und das Umgebungslicht müssen vor nachVerlust() wieder stehen, sonst bleibt der Arm in den Szenen schwarz
+  for (const n of ['webglcontextlost', 'webglcontextrestored']) flaeche.addEventListener(n, () => {
+    (A.verlust ||= []).push(n.slice(12));
+    if (n.endsWith('restored')) nachVerlust();
+  });
   A.S = B.dinge;
   A.akzent = farbe('akzent');
   A.griffe = new Griffe(A);

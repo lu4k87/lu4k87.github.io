@@ -187,7 +187,7 @@ export function baueTastatur(bau, klein) {
   const c = document.createElement('canvas'), Z = 96, S = 16;
   c.width = Z * S;
   c.height = Z * Math.ceil(schrift.length / S);
-  const x2 = c.getContext('2d');
+  const x2 = c.getContext('2d', { willReadFrequently: true });
   x2.fillStyle = '#fff';
   x2.textAlign = 'center';
   x2.textBaseline = 'middle';

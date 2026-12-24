@@ -539,7 +539,7 @@ export const sz_bau = {
     pc.width = 2.6 * px;
     pc.height = 2.0 * px;
     {
-      const g = pc.getContext('2d'), X = (x) => (x - 3.1) * px, Y = (y) => (3.5 - y) * px;
+      const g = pc.getContext('2d', { willReadFrequently: true }), X = (x) => (x - 3.1) * px, Y = (y) => (3.5 - y) * px;
       g.strokeStyle = '#fff';
       g.lineJoin = 'round';
       for (const [x, y, b, t, schnitt] of OFFEN) {
@@ -888,6 +888,8 @@ export const sz_bau = {
       }
     };
     male(Z0, 0);
+    // wird beim Streichen je Bild neu gemalt, das kann nur die Grafikkarte schnell genug: nach einem Verlust des Grafikspeichers neu malen
+    mc.addEventListener('contextrestored', () => male(n, s));
     return {
       fuehrt: true,
       an: () => {

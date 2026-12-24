@@ -210,7 +210,7 @@ const PAD = 16;
 const F_KEY = `600 15px ${MONO}`, F_VAL = `800 40px ${FONT}`, F_UNIT = `700 22px ${FONT}`, F_SUB = `600 18px ${FONT}`;
 const F_CHIP = `700 20px ${FONT}`;
 const labels = [];
-const mctx = document.createElement('canvas').getContext('2d');
+const mctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
 
 function tw(font, text, spacing = 0) {
   mctx.font = font; letterSpacing(mctx, spacing);
@@ -233,7 +233,7 @@ function plate(c, x, w, h, tone, dev) {
 
 // measure() -> [Breite, Hoehe] in px; draw(ctx, w, h, data, label)
 function makeLabel(measure, draw) {
-  const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+  const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const sprite = new THREE.Sprite(maske(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false })));

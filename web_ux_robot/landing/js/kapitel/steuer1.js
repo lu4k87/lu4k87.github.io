@@ -51,7 +51,7 @@ export class Halten {
 export function mauszeiger() {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
-  const x = c.getContext('2d');
+  const x = c.getContext('2d', { willReadFrequently: true });
   x.beginPath();
   x.moveTo(10, 6);
   x.lineTo(10, 50);

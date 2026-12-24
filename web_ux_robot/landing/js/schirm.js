@@ -139,7 +139,7 @@ export class Schirm {
       const c = this.lw = document.createElement('canvas');
       c.width = 1024;
       c.height = 512;
-      this.cx = c.getContext('2d', { willReadFrequently: false });
+      this.cx = c.getContext('2d', { willReadFrequently: true });
       const t = this.U.tZahl.value = new THREE.CanvasTexture(c);
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 8;

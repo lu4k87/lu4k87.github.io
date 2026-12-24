@@ -16,7 +16,8 @@ async function druck(reihen, handy) {
   const f = handy ? 0.5 : 1, n = reihen.length, c = document.createElement('canvas'), h = TIEF - FUGE, m = BILD * f / B;
   c.width = BILD * f;
   c.height = Math.round(n * h * m);
-  const x = c.getContext('2d'), gross = 0.0152 * m;
+  // willReadFrequently: Zeichnung bleibt im Arbeitsspeicher, sonst ist sie nach einem Verlust des Grafikspeichers leer
+  const x = c.getContext('2d', { willReadFrequently: true }), gross = 0.0152 * m;
   await Promise.all([document.fonts.load('600 40px "Plus Jakarta Sans"')]).catch(() => {});
   x.fillRect(0, 0, c.width, c.height);
   x.textAlign = 'center';
