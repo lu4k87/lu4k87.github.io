@@ -521,8 +521,7 @@ export const ende = {
   ring: -0.6,
   kamera: [
     { c: [0.98, -1.02, 0.98], t: [0.10, -0.075, 0.105], f: 33, b: 0.003, hub: 0.04 },
-    { c: [0.98, -1.04, 1.06], t: [0.10, -0.075, 0.07], f: 32, b: 0.003 },
-    { c: [1.90, -2.05, 1.40], t: [0.02, 0, 0.12], f: 32, b: 0 }
+    { c: [1.00, -1.08, 1.10], t: [0.10, -0.075, 0.085], f: 33, b: 0.003 } /* hier bleibt die Kamera stehen: das Zeichen muss groß bleiben */
   ],
   async bau(A) {
     await A.ladeKleinLauf;
