@@ -335,16 +335,31 @@ function texture(c, srgb) {
 
 // Krümel: unregelmäßige Splitter aus einem Ikosaeder, kantig oder rundlich
 function crumbGeometry(seed, detail, flat) {
+  const smooth = detail > 0;   // Erdkrümel rund, Kohlesplitter (detail 0) kantig
   const g = new THREE.IcosahedronGeometry(1, detail);
   const gp = g.attributes.position;
   const p = new THREE.Vector3();
   for (let i = 0; i < gp.count; i++) {
     p.fromBufferAttribute(gp, i);
     p.multiplyScalar(0.7 + 0.6 * fbm3(p.x * 1.7 + seed * 5, p.y * 1.7, p.z * 1.7, 2));
+    if (smooth) p.multiplyScalar(0.9 + 0.2 * fbm3(p.x * 4.3 + seed * 3, p.y * 4.3, p.z * 4.3, 3));
     p.y *= flat;
     gp.setXYZ(i, p.x, p.y, p.z);
   }
   g.computeVertexNormals();
+  if (smooth) {   // gemeinsame Normale je Ort: runder Krümel statt Facetten
+    const n = g.attributes.normal, sum = new Map();
+    const key = (i) => `${gp.getX(i).toFixed(4)},${gp.getY(i).toFixed(4)},${gp.getZ(i).toFixed(4)}`;
+    for (let i = 0; i < gp.count; i++) {
+      const k = key(i);
+      if (!sum.has(k)) sum.set(k, new THREE.Vector3());
+      sum.get(k).add(p.fromBufferAttribute(n, i));
+    }
+    for (let i = 0; i < gp.count; i++) {
+      p.copy(sum.get(key(i))).normalize();
+      n.setXYZ(i, p.x, p.y, p.z);
+    }
+  }
   return g;
 }
 
@@ -353,8 +368,8 @@ export function create(ctx) {
   const groundTex = groundTextures(ctx.quality?.soilPx);   // Worker rechnet die Bodentexturen, während das Stück entsteht (Sparsam: 1024 px)
   const scene = new THREE.Scene();
   const look = { coat: settings.S.coat, rim: settings.S.edgeLight };   // Zahnrad Global → „Material & Optik“ (setParam 'look')
-  scene.environment = ctx.env;
-  scene.environmentIntensity = 0.52;
+  scene.environment = ctx.envStudio;   // Fotostudio-Licht (Vorschau 24.12.2026 Stück:C)
+  scene.environmentIntensity = 0.76;
 
   const end = endGrainTextures(rand);
   const sideA = sideTextures(rand, true);
@@ -540,6 +555,9 @@ export function create(ctx) {
     roughnessMap: texture(t.rb, false), roughness: 1, metalness: 0.22, vertexColors: true,
   });
   const matA = sideMat(sideA), matB = sideMat(sideB);
+  // Kohle ist kein Metall: Glanz nur aus der Brechzahl, sonst mattschwarz
+  for (const m of [matA, matB]) { m.metalness = 0; m.ior = 1.52; m.normalScale.set(0.95, 0.95); m.envMapIntensity = 1; }
+  matEnd.metalness = 0; matEnd.normalScale.set(1.25, 1.25);
   const mats = [matEnd, matA, matB];
 
   // Pyrolyse im Zeitraffer: Holzfarbe → braun → schwarz (Muster aus der Kohle-Textur bleibt erhalten) und Rotglut
@@ -549,14 +567,17 @@ export function create(ctx) {
   const pyro = { uChar: { value: 1 }, uGlow: { value: 0 }, uGlowCol: { value: new THREE.Color() }, uTime: { value: 0 }, uCrack: { value: 1 }, uDetail: { value: ctx.quality?.detail ?? 1 } };
   const crackTex = new Map([[matEnd, texture(crackTexture(end.ck, 2.2), false)], [matA, texture(crackTexture(sideA.ck, 1.5), false)],
     [matB, texture(crackTexture(sideB.ck, 1.5), false)]]);
+  // Achse, auf die die Textur jeder Seite schaut: was davon abkippt, ist eine Risswand
+  const faceAxis = new Map([[matEnd, [1, 0, 0]], [matA, [0, 1, 0]], [matB, [0, 0, 1]]]);
   for (const m of mats) {
     m.onBeforeCompile = (sh) => {
+      sh.uniforms.uFaceAxis = { value: new THREE.Vector3(...faceAxis.get(m)) };
       Object.assign(sh.uniforms, pyro, { uCrackMap: { value: crackTex.get(m) } });
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vObjPos;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjPos = position;');
+        .replace('#include <common>', '#include <common>\nvarying vec3 vObjPos;\nvarying vec3 vObjN;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjPos = position; vObjN = objectNormal;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vObjPos;\nuniform float uChar, uGlow, uTime, uCrack, uDetail;\nuniform vec3 uGlowCol;\nuniform sampler2D uCrackMap;
+        .replace('#include <common>', `#include <common>\nuniform vec3 uFaceAxis;\nvarying vec3 vObjN;\nvarying vec3 vObjPos;\nuniform float uChar, uGlow, uTime, uCrack, uDetail;\nuniform vec3 uGlowCol;\nuniform sampler2D uCrackMap;
           float gHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
           float gNoise(vec3 p) {                         // Wertrauschen −1 … 1, weich interpoliert
             vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -580,17 +601,29 @@ export function create(ctx) {
           vec3 wood = mix(vec3(0.055, 0.024, 0.01), vec3(0.21, 0.1, 0.045), tone) * mix(0.45, 1.0, smoothstep(0.05, 0.45, lr));
           vec3 brown = wood * vec3(0.7, 0.5, 0.42);
           float cavityAO = pow(1.0 - 0.94 * cm, 1.35) * (1.0 - 0.16 * microK * max(-pitMicro, 0.0));
-          diffuseColor.rgb = (uChar < 0.5 ? mix(wood, brown, smoothstep(0.0, 0.5, uChar)) : mix(brown, diffuseColor.rgb, smoothstep(0.5, 1.0, uChar))) * cavityAO;`)
+          diffuseColor.rgb = (uChar < 0.5 ? mix(wood, brown, smoothstep(0.0, 0.5, uChar)) : mix(brown, diffuseColor.rgb, smoothstep(0.5, 1.0, uChar))) * cavityAO;
+          // steile Risswände: Textur ist dort gestreckt → Muster ausblenden, abdunkeln wie eine echte Fuge
+          float steep = smoothstep(0.24, 0.58, 1.0 - abs(dot(normalize(vObjN), uFaceAxis)));
+          float tone0 = dot(diffuseColor.rgb, vec3(0.333));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(tone0) * vec3(1.02, 1.0, 0.98), 0.75 * uChar);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0035) + 0.72 * diffuseColor.rgb, uChar);
+          diffuseColor.rgb *= mix(1.0, 0.3, steep * uChar);`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           float crackLip = smoothstep(0.05, 0.35, cm) * (1.0 - smoothstep(0.35, 0.72, cm));
           roughnessFactor = clamp(roughnessFactor + 0.09 * microK * (pitMicro - 0.35 * fibMicro) - 0.16 * crackLip * uChar, 0.25, 1.0);
-          roughnessFactor = mix(roughnessFactor, 1.0, smoothstep(0.45, 0.9, cm));`)
+          roughnessFactor = mix(roughnessFactor, 1.0, smoothstep(0.45, 0.9, cm));
+          roughnessFactor = mix(roughnessFactor, clamp(0.50 + 0.55 * (roughnessFactor - 0.5) + 0.12 * fibMicro, 0.38, 0.97), uChar);
+          roughnessFactor = mix(roughnessFactor, 1.0, steep);`)
         .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', `mapN.xy *= normalScale;
           mapN.xy += cn * normalScale;
           if (microK > 0.01) {
             vec2 mGrad = vec2(fibMicro * 0.22 + pitMicro * 0.14, gNoise(vObjPos * vec3(22.0, 130.0, 130.0) + 5.7) * 0.24 - pitMicro * 0.12);
-            mapN.xy += mGrad * microK * mix(0.45, 1.0, uChar);
-          }`))
+            mapN.xy += mGrad * microK * mix(0.45, 1.0, uChar) * 0.55;
+          }
+          mapN.xy *= 1.0 - 0.85 * steep;`) + `
+          // Glanz-Kantenglättung (Toksvig/Kaplanyan): schwankt die Normale im Bildpunkt, wird die Fläche rauer statt zu glitzern
+          { vec3 dnx = dFdx(normal), dny = dFdy(normal); float nv = min(0.20, 0.45 * (dot(dnx, dnx) + dot(dny, dny)));
+            roughnessFactor = sqrt(clamp(roughnessFactor * roughnessFactor + nv, 0.0, 1.0)); }`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           // Glimmen: Glutnester ortsfest auf der Oberfläche (UV statt Blickraum), örtliche Glut q: 0 kühl … 1 Rissgrund.
           // Risse und Poren strahlen als Hohlräume fast wie ein schwarzer Körper → heller und gelber; flache Flächen
@@ -602,6 +635,7 @@ export function create(ctx) {
           float ndv = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
           float q = clamp(0.24 + 0.26 * nest + 0.34 * smoothstep(0.5, 1.0, pd) + 0.34 * cm + 0.08 * flick - 0.12 * clamp(lr - 1.0, 0.0, 0.8), 0.0, 1.0);
           vec3 glowCol = uGlowCol * vec3(1.0, exp(2.5 * (q - 0.5)), exp(3.4 * (q - 0.5)));
+          q *= mix(1.0, 0.30 + 0.85 * smoothstep(0.05, 0.5, cm), smoothstep(0.6, 1.0, uChar));   // Glut nur in den Rissen
           totalEmissiveRadiance += glowCol * uGlow * 1.95 * (0.025 + 3.2 * q * q * q) * (0.72 + 0.28 * ndv) * (1.0 + 0.06 * breath);`)
         // Glühendes Stück leuchtet selbst; auf verkohlten Flächen subtiler anisotroper Faser-Seidenglanz im Streiflicht
         .replace('#include <aomap_fragment>', `#include <aomap_fragment>
@@ -699,9 +733,9 @@ export function create(ctx) {
   scene.add(shadow);
 
   // Licht: warmes Hauptlicht schwenkt langsam, kühles Gegenlicht streicht über die Längsflächen (Seidenglanz wandert)
-  const key = new THREE.DirectionalLight(0xfff0dc, 2.2);
+  const key = new THREE.DirectionalLight(0xfff0dc, 1.1);
   const RIM = 1.5;   // × look.rim (Zahnrad „Kantenlicht“, Standard 1,5; 31.10.2026 gesenkt, Spiegelung war zu stark)
-  const rim = new THREE.DirectionalLight(0xc4d6ff, RIM * look.rim);
+  const rim = new THREE.DirectionalLight(0xe8edf4, RIM * look.rim);
   const fill = new THREE.HemisphereLight(0x8090a0, 0x050505, 0.35);
   const KEY0 = new THREE.Vector3(5, 7, 6), RIM0 = new THREE.Vector3(-7, 3, -6), Y = new THREE.Vector3(0, 1, 0);
   const moveLights = (t) => {

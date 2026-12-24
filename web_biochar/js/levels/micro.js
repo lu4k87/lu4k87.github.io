@@ -56,7 +56,6 @@ void main() {
 `;
 
 const SHEET_FRAG = /* glsl */ `
-uniform vec3 uColor;
 uniform vec3 uLight;
 uniform float uFogStart;
 uniform float uDetail;
@@ -91,13 +90,16 @@ void main() {
   vec3 V = normalize(cameraPosition - vWorld);
   vec3 N = normalize(vN);
   float facing = abs(dot(N, V));
+  // Aufgeschnitten (Vorschau 24.12.2026 Lage:B): vor der Schnittebene quer zum Blick entfällt alles, der Blick geht in die Poren
+  if (dot(vWorld - cameraPosition, normalize(-cameraPosition)) < uFogStart - 1.0) discard;
   float depthK = clamp((vView - uFogStart) * 0.14, 0.0, 1.0);
   float fog = exp(-max(vView - uFogStart, 0.0) * 0.135);
   float lit = 0.68 + 0.38 * abs(dot(N, uLight));
   vec3 H = normalize(uLight + V);
   float spec = uDetail > 0.45 ? pow(abs(dot(N, H)), 26.0) * (0.28 + 0.35 * (1.0 - facing)) * smoothstep(0.45, 0.95, uDetail) : 0.0;
   // Tiefenstaffelung (Luftperspektive): vordere Stapel klar silber-zyan, ferne Stapel in tiefes Saphir-Indigo getaucht
-  vec3 depthCol = mix(uColor * vec3(1.06, 1.08, 1.12), vec3(0.24, 0.38, 0.72), depthK * 0.72);
+  vec3 depthCol = mix(vec3(0.95, 1.04, 1.12), vec3(0.14, 0.25, 0.42), clamp(depthK * 1.25, 0.0, 1.0));
+  fog *= mix(1.0, 0.40, clamp(depthK * 1.3, 0.0, 1.0));
   if (vBand > 0.5) {
 #ifdef SHEET_FILL
     discard;
@@ -169,6 +171,11 @@ void main() {
   vec3 col = depthCol * (0.30 + 0.56 * (atom / ka) * relief + 0.36 * (1.0 - facing) + 0.44 * edgeAtoms) * lit;
   col += vec3(0.84, 0.93, 1.0) * spec * (0.4 + 0.9 * max(atomDome, bondCyl * 0.7));
   col = mix(col, col * vec3(1.42, 0.98, 0.52), 0.65 * warm * detail);
+  // Graphit: Knoten tragen kein eigenes Leuchten, Licht und Streiflicht modellieren die Fläche
+  float nodeK = 0.22 * (atom / ka) * relief;
+  col = depthCol * (0.20 + nodeK + 0.42 * pow(1.0 - facing, 1.6) + 0.22 * edgeAtoms) * mix(0.55, 1.15, smoothstep(0.6, 1.05, lit));
+  col += vec3(0.95, 0.97, 1.0) * spec * (0.5 + 0.8 * max(atomDome, bondCyl * 0.7));
+  col = mix(col, col * vec3(1.5, 1.02, 0.55), 0.55 * warm * detail);
   gl_FragColor = vec4(pow(col * fog, vec3(2.2)), 1.0);
 #endif
 }
@@ -354,7 +361,6 @@ export function create(ctx) {
 
   const geo = slabGeometry();
   const uniforms = {
-    uColor: { value: new THREE.Color(0.62, 0.8, 1.0) },
     uFogStart: { value: 10 },
     uLight: { value: new THREE.Vector3(0.4, 0.8, 0.45).normalize() },
     uDetail: { value: ctx.quality?.detail ?? 1 },

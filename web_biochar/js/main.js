@@ -34,13 +34,13 @@ const SEM = {
   grade: { sh: [0.95, 0.985, 1.06], hi: [1.02, 1.005, 0.985], sat: 1, con: 0.16 },
 };
 const MOODS = [
-  { top: [0.060, 0.051, 0.042], bot: [0.014, 0.012, 0.010], pool: [0.42, 0.62, 0.75, 0.07], dust: [1.0, 1.0],      // Studio, warm
-    grade: { sh: [0.9, 0.98, 1.1], hi: [1.07, 1.0, 0.91], sat: 1.05, con: 0.24 } },   // con 0,24: Kohle hebt sich satter vom Waldboden ab
+  { top: [0.030, 0.028, 0.027], bot: [0.014, 0.012, 0.010], pool: [0.42, 0.62, 0.75, 0.07], dust: [1.0, 1.0],      // Fotostudio, fast neutral
+    grade: { sh: [0.99, 0.995, 1.02], hi: [1.04, 1.0, 0.94], sat: 0.98, con: 0.24 } },   // con 0,24: Kohle hebt sich satter vom Waldboden ab
   SEM, SEM,
   { ...SEM, grade: { ...SEM.grade, con: 0.34 } },   // Zellwand füllt das Bild mit mittlerem Grau: stärkere S-Kurve, sonst wirkt sie milchig
   { top: [0.030, 0.045, 0.060], bot: [0.008, 0.012, 0.018], pool: [0.5, 0.6, 0.7, 0.07], dust: [0.35, 0.8],         // feucht, blau
     grade: { sh: [0.9, 0.99, 1.1], hi: [1.0, 1.02, 1.04], sat: 1.04, con: 0.14 } },
-  { top: [0.020, 0.030, 0.065], bot: [0.006, 0.008, 0.020], pool: [0.5, 0.6, 0.6, 0.08], dust: [0.6, 1.8],          // Nano, tiefblau
+  { top: [0.018, 0.030, 0.050], bot: [0.004, 0.007, 0.013], pool: [0.5, 0.6, 0.6, 0.08], dust: [0.6, 1.8],          // Nano, tiefblau
     grade: { sh: [0.88, 0.93, 1.16], hi: [1.06, 1.0, 0.95], sat: 1.08, con: 0.22 } },   // con 0,22: Schichtstapel trennen sich klarer vom Blau
   { top: [0.022, 0.028, 0.060], bot: [0.006, 0.008, 0.018], pool: [0.5, 0.55, 0.6, 0.08], dust: [0.45, 2.2],
     grade: { sh: [0.92, 0.93, 1.12], hi: [1.06, 1.01, 0.94], sat: 1.06, con: 0.12 } },
@@ -80,6 +80,25 @@ renderer.setClearColor(0x000000, 0);   // Ebenen rendern transparent, der Hinter
 renderer.shadowMap.enabled = eff().shadows;   // nur Lichter mit castShadow kosten etwas (Ebene 7: weiche Eigenschatten)
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+// Fotostudio-Licht für das Kohlestück (Ebene 1, Vorschau 24.12.2026 Stück:C): große Flächenleuchte oben, Streiflichtband
+// hinten, sonst schwarzer Raum; einmal gerechnet, kostet je Bild nichts
+function studioEnv() {
+  const s = new THREE.Scene();
+  s.background = new THREE.Color(0.012, 0.012, 0.014);
+  const lamp = (w, h, pos, color, power) => {
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
+    o.position.set(...pos);
+    o.lookAt(0, 0, 0);
+    s.add(o);
+  };
+  lamp(9, 5, [1.5, 8, 2], 0xfff4e6, 5.5);
+  lamp(12, 1.6, [-5, 3.2, -8], 0xeaf0ff, 9);
+  lamp(2.2, 7, [9, 2, 3], 0xfff0dd, 2.4);
+  const tex = new THREE.PMREMGenerator(renderer).fromScene(s, 0.03).texture;
+  s.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+  return tex;
+}
+const envStudio = studioEnv();
 
 const state = {
   index: -1, active: null, controls: null, tr: null, intro: null, focus: null, dolly: null, dragging: false,
@@ -167,8 +186,10 @@ const comp = new THREE.ShaderMaterial({
     }
     float cocPx(float z, vec4 cam) { return cam.w * min(abs(z - cam.z) / max(z, 1e-6) * 1.8, 1.4); }
     vec4 dofTex(sampler2D t, sampler2D d, vec2 uv, vec4 cam, vec4 c0, float zc, float sc) {
-      float R = cam.w * 1.4;
-      float lod = clamp(log2(R / 7.0), 0.0, 1.5);
+      // Streukreis folgt der Unschärfe dieses Bildpunkts: alle Abtastpunkte liegen im Kreis, kein Zackenmuster an Kanten
+      float R = clamp(sc * 1.1, 0.0, cam.w * 1.4);
+      if (R < 0.6) return c0;
+      float lod = clamp(log2(R / 6.0), 0.0, 1.0);
       vec4 acc = c0;
       float tot = 1.0;
       float rot = ign(uv * uRes) * 6.2832;
@@ -655,7 +676,7 @@ function buildLevel(i) {
   const job = (async () => {
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
     const mod = await LOADERS[i]();
-    const lv = mod.create({ env, aspect: window.innerWidth / window.innerHeight, temp: state.pyro.shown, rh: state.rh, wet: state.wet, quality: eff(), setRh });
+    const lv = mod.create({ env, envStudio, aspect: window.innerWidth / window.innerHeight, temp: state.pyro.shown, rh: state.rh, wet: state.wet, quality: eff(), setRh });
     lv.index = i;
     if (lv.layers) registerLayers(i, lv.layers);   // Zahnrad-Reiter „Ebene“ (layers.js)
     if (lv.setParam) { lv.setParam('target', state.temp); lv.setParam('play', state.pyro.playing); lv.setParam('quality', eff()); lv.setParam('detector', state.det); lv.setParam('look', settings.S); }

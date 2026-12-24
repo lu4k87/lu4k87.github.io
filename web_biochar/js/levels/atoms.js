@@ -302,22 +302,15 @@ export function create(ctx) {
   const cloudMat = new THREE.ShaderMaterial({
     uniforms: { uStrength: { value: 0.032 } }, vertexShader: CLOUD_VERT, fragmentShader: CLOUD_FRAG, ...ADDITIVE,
   });
-  // π-Elektronen über und unter den Ringen: ringförmige delokalisierte Orbital-Wolken mit sanfter 6-zähliger Welle;
+  // π-Elektronen über und unter den Ringen: ruhige delokalisierte Wolke, Nachbarscheiben gehen fleckenfrei ineinander über;
   // Fünf- und Siebenringe golden (wie die Markierung in Ebene 6), Scheibe skaliert mit dem Umkreis des Rings
-  const piTime = { value: 0 };
   const piMat = new THREE.ShaderMaterial({
-    uniforms: { uTime: piTime },
     vertexShader: /* glsl */ `varying vec2 vP; varying vec3 vC; void main() { vP = position.xy; vC = instanceColor; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      uniform float uTime;
       varying vec2 vP; varying vec3 vC;
       void main() {
         float r = length(vP) / ${(A * 1.15).toFixed(3)};
-        float ang = atan(vP.y, vP.x);
-        float torus = exp(-pow((r - 0.56) / 0.34, 2.0));
-        float wave = 0.88 + 0.12 * cos(ang * 6.0 - uTime * 1.1);
-        float core = 0.42 * (1.0 - smoothstep(0.0, 0.9, r));
-        float a = (torus * 0.85 * wave + core) * (1.0 - smoothstep(0.72, 1.0, r));
+        float a = 0.62 * (0.75 + 0.25 * smoothstep(0.0, 0.5, r)) * (1.0 - smoothstep(0.46, 0.80, r));
         gl_FragColor = vec4(vC * a, 1.0);
       }`,
     ...ADDITIVE, side: THREE.DoubleSide,
@@ -593,7 +586,6 @@ export function create(ctx) {
     ],
     update(dt, t) {
       const calm = reduced || settings.S.motion === 'off', tl = calm ? 0 : t;
-      piTime.value = tl;
       // Lichtführung: Hauptlicht wandert langsam um den Cluster, Gegenlicht pendelt
       key.position.set(6 * Math.cos(tl * 0.08) - 8 * Math.sin(tl * 0.08) * 0.4, 10, 8 * Math.cos(tl * 0.06) + 6 * Math.sin(tl * 0.08) * 0.4);
       rim.position.set(-8 + 3 * Math.sin(tl * 0.05), -4, -6 + 3 * Math.cos(tl * 0.05));

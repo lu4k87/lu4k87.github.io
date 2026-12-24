@@ -144,9 +144,9 @@ function normalFrom(hgt, strength, blur = 1.2) {
 // Großflächige Maske m: 0 = Waldboden-Fleck (Humus, Laubreste, Moosschimmer), 1 = Terra-preta-Fleck (Krümel mit
 // Porenrändern, Kohle); gezeichnete Teile folgen der Maske (Laub eher im Humus, Kohle eher in der Terra preta).
 function soilTex(rand, S, px = PX) {
-  const wa = worley(40, 5 + S), wb = worley(110, 8 + S);
-  const dark = hex(0x16110d), mid = hex(0x271d16), moss = hex(0x26261a), c0 = hex(0x18120e), c1 = hex(0x2f241b);
-  const mask = (u, v) => smoothstep(0.42, 0.6, pfbm(u, v, 3, 4, 51 + S));
+  const cA = worley(30, 71 + S), cB = worley(88, 72 + S), cC = worley(230, 73 + S);
+  const dark = hex(0x16110d), mid = hex(0x271d16), moss = hex(0x26261a), c0 = hex(0x17110c), c1 = hex(0x3a2c20);
+  const mask = (u, v) => smoothstep(0.3, 0.5, pfbm(u, v, 3, 4, 51 + S));
   const { col, hgt } = paint(px, px, (u, v) => {
     const m = mask(u, v);
     let a = [0, 0, 0, 0], b = a;
@@ -156,14 +156,18 @@ function soilTex(rand, S, px = PX) {
       a = [...c.map((x) => x * (0.82 + 0.36 * f)), 0.35 + 0.3 * n + 0.15 * f];
     }
     if (m > 0.001) {
-      const du = (pfbm(u, v, 8, 2, 4 + S) - 0.5) * 0.02, dv = (pfbm(u, v, 8, 2, 5 + S) - 0.5) * 0.02;
-      const uu = (u + du + 1) % 1, vv = (v + dv + 1) % 1;
-      const [f1, f2, id] = wa(uu, vv), edge = f2 - f1;
-      const [g1, g2] = wb(uu, vv), e2 = g2 - g1;
-      const cell = hash2(id, 3, 4 + S), n = pfbm(u, v, 5, 4, 2 + S);
-      const pore = 1 - smoothstep(0.02, 0.14, edge), pore2 = 1 - smoothstep(0.03, 0.16, e2);
-      const c = mix3(c0, c1, 0.25 + 0.45 * cell * n + 0.25 * n).map((x) => x * (1 - 0.7 * pore) * (1 - 0.22 * pore2));
-      b = [...c, (0.25 + 0.55 * Math.sqrt(smoothstep(0.0, 0.5, edge)) + 0.12 * cell) * (1 - 0.3 * pore2)];
+      // Krümelgefüge (Vorschau 24.12.2026 Erde:A): gerundete Bodenaggregate in drei Größen, je Krümel eigener Ton, Schatten nur in den Lücken
+      const wu = (pfbm(u, v, 40, 3, 81 + S) - 0.5) * 0.018, wv = (pfbm(u, v, 40, 3, 82 + S) - 0.5) * 0.018;
+      const x = (u + wu + 1) % 1, y = (v + wv + 1) % 1;
+      let h = 0, tone = 0.5;
+      for (const [w, amp, rad] of [[cA, 0.85, 0.40], [cB, 0.72, 0.55], [cC, 0.55, 0.66]]) {
+        const [f1, , id] = w(x, y), big = hash2(id, 7, 3 + S), R = rad * (0.45 + 0.55 * big);
+        const d = f1 < R ? Math.sqrt(1 - (f1 / R) ** 2) : 0, hh = amp * d * (0.55 + 0.45 * big);
+        if (hh > h) { h = hh; tone = hash2(id, 11, 5 + S); }
+      }
+      const n = pfbm(u, v, 5, 4, 2 + S), fine = pfbm(u, v, 96, 3, 88 + S);
+      const c = mix3(c0, c1, 0.15 + 0.5 * tone + 0.35 * (n - 0.3)).map((q) => q * (0.16 + 1.05 * Math.sqrt(h)) * (0.6 + 0.8 * fine));
+      b = [...c, 0.10 + 0.55 * h + 0.24 * fine];
     }
     return [lerp(a[0], b[0], m), lerp(a[1], b[1], m), lerp(a[2], b[2], m), lerp(a[3], b[3], m)];
   }, ({ cx, hx, W, rand, wrap }) => {

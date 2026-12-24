@@ -123,7 +123,9 @@ export function makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex }, te
           // dunkler feuchter Humus minimal glatter, helle trockene Sand-/Laubreste matt (kein blauer Glanz im Hintergrund)
           roughnessFactor = clamp(mix(0.87, 0.99, smoothstep(0.015, 0.085, lum)), 0.85, 1.0);
         }
-        #endif`);
+        #endif`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>`)
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>`);
   };
   const top = new THREE.Mesh(geo, groundMat);
   top.position.y = floorY - 0.012;
@@ -229,7 +231,9 @@ export function makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex }, te
         for (const sp of samp) occupy(...sp);
         q.setFromUnitVectors(up, normalAt(x, z, nv)).multiply(qy.setFromEuler(e3.set(0, rot, (rand() - 0.5) * 0.06)));
         mesh.setMatrixAt(n, m4.compose(s3.set(x, floorY + heightAt(x, z) - 0.006 + n * 0.004 + gi * 0.002, z), q, new THREE.Vector3(len, len, len)));
-        mesh.setColorAt(n, new THREE.Color().setScalar(0.75 + rand() * 0.45));
+        // Laubtöne: Nussbraun, Graubraun, Ocker je Blatt statt eines Orangetons
+        const f = 0.75 + rand() * 0.45, w = rand();
+        mesh.setColorAt(n, new THREE.Color(f * (0.62 + 0.3 * w), f * (0.74 + 0.26 * w), f * (0.86 + 0.1 * w)));
         leafBlobs.push([x, z, len * 0.7]);
         n++;
       }
@@ -244,7 +248,7 @@ export function makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex }, te
   }
 
   // Humus-Krümel, Terra-preta-Krümel, Kohlesplitter (dunkel und matt wie die Krümel des Stücks)
-  const lumps = (count, lg, mat, colorOf, sizeOf, where, yk = 0.42) => {
+  const lumps = (count, lg, mat, colorOf, sizeOf, where, yk = 0.26) => {
     const mesh = new THREE.InstancedMesh(lg, mat, count);
     let n = 0;
     for (let tries = 0; n < count && tries < count * 20; tries++) {
@@ -262,6 +266,7 @@ export function makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex }, te
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
+    return mesh;
   };
   const tint = (h, k) => () => {
     const f = 1 + (rand() - 0.5) * k;
@@ -272,6 +277,8 @@ export function makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex }, te
   lumps(200, crumbGeometry(5, 2, 0.7), soilMat, tint(0x22180f, 0.45), () => 0.025 + Math.pow(rand(), 2.6) * 0.18, () => ringPos(2.4, 22));
   lumps(480, crumbGeometry(6, 2, 0.8), soilMat, tint(0x2a1f17, 0.5), () => 0.025 + Math.pow(rand(), 2.6) * 0.24, () => ringPos(2.3, 24));
   lumps(120, crumbGeometry(7, 0, 0.5), charMat, () => new THREE.Color(1, 1, 1), () => 0.03 + Math.pow(rand(), 2) * 0.16, () => ringPos(2.3, 18));
+  // lose Feinkrümel (Vorschau 24.12.2026 Erde:A), nur ab Stufe Mittel gezeichnet
+  const fines = lumps(1500, crumbGeometry(8, 1, 0.8), soilMat, tint(0x2a2018, 0.7), () => 0.022 + Math.pow(rand(), 2.2) * 0.075, () => ringPos(2.3, 15));
   const rootMat = new THREE.MeshStandardMaterial({ color: 0x6f604d, roughness: 0.75 });
   for (let placed = 0, tries = 0; placed < 12 && tries < 200; tries++) {   // Feinwurzeln, halb im Boden
     const [x, z] = ringPos(2.4, 16), len = 2 + rand() * 3;
@@ -327,6 +334,7 @@ export function makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex }, te
   tex.ready.then((maps) => {
     if (!maps) return;
     Object.assign(groundMat, { map: t2(maps.soil.col, true, true), normalMap: t2(maps.soil.nor, false, true), needsUpdate: true });
+    Object.assign(soilMat, { normalMap: groundMat.normalMap, needsUpdate: true });
     groundMat.color.set(0xffffff);
     Object.assign(barkMat, { map: t2(maps.bark.col, true, true), normalMap: t2(maps.bark.nor, false, true), needsUpdate: true });
     barkMat.color.set(0xffffff);
@@ -349,6 +357,7 @@ export function makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex }, te
     claim(x, z, r) { return freeAt(x, z, r) && occupy(x, z, r); },
     // Detailgrad und Texturschärfe (Anisotropie) aus der Qualitätsstufe
     setDetail(detail, aniso = 8) {
+      fines.visible = detail > 0.42;
       fadeU.uDetail.value = detail;
       for (const t of allTex) if (t.anisotropy !== aniso) { t.anisotropy = aniso; t.needsUpdate = true; }
     },

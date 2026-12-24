@@ -46,6 +46,13 @@ export function hash33(cx, cy, cz) {
   return [h[0] / 4294967296, h[1] / 4294967296, h[2] / 4294967296];
 }
 
+// Gitterwerte von vnoise3 als n³-Würfel (x zuerst, wiederholt sich alle n Schritte; Gitterpunkt −1 steht auf n − 1)
+export function noiseLattice(n) {
+  const out = new Float32Array(n * n * n), at = (k) => (k < n / 2 ? k : k - n);
+  for (let z = 0, o = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) out[o++] = hash33(at(x), at(y), at(z))[0];
+  return out;
+}
+
 // Wertrauschen 3D auf Gitterpunkten von hash33 (0..1)
 export function vnoise3(x, y, z) {
   const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);

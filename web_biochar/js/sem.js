@@ -106,7 +106,9 @@ export function semDetector(t, k = 1) {
 }
 
 const VERT = /* glsl */ `
+${NOISE_GLSL}
 #ifdef SEM_WALLS
+varying vec3 vAy;          // Dickenrichtung der Wand (Welt) für die runde Bruchkante
 attribute vec4 aWall;
 varying vec4 vWall;
 #endif
@@ -142,7 +144,17 @@ void main() {
 #ifdef SEM_BOT
   vBotW = vec2((modelMatrix * vec4(0.0, 0.0, aBot.x, 1.0)).z, (modelMatrix * vec4(0.0, 0.0, aBot.y, 1.0)).z);
 #endif
+#if defined(SEM_WALLS) || defined(SEM_JOINT)
+  // Unebene Bruchfläche (Vorschau 24.12.2026 Zelle:B): Oberkante je Ort versetzt; Nachbarwände teilen den Ort → keine Lücken
+  if (position.z > 0.0 && wp.z > -60.0) {
+    float hf = vnoise(vec3(wp.xy * 0.045, 2.0)) - 0.5, hg = vnoise(vec3(wp.xy * 0.33, 6.0)) - 0.5;
+    wp.z += 13.0 * hf + 7.0 * hg * abs(hg) * 2.0 - 2.0;
+  }
+#endif
   vNormal = normalize(mat3(modelMatrix) * n);
+#ifdef SEM_WALLS
+  vAy = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * vec3(0.0, 1.0, 0.0));
+#endif
   vLocal = position;
   vWorld = wp.xyz;
   gl_Position = projectionMatrix * viewMatrix * wp;
@@ -150,6 +162,12 @@ void main() {
 `;
 
 const FRAG = /* glsl */ `
+#ifdef SEM_WALLS
+varying vec3 vAy;
+#endif
+#ifdef SEM_BUMP
+uniform vec4 uBump;
+#endif
 uniform vec3 uDet;
 uniform vec3 uTint;
 uniform float uBase, uEdge, uEdgeW, uDepth, uUseDepth, uOpenZ, uOpenX, uNoise, uShade, uTopMix, uDetail;
@@ -189,9 +207,46 @@ void main() {
   // Feines 3D-Bruch-Mikrorelief auf der Normalen (nur ab Stufe Mittel, bei Distanz flimmerfrei ausgeblendet)
   if (microVis > 0.01) {
     vec3 mp = vWorld * max(nz * 1.35, 0.35);
+#if !(defined(SEM_WALLS) || defined(SEM_JOINT))
     vec3 mn = vec3(vnoise(mp), vnoise(mp + 7.3), vnoise(mp + 13.7)) - 0.5;
     N = normalize(N + mn * (0.22 * microVis));
+#endif
   }
+#ifdef SEM_BUMP
+  if (uDetail > 0.42) {
+    // echtes Oberflächenrelief: Runzeln (x = Frequenz, y = Höhe) und Warzen (z = Frequenz, w = Höhe), Neigung aus dem Gefälle
+    vec3 bp = vWorld * uBump.x, wq = vWorld * uBump.z;
+    float eb = 0.12;
+    #define BH(q) (vnoise(q) + 0.5 * vnoise((q) * 2.3 + 5.0))
+    #define WH(q) smoothstep(0.42, 0.78, vnoise(q))
+    float b0 = BH(bp), w0 = WH(wq);
+    vec3 gr = vec3(BH(bp + vec3(eb, 0, 0)), BH(bp + vec3(0, eb, 0)), BH(bp + vec3(0, 0, eb))) - b0;
+    vec3 gw = vec3(WH(wq + vec3(eb, 0, 0)), WH(wq + vec3(0, eb, 0)), WH(wq + vec3(0, 0, eb))) - w0;
+    vec3 gt = (gr * uBump.y + gw * uBump.w) / eb;
+    N = normalize(N - (gt - N * dot(gt, N)));
+  }
+#endif
+#ifdef SEM_WALLS
+  {
+    // Runde Bruchkante statt Umrisslinie: Normale kippt zur Nachbarfläche, der Detektor zeichnet Licht- und Schattenseite.
+    // Körnung nur, wo sie größer als ein Bildpunkt ist (sonst Rechenzeit in Ebene 2 ohne sichtbare Wirkung)
+    bool fine = px < 0.8 && uDetail > 0.42;
+    vec3 aB = abs(vLocal), dB = (0.5 - aB) * vScale;
+    float bw = max(uEdgeW * 3.2 * (fine ? 0.55 + 0.9 * vnoise(vWorld * 0.4 + 3.0) : 1.0), 1.2 * px);
+    if (!(aB.x >= aB.y && aB.x >= aB.z)) {
+      if (aB.y >= aB.z) { float k = clamp(1.0 - dB.z / bw, 0.0, 1.0); N = normalize(mix(N, vec3(0.0, 0.0, sign(vLocal.z)), 0.8 * k * k)); }
+      else { float k = clamp(1.0 - dB.y / min(bw, 0.5 * vScale.y), 0.0, 1.0); N = normalize(mix(N, vAy * sign(vLocal.y), 0.8 * k * k)); }
+    }
+    vec3 rq = vWorld * 0.95;
+    if (fine) N = normalize(N + (vec3(vnoise(rq), vnoise(rq + 7.3), vnoise(rq + 13.7)) - 0.5) * 0.6 * (1.0 - smoothstep(0.3, 0.8, px)));
+  }
+#endif
+#ifdef SEM_JOINT
+  if (abs(vLocal.z) > 0.49) {
+    vec3 rq = vWorld * 0.95;
+    if (px < 0.8 && uDetail > 0.42) N = normalize(N + (vec3(vnoise(rq), vnoise(rq + 7.3), vnoise(rq + 13.7)) - 0.5) * 0.6 * (1.0 - smoothstep(0.3, 0.8, px)));
+  }
+#endif
   float g = semShade(N, V, uDet, uBase * uLook.x);
 #ifdef SEM_WALLS
   vec3 a = abs(vLocal);
@@ -265,12 +320,12 @@ void main() {
   }
   // Organische Mikro-Ausbrüche entlang der Kanten statt geometrisch perfekter Prismenlinien
   float edgeMod = microVis > 0.01 ? (0.82 + 0.36 * vnoise(vWorld * max(nz * 0.9, 0.22) + 3.1)) : 1.0;
-  g += uEdge * uLook.y * edgeMod * aaBand(ed, 0.0, uEdgeW * uLook.z, px);
+  // dünne Wände scheinen durch wie im Feldemissions-REM (Zelle:C): weicher Saum statt harter Umrisslinie
+  g += uLook.y * (0.2 * exp(-ed / (uEdgeW * uLook.z * 5.1)) + 0.06 * edgeMod * aaBand(ed, 0.0, uEdgeW * uLook.z, px));
 #endif
 #ifdef SEM_JOINT
   if (abs(vLocal.z) > 0.49) {
-    g += uEdge * uLook.y * aaBand((1.0 - length(vLocal.xy)) * vScale.x, 0.0, uEdgeW * uLook.z, px);
-    g += 0.14 * (1.0 - smoothstep(0.15, 0.4, length(vLocal.xy)));     // Zwickel der Mittellamelle
+    g += 0.116 * uLook.y;     // Zwickel etwas heller als die Wand
   }
 #endif
   if (uUseDepth > 0.5) {
@@ -289,9 +344,10 @@ void main() {
 #ifdef SEM_WALLS
     if (vWall.w > 0.5) d = 0.0;          // Längsseite des Bruchstücks liegt frei
 #endif
-    g *= mix(0.12, 1.0, exp(-d / uDepth));   // Hohlräume dunkeln ab, bleiben aber sichtbar (Globalbeleuchtung, User 2026-10-23)
+    // Hohlräume dunkeln ab, bleiben aber sichtbar (Globalbeleuchtung, User 2026-10-23)
+    g = mix(g, 0.42, 0.25) * mix(0.10, 1.0, exp(-d / (uDepth * 0.8)));
   }
-  g = max(g, 0.075);                           // Grundhelligkeit: keine Fläche fällt auf Schwarz, auch von der Seite gesehen
+  g = max(g, 0.05);                            // Grundhelligkeit: keine Fläche fällt auf Schwarz, auch von der Seite gesehen
   float grainFine = vnoise(vWorld * nz);
   if (microVis > 0.01) grainFine = 0.68 * grainFine + 0.32 * vnoise(vWorld * nz * 2.7 + 4.2);
   g *= 0.85 + 0.3 * mix(0.5, grainFine, 1.0 - smoothstep(0.35, 0.7, px * nz));   // Körnung feiner als ein Bildpunkt → Mittelwert
@@ -307,6 +363,7 @@ export function semMaterial(opts = {}) {
   if (opts.joint) defines.SEM_JOINT = '';
   if (opts.topMix) defines.SEM_TOP = '';
   if (opts.bot) defines.SEM_BOT = '';
+  if (opts.bump) defines.SEM_BUMP = '';
   return new THREE.ShaderMaterial({
     defines,
     uniforms: {
@@ -328,6 +385,7 @@ export function semMaterial(opts = {}) {
       uNoise: { value: opts.noise ?? SEM_REF.noise },
       uShade: { value: opts.shade ?? 0 },
       uTopMix: { value: opts.topMix ?? 0 },
+      ...(opts.bump ? { uBump: { value: new THREE.Vector4(...opts.bump) } } : {}),
     },
     vertexShader: VERT,
     fragmentShader: FRAG,

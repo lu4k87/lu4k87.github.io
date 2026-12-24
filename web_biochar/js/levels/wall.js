@@ -10,6 +10,8 @@ import { disposeGroup } from '../walls.js';
 import { mulberry32, gauss, fbm3, vnoisef } from '../util.js';
 import { T_MIN, T_MAX, pyroState } from '../science.js';
 import { settings } from '../settings.js';
+// Karte der Kontaktschatten: Ausschnitt der Wand in (s, y)
+const OCC_LO = [-19, -22], OCC_SZ = [38, 34];
 
 const R = 16;          // Gefäßradius (Lumen Ø 32 µm)
 const TH = 1.6;        // Wanddicke
@@ -109,6 +111,8 @@ float through(vec2 st) {
 
 const SURF_FRAG = /* glsl */ `
 uniform float uSide;
+uniform sampler2D uOcc;
+uniform vec3 uOccOn;
 ${FRAG_COMMON}
 const float TH = ${TH.toFixed(2)};
 const float RB = ${PIT.rb.toFixed(2)};
@@ -172,7 +176,10 @@ void main() {
       return;
     }
     extra += 0.54 * (1.0 - smoothstep(0.0, 0.32, slit - 1.0));                    // scharfer Rand des Porus (SE-Kantenleuchten)
-    extra += 0.36 * (1.0 - smoothstep(0.0, 0.44, abs(r - (RB - 0.34))));         // Hofrand (Wulst)
+    // Hofrand als echter Wulst: Neigung statt aufgemaltem Leuchten, Höhe wechselt um den Ring
+    float rw = (r - (RB - 0.42)) / 0.30, wl = 0.75 + 0.5 * vnoise(vec3(st * 0.9, 8.0));
+    grad += -2.0 * rw * exp(-rw * rw) * 0.62 * wl * f / max(r, 0.05);
+    extra += 0.07 * exp(-rw * rw);
     extra -= 0.16 * (1.0 - smoothstep(0.2, 1.9, r));                              // Kammer fällt zum Porus ab
     extra -= 0.1 * (1.0 - smoothstep(0.0, 0.35, abs(r - (RB + 0.12))));          // feine Schattenfuge am Außenfuß des Wulsts
   }
@@ -223,7 +230,12 @@ void main() {
     }
   }
   N = normalize(N - uSide * (grad.x * Ts + grad.y * vec3(0.0, 1.0, 0.0)));
+  if (uDetail > 0.42) {   // feines Relief der Wand in zwei Größen
+    vec3 rq = vWorld * 1.7;
+    N = normalize(N + 0.34 * (vec3(vnoise(rq), vnoise(rq + 5.1), vnoise(rq + 9.7)) - 0.5) + 0.3 * (vec3(vnoise(rq * 3.1), vnoise(rq * 3.1 + 5.1), vnoise(rq * 3.1 + 9.7)) - 0.5));
+  }
   float g = semShade(N, V, uDet, 0.4) + extra * mix(1.0, 0.35, uBSE);   // Rückstreuelektronen: Kanten und Ränder nur schwach
+  if (uSide > 0.5) g *= 1.0 - 0.95 * min(1.0, dot(uOccOn, texture2D(uOcc, (st - vec2(${OCC_LO[0].toFixed(1)}, ${OCC_LO[1].toFixed(1)})) / vec2(${OCC_SZ[0].toFixed(1)}, ${OCC_SZ[1].toFixed(1)})).rgb));
   float grain = vnoise(vWorld * 3.2);
   if (uDetail > 0.5) grain = 0.7 * grain + 0.3 * vnoise(vWorld * 9.5 + 3.0);
   g *= 0.85 + 0.3 * grain;
@@ -281,6 +293,7 @@ void main() {
 }
 `;
 
+const OCC_TEX = { value: null }, OCC_ON = { value: new THREE.Vector3(1, 1, 1) };   // Kontaktschatten je Gruppe (Pilz, Bakterien, Asche)
 const CRACK = { value: 1 };   // Rissbreite relativ zu 550 °C, gemeinsam für alle Wandmaterialien
 const MEMBRANE = { value: 0 }, FIBRIL = { value: 0 }, PORES = { value: 1 };   // Holz → Kohle (pyroState), gemeinsam
 
@@ -299,6 +312,8 @@ function uniforms(extra = {}) {
     uTint: { value: new THREE.Color(0.93, 0.95, 0.98) },
     uR: { value: R },
     uHyPit: { value: HYPHA_PIT },
+    uOcc: OCC_TEX,
+    uOccOn: OCC_ON,
     ...extra,
   };
 }
@@ -386,14 +401,53 @@ function modulateTube(geo, curve, segs, radial, f) {
     }
   }
   geo.computeVertexNormals();
+  // Naht der Röhre: Normalen von erstem und letztem Punkt je Ring mitteln (sonst harte Längskante)
+  const n = geo.attributes.normal, a = new THREE.Vector3(), b = new THREE.Vector3();
+  for (let i = 0; i <= segs; i++) {
+    const p = i * (radial + 1), q = p + radial;
+    a.fromBufferAttribute(n, p).add(b.fromBufferAttribute(n, q)).normalize();
+    for (const k of [p, q]) n.setXYZ(k, a.x, a.y, a.z);
+  }
   return geo;
+}
+
+// Kontaktschatten aller aufliegenden Körper (Vorschau 24.12.2026 Wand:C): Umrisse in (s, y), weit + eng weichgezeichnet, leicht
+// vom Detektor weg versetzt. Je Gruppe ein Farbkanal (R Pilz, G Bakterien, B Asche), damit der Schatten mit dem Schalter im
+// Zahnrad verschwindet. shadowBlur statt filter: zeichnet auch in Safari weich. Einmal gerechnet, je Bild ein Texturzugriff
+function occlusionMap(groups) {
+  const N = 1024, kx = N / OCC_SZ[0], ky = N / OCC_SZ[1];
+  const X = (s) => (s - OCC_LO[0]) * kx, Y = (y) => N - (y - OCC_LO[1]) * ky;
+  const canvas = () => Object.assign(document.createElement('canvas'), { width: N, height: N });
+  const out = canvas(), o = out.getContext('2d');
+  o.fillRect(0, 0, N, N);
+  o.globalCompositeOperation = 'lighter';
+  groups.forEach((items, c) => {
+    const raw = canvas(), r = raw.getContext('2d');
+    r.lineCap = r.lineJoin = 'round';
+    for (const { w, pts } of items) {
+      r.lineWidth = w * kx;
+      r.beginPath();
+      pts.forEach(([s, y], i) => (i ? r.lineTo(X(s), Y(y)) : r.moveTo(X(s), Y(y))));
+      r.stroke();
+    }
+    o.shadowColor = ['#f00', '#0f0', '#00f'][c];
+    for (const [blur, alpha, ds, dy] of [[52, 0.95, 0.62, 0.75], [16, 0.7, 0.28, 0.34]]) {
+      Object.assign(o, { shadowBlur: blur, globalAlpha: alpha, shadowOffsetX: 2 * N + ds * kx, shadowOffsetY: dy * ky });
+      o.drawImage(raw, -2 * N, 0);   // nur der Schatten fällt ins Bild
+    }
+  });
+  const t = new THREE.CanvasTexture(out);
+  t.colorSpace = THREE.NoColorSpace;
+  return t;
 }
 
 export function create(ctx) {
   const rand = mulberry32(9001);
   const scene = new THREE.Scene();
   const anim = [];   // Bewegungen je Bild: f(age) mit age = Sekunden seit Ankunft auf der Ebene
-  const tint = (mat, c) => mat.uniforms.uTint.value.setRGB(c[0], c[1], c[2]);
+  // Falschfarben zu zwei Dritteln zurückgenommen: Farbe nur noch als Hinweis wie auf einer REM-Tafel (Wand:C)
+  const NEUTRAL = [0.93, 0.95, 0.98], FADE = 0.66;
+  const tint = (mat, c) => mat.uniforms.uTint.value.setRGB(...c.map((v, i) => v + (NEUTRAL[i] - v) * FADE));
 
   const inner = new THREE.Mesh(cylPatch(wallAt, 220, 160, () => R, 1), new THREE.ShaderMaterial({
     uniforms: uniforms({ uSide: { value: 1 } }), vertexShader: VERT, fragmentShader: SURF_FRAG,
@@ -431,7 +485,7 @@ export function create(ctx) {
     if (k % 4 === 0) bacteria.push({ s: s + Math.cos(ang) * 1.9, y: y + Math.sin(ang) * 1.9, ang, len: 0.6, ph: rand() * 6.28 });
   }
   const live = bacteria.filter((b) => Math.hypot(b.s - HYPHA_PIT.x, b.y - HYPHA_PIT.y) > 3 && b.s < sideS(b.y, 1) - 1 && b.y < topY(b.s) - 1);
-  const bacMesh = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.36, 1, 4, 12), semMaterial({ base: 0.5, noise: 4, z: 0.8 }), live.length);
+  const bacMesh = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.36, 1, 8, 20), semMaterial({ base: 0.4, noise: 4, z: 0.8, bump: [3.2, 0.10, 9.0, 0.035] }), live.length);
   // Schleimfäden: von einigen Zellen zur Wand
   const strands = live.filter((_, k) => k % 3 === 0).map((b) => ({ b, ds: (rand() - 0.5) * 2.4, dy: (rand() - 0.5) * 2.4 }));
   const strandMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 5, 1, true), semMaterial({ base: 0.55, noise: 3, z: 0.8 }), strands.length);
@@ -471,21 +525,22 @@ export function create(ctx) {
   tint(film.material, TINT.film);
 
   // Pilzhyphe: Ø 1,8 µm, wächst über die Wand und in den erweiterten Tüpfel; ein Seitenast trägt eine Sporenkette
-  const hyMat = semMaterial({ base: 0.42, noise: 2.5, z: 0.8 });
+  const hyMat = semMaterial({ base: 0.36, noise: 2.5, z: 0.8, bump: [1.5, 0.17, 5.5, 0.05] });
   tint(hyMat, TINT.hy);
   const path = [[-17, 1.5], [-12, -0.8], [-7, -2.2], [-2.5, -4.6], [1.2, -7.4]].map(([s, y]) => onWall(s, y, 0.92));
   path.push(onWall(HYPHA_PIT.x, HYPHA_PIT.y, 0.2), onWall(HYPHA_PIT.x + 0.3, HYPHA_PIT.y - 0.2, -2.6));
   const hyCurve = new THREE.CatmullRomCurve3(path);
   // erster und letzter Ring schließen die Röhre: kein offenes Ende, wo die Hyphe außen aus dem Tüpfel ragt (User, 2026-10-24)
-  const septum = (i) => (1 + 0.05 * Math.sin(i * 0.9) - 0.16 * Math.exp(-Math.pow(((i % 34) - 17) / 2.2, 2))) * Math.min(1, i, 160 - i);
-  scene.add(new THREE.Mesh(modulateTube(new THREE.TubeGeometry(hyCurve, 160, 0.9, 14), hyCurve, 160, 14, septum), hyMat));
+  const wav = (i, k) => 0.16 * (vnoisef(i * 0.16, k, 2) - 0.5);   // unregelmäßig statt Sinus: keine Ringe wie bei Bauteilen
+  const septum = (i) => (1 + wav(i, 1) - 0.16 * Math.exp(-Math.pow(((i % 34) - 17) / 2.2, 2))) * Math.min(1, i, 160 - i);
+  scene.add(new THREE.Mesh(modulateTube(new THREE.TubeGeometry(hyCurve, 160, 0.9, 28), hyCurve, 160, 28, septum), hyMat));
   // Seitenäste: dünne, leicht wellige Fäden (Ø ≈ 1 µm) mit Septen, kein Kugelkopf und kein Ausfahren im Zeitraffer:
   // der Ast ist von Anfang an komplett, nur die Sporen reifen (User, 2026-10-23); das Ende ist stumpf, nur der letzte
   // Ring schließt die Röhre – keine Kuppe, keine Spitze (User, 2026-10-24)
   const BR = 0.5, NBR = 0.45;
-  const septaThin = (i) => (1 + 0.06 * Math.sin(i * 1.3) - 0.18 * Math.exp(-Math.pow((((i + 13) % 20) - 10) / 2, 2))) * Math.min(1, 60 - i);
+  const septaThin = (i) => (1 + wav(i, 3) - 0.18 * Math.exp(-Math.pow((((i + 13) % 20) - 10) / 2, 2))) * Math.min(1, 60 - i);
   const branch = new THREE.CatmullRomCurve3([[-7, -2.2], [-6.5, -0.4], [-5.4, 1.3], [-4.2, 2.8], [-2.6, 4.6]].map(([s, y]) => onWall(s, y, 0.85)));
-  const brGeo = modulateTube(new THREE.TubeGeometry(branch, 60, BR, 12), branch, 60, 12, septaThin);
+  const brGeo = modulateTube(new THREE.TubeGeometry(branch, 60, BR, 24), branch, 60, 24, septaThin);
   scene.add(new THREE.Mesh(brGeo, hyMat));
   // Sporen (Konidien, ≈ 2–3 µm): Kette am Astende, einzelne lose auf der Wand
   const spores = [];
@@ -498,7 +553,7 @@ export function create(ctx) {
     const dir = along(s).applyAxisAngle(inward(s), rand() * 3);
     spores.push({ p: onWall(s, y, 0.95), dir, s: [1.0, 1.35, 0.95] });
   }
-  const spMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 22, 16), semMaterial({ base: 0.46, noise: 7, z: 0.8 }), spores.length);
+  const spMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 40, 28), semMaterial({ base: 0.36, noise: 7, z: 0.8, bump: [2.6, 0.05, 7.5, 0.085] }), spores.length);
   tint(spMesh.material, TINT.sp);
   const setSpore = (k, p, f) => spMesh.setMatrixAt(k, m.compose(p, q.setFromUnitVectors(yAxis, spores[k].dir), sc.fromArray(spores[k].s).multiplyScalar(Math.max(f, 1e-4))));
   spores.forEach((sp, k) => setSpore(k, sp.p, 1));
@@ -565,13 +620,27 @@ export function create(ctx) {
     crystals.push({ a: dc, o: dir.clone().multiplyScalar(len * 0.45), q: new THREE.Quaternion().setFromUnitVectors(yAxis, dir), s: [0.32, len, 0.32] });
   }
   // Asche (Ca, K, Mg): hohe mittlere Ordnungszahl → im Rückstreubild hell (z = 2,2, Goldstein et al. 2018)
-  const crMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 6), semMaterial({ base: 0.5, noise: 5, edge: 0.4, z: 2.2 }), crystals.length);
+  const crMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 6), semMaterial({ base: 0.5, noise: 5, edge: 0.4, z: 2.2, bump: [4.0, 0.16, 7.0, 0.06] }), crystals.length);
   tint(crMesh.material, TINT.cr);
   const placeCrystals = (f) => {
     crystals.forEach((c, k) => crMesh.setMatrixAt(k, m.compose(_p.copy(c.a).addScaledVector(c.o, f), c.q, sc.fromArray(c.s).multiplyScalar(f))));
     crMesh.instanceMatrix.needsUpdate = true;
   };
   scene.add(crMesh);
+  const toSy = (p) => [R * Math.atan2(p.x, -p.z), p.y], dot = ([s, y]) => [[s, y], [s + 0.01, y]];
+  OCC_ON.value.set(1, 1, 1);
+  const occ = OCC_TEX.value = occlusionMap([
+    [
+      { w: 1.7, pts: hyCurve.getPoints(60).slice(0, 56).map(toSy) },
+      { w: 0.95, pts: branch.getPoints(30).map(toSy) },
+      ...spores.slice(4).map((sp) => ({ w: 1.9, pts: dot(toSy(sp.p)) })),
+    ],
+    live.map((b) => {
+      const ds = Math.cos(b.ang) * b.len * 0.62, dy = Math.sin(b.ang) * b.len * 0.62;
+      return { w: 0.62, pts: [[b.s - ds, b.y - dy], [b.s + ds, b.y + dy]] };
+    }),
+    crystals.map((c) => ({ w: c.s[0] * 1.6, pts: dot(toSy(c.a.clone().add(c.o))) })),
+  ]);
   // Klick auf „Asche-Partikel“ (EDX-Spektrum in der Info-Karte): die Kristalle leuchten kurz auf – der Strahl verweilt
   // auf dem Partikel – und klingen in ≈ 1 s ab
   let edxAt = null;
@@ -678,11 +747,11 @@ export function create(ctx) {
     ],
     // Zahnrad-Reiter „Ebene“ (layers.js): Bewohner und Asche einzeln ein-/ausblenden, Abzeichen folgen
     layers: [
-      { id: 'bacteria', group: 'Leben auf der Wand', label: 'Bakterien und Biofilm', type: 'toggle', value: true, set: (v) => show(bacGroup, ['bacteria'], v),
+      { id: 'bacteria', group: 'Leben auf der Wand', label: 'Bakterien und Biofilm', type: 'toggle', value: true, set: (v) => { OCC_ON.value.y = +v; show(bacGroup, ['bacteria'], v); },
         hint: 'Stäbchen ≈ 0,7 µm dick, in Ketten unter einem Schleier aus Zuckern und Eiweißen – Poren der Kohle sind Rückzugsorte im Boden.' },
-      { id: 'hypha', label: 'Pilzhyphe mit Sporen', type: 'toggle', value: true, set: (v) => show(hyGroup, ['hypha', 'spores'], v),
+      { id: 'hypha', label: 'Pilzhyphe mit Sporen', type: 'toggle', value: true, set: (v) => { OCC_ON.value.x = +v; show(hyGroup, ['hypha', 'spores'], v); },
         hint: 'Ø ≈ 1,8 µm, wächst durch erweiterte Tüpfel in die Gefäße; im Zeitraffer reifen die Sporen.' },
-      { id: 'ash', group: 'Mineralien', label: 'Asche-Kristalle', type: 'toggle', value: true, set: (v) => show(crMesh, ['ash'], v),
+      { id: 'ash', group: 'Mineralien', label: 'Asche-Kristalle', type: 'toggle', value: true, set: (v) => { OCC_ON.value.z = +v; show(crMesh, ['ash'], v); },
         hint: 'Calciumoxalat im Holz, nach dem Verkohlen Calcit in gleicher Form; im Rückstreubild hell (hohe Ordnungszahl).' },
     ],
     update(dt, t) {
@@ -714,7 +783,7 @@ export function create(ctx) {
       if (id === 'hypha') sprout = age;
       if (id === 'ash') edxAt = age;
     },
-    dispose() { disposeGroup(scene); },
+    dispose() { occ.dispose(); disposeGroup(scene); },
   };
   return level;
 }
