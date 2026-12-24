@@ -387,13 +387,13 @@ export const touch = {
         if (!aktiv) w = null;
         tipT -= dt;
         if (tipT > 0) w = null;
-        for (const n in TF) s.druck(n, n === w ? 1 : 0);
         if (w && w !== zi) {
           zi = w;
         }
         const ziel = tipT > 0 ? TK[tip] : TF[zi];
         lokal(ziel, z);
         const nahe = fi.nah(z) < 0.012;
+        for (const n in TF) s.druck(n, n === w && nahe ? 1 : 0); /* leuchtet erst unter dem Finger */
         const soll = (w && nahe) || (tipT > 0 && tipT < 0.32) ? 1 : 0;
         if (soll && dr < 0.2 && wt > 0.3) {
           wt = 0;
