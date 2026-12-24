@@ -208,9 +208,6 @@ h1:focus, h2:focus {
   min-width: 2.75rem;
   padding-inline: .5rem;
 }
-.halt-hinweis {
-  font-weight: 400;
-}
 
 /* Kopf */
 .kopf {
@@ -1386,9 +1383,6 @@ input[type="range"]:active::-moz-range-thumb {
   [data-ruhe] {
     display: none;
   }
-}
-.zuk {
-  opacity: 0;
 }
 
 /* Ansicht drehen: Ziehen auf freier Fläche; Finger scrollen weiter senkrecht */

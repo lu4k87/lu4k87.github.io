@@ -89,13 +89,6 @@
         .node:hover rect {
             filter: brightness(1.1);
         }
-
-        /* C: Happy-Path in grasp_states hervorheben */
-        .happy-edge {
-            stroke: #0a7a6d !important;
-            stroke-width: 3px !important;
-            filter: drop-shadow(0 0 2px #0a7a6d);
-        }
     </style>
     
 </svg>

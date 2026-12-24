@@ -26,7 +26,7 @@
 
 ### ![Launch](https://img.shields.io/badge/Launch-orange?style=flat-square) `robot_vision_cameras_bringup.launch.py` &nbsp;&nbsp; <sub><i>`/src/vision/robot_vision_cameras_bringup/launch/robot_vision_cameras_bringup.launch.py`</i></sub>
 
-**Zweck & Aufgabe:** Der zentrale Orchestrator für die gesamte 3D-Vision-, Objekterkennungs- und autonome Greif-Pipeline. Die Kameras werden über zwei Schalter gewählt (im UX | Nexus Launcher (früher „Nexus Webapp“) zwei Checkboxen in der Gruppe *Cameras*): `zed_m` (Standard an) startet den ZED Mini Hardware-Treiber (`zed_wrapper`) zusammen mit `pointcloud_optimizer.py` und `yolo_3d_bbox_for_zed_m.py`; `ip_cams` lässt die beiden Raspberry-Pi-Kameras mitlaufen (cam1 = Nozzle, cam2 = Tisch). **Mit ZED** liefern beide IP-Kameras nur das Live-Bild (das UX | Control Interface (früher „Robot Control UI“) holt es direkt vom Pi). **Ohne ZED** rechnet die Tisch-Kamera: `yolo_3d_bbox_for_ip_cam.py` bestimmt über die ArUco-Marker mit festen Tischpositionen die Lage der Objekte (Homographie + YOLO) und zeigt Marker-6D-Pose und YOLO-Boxen als Overlay in *Live Stream 2*. Das alte `camera:=ip_cam` gilt weiter (= `zed_m:=false ip_cams:=true`). In der Gruppe *YOLO Model* zeigt eine Zeile, auf welcher Kamera YOLO mit dem gewählten Modell läuft (ZED M, Tisch-Kamera cam2 oder Warnung „nicht gestartet“ ohne Kamera); die Konfidenz-Schwelle gilt für beide YOLO-Nodes. Parallel dazu werden stets der MoveIt-Kollisionsgenerator (`yolo_moveit_collision.py`), die virtuelle Objekterkennung (`virtual_object_detections.py`, startet ausgeschaltet), der RViz-Distanz-Visualisierer (`scene_objects_distance_to_tcp.py`) sowie das MoveIt Servo-Warnungs-Status-Overlay (`servo_status.py`) hochgefahren. Der alte Greifpfad (Trajektorien-Grasp-Server `yolo_planned_grasp_executor.py` + UI-Bridge `grasp_action_bridge.py`) startet nur mit `legacy_grasp:=true` (Standard aus); gegriffen wird über `vla_bridge` (`/vla/skill`).
+**Zweck & Aufgabe:** Der zentrale Orchestrator für die gesamte 3D-Vision-, Objekterkennungs- und autonome Greif-Pipeline. Die Kameras werden über zwei Schalter gewählt (im UX | Nexus Launcher (früher „Nexus Webapp“) zwei Checkboxen in der Gruppe *Cameras*): `zed_m` (Standard an) startet den ZED Mini Hardware-Treiber (`zed_wrapper`) zusammen mit `pointcloud_optimizer.py` und `yolo_3d_bbox_for_zed_m.py`; `ip_cams` lässt die beiden Raspberry-Pi-Kameras mitlaufen (cam1 = Nozzle, cam2 = Tisch). **Mit ZED** liefern beide IP-Kameras nur das Live-Bild (das UX | Control Interface (früher „Robot Control UI“) holt es direkt vom Pi). **Ohne ZED** rechnet die Tisch-Kamera: `yolo_3d_bbox_for_ip_cam.py` bestimmt über die ArUco-Marker mit festen Tischpositionen die Lage der Objekte (Homographie + YOLO) und zeigt Marker-6D-Pose und YOLO-Boxen als Overlay in *Live Stream 2*. Das alte `camera:=ip_cam` gilt weiter (= `zed_m:=false ip_cams:=true`). In der Gruppe *YOLO Model* zeigt eine Zeile, auf welcher Kamera YOLO mit dem gewählten Modell läuft (ZED M, Tisch-Kamera cam2 oder Warnung „nicht gestartet“ ohne Kamera); die Konfidenz-Schwelle gilt für beide YOLO-Nodes. Parallel dazu werden stets der MoveIt-Kollisionsgenerator (`yolo_moveit_collision.py`), die virtuelle Objekterkennung (`virtual_object_detections.py`, startet ausgeschaltet), der RViz-Distanz-Visualisierer (`scene_objects_distance_to_tcp.py`) sowie das MoveIt Servo-Warnungs-Status-Overlay (`servo_status.py`) hochgefahren. Gegriffen wird über `vla_bridge` (`/vla/skill`).
 
 <details>
 <summary><b>🔽 Details anzeigen</b> · Run Command · Parameters</summary>
@@ -62,10 +62,6 @@
 >> | `yolo_model` | `yolov8l.pt` | *YOLO-Neuronales-Netzwerk-Gewichtsdatei (Standard: hochpräzises YOLOv8 Large).* |
 >> | `confidence_threshold` | `0.35` | *YOLO-Konfidenzschwelle (Standard aus `perception_params.yaml`).* |
 >> | `ema_alpha` | `0.4` | *EMA-Glättung der 3D-Boxen (Standard aus `perception_params.yaml`).* |
->> | `safe_z_hover_height` | `0.15` | *Hover-Höhe über dem Objekt [m] (Standard aus `grasping_params.yaml`).* |
->> | `grasp_z_offset` | `0.02` | *Z-Offset auf die Objekt-Oberkante beim Greifen [m] (Standard aus `grasping_params.yaml`).* |
->> | `velocity_scaling` / `acceleration_scaling` | `0.2` / `0.1` | *MoveIt-Skalierung der Greifbewegung (Standard aus `grasping_params.yaml`).* |
->> | `legacy_grasp` | `false` | *Startet zusätzlich den alten Greifpfad (`yolo_planned_grasp_executor.py` + `grasp_action_bridge.py`); gegriffen wird sonst über `vla_bridge` (`/vla/skill`).* |
 >
 > *Die YAML-Dateien bleiben die Quelle der Standardwerte; die Launch-Argumente überschreiben sie nur beim Start (z. B. aus dem UX | Nexus Launcher).*
 
@@ -189,7 +185,7 @@
 > **Zentrale Kernfunktionen:**
 > - **ArUco-Tischebenen-Homografie:** Berechnet kontinuierlich die perspektivische Entzerrung zwischen 2D-Pixelkoordinaten und der realen Tisch-Koordinatenebene ($Z \approx 0$).
 > - **Dynamische 3D-Bounding-Boxen & roter Greifpunkt (`top_z`):** Erzeugt vollständige 3D-Begrenzungswürfel und platziert den roten Greifkugel-Marker (`yolo_object_grasp_center_point`) zentriert oben auf jedem erkannten Objekt.
-> - **Nahtlose Pipeline-Integration:** Leitet die Daten direkt an `yolo_moveit_collision.py` (zur Erzeugung von MoveIt-Kollisionsboxen) und `yolo_planned_grasp_executor.py` (zur Ausführung autonomer Pick-and-Place-Trajektorien) weiter.
+> - **Nahtlose Pipeline-Integration:** Leitet die Daten direkt an `yolo_moveit_collision.py` (zur Erzeugung von MoveIt-Kollisionsboxen) und an `vla_bridge` (Greifen und Ablegen) weiter.
 >
 >
 > ![Subscribes](https://img.shields.io/badge/Subscribes-orange?style=flat-square)
@@ -392,163 +388,6 @@
 >> | Topic / Interface | Msg Type | Beschreibung |
 >> |---|---|---|
 >> | **`/planning_scene`** | `moveit_msgs/PlanningScene` | *Integriert die generierte OctoMap nativ in die Kollisionswelt.* |
-
-</details>
-
----
-
-<br>
-
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `yolo_planned_grasp_executor.py` &nbsp;&nbsp; <sub><i>`/src/vision/robot_vision_cameras_bringup/scripts/yolo_planned_grasp_executor.py`</i></sub>
-
-> [!NOTE]
-> Alter Greifpfad: startet nur mit `legacy_grasp:=true` (Standard aus). Gegriffen wird über `vla_bridge` (`/vla/skill`).
-
-**Zweck & Aufgabe:** Die zentrale Steuerungslogik der autonomen Greif-Pipeline. Liest das UI-Feld ("Grasp Object") aus, holt sich die YOLO-Koordinaten und orchestriert eine robuste **Kollisionsfreie 3-Phasen Greif-Sequenz**:
-
-<details>
-<summary><b>🔽 Details anzeigen</b> · Run Command · Subscribes · Publishes · Services · Action Server · Action Client · Parameters</summary>
-
-> [!NOTE]
-> 💻 **Run Command:**
-> ```bash
-> ros2 run robot_vision_cameras_bringup yolo_planned_grasp_executor.py
-> ```
->
->   - **Phase 1 (Retract):** Fährt den Arm von seiner aktuellen Position exakt nach oben, um eine sichere Überflughöhe zu erreichen.
->   - **Phase 2 (Hover):** Bewegt sich horizontal auf der sicheren Z-Höhe (15cm) exakt über das Zielobjekt. Erzwingt dabei eine strikte Top-Down Orientierung (gerade nach unten) und nutzt sehr enge IK-Toleranzen (5mm Position, 0.001 rad Neigung) für millimetergenaue Ausrichtung.
->   - **Phase 3 (Approach):** Schaltet das anvisierte Objekt kurzzeitig über `/ui/ignore_collision_object` in der globalen MoveIt Kollisionsszene ab, damit der Greifer physisch in die Bounding Box eindringen kann, ohne einen E-STOP auszulösen, und fährt dann nach unten.
->
->
-
-<p align="center"><img src="../img/diagrams/grasp_states.svg" width="100%" alt="Zustandsdiagramm des 3-Phasen-Greifablaufs"></p>
-
-*Zustandsdiagramm des 3-Phasen-Greifablaufs · Quelle: `tools/make_diagrams.py`*
-
-> ![Parameters](https://img.shields.io/badge/Parameters-yellow?style=flat-square)
->
->> | Parameter | Standardwert | Beschreibung |
->> |---|---|---|
->> | `safe_z_hover_height` | `0.15` | *Z-Höhe [m], auf der der Greifer schwebt, bevor er auf das Objekt absinkt.* |
->> | `grasp_z_offset` | `0.02` | *Zusätzlicher Z-Versatz [m] oberhalb der gemessenen Objektoberkante.* |
->> | `target_roll` | `3.14159` | *Ziel-Roll [rad] der Greif-Orientierung — 180°, also senkrecht von oben.* |
->> | `target_pitch` | `0.0` | *Ziel-Pitch [rad] der Greif-Orientierung.* |
->> | `target_yaw` | `0.0` | *Ziel-Yaw [rad] der Greif-Orientierung.* |
->> | `ik_tolerance_position` | `0.005` | *Positions-Toleranz der IK [m] — Radius der Kugel, in der MoveIt lösen darf.* |
->> | `ik_tolerance_orientation` | `0.001` | *Orientierungs-Toleranz der IK [rad].* |
->> | `velocity_scaling` | `0.2` | *Skaliert die Geschwindigkeit für extrem weiche und vorhersehbare Roboterbewegungen während der Greifsequenz.* |
->> | `acceleration_scaling` | `0.1` | *Skaliert die Beschleunigung für extrem weiche und vorhersehbare Roboterbewegungen während der Greifsequenz.* |
->
-> *Die Standardwerte liegen in `config/grasping_params.yaml`.*
->
->
-> ![Subscribes](https://img.shields.io/badge/Subscribes-orange?style=flat-square)
->
->> | Topic / Interface | Msg Type | Beschreibung |
->> |---|---|---|
->> | **`/zed/bboxes_3d`** | `visualization_msgs/MarkerArray` | *Liest die Objektkoordinaten als Ziel für den Greifpfad.* |
->> | **`/ui/sound_enabled`** | `std_msgs/Bool` | *Schaltet die gesprochenen Greif-Ansagen gemeinsam mit dem Sound-Toggle der Web-UI stumm.* |
->
->
-> ![Publishes](https://img.shields.io/badge/Publishes-green?style=flat-square)
->
->> | Topic / Interface | Msg Type | Beschreibung |
->> |---|---|---|
->> | **`/lite6_traj_controller/joint_trajectory`** | `trajectory_msgs/JointTrajectory` | *Publiziert Gelenktrajektorien zur Ausführung.* |
->> | **`/planning_scene`** | `moveit_msgs/PlanningScene` | *Deaktiviert temporär Objekte in der MoveIt-Szene.* |
->> | **`/ui/ignore_collision_object`** | `std_msgs/String` | *Schaltet Objekte temporär kollisionsfrei.* |
->> | **`/ui/grasp_status`** | `std_msgs/String` | *Sendet Fortschrittsmeldungen an die Web-UI.* |
->
->
-> ![Action Server](https://img.shields.io/badge/Action_Server-008080?style=flat-square)
->
->> | Topic / Interface | Msg Type | Beschreibung |
->> |---|---|---|
->> | **`/ui/grasp_object`** | `robot_vision_cameras_bringup/action/GraspObject` | *Action-Endpunkt zum Starten des Greif-Ablaufs.* |
->
->
-> ![Action Client](https://img.shields.io/badge/Action_Client-00BCD4?style=flat-square)
->
->> | Topic / Interface | Msg Type | Beschreibung |
->> |---|---|---|
->> | **`/move_action`** | `moveit_msgs/action/MoveGroup` | *Plant und führt die Bewegung über MoveIt (OMPL) aus.* |
->
->
-> ![Services](https://img.shields.io/badge/Services-FF1493?style=flat-square)
->
->> | Topic / Interface | Msg Type | Beschreibung |
->> |---|---|---|
->> | **`/compute_ik`** | `moveit_msgs/srv/GetPositionIK` (Client) | *Prüft via MoveIt, ob die Zielpose mathematisch erreichbar ist.* |
->> | **`/ui/execute_move_to_pose`** | `xarm_msgs/srv/MoveCartesian` (Client) | *Nutzt MoveIt Servo als Fallback-Bewegung.* |
->> | **`/servo_server/stop_servo`** | `std_srvs/srv/Trigger` (Client) | *Stoppt den Servo Server temporär während der Trajektorienfahrt.* |
->> | **`/servo_server/start_servo`** | `std_srvs/srv/Trigger` (Client) | *Startet den Servo Server nach Abschluss der Fahrt wieder.* |
-
-</details>
-
----
-
-<br>
-
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `grasp_action_bridge.py` &nbsp;&nbsp; <sub><i>`/src/vision/robot_vision_cameras_bringup/scripts/grasp_action_bridge.py`</i></sub>
-
-**Zweck & Aufgabe:** Übersetzer-Node zwischen der Web UI und dem Action Server. Nimmt den simplen String des Zielobjekts aus dem UI entgegen und wandelt ihn in ein blockierungsfreies ROS 2 Action Goal (`robot_vision_cameras_bringup/action/GraspObject`) um.
-
-<details>
-<summary><b>🔽 Details anzeigen</b> · Run Command · Subscribes · Action Client</summary>
-
-> [!NOTE]
-> 💻 **Run Command:**
-> ```bash
-> ros2 run robot_vision_cameras_bringup grasp_action_bridge.py
-> ```
->
->
-> ![Subscribes](https://img.shields.io/badge/Subscribes-orange?style=flat-square)
->
->> | Topic / Interface | Msg Type | Beschreibung |
->> |---|---|---|
->> | **`/ui/grasp_object_cmd`** | `std_msgs/String` | *Empfängt den String-Befehl (z. B. "cup_1") aus dem UI.* |
->
->
-> ![Action Client](https://img.shields.io/badge/Action_Client-00BCD4?style=flat-square)
->
->> | Topic / Interface | Msg Type | Beschreibung |
->> |---|---|---|
->> | **`/ui/grasp_object`** | `robot_vision_cameras_bringup/action/GraspObject` | *Ruft den Grasp Action Server auf.* |
-
-</details>
-
----
-
-<br>
-
-### ![Node](https://img.shields.io/badge/Node-blue?style=flat-square) `yolo_grasp_executor.py` &nbsp;&nbsp; <sub><i>`/src/vision/robot_vision_cameras_bringup/scripts/yolo_grasp_executor.py`</i></sub>
-
-**Zweck & Aufgabe:** Direkter kartesischer Greif-Executor als Fallback. Hört auf Zielobjekt-Identifikatoren auf `/ui/grasp_object_cmd`, ruft die aktuellen 3D-Koordinaten aus `/zed/bboxes_3d` ab und verfährt den Arm direkt an die berechnete Greifpose durch Aufruf des kartesischen `/ui/execute_move_to_pose` Services von `robot_motion_handler_movegroup`.
-
-<details>
-<summary><b>🔽 Details anzeigen</b> · Run Command · Subscribes · Services</summary>
-
-> [!NOTE]
-> 💻 **Run Command:**
-> ```bash
-> ros2 run robot_vision_cameras_bringup yolo_grasp_executor.py
-> ```
->
->
-> ![Subscribes](https://img.shields.io/badge/Subscribes-orange?style=flat-square)
->
->> | Topic / Interface | Msg Type | Beschreibung |
->> |---|---|---|
->> | **`/ui/grasp_object_cmd`** | `std_msgs/String` | *Empfängt den Zielobjekt-String aus dem UI.* |
->> | **`/zed/bboxes_3d`** | `visualization_msgs/MarkerArray` | *Liest Live-3D-Bounding-Box-Koordinaten ein.* |
->
->
-> ![Services](https://img.shields.io/badge/Services-FF1493?style=flat-square)
->
->> | Topic / Interface | Msg Type | Beschreibung |
->> |---|---|---|
->> | **`/ui/execute_move_to_pose`** | `xarm_msgs/srv/MoveCartesian` (Client) | *Sendet kartesische Bewegungsbefehle an den zentralen Motion Handler.* |
 
 </details>
 

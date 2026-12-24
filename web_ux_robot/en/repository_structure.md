@@ -180,24 +180,18 @@ dev_ws/
 │   │   │   ├── CMakeLists.txt
 │   │   │   ├── package.xml
 │   │   │   └── launch/web_video_server.launch.py                          # Launches web_video_server & window_x11_streamer
-│   │   ├── robot_vision_cameras_bringup/                                  # 🌟 Vision pipeline, TF calibration & grasp execution
-│   │   │   ├── action/
-│   │   │   │   └── GraspObject.action                                     # ROS 2 action definition for autonomous grasping
+│   │   ├── robot_vision_cameras_bringup/                                  # 🌟 Vision pipeline, TF calibration & collision objects
 │   │   │   ├── config/
-│   │   │   │   ├── grasping_params.yaml                                   # Hover height, Z offset, orientation, IK tolerances, speed scaling
 │   │   │   │   ├── perception_params.yaml                                 # YOLO model, confidence threshold, EMA smoothing, class overrides
 │   │   │   │   └── zed_override.yaml                                      # ZED camera overrides (HD720, NEURAL depth, 10 m range)
 │   │   │   ├── launch/
-│   │   │   │   ├── robot_vision_cameras_bringup.launch.py                 # Primary all-in-one vision & grasping launcher (ZED-M / IP Cam)
+│   │   │   │   ├── robot_vision_cameras_bringup.launch.py                 # Primary all-in-one vision launcher (ZED-M / IP Cam)
 │   │   │   │   └── zed_cam_eef_rviz_octomap_yolo.launch.py                # Hand-eye end-effector camera & OctoMap launcher
 │   │   │   └── scripts/
 │   │   │       ├── pointcloud_optimizer.py                                # NaN-free cloud for OctoMap + thinned web cloud for the twin
 │   │   │       ├── yolo_3d_bbox_for_zed_m.py                              # YOLO 2D detections projected to 3D pointcloud clusters
 │   │   │       ├── yolo_3d_bbox_for_ip_cam.py                             # IP webcam homography 3D object localization
 │   │   │       ├── yolo_moveit_collision.py                               # Dynamic MoveIt collision object publisher
-│   │   │       ├── yolo_planned_grasp_executor.py                         # 3-phase grasp sequence (GraspObject action server)
-│   │   │       ├── yolo_grasp_executor.py                                 # Fallback: direct Cartesian grasp via /ui/execute_move_to_pose
-│   │   │       ├── grasp_action_bridge.py                                 # Bridge /ui/grasp_object_cmd (topic) → GraspObject action
 │   │   │       └── virtual_object_detections.py                           # Virtual scene objects (Cube, Rectangle, Cylinder + 5 grasp items) as detections
 │   │   └── window_x11_streamer/                                           # 📹 Python/mss: X11 window capture (default: RViz2) → /window_capture/image_raw
 │   │       └── window_x11_streamer/window_capture_node.py

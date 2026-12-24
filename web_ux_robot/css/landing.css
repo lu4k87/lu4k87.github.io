@@ -230,7 +230,6 @@ a.hero-card:hover { border-color: color-mix(in srgb, var(--accent) 65%, var(--gl
 .deck-nav .glass-btn { width: 44px; height: 44px; }
 @media (pointer: coarse) { .deck-dot { width: 40px; height: 44px; } }
 
-
 /* Modus-Chips (FAKE/REAL) und Beschriftung im 3D: Link folgt einem Punkt der Szene, sichtbar nur der aktive Eintrag (Wunsch User 04.10.2026) */
 .hchip[hidden] { display: none; }
 .hchip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 9px; border-radius: var(--radius-sm); font: 700 11.5px/1 var(--mono); letter-spacing: .04em; background: var(--surface); color: var(--fg); border: 1px solid var(--line-strong); }
@@ -316,13 +315,6 @@ a.hero-card:hover { border-color: color-mix(in srgb, var(--accent) 65%, var(--gl
 @media (prefers-reduced-motion: reduce) { .h3d-say, .h3d-say.in, .h3d-line, .h3d-tip, .h3d-cursor, .h3d-snd, .h3d-card, .h3d-card.in, .h3d-stars i, .h3d-flash { transition: none; animation: none; } }
 /* Karten mit wechselndem Inhalt (aktiver Eintrag der Szene) und Phasen-Liste (Ghost: Plan → Freigabe → Fahrt) */
 .hc-live strong { font-size: 30px; }
-.hc-live .sub-k { font: 600 12px/1.3 var(--mono); color: var(--fg-2); }
-.ph-steps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
-.ph-steps li { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; line-height: 1.3; color: var(--fg-2); transition: color var(--t-base); }
-.ph-steps li i { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-strong); font: 700 11px/1 var(--mono); font-style: normal;
-  transition: background-color var(--t-base), color var(--t-base), border-color var(--t-base); }
-.ph-steps li.on { color: var(--fg); }
-.ph-steps li.on i { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: 0 0 14px var(--glow); }
 
 /* Umbruchpunkte der Bausteine */
 @media (max-width: 960px) {
