@@ -213,6 +213,36 @@ th[data-ico]::before { position: absolute; left: 0; top: calc(.85rem + .75em - 1
 ul.punkte { list-style: disc; }
 ol.punkte { list-style: decimal; }
 
+/* Strecke: nummerierte Schritte eines Ablaufs, links was, rechts wie; bricht nach der Breite des Behälters um */
+:has(> ol.weg) { container-type: inline-size; }
+ol.weg { display: grid; counter-reset: weg; }
+.weg > li { display: grid; grid-template-columns: 27px minmax(0, 1fr); gap: .3rem .9rem; padding-bottom: 1.25rem; position: relative; counter-increment: weg; }
+.weg > li:last-child { padding-bottom: 0; }
+.weg > li::before { content: counter(weg); display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; background: var(--akzent); color: var(--auf); font-size: var(--t1); font-weight: 700; line-height: 1; grid-row: 1 / span 2; }
+.weg > li:not(:last-child)::after { content: ""; position: absolute; left: 13px; top: 33px; bottom: 6px; width: 1px; background: var(--linie2); }
+.weg .was { display: flex; flex-wrap: wrap; gap: .1rem .6rem; align-items: baseline; align-content: start; }
+.weg .wie { grid-column: 2; display: grid; gap: .3rem; }
+.weg .orte { display: flex; flex-wrap: wrap; gap: .1rem 1.25rem; }
+.pruef { padding: 0 .4rem; border: 1px solid var(--linie2); border-radius: 4px; font-size: var(--t1); font-weight: 600; line-height: 1.5; }
+@container (min-width: 36rem) {
+  .weg > li { grid-template-columns: 27px 11rem minmax(0, 1fr); }
+  .weg > li::before { grid-row: 1; }
+  .weg .wie { grid-column: 3; }
+}
+/* Bild mit Unterschrift */
+.bild { display: grid; gap: .5rem; }
+.bild img { width: 100%; border-radius: 4px; }
+/* Breite Tabelle oder Zeichnung rollt auf schmalen Schirmen in sich; mit „fest“ bleibt die erste Spalte stehen */
+.rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
+.rolle.fest table { min-width: 46rem; }
+.rolle.fest th:first-child { position: sticky; left: 0; background: var(--bg); }
+/* Bewertung in Tabellen: voll, halb, leer */
+.punkt { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--akzent); border-radius: 50%; vertical-align: -.1em; }
+.punkt.voll { background: var(--akzent); }
+.punkt.halb { background: linear-gradient(90deg, var(--akzent) 50%, transparent 50%); }
+.punkt.leer { width: 12px; height: 0; border: 0; border-top: 2px solid var(--linie2); border-radius: 0; vertical-align: .3em; }
+.nb { white-space: nowrap; }
+
 /* Wahl zwischen wenigen Wegen */
 .wahl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: 1px; border: 1px solid var(--linie); border-radius: var(--r); background: var(--linie); overflow: hidden; }
 .wahl button { display: grid; gap: .25rem; align-content: start; padding: 1rem 1.25rem; background: var(--flaeche); }
@@ -270,7 +300,8 @@ ol.punkte { list-style: decimal; }
   .tafel > * + * { margin-top: .8rem; }
   .haken { display: block; }
   .haken > li + li { margin-top: 1rem; }
-  h2, h3, h3 + p { break-after: avoid; }
-  .haken > li, .karten > li, .symbole > li { break-inside: avoid; }
+  h2, h3, h4, h3 + p { break-after: avoid; }
+  .haken > li, .karten > li, .symbole > li, .weg > li, .bild, tr { break-inside: avoid; }
+  .rolle { overflow: visible; }
   pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 }

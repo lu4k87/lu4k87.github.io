@@ -29,7 +29,6 @@
 .spalten > p { break-inside: avoid; }
 .spalten > p + p, .punkte p + p { margin-top: .6rem; }
 pre.fluss { white-space: pre-wrap; }
-.rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
 .rolle table { min-width: calc(var(--spalten) * 8.5rem); }
 .rolle td { overflow-wrap: break-word; }
 .rolle td:first-child, .rolle th:first-child { min-width: 7rem; }
@@ -61,7 +60,7 @@ summary:hover { background: var(--hauch); }
   .mitte h1, .mitte h2, .mitte h3, .mitte h4 { hyphens: auto; }
   .mitte img[width$="%"] { width: 100%; }
 }
-@media print { .rolle { overflow: visible; } .rolle table { min-width: 0; } .folge { display: none; } }
+@media print { .rolle table { min-width: 0; } .folge { display: none; } }
 </style>
 </head>
 <body>

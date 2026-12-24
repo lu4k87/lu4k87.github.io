@@ -8,23 +8,8 @@
 <link rel="stylesheet" href="../css/linie.css">
 <script src="../js/linie.js" data-seite="poster"></script>
 <style>
-/* Strecke: nummerierte Schritte eines Ablaufs, links was, rechts wie; bricht nach der Breite des Behälters um */
-.ab, .tafel, .zwei > * { container-type: inline-size; }
-.weg { display: grid; counter-reset: weg; }
-.weg > li { display: grid; grid-template-columns: 27px minmax(0, 1fr); gap: .3rem .9rem; padding-bottom: 1.25rem; position: relative; counter-increment: weg; }
-.weg > li:last-child { padding-bottom: 0; }
-.weg > li::before { content: counter(weg); display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; background: var(--akzent); color: var(--auf); font-size: var(--t1); font-weight: 700; line-height: 1; grid-row: 1 / span 2; }
-.weg > li:not(:last-child)::after { content: ""; position: absolute; left: 13px; top: 33px; bottom: 6px; width: 1px; background: var(--linie2); }
-.weg .was { display: flex; flex-wrap: wrap; gap: .1rem .6rem; align-items: baseline; align-content: start; }
-.weg .wie { grid-column: 2; display: grid; gap: .3rem; }
-.weg .orte { display: flex; flex-wrap: wrap; gap: .1rem 1.25rem; }
-.pruef { padding: 0 .4rem; border: 1px solid var(--linie2); border-radius: 4px; font-size: var(--t1); font-weight: 600; line-height: 1.5; }
-@container (min-width: 36rem) {
-  .weg > li { grid-template-columns: 27px 11rem minmax(0, 1fr); }
-  .weg > li::before { grid-row: 1; }
-  .weg .wie { grid-column: 3; }
-}
 /* Bild des Blatts links, Angaben rechts */
+.ab { container-type: inline-size; }
 .blatt-zeile { display: grid; gap: 1.5rem 2.5rem; align-items: start; }
 .blatt-zeile > div { display: grid; gap: 1rem; }
 .blatt-zeile h3 { margin-top: .75rem; }
@@ -32,7 +17,7 @@
 .blatt-bild img { width: 100%; border: 1px solid var(--linie); border-radius: var(--r); }
 .blatt-bild:hover img { border-color: var(--akzent); }
 @container (min-width: 44rem) { .blatt-zeile { grid-template-columns: minmax(0, 34rem) minmax(16rem, 1fr); } }
-@media print { .weg > li { break-inside: avoid; } .blatt-bild { max-width: 10cm; } }
+@media print { .blatt-bild { max-width: 10cm; } }
 </style>
 </head>
 <body>

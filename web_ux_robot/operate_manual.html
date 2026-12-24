@@ -12,7 +12,6 @@
 /* Überschriften in Karten und Legenden kleiner als im Text */
 .eintrag h3 { font-size: var(--t3); }
 .eintrag h4, .legende h4, .konfig h4 { font-size: var(--t2); }
-.nb { white-space: nowrap; }
 .nr { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; padding: 0 .3rem; border: 1px solid var(--linie2); border-radius: 4px; font: 600 var(--t1)/1 var(--sans); }
 .reihe { display: flex; flex-wrap: wrap; gap: .5rem; }
 .reihe button, .erkl .steuer button { min-height: 40px; padding: .35rem .9rem; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--linie2); font-size: var(--t1); font-weight: 600; line-height: 1.3; }
@@ -110,7 +109,6 @@
 @container (max-width: 52rem) { .kreis { display: none; } }
 
 /* Matrix der Stufen */
-.rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
 .matrix { min-width: 40rem; }
 .matrix :is(th, td)[data-stufe] { width: 4.6rem; padding-inline: .5rem; text-align: center; font-size: var(--t1); }
 .matrix tbody th { font-weight: 400; }
@@ -159,7 +157,6 @@
   .eintrag { break-inside: avoid; }
   .eintrag > * + * { margin-top: .4rem; }
   .plan svg { display: none; }   /* Linien sind für die Bildschirmbreite gerechnet */
-  h4 { break-after: avoid; }
 }
 </style>
 </head>

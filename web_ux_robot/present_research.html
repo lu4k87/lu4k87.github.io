@@ -9,17 +9,8 @@
 <link rel="stylesheet" href="css/linie.css">
 <script src="js/linie.js" data-seite="paper"></script>
 <style>
-/* Breite Tabelle rollt auf schmalen Schirmen in sich, die erste Spalte bleibt stehen */
-.rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
-.rolle table { min-width: 46rem; }
-.rolle th:first-child { position: sticky; left: 0; width: min(13rem, 38vw); background: var(--bg); }
+.rolle th:first-child { width: min(13rem, 38vw); }
 .rolle .punkt { margin-inline-end: .3rem; }
-.punkt { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--akzent); border-radius: 50%; vertical-align: -.1em; }
-.punkt.voll { background: var(--akzent); }
-.punkt.halb { background: linear-gradient(90deg, var(--akzent) 50%, transparent 50%); }
-.punkt.leer { width: 12px; height: 0; border: 0; border-top: 2px solid var(--linie2); border-radius: 0; vertical-align: .3em; }
-.bild { display: grid; gap: .5rem; }
-.bild img { width: 100%; border-radius: 4px; }
 .quellen { columns: 2 20rem; column-gap: 2.5rem; font-size: var(--t1); }
 .quellen li { break-inside: avoid; padding-bottom: .9rem; }
 #literature a { overflow-wrap: anywhere; }
@@ -135,7 +126,7 @@
         <li data-en="&lt;b&gt;System independence&lt;/b&gt; No specific robot, interface or modality is assumed; platform-specific parts are limited to steps 1 and 5."><b>Systemunabhängigkeit</b> Kein bestimmter Roboter, kein bestimmtes Interface, keine bestimmte Modalität; plattformspezifisch sind nur die Schritte 1 und 5.</li>
       </ol>
       <h3 id="methoden" data-en="Methods follow the diagnostic question" data-ico="zweig">Methoden folgen der diagnostischen Frage</h3>
-      <div class="rolle" tabindex="0" role="group" aria-label="Methoden je diagnostischer Frage" data-en-aria="Methods per diagnostic question">
+      <div class="rolle fest" tabindex="0" role="group" aria-label="Methoden je diagnostischer Frage" data-en-aria="Methods per diagnostic question">
         <table>
           <thead><tr><th scope="col" data-en="Diagnostic question">Diagnostische Frage</th> <th scope="col" data-en="Behaviour / technology">Verhalten / Technik</th> <th scope="col" data-en="Subjective / verbal">Subjektiv / verbal</th> <th scope="col" data-en="Attention / physiology">Aufmerksamkeit / Physiologie</th></tr></thead>
           <tbody>
@@ -150,7 +141,7 @@
       </div>
       <h3 id="related" data-en="Related work" data-ico="buch">Verwandte Arbeiten</h3>
       <p data-en="Existing work supplies instruments, heuristics, frameworks and platforms. RobotUX builds on them and couples episode-level diagnosis to redesign.">Bestehende Arbeiten liefern Instrumente, Heuristiken, Frameworks und Plattformen. RobotUX baut darauf auf und koppelt die Diagnose je Episode an die Neugestaltung.</p>
-      <div class="rolle" tabindex="0" role="group" aria-label="RobotUX im Vergleich mit verwandten Arbeiten" data-en-aria="RobotUX compared with related work">
+      <div class="rolle fest" tabindex="0" role="group" aria-label="RobotUX im Vergleich mit verwandten Arbeiten" data-en-aria="RobotUX compared with related work">
         <table>
           <thead><tr><th scope="col" data-en="Approach">Ansatz</th> <th scope="col" data-en="Main aim">Hauptziel</th> <th scope="col" data-en="Episode-level diagnosis">Diagnose je Episode</th> <th scope="col" data-en="Configurable platform">Konfigurierbare Plattform</th> <th scope="col" data-en="Redesign + re-evaluation">Neugestaltung + Re-Evaluation</th></tr></thead>
           <tbody>

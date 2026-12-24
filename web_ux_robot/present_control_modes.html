@@ -9,11 +9,9 @@
 <script src="js/linie.js" data-seite="steuerwege"></script>
 <style>
 /* Zeichnungen der Geräte: neutral, benutzte Tasten in der Akzentfarbe */
-.bild { display: grid; gap: .5rem; }
 .bild svg { justify-self: center; width: 100%; max-width: 30rem; height: auto; }
 .bild svg text { fill: var(--fg); font: 700 20px var(--sans); text-anchor: middle; dominant-baseline: central; }
 .bild svg .leise { font-size: 16px; font-weight: 500; }
-.bild img { width: 100%; border-radius: 4px; }
 .z { fill: var(--bg); stroke: var(--linie2); stroke-width: 2; }
 .z.frei { fill: none; stroke-linecap: round; stroke-dasharray: 2 7; }
 .z.an { fill: color-mix(in srgb, var(--akzent) 18%, var(--flaeche)); stroke: var(--akzent); }
@@ -30,15 +28,6 @@
 .pad .ring .ende { fill: var(--akzent); stroke: none; }
 .bild.pad text { fill: var(--akzent); font-size: 46px; }
 .bild.pad .auf { fill: #35e0c4; }
-@media print { .bild { break-inside: avoid; } .tafel h4 { break-after: avoid; } }
-/* Breite Tabelle rollt auf schmalen Schirmen in sich, die erste Spalte bleibt stehen */
-.rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
-.rolle table { min-width: 46rem; }
-.rolle th:first-child { position: sticky; left: 0; background: var(--bg); }
-.punkt { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--akzent); border-radius: 50%; vertical-align: -.1em; }
-.punkt.voll { background: var(--akzent); }
-.punkt.halb { background: linear-gradient(90deg, var(--akzent) 50%, transparent 50%); }
-.punkt.leer { width: 12px; height: 0; border: 0; border-top: 2px solid var(--linie2); border-radius: 0; vertical-align: .3em; }
 .legende .punkt { margin-inline-end: .3rem; }
 .legende { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; }
 /* Vergleich im Teil: schmal steht der Schutz unter dem Steuerweg */
@@ -394,7 +383,7 @@
     <section class="ab" id="uebersicht">
       <h2 data-en="Comparison of the control modes" data-ico="waage">Vergleich der Steuerwege</h2>
       <p data-en="Eight of ten control modes compared directly. TCP gizmo and remote control are listed above under control modes.">Acht von zehn Steuerwegen im direkten Vergleich. TCP-Gizmo und Remote Control stehen oben bei den Steuerwegen.</p>
-      <div class="rolle" tabindex="0" role="group" aria-label="Vergleich der Steuerwege" data-en-aria="Comparison of the control modes">
+      <div class="rolle fest" tabindex="0" role="group" aria-label="Vergleich der Steuerwege" data-en-aria="Comparison of the control modes">
         <table>
           <thead><tr><th scope="col" data-en="Control mode">Steuerweg</th> <th scope="col" data-en="Translate">Verfahren</th> <th scope="col" data-en="Rotate">Drehen</th> <th scope="col" data-en="Gripper">Greifer</th> <th scope="col" data-en="Home pose">Home-Pose</th> <th scope="col" data-en="Grasp object">Objekt greifen</th> <th scope="col">E&#8209;STOP</th></tr></thead>
           <tbody>
