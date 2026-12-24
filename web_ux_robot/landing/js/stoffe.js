@@ -100,7 +100,7 @@ export function bauTiefe(bau) {
       '#include <common>\nvarying vec3 vWe; uniform float uBau,uVon,uBis; uniform vec3 uAchse;'
     ).replace(
       '#include <clipping_planes_fragment>',
-      '#include <clipping_planes_fragment>\nif((dot(vWe,uAchse)-uVon)/(uBis-uVon)>uBau*1.16-.08) discard;'
+      '#include <clipping_planes_fragment>\nif(uBau<.999&&(dot(vWe,uAchse)-uVon)/(uBis-uVon)>uBau*1.16-.08) discard;'
     );
   };
   return d;
@@ -119,7 +119,7 @@ export function tiefe(deck = { value: 1 }) {
   };
   return m;
 }
-/** ao = Attribut „ao“ nutzen · matt = entspiegeltes Displayglas · bau = {uBau, uVon, uBis, uAchse}: Teil baut sich entlang der Achse auf · welle = {uRadius, uInnen}: Welt wächst als Kugelwelle */
+/** ao = Attribut „ao“ nutzen · matt = entspiegeltes Displayglas · bau = {uBau, uVon, uBis, uAchse}: Teil baut sich entlang der Achse auf; fertig aufgebaut (uBau = 1) wird nichts mehr weggeschnitten, das Teil darf sich dann frei bewegen · welle = {uRadius, uInnen}: Welt wächst als Kugelwelle */
 export function patch(m, { muster = 0, korn = 0, ao = false, bau = null, welle = null, matt = false } = {}) {
   const fein = muster || korn;
   m.defines = { ...(m.defines || {}), MUSTER: muster, KORN: (korn || 0).toFixed(3) };
@@ -148,7 +148,7 @@ export function patch(m, { muster = 0, korn = 0, ao = false, bau = null, welle =
       float gGlut=0.;`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
       #ifdef BAU
-      { float t=(dot(vWe,uAchse)-uVon)/(uBis-uVon); t+=(rausch(vWe*90.)-.5)*uForm.x; float k=uBau*1.16-.08; if(t>k) discard; gGlut=smoothstep(uForm.y,0.,k-t)*step(uBau,.999); }
+      { float t=(dot(vWe,uAchse)-uVon)/(uBis-uVon); t+=(rausch(vWe*90.)-.5)*uForm.x; float k=uBau*1.16-.08; if(uBau<.999&&t>k) discard; gGlut=smoothstep(uForm.y,0.,k-t)*step(uBau,.999); }
       #endif
       #ifdef WELLE
       { float r=length(vWe-uMitte)+(rausch(vWe*9.)-.5)*.10+(rausch(vWe*40.)-.5)*.03; if(r>uRadius||r<uInnen) discard; float b=.018+uRadius*.02; gGlut=max(smoothstep(b,0.,uRadius-r),smoothstep(b,0.,r-uInnen)*step(.001,uInnen)); }

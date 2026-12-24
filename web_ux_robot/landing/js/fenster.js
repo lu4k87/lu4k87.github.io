@@ -234,7 +234,7 @@ class Fenster {
     f.K.updateMatrixWorld();
     // langsame Rechner: jedes zweite Bild
     f.n = (f.n || 0) + 1;
-    if (B.guete < 3 && f.n % 2 && f.fertig) return;
+    if ((B.guete < 3 || this.A.feinheit < 1) && f.n % 2 && f.fertig) return;
     f.vor?.(dt);
     R.setRenderTarget(f.rt);
     R.clear();

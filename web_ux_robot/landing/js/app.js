@@ -384,11 +384,12 @@ const benenne = (i) => {
   }
 };
 beiSprache(() => benenne(A.akt || 0));
-let dicht = 0;
+const schleier = $('.schleier'), wegBalken = $('.kopf .weg');
+let dicht = 0, wegWert = '';
 const leuchte = () => {
   /* ganz nah ragt das Gerät hinter den Text: Schleier dichter */
   const n = A.regie.quer ? Math.round(Math.max(klemm(-A.regie.zoom / 0.5), A.regie.kap[A.akt]?.dicht ?? 0) * 50) / 50 : 0;
-  if (n !== dicht) W.style.setProperty('--dicht', dicht = n);
+  if (n !== dicht) schleier.style.setProperty('--dicht', dicht = n);
   for (const t of blatt) {
     const x = Math.round((t.d < 0 ? A.regie.fern : A.regie.nah) * 50) / 50;
     if (x === t.an) continue;
@@ -752,7 +753,9 @@ function schritt(dt, zeichne = true) {
     t.classList.add('da');
   }
   A.warQuer = R.quer;
-  W.style.setProperty('--weg', (R.g / R.ende).toFixed(4));
+  /* nur am Balken selbst: am Wurzelelement gesetzt, rechnet der Browser je Bild die Stile der ganzen Seite neu (15 ms) */
+  const wg = (R.g / R.ende).toFixed(4);
+  if (wg !== wegWert) wegBalken.style.setProperty('--weg', wegWert = wg);
   werte(dt);
   R.kamera(dt);
   leuchte();
@@ -788,10 +791,11 @@ A.stopp = (an) => {
 };
 A.pruefeKlein = () => A.kleinFertig;
 /** Bildrate halten: erst Feinheit, dann Spiegel + Tiefenunschärfe. Läuft es nach einem Rückgang wieder flüssig, geht es stufenweise hoch
- *  (nach jedem Rückfall wartet der nächste Versuch doppelt so lange). Hilft auch die kleinste Stufe nicht, bremst nicht die Grafik,
- *  sondern der Bildschirmtakt (30 Hz, Energiesparen): Dann gilt wieder die volle Qualität. */
+ *  (nach jedem Rückfall wartet der nächste Versuch doppelt so lange). Hilft auch die kleinste Stufe nicht, bremst entweder der
+ *  Bildschirmtakt (30 Hz, Energiesparen; alle Bilder gleich lang): Dann gilt wieder die volle Qualität. Oder andere Programme
+ *  belasten den Rechner (Bilder ungleich lang): Dann bleibt eine mittlere Stufe, nach einer Minute wird neu gemessen. */
 const STUFEN = [[1, 3], [0.84, 3], [0.71, 3], [0.6, 3], [0.6, 2], [0.6, 1]],
-  G = { stufe: 0, seit: 0, warten: 8, hoch: false, erst: 0 };
+  G = { stufe: 0, seit: 0, warten: 8, hoch: false, erst: 0, ruhe: 0 };
 function setzeStufe(i) {
   const B = A.B;
   G.max ??= B.guete;
@@ -805,16 +809,18 @@ function setzeStufe(i) {
 function guete(dt) {
   if (dt > 0.2) return;
   zeiten.push(dt);
-  if (zeiten.length < 70) return;
-  const mittel = zeiten.reduce((a, b) => a + b) / 70,
-    m = zeiten.sort((a, b) => a - b)[35]; /* Median: einzelne Aussetzer beim Laden kosten keine Schärfe */
+  if (zeiten.length < 50) return;
+  const mittel = zeiten.reduce((a, b) => a + b) / 50,
+    m = zeiten.sort((a, b) => a - b)[25],
+    takt = zeiten[5] > m * 0.9 && zeiten[44] < m * 1.1; /* Median: einzelne Aussetzer beim Laden kosten keine Schärfe */
   zeiten = [];
-  if (A.festeGuete || A.zeit < 4) return;
+  if (A.festeGuete || A.zeit < 4 || A.zeit < G.ruhe) return;
   if (m > 0.0245) {
     if (G.stufe === STUFEN.length - 1) {
       if (A.alles && m > G.erst * 0.85) {
-        A.festeGuete = true;
-        setzeStufe(0);
+        A.festeGuete = takt;
+        G.ruhe = A.zeit + 60;
+        setzeStufe(takt ? 0 : 2);
       }
       return;
     }
@@ -823,7 +829,7 @@ function guete(dt) {
       G.hoch = false;
       G.warten = Math.min(240, G.warten * 2);
     }
-    setzeStufe(G.stufe + 1);
+    setzeStufe(Math.min(STUFEN.length - 1, G.stufe + (m > 0.034 ? 2 : 1)));
   } else if (G.stufe && mittel < 0.0185 && A.alles && A.zeit - G.seit > G.warten) {
     G.hoch = true;
     setzeStufe(G.stufe - 1);

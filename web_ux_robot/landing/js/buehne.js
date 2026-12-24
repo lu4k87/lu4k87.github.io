@@ -285,7 +285,7 @@ export class Buehne {
       })
     );
     dom.frustumCulled = false;
-    dom.renderOrder = -10;
+    dom.renderOrder = 20; /* Himmel und Boden zuletzt: Verdecktes wird gar nicht erst berechnet, das Bild bleibt gleich */
     this.dom = dom;
     this.S.add(dom);
   }
@@ -324,7 +324,7 @@ export class Buehne {
     const b = this.flur = new THREE.Mesh(new THREE.CircleGeometry(17, 96), m);
     b.position.z = MASS.boden;
     b.receiveShadow = true;
-    b.renderOrder = -5;
+    b.renderOrder = 19;
     this.S.add(b);
   }
   /** Feiner Staub im Licht: wenige Punkte, sehr leise, gibt der Luft Tiefe */
