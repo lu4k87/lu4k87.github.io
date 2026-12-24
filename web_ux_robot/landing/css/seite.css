@@ -936,6 +936,10 @@ input[type="range"]:active::-moz-range-thumb {
   background: var(--akzent);
   color: var(--auf-akzent);
 }
+/* Architektur: ohne Platz neben dem Turm nur die Nummer (schichten.js), der Name steht in der Liste */
+.knapp .ebene {
+  display: none;
+}
 
 /* Kapitelskala + Werte */
 .leiste a {

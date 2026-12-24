@@ -281,7 +281,7 @@ export class Buehne {
         depthWrite: false,
         uniforms: uni,
         vertexShader: 'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
-        fragmentShader: `varying vec3 d; ${HIMMEL} void main(){ gl_FragColor=vec4(himmel(normalize(d)),1.); }`
+        fragmentShader: `varying vec3 d; ${HIMMEL} void main(){ vec3 q=normalize(d); if(q.z<0.) q.z*=-.15; gl_FragColor=vec4(himmel(q),1.); }` // unter dem Horizont wie der Boden, sonst steht dessen Rand als Strich im Bild
       })
     );
     dom.frustumCulled = false;
