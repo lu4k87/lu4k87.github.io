@@ -6,7 +6,7 @@ import { Faden, kreis } from '../faden.js';
 import { ikFrei, ik } from '../arm.js';
 import { rund } from '../teile.js';
 import { machStoff, patch } from '../stoffe.js';
-import { klemm, anteil, stufe, sanft, misch, nach, rad, winkelnah, T, RUHIG } from '../hilfe.js';
+import { klemm, anteil, stufe, sanft, misch, nach, feder, rad, winkelnah, T, RUHIG } from '../hilfe.js';
 import { V, schein, LABOR } from './helfer.js';
 import { Ablauf } from '../ablauf.js';
 import { STRICHE, HALTE, OFFEN } from './plan_bau.js';
@@ -511,7 +511,11 @@ export const sz_amr = {
 // ── 4 Bau: Reihe 5 des Verlegeplans legen, dann mit gehobenem Arm zur Malwand fahren und den Schriftzug sprühen ──
 /** Stand, ab dem der Roboter zur Trennwand fährt: Dann steht die Kamera schon auf seiner Seite der Wand */
 const ZUR_WAND = 0.52;
+/** Fahrt der Basis: Reisetempo (m/s), Anfahren und Bremsen (m/s²) */
+const REISE = 0.6, ANFAHRT = 0.35;
 export const sz_bau = {
+  /* so lang, dass bis ZUR_WAND eine ganze Fliese liegt */
+  dauer: 24,
   raum: [-1.6, 5.7, -7.65, 3.65, 5.6],
   ruhe: 0.2,
   ohneKlein: true,
@@ -537,7 +541,7 @@ export const sz_bau = {
       inHalle = (x, y, z) => V3(y - BY, BX - x, z - L0);
     const schatten = kontakt(0.54, 0.40, -L0 + 0.0125, -0.38);
     CH.add(schatten);
-    // Boden: offene Fliesen als Plan, eine Kelle Kleber unter der nächsten
+    // Boden: offene Fliesen als Plan, Kleber unter der ganzen Reihe
     const px = 512, pc = document.createElement('canvas');
     pc.width = 2.6 * px;
     pc.height = 2.0 * px;
@@ -565,11 +569,6 @@ export const sz_bau = {
             g.stroke();
           }
           g.restore();
-        } else {
-          g.globalAlpha = 0.16;
-          g.fillStyle = '#fff';
-          g.fillRect(l, o, B, T_);
-          g.globalAlpha = 1;
         }
       }
     }
@@ -580,87 +579,106 @@ export const sz_bau = {
       new THREE.MeshBasicMaterial({ map: pt, transparent: true, depthWrite: false, opacity: 0.9 })
     );
     plan.material.color = farbe('akzent');
-    plan.rotation.z = Math.PI / 2;
-    plan.position.copy(inHalle(4.4, 2.5, 0.0035));
+    plan.rotation.z = -Math.PI / 2;
+    plan.position.copy(inHalle(4.4, 2.5, 0.0045));
     plan.renderOrder = 1;
     H.add(plan);
-    const geo = rund(0.297, 0.297, 0.009, 0.0025),
-      roh = machStoff('weiss', { c: [0.70, 0.685, 0.64], r: 0.22, koern: 0, cc: 0.35, ccr: 0.1 });
+    /* wie die fertigen Fliesen der Halle: 300 mm, Fuge 3 mm, Oberkante 10,1 mm über dem Boden; Nullpunkt der Form ist die Unterkante */
+    const DICKE = 0.009, UNTEN = 0.0011,
+      geo = rund(0.3, 0.3, DICKE, 0.0025),
+      roh = machStoff('weiss', { c: [0.81, 0.775, 0.70], r: 0.22, koern: 0, cc: 0.35, ccr: 0.1 });
     geo.setAttribute('ao', new THREE.BufferAttribute(new Uint8Array(geo.attributes.position.count).fill(255), 1, true));
     const neu = () => {
       const m = new THREE.Mesh(geo, roh);
       m.castShadow = m.receiveShadow = true;
       return m;
-    }, trag = new Stueck(neu(), 0.009), gelegt = [], G = new THREE.Group();
+    }, trag = new Stueck(neu(), DICKE), gelegt = [], G = new THREE.Group();
     A.B.S.add(G);
     G.add(trag.m);
-    const ABL = V3(-0.14, -0.33, 0.181), ZIEL = V3(0.07, 0.2995, -0.0555), S0 = 3.942, DX = 0.303, N = 6;
-    let i = 1, bx = S0 + DX, by = 1.968, hub = L0, zielx = bx;
+    const ABL = V3(-0.14, -0.33, 0.181), S0 = 3.942, DX = 0.303, N = 6, YR = 2.038, BY0 = 1.968,
+      ZIEL = V3(YR - BY0, S0 - 3.6425, UNTEN - L0), RUH = V3(0.27, 0, 0.27);
+    /* nächste Fliese, Ort der Basis (x folgt weich der Vorgabe soll), Höhe der Hubsäule, Pause bis zur nächsten Fliese */
+    let i = 1, by = BY0, hub = L0, pause = 0;
+    const feld = () => S0 + Math.min(i, N - 1) * DX, basis = { x: feld(), soll: feld() };
     for (let j = 0; j < N; j++) {
       const m = neu();
       m.visible = false;
       H.add(m);
-      m.position.copy(inHalle(3.6425 + j * DX, 2.038, 0.0045));
+      m.position.copy(inHalle(3.6425 + j * DX, YR, UNTEN));
       gelegt.push(m);
     }
     const bett = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.298, 0.298),
+      new THREE.PlaneGeometry(0.3, (N - 1) * DX),
       machStoff('weiss', { c: [0.34, 0.285, 0.21], r: 0.8, koern: 0 })
     );
     bett.geometry.setAttribute('ao', new THREE.BufferAttribute(new Uint8Array(4).fill(255), 1, true));
     bett.receiveShadow = true;
+    bett.position.copy(inHalle(3.6425 + N / 2 * DX, YR, 0.003));
     H.add(bett);
+    /** Basis seitlich nach x rücken, weich an und weich aus; true = angekommen */
+    const ruecke = (x, d) => {
+      basis.soll += klemm(x - basis.soll, -0.3 * d, 0.3 * d);
+      feder(basis, 'x', basis.soll, 0.3, d);
+      return Math.abs(basis.x - x) < 5e-4;
+    };
     const lage = () => {
-      H.position.set(BY - by, -(BX - bx), L0 - hub);
+      H.position.set(BY - by, -(BX - basis.x), L0 - hub);
       CH.position.z = L0 - hub;
     };
-    const lauf = new Lauf(A, async (da) => {
+    const ueber = (q, z) => q.clone().setZ(q.z + z), auf = ueber(ABL, DICKE), ab = ueber(ZIEL, DICKE), o1 = auf.clone().setZ(0.30), o2 = ab.clone().setZ(0.12);
+    /** Bahn vom Tablett vor dem Arm herum bis über das Feld */
+    const quer = (k2, z) => {
+      const a = misch(Math.atan2(o1.y, o1.x), Math.atan2(o2.y, o2.x), k2),
+        r = misch(Math.hypot(o1.x, o1.y), Math.hypot(o2.x, o2.y), k2) - 0.06 * Math.sin(Math.PI * k2);
+      z.set(Math.cos(a) * r, Math.sin(a) * r, misch(o1.z, o2.z, k2) + 0.03 * Math.sin(Math.PI * k2));
+    };
+    /** Eine Fliese vom Tablett ins Feld legen; endet immer in der Ruhelage */
+    const lege = () => {
       const F = A.F;
       F.unten = -0.05;
       F.achse = null;
-      trag.setze(ABL, 0);
-      trag.m.visible = true;
-      const auf = ABL.clone();
-      auf.z += 0.0095;
-      const o = auf.clone().setZ(0.30), ab = ZIEL.clone();
-      ab.z += 0.0095;
-      const oz = ab.clone().setZ(0.12);
-      const quer = (k2, z) => {
-        const a = misch(Math.atan2(o.y, o.x), Math.atan2(oz.y, oz.x), k2),
-          r = misch(Math.hypot(o.x, o.y), Math.hypot(oz.x, oz.y), k2) - 0.06 * Math.sin(Math.PI * k2);
-        z.set(Math.cos(a) * r, Math.sin(a) * r, misch(o.z, oz.z, k2) + 0.03 * Math.sin(Math.PI * k2));
-      };
-      const gut = await F.fahre([
-        { p: o, w: 0, tempo: 0.4 },
+      F.fahre([
+        { p: o1, w: 0, tempo: 0.4 },
         { p: auf, tempo: 0.16, tu: () => F.greife(trag), warte: 0.25 },
-        { p: o, tempo: 0.2 },
-        { p: oz, w: 0, bahn: quer, T: 3.4 },
+        { p: o1, tempo: 0.2 },
+        { p: o2, w: 0, bahn: quer, T: 3.4 },
+        { p: ueber(ab, 0.02), tempo: 0.14 },
         {
           p: ab,
-          tempo: 0.07,
+          tempo: 0.03,
           tu: () => {
             F.loese();
-            trag.setze(ZIEL, 0);
+            trag.m.visible = false;
+            gelegt[i].visible = true;
+            i++;
+            pause = 1.2;
           },
-          warte: 0.3
-        }, { p: oz.clone().setZ(0.2), tempo: 0.2 }]);
-      if (!gut || !da()) {
-        if (F.teil) F.loese();
+          warte: 0.5
+        },
+        { p: o2, tempo: 0.2 },
+        { p: RUH, tempo: 0.4 }]);
+    };
+    /** Noch nichts gegriffen: nach dem laufenden Stück leer zurück in die Ruhelage */
+    const leer = () => {
+      const P = A.F.plan;
+      if (A.F.teil || P.i > 1 || P.liste.length < 4) return;
+      P.liste[P.i].tu = null;
+      P.liste.splice(P.i + 1, 9, { p: RUH.clone(), tempo: 0.4 });
+    };
+    /** Neue Fliese auf dem Tablett: hebt sich aus dem Rahmen, während die Basis ein Feld weiterrückt */
+    const nachschub = (d) => {
+      pause = Math.max(0, pause - d);
+      if (i >= N) {
+        if (!pause) {
+          i = 1;
+          pause = 1.2;
+        }
         return;
       }
-      gelegt[i].visible = true;
-      trag.m.visible = false;
-      i++;
-      await F.fahre([{ p: V3(0.24, 0.0, 0.32), tempo: 0.4 }]);
-      if (!da()) return;
-      if (i >= N) {
-        await warte(A, 1.6, da);
-        if (!da()) return;
-        i = 1;
-      }
-      zielx = S0 + i * DX;
-      await warte(A, 1.9, da);
-    });
+      trag.setze(ABL, 0);
+      trag.p.z -= 0.0115 * sanft(klemm(pause / 0.9));
+      trag.m.visible = true;
+    };
     // Wand: Schriftzug nach Malplan, Pistole statt Sauger
     const wx = 1.80, wb = 2.40, wz = 0.24, wh = 0.56, PM = 2048 / wb, mc = document.createElement('canvas');
     mc.width = 2048;
@@ -682,7 +700,7 @@ export const sz_bau = {
       const s = [0];
       for (let j = 1; j < P.length; j++) s.push(l += Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1]));
       return s;
-    }), auf = (n, s, z) => {
+    }), punkt = (n, s, z) => {
       const P = STRICHE[n][1], L = LG[n];
       let j = 1;
       while (j < P.length - 1 && L[j] < s) j++;
@@ -695,7 +713,7 @@ export const sz_bau = {
       mg.beginPath();
       mg.moveTo(X(P[0][0]), Y(P[0][1]));
       for (let j = 1; j < P.length && L[j] <= s; j++) mg.lineTo(X(P[j][0]), Y(P[j][1]));
-      auf(n, s, v2);
+      punkt(n, s, v2);
       mg.lineTo(X(v2.x), Y(v2.y));
       mg.stroke();
     };
@@ -757,62 +775,82 @@ export const sz_bau = {
     kegel.visible = nebel.visible = false;
     pist.add(kegel, nebel);
     // Fahrt um das Verlegefeld herum; Hubsäule hebt den Arm unterwegs
-    let weg = 0, soll = 0, von = null, C = null, n = 3, s = 0, art = 'an', warten = 0, alt = -1, rein = 1, zust = '';
+    let weg = 0, fort = false, C = null, n = 3, s = 0, art = 'an', warten = 0, alt = -1, rein = 1, kipp = 0, zust = '';
+    /* zurückgelegter Weg in m: Vorgabe mit Reisetempo, dahinter eine kurze Feder gegen Knicke */
+    const reise = { m: 0, soll: 0, v: 0, lang: 1, hub: L0 };
     const Z0 = 3;
-    const kurve = () => {
-      const [hx] = HALTE[STRICHE[n][0]];
+    /** Weg vom Feld bei x0 bis an die Wand bei x1 */
+    const kurve = (x0, x1) => {
       C = new THREE.CatmullRomCurve3(
         [
-          V3(bx, by, 0),
+          V3(x0, BY0, 0),
           V3(3.3, 1.72, 0),
           V3(2.52, 2.05, 0),
           V3(2.38, 3.3, 0),
           V3(2.42, 4.9, 0),
           V3(2.75, 5.85, 0),
-          V3(hx, 6.1, 0)
+          V3(x1, 6.1, 0)
         ],
         false,
         'centripetal'
       );
       C.arcLengthDivisions = 300;
       C.updateArcLengths();
+      reise.lang = C.getLength();
     };
-    const ziel = V3(0.24, 0, 0.32),
-      p = V3(0.24, 0, 0.32),
+    /** Ein Bild weiterfahren, hin zur Wand oder heim zum Feld; umkehren geht jederzeit, erst nach dem Ausrollen */
+    const fahre = (hin, d) => {
+      const R = reise, ende = hin ? R.lang : 0, rest = ende - R.soll, v = Math.sign(rest) * Math.min(REISE, Math.sqrt(2 * ANFAHRT * Math.abs(rest)));
+      R.v += klemm(v - R.v, -ANFAHRT * d, ANFAHRT * d);
+      if (Math.abs(rest) < 5e-4 && Math.abs(R.v) < 0.03) {
+        R.soll = ende;
+        R.v = 0;
+      } else R.soll = klemm(R.soll + R.v * d, 0, R.lang);
+      feder(R, 'm', R.soll, 0.35, d);
+      if (R.soll === ende && Math.abs(R.m - ende) < 5e-4) {
+        R.m = ende;
+        R.mV = 0;
+      }
+      weg = klemm(R.m / R.lang);
+      C.getPointAt(weg, o);
+      Object.assign(basis, { x: o.x, xV: 0, soll: o.x });
+      by = o.y;
+      hub = misch(L0, R.hub, stufe(weg, 0.25, 0.8));
+    };
+    const ziel = V3(0.27, 0, 0.27),
+      p = V3(0.27, 0, 0.27),
       a = V3(0, 0, -1),
-      aZ = V3(0, 0, -1),
       o = V3(0, 0, 0),
       zu = V3(0, 0, 0),
-      RUH = V3(0.27, 0, 0.27),
       VOR = V3(1, 0, 0),
       AB = V3(0, 0, -1),
       sch = V3(0, 0, 0),
+      zug = V3(0, 0, 0),
       wo = (m, t) => {
-        auf(m, t, v2);
-        return zu.set(6.55 - 6.1 - 0.08, bx - v2.x, v2.y - hub);
+        punkt(m, t, v2);
+        return zu.set(6.55 - 6.1 - 0.08, basis.x - v2.x, v2.y - hub);
       };
     const eigen = (dt, q) => {
       const d = Math.min(dt, 0.05);
-      aZ.copy(weg > 0.45 ? VOR : AB);
-      a.lerp(aZ, 1 - Math.exp(-d / 0.28)).normalize();
+      /* Handgelenk nur kippen, wenn der Arm gerade nach vorn steht: sonst klappt es um */
+      if (Math.abs(p.y) < 0.004) kipp += klemm(stufe(weg, 0.3, 0.6) - kipp, -d, d);
+      a.lerpVectors(AB, VOR, kipp).normalize();
       let spritz = false;
-      if (weg < 0.999) ziel.copy(RUH);
+      if (weg < 1) ziel.copy(RUH);
       else {
         const [st] = STRICHE[n] || [0], [hx, hl] = HALTE[st];
         if (art === 'halt') {
-          const e = hx - bx;
-          bx += klemm(e, -0.38 * d, 0.38 * d);
+          const da = ruecke(hx, d);
           hub += klemm(hl - hub, -0.05 * d, 0.05 * d);
           ziel.copy(RUH);
-          if (Math.abs(e) < 1e-3 && Math.abs(hl - hub) < 1e-3) art = 'an';
+          if (da && kipp === 1 && Math.abs(hl - hub) < 1e-3) art = 'an';
         }
         else if (art === 'an') {
-          ziel.copy(wo(n, 0));
+          ziel.copy(wo(n, s));
           if (p.distanceTo(ziel) < 0.012) {
             sch.x += d;
             if (sch.x > 0.25) {
               art = 'spritz';
-              s = 0;
               sch.x = 0;
             }
           }
@@ -849,10 +887,15 @@ export const sz_bau = {
           }
         }
       }
-      p.lerp(ziel, 1 - Math.exp(-d / (art === 'spritz' ? 0.045 : 0.20)));
+      zug.subVectors(ziel, p).multiplyScalar(1 - Math.exp(-d / (art === 'spritz' ? 0.045 : 0.20)));
+      p.add(art === 'spritz' ? zug : zug.clampLength(0, 0.4 * d));
       kegel.visible = nebel.visible = spritz && p.distanceTo(ziel) < 0.02;
       nebel.rotation.z += d * 7;
-      return ikFrei(p, a, q, 16);
+      const f = ikFrei(p, a, q, 16);
+      if (weg > 0.3) return f;
+      /* Arm wieder nach unten: weich in die Gelenklage, mit der das Legen weitergeht */
+      const r = ik(p, f, 0), g = 1 - Math.exp(-d / 0.3);
+      return f.map((x, j) => misch(x, r[j], g));
     };
     const zs = A.schilder.neu({
       kap: k,
@@ -875,20 +918,34 @@ export const sz_bau = {
       });
     sb(['Roboter: 30 Fliesen', 'Robot: 30 tiles'], 4.25, 2.64);
     sb(['Zuschnitt von Hand: 18', 'Cut by hand: 18'], 3.3448, 2.34);
-    const malen = (j) => {
-      if (j && !von) {
-        lauf.halt();
-        if (A.F.teil) A.F.loese();
-        trag.m.visible = false;
-        von = { bx, by };
-        if (n >= STRICHE.length) n = Z0;
-        kurve();
-        art = 'an';
-        p.copy(A.F.p);
-        a.set(0, 0, -1);
-        A.F.eigen = eigen;
-        male(n, s);
-      }
+    /** Werkzeugwechsel unterwegs: der Sauger zieht sich in den Flansch zurück, dann kommt die Pistole heraus */
+    const werkzeug = (w) => {
+      const S = A.arm.glied.sauger, a = 1 - stufe(w, 0.36, 0.42), b = stufe(w, 0.42, 0.48);
+      S.visible = a > 0.01;
+      for (const m of S.children) m.scale.setScalar(Math.max(a, 0.01));
+      pist.visible = b > 0.01;
+      pist.scale.setScalar(Math.max(b, 0.01));
+    };
+    const K0 = k.poses;
+    /** Aufbruch zur Wand: der Arm ist frei und in der Ruhelage */
+    const malen = () => {
+      fort = true;
+      if (n >= STRICHE.length) n = Z0;
+      wand.material.opacity = 1;
+      const [hx, hl] = HALTE[STRICHE[n][0]];
+      kurve(basis.x, hx);
+      Object.assign(reise, { m: 0, mV: 0, soll: 0, v: 0, hub: hl });
+      art = 'halt';
+      kipp = 0;
+      A.F.q = ik(p.copy(A.F.p), A.F.q, 0);
+      A.F.eigen = eigen;
+      male(n, s);
+    };
+    /** Aufbruch zum Feld: von der Stelle, an der die Basis an der Wand gerade steht */
+    const heim = () => {
+      kurve(feld(), basis.x);
+      Object.assign(reise, { m: reise.lang, mV: 0, soll: reise.lang, v: 0, hub });
+      art = art === 'pause' ? art : 'halt';
     };
     male(Z0, 0);
     // wird beim Streichen je Bild neu gemalt, das kann nur die Grafikkarte schnell genug: nach einem Verlust des Grafikspeichers neu malen
@@ -896,82 +953,67 @@ export const sz_bau = {
     return {
       fuehrt: true,
       an: () => {
-        von = null;
+        fort = false;
         weg = 0;
-        soll = 0;
         i = 1;
-        bx = zielx = S0 + i * DX;
-        by = 1.968;
+        pause = 0;
+        Object.assign(basis, { x: feld(), xV: 0, soll: feld() });
+        by = BY0;
         hub = L0;
         n = Z0;
         s = 0;
+        trag.setze(ABL, 0);
         if (k.u > ZUR_WAND) {
-          malen(1);
-          weg = 1;
-          const h = HALTE[STRICHE[n][0]];
-          bx = h[0];
-          by = 6.1;
-          hub = h[1];
-        } else lauf.start();
+          trag.m.visible = false;
+          malen();
+          reise.m = reise.soll = reise.lang;
+          fahre(true, 0);
+        }
       },
       aus: () => {
-        lauf.halt();
+        A.F.abbruch();
         A.F.eigen = null;
-        pist.visible = kegel.visible = nebel.visible = false;
-        A.arm.glied.sauger.visible = true;
-        von = null;
+        werkzeug(0);
+        kegel.visible = nebel.visible = false;
+        fort = false;
+        k.poses = K0;
         if (A.F.teil) A.F.loese();
       },
       bild({ u, e, dt, aktiv }) {
         if (aktiv && dt) {
-          const d = Math.min(dt, 0.05);
-          soll = u > ZUR_WAND ? 1 : 0;
-          if (soll && !von) malen(1);
-          if (von) {
-            const r = Math.min(1, weg * 9 + 0.12, (1 - weg) * 9 + 0.12), dw = (soll ? 1 : -1) * d * r / 4.2;
-            const vor = weg;
-            weg = dt >= 9 ? soll : klemm(weg + dw);
-            if (weg < 1 || vor < 1) {
-              C.getPointAt(sanft(weg), o);
-              if (weg < 1) {
-                bx = o.x;
-                by = o.y;
-              } else {
-                bx = o.x;
-                by = 6.1;
-              }
-              hub = misch(L0, HALTE[STRICHE[Math.min(n, 7)][0]][1], stufe(weg, 0.25, 0.8));
-            }
-            if (!soll && weg <= 0) {
-              von = null;
+          const d = Math.min(dt, 0.05), soll = u > ZUR_WAND;
+          if (fort) {
+            if (!soll && weg === 1) heim();
+            if (weg < 1 || !soll) fahre(soll, d);
+            if (!soll && weg === 0) {
+              fort = false;
               A.F.eigen = null;
-              A.F.q = ik(A.F.p.copy(RUH), A.F.q, 0);
+              A.F.p.copy(RUH);
               A.F.ziel.copy(RUH);
               A.F.w = A.F.zw = 0;
-              i = 1;
-              bx = zielx = S0 + i * DX;
-              by = 1.968;
-              hub = L0;
-              lauf.start();
+              pause = 1.2;
             }
-          } else if (dt < 1) {
-            const f = zielx - bx;
-            bx += klemm(f, -0.28 * dt, 0.28 * dt);
+          } else if (A.F.plan) {
+            if (soll) leer();
+          } else if (soll) malen();
+          else {
+            /* Arm in Ruhe: Basis rückt vor das nächste Feld, dann erst die nächste Fliese */
+            nachschub(d);
+            if (ruecke(feld(), d) && !pause) lege();
           }
+          /* Solange der Roboter an der Trennwand ist, bleibt die Kamera auf seiner Seite */
+          const m = fort ? stufe(weg, 0.55, 0.95) : 0;
+          k.poses = m ? K0.map((P, j) => (j < 3 ? A.regie.poseVon({ poses: K0 }, misch(j / 5, 0.6, m)) : P)) : K0;
         }
-        const g = weg > 0.42;
-        pist.visible = aktiv && g;
-        if (aktiv) A.arm.glied.sauger.visible = !g;
+        if (aktiv) werkzeug(weg);
         zust = aktiv && weg > 0.02 && weg < 0.985 ? T('Basis fährt, Arm gesperrt', 'Base moving, arm locked') : '';
         if (zust && zs.textContent !== zust) zs.textContent = zust;
         gelegt.forEach((m, j) => {
           m.visible = j < i;
         });
-        bett.visible = i < N;
-        if (i < N) bett.position.copy(gelegt[i].position).setZ(0.0030 - L0);
         lage();
         trag.bild();
-        G.visible = e > 0.35 && weg < 0.02;
+        G.visible = e > 0.35;
       }
     };
   },
