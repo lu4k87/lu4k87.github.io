@@ -158,7 +158,8 @@
 
   /* ── Suche: liest beim ersten Öffnen alle Seiten und sucht in Überschriften und Texten ── */
   let index;
-  const glatt = s => s.replace(/\s+/g, ' ').trim();
+  const glatt = s => s.replace(/[\u00ad\u200b\u2060]/g, '').replace(/\s+/g, ' ').trim();   // ohne Trennstellen und Wortverbinder
+  const klein = s => s.toLowerCase().replace(/[\u2010\u2011]/g, '-');   // geschützter Bindestrich wie „-“, gleiche Länge
   function ausHtml(text, s, adresse) {
     const doc = new DOMParser().parseFromString(text, 'text/html');
     if (en()) $$('[data-en]', doc).forEach(e => { e.innerHTML = e.dataset.en; });
@@ -202,15 +203,15 @@
     d.showModal(); $('input', d).select(); finde();
   }
   async function finde() {
-    const d = $('.suche'), roh = $('input', d).value, worte = roh.toLowerCase().split(/\s+/).filter(Boolean);
+    const d = $('.suche'), roh = $('input', d).value, worte = klein(glatt(roh)).split(' ').filter(Boolean);
     const alle = await lade();
     if (roh !== $('input', d).value) return;   // inzwischen weitergetippt
     const treffer = !worte.length ? alle.filter(e => e.seite) : alle
-      .map(e => { const t = e.t.toLowerCase(), x = e.x.toLowerCase(); return worte.every(w => t.includes(w) || x.includes(w)) && { e, p: worte.filter(w => t.includes(w)).length * 2 + (e.seite ? 1 : 0) }; })
+      .map(e => { const t = klein(e.t), x = klein(e.x); return worte.every(w => t.includes(w) || x.includes(w)) && { e, p: worte.filter(w => t.includes(w)).length * 2 + (e.seite ? 1 : 0) }; })
       .filter(Boolean).sort((a, b) => b.p - a.p).map(r => r.e);
     $('[role="status"]', d).textContent = !worte.length ? T('Alle Unterlagen', 'All documents') : treffer.length ? `${treffer.length} ${T('Treffer', treffer.length === 1 ? 'result' : 'results')}` : T('Kein Treffer. Ein kürzeres Wort hilft oft weiter.', 'No results. A shorter word often helps.');
     $('ul', d).innerHTML = treffer.slice(0, 30).map(e => {
-      const n = worte.length ? e.x.toLowerCase().indexOf(worte.find(w => e.x.toLowerCase().includes(w)) ?? '') : 0, ab = n > 50 ? e.x.indexOf(' ', n - 45) + 1 : 0;
+      const n = worte.length ? klein(e.x).indexOf(worte.find(w => klein(e.x).includes(w)) ?? '') : 0, ab = n > 50 ? e.x.indexOf(' ', n - 45) + 1 : 0;
       const bis = e.x.length > ab + 130 ? e.x.lastIndexOf(' ', ab + 130) : e.x.length;   // ganze Wörter, Zahl + Einheit zusammen
       const stelle = ((ab ? '… ' : '') + e.x.slice(ab, bis > ab ? bis : ab + 130) + (bis < e.x.length ? ' …' : '')).replace(/(\d) (?=[a-zA-Z%°µ]{1,3}\b)/g, '$1\u00a0');
       return `<li><a href="${esc(e.u)}"><b>${esc(e.t)}</b><span>${e.seite ? '' : `${esc(je(e.s.n))}: `}${esc(stelle)}</span></a></li>`;
