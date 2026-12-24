@@ -2,6 +2,7 @@
 // Flächen (m/ui/vr_*, leap_*) sind Aufnahmen der echten Oberfläche; laufende Werte setzt die Seite an denselben Stellen ein.
 import * as THREE from 'three';
 import { fenster, ebene } from './fenster.js';
+import { Faden } from './faden.js';
 import { handStoff } from './hand.js';
 import { ladeTouch } from './touch.js';
 import { PLATZ } from './auftritt.js';
@@ -233,6 +234,8 @@ const KNOCHEN = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8],
   [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
 /** Drehung um den Kneifpunkt: Die Fenster-Kamera sieht Daumen und Zeigefinger von der Seite statt am Unterarm entlang */
 const SEITLICH = 70 * rad;
+/** Platz der Geisterhand neben der Greiferspitze (m): seit = in Richtung ihres Unterarms, im Bild nach rechts; hoch = darüber, boden = nie tiefer über dem Tisch. Direkt an der Spitze steckte sie im Handgelenk des Arms */
+const NEBEN = { seit: 0.10, hoch: 0.02, boden: 0.055, winkel: 42 * rad, frei: 50 * rad };
 /** Geisterhand im Look „Glass“ der Oberfläche: dieselbe Hand wie auf der Bühne (gleiches Skelett), hellblaues Glas mit hellen Gelenk-Perlen darin */
 class Geist {
   constructor(H) {
@@ -252,11 +255,20 @@ class Geist {
     this.perle = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xe0f6ff }), 20);
     this.perle.frustumCulled = false;
     this.g.add(this.perle);
+    this.ort = new V(); /* Kneifpunkt */
+    this.faden = new Faden(2, { farbe: new THREE.Color('#38bdf8'), breite: 2, strich: 0.014 });
   }
-  /** Kneifpunkt der Hand (mitte, auf der Bühne) an den Ort setzen */
-  stelle(ort, mitte, kneif) {
-    const m = new THREE.Matrix4();
-    this.g.position.copy(mitte).applyQuaternion(this.g.quaternion).negate().add(ort);
+  /** Kneifpunkt der Hand (mitte, auf der Bühne) neben die Greiferspitze setzen; ein Faden zeigt die Kopplung */
+  stelle(spitze, mitte, kneif, zug) {
+    const m = new THREE.Matrix4(), ab = Math.atan2(spitze.y, spitze.x) - NEBEN.winkel,
+      dreh = ab - klemm(ab, -NEBEN.frei, NEBEN.frei), a = NEBEN.winkel + dreh; /* Arm weit herumgeschwenkt: Die Hand dreht mit, ihr Unterarm zeigt immer vom Sockel weg */
+    this.g.rotation.z = SEITLICH + dreh;
+    this.ort.set(Math.cos(a) * NEBEN.seit, Math.sin(a) * NEBEN.seit, NEBEN.hoch).add(spitze);
+    this.ort.z = Math.max(this.ort.z, NEBEN.boden);
+    this.g.position.copy(mitte).applyQuaternion(this.g.quaternion).negate().add(this.ort);
+    this.faden.setze([this.ort, spitze]);
+    this.faden.U.uK.value = kneif;
+    this.faden.U.uZug.value = zug;
     for (let j = 1; j < 21; j++) {
       const r = j % 4 === 0 ? 0.0034 : 0.0024;
       this.perle.setMatrixAt(j - 1, m.makeScale(r, r, r).setPosition(this.J[j]));
@@ -347,7 +359,7 @@ export async function gestenFenster(A, kap, { H, kneif, an, da }) {
   s.append(dz, kreuz.g);
   ui.append(s);
   const geist = new Geist(H), welt = new THREE.Group(), mitte = new V(), anker = new V();
-  welt.add(geist.g);
+  welt.add(geist.g, geist.faden);
   ebene(welt, 3, true);
   welt.visible = false;
   A.B.S.add(welt);
@@ -362,13 +374,13 @@ export async function gestenFenster(A, kap, { H, kneif, an, da }) {
     form: L.b / L.h,
     inhalt: 1.6,
     fov: 42,
-    kamera: (K, dt) => {
+    kamera: (K, dt, t) => {
       K.position.set(0.88, -0.78, 0.50); /* schräg von vorn: Greifer und Hand zeigen zur Kamera */
       K.lookAt(0.15, 0.02, 0.20);
       kreuz.stelle(K);
       gelenke(H, geist.J, mitte);
       const E = F.p, k = kneif(), g2 = an();
-      geist.stelle(E, mitte, k);
+      geist.stelle(E, mitte, k, RUHIG ? 0 : -t * 0.12);
       if (g2 && !war) anker.copy(E);
       if (war !== g2) {
         war = g2;
