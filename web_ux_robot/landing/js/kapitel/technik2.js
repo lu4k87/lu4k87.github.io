@@ -5,7 +5,7 @@ import { Faden, kreis } from '../faden.js';
 import { ladeModell } from '../modell.js';
 import { Schirm } from '../schirm.js';
 import { bauU, walze } from '../teile.js';
-import { RUHIG, klemm, istEn, misch, nach, rad, sanft, stufe } from '../hilfe.js';
+import { RUHIG, klemm, istEn, misch, nach, rad, stufe } from '../hilfe.js';
 import { Ablauf } from '../ablauf.js';
 import { V, schein } from './helfer.js';
 import { netz } from './sicher.js';
@@ -466,66 +466,107 @@ export const hardware = {
   },
 };
 
-// ── Schluss: Der Arm schreibt die offene Frage ──
-const ZEICHEN = (() => {
-  const P = [],
-    [cx, cy] = CX,
-    [rx, ry] = RX,
-    QX = 0.262,
-    QY = 0.13,
-    p = (x, z) => new V(cx * QY + rx * (QX + x), cy * QY + ry * (QX + x), z),
-    R = 0.068,
-    M = 0.332,
-    w1 = -38 * rad;
-  for (let i = 0; i <= 60; i++) {
-    const w = misch(195 * rad, w1, i / 60);
-    P.push(p(Math.cos(w) * R, M + Math.sin(w) * R));
-  }
-  const x0 = Math.cos(w1) * R, z0 = M + Math.sin(w1) * R, zu = 0.212;
-  for (let i = 1; i <= 24; i++) {
-    const k = i / 24, a = 1 - k;
-    P.push(p(a * a * x0 + 2 * a * k * 0.004, a * a * z0 + 2 * a * k * (z0 - 0.040) + k * k * (zu + 0.024)));
-  }
-  for (let i = 1; i <= 8; i++) P.push(p(0, zu + 0.024 - i * 0.003));
-  return { P, punkt: p(0, 0.158) };
+// ── Schluss: Der Arm schreibt die offene Frage in die Tischplatte ──
+/** Gesetztes Fragezeichen: Anteil am Strich, Ort und halbe Strichstärke wie mit breiter Feder (schmal angesetzt, kräftig in der Schulter). x = rechts, y = oben, Punkt unter dem Stamm bei y = 0 */
+const FRAGE = (() => {
+  const w = new THREE.CurvePath(), p = (x, y) => new V(x, y, 0);
+  for (const [a, b, c, d] of [
+    [p(-0.082, 0.217), p(-0.081, 0.276), p(-0.046, 0.310), p(0.002, 0.310)],
+    [p(0.002, 0.310), p(0.055, 0.310), p(0.089, 0.276), p(0.089, 0.228)],
+    [p(0.089, 0.228), p(0.089, 0.187), p(0.063, 0.167), p(0.038, 0.145)],
+    [p(0.038, 0.145), p(0.013, 0.124), p(0.002, 0.107), p(0.002, 0.068)]
+  ]) w.add(new THREE.CubicBezierCurve3(a, b, c, d));
+  const P = w.getSpacedPoints(260), n = P.length - 1;
+  return P.map((o, i) => {
+    const s = i / n, t = P[Math.min(n, i + 1)].clone().sub(P[Math.max(0, i - 1)]).normalize();
+    return { s, o, t, r: misch(0.0118, 0.0227, stufe(s, 0, 0.42)) - 0.0055 * stufe(s, 0.56, 0.98) };
+  });
 })();
+const PUNKT = 0.0226, NUT = 1.2; /* Radius des Punkts · Nut so viel breiter als das Licht darin */
+/** Ort im Fragezeichen auf der Tischplatte, von der Kamera aus aufrecht zu lesen */
+const aufTisch = (x, y, z) => new V(...lage(0.225 + x, 0.345 - y), z);
+/** Strich mit runden Enden als Querschnitte [Anteil, quer −1…1, links, rechts]; mal = Vielfaches der Strichstärke */
+const strich = (z, mal = 1) => {
+  const Q = [], K = 14, quer = ({ s, o, t, r }, laengs, q) => {
+    const R = r * mal, ort = (k) => aufTisch(o.x + (t.x * laengs - t.y * q * k) * R, o.y + (t.y * laengs + t.x * q * k) * R, z);
+    Q.push([s, q, ort(-1), ort(1)]);
+  };
+  for (let i = 0; i < K; i++) quer(FRAGE[0], -Math.cos(i / K * Math.PI / 2), Math.sin(i / K * Math.PI / 2));
+  for (const f of FRAGE) quer(f, 0, 1);
+  for (let i = 1; i <= K; i++) quer(FRAGE.at(-1), Math.sin(i / K * Math.PI / 2), Math.cos(i / K * Math.PI / 2));
+  return Q;
+};
+const strichflaeche = (Q) => {
+  const g = new THREE.BufferGeometry(), I = [];
+  for (let i = 0; i < Q.length - 1; i++) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  g.setFromPoints(Q.flatMap((q) => [q[2], q[3]]));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(Q.flatMap(() => [0, 0, 1, 0, 0, 1]), 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(Q.flatMap(([s, q]) => [s, -q, s, q]), 2));
+  g.setIndex(I);
+  return g;
+};
+/** Licht in der Nut: q = Abstand zur Mitte (Rand = 1), heiss = frisch geschrieben */
+const FUELLUNG = `float mitte=exp(-q*q*4.); a=1.-smoothstep(.84,1.,abs(q));
+  c=mix(uF*(.60+.45*mitte)+vec3(1.)*(mitte*.36+heiss*.9),uF*(.80+.20*mitte)+vec3(1.)*heiss*.5,uHell);`;
+/** Schein auf dem Metall: addiert sich im Dunkeln, färbt im Hellen */
+const lichtschein = (r, ort) => {
+  const m = schein(new THREE.CircleGeometry(r, 64), `float g=max(0.,1.-length(p.xy)/${r.toFixed(3)}); a=g*g*g*.34;`, { k: 0, ordnung: 2 });
+  m.onBeforeRender = () => {
+    m.material.blending = uni.uHell.value > 0.5 ? THREE.NormalBlending : THREE.AdditiveBlending;
+  };
+  m.position.copy(ort);
+  return m;
+};
 export const ende = {
   ring: -0.6,
   kamera: [
-    { c: [1.16, -1.10, 0.50], t: [0.11, 0.03, 0.235], f: 31, b: 0.006, hub: 0.05 },
-    { c: [1.16, -1.12, 0.56], t: [0.10, 0.03, 0.23], f: 32, b: 0.006 },
+    { c: [0.98, -1.02, 0.98], t: [0.10, -0.075, 0.105], f: 33, b: 0.003, hub: 0.04 },
+    { c: [0.98, -1.04, 1.06], t: [0.10, -0.075, 0.07], f: 32, b: 0.003 },
     { c: [1.90, -2.05, 1.40], t: [0.02, 0, 0.12], f: 32, b: 0 }
   ],
   async bau(A) {
     await A.ladeKleinLauf;
     const g = new THREE.Group(),
-      a = ak(),
       F = A.F,
-      L = ZEICHEN.P.length,
-      f = new Faden(L, { farbe: a, breite: 8, schweif: 0.05, grundk: 0.95 }),
-      hof = new Faden(L, { farbe: a, breite: 24, grundk: 0.20 }),
-      pu = schein(
-        new THREE.SphereGeometry(0.0105, 32, 24),
-        'float f=dot(n,v); a=uK*smoothstep(0.,.5,f); c=mix(uF,vec3(1.),pow(max(f,0.),3.)*.7*(1.-uHell));',
-        { k: 0 }
+      P = FRAGE.map(({ o }) => aufTisch(o.x, o.y, 0.004)),
+      L = P.length,
+      punkt = aufTisch(0.002, 0, 0.004),
+      hoch = (p) => p.clone().setZ(0.054),
+      // dunkle Nut mit feiner Kante: steht von Anfang an da
+      dunkel = new THREE.MeshBasicMaterial({ color: '#04090a', transparent: true, depthWrite: false }),
+      weit = strich(0.0018, NUT),
+      nut = new THREE.Mesh(strichflaeche(weit), dunkel),
+      loch = new THREE.Mesh(new THREE.CircleGeometry(PUNKT * NUT, 72), dunkel),
+      kanten = [
+        [...weit.map((q) => q[2]), ...weit.map((q) => q[3]).reverse(), weit[0][2]],
+        kreis(PUNKT * NUT, 0, 73, 0, Math.PI * 2, punkt.clone().setZ(0.0019))
+      ].map((q) => new Faden(q.length, { farbe: farbe('gravur'), breite: 1.7 }).setze(q)),
+      // Licht darin
+      U = { uBis: { value: 0 }, uHeiss: { value: 0 } },
+      licht = schein(
+        strichflaeche(strich(0.0022)),
+        `if(u.x>uBis) discard; float q=u.y,heiss=uHeiss*exp(-(uBis-u.x)*16.);${FUELLUNG}`,
+        { k: 0, u: U, kopf: 'uniform float uBis,uHeiss;', ordnung: 4 }
       ),
+      pu = schein(new THREE.CircleGeometry(PUNKT, 72), `float q=length(p.xy)/${PUNKT},heiss=0.;${FUELLUNG}`, { k: 0, ordnung: 4 }),
+      hof = lichtschein(0.30, aufTisch(0.004, 0.195, 0.0014)),
+      hofPu = lichtschein(0.12, aufTisch(0.002, 0, 0.0014)),
       tip = schein(
-        new THREE.SphereGeometry(0.0062, 24, 16),
+        new THREE.SphereGeometry(0.0085, 28, 20),
         'float f=dot(n,v); a=uK*smoothstep(0.,.7,f); c=mix(uF,vec3(1.),.75*(1.-uHell));',
-        { k: 0 }
-      );
+        { k: 0, ordnung: 7 }
+      ),
+      staerke = (m) => m.material.uniforms.uK;
+    nut.renderOrder = loch.renderOrder = 3;
+    loch.position.copy(punkt).setZ(0.0018);
+    pu.position.copy(punkt).setZ(0.0022);
+    g.add(nut, loch, ...kanten, licht, pu, hof, hofPu, tip);
     A.B.S.add(g);
-    g.add(hof, f, pu, tip);
-    f.setze(ZEICHEN.P);
-    hof.setze(ZEICHEN.P);
-    pu.position.copy(ZEICHEN.punkt);
     let da = 0, puk = 0, lebt = 0, st = 0, warte = 0, l = 0, puls = 1;
-    const v = new V(), z = f.laenge;
     const schreibe = async () => {
       const nr = ++lebt;
       st = 1;
-      const P = ZEICHEN.P;
-      if (!await F.fahre([{ p: P[0], w: 0, tempo: 0.28, warte: 0.2 }])) return;
+      if (!await F.fahre([{ p: hoch(P[0]), w: 0, tempo: 0.34 }, { p: P[0], tempo: 0.12, warte: 0.2 }])) return;
       l = 0;
       puk = 0;
       da = 1;
@@ -535,21 +576,21 @@ export const ende = {
           const s = x * (L - 1), i = Math.min(L - 2, Math.floor(s));
           return aus.lerpVectors(P[i], P[i + 1], s - i);
         },
-        T: 3.6,
-        warte: 0.15
-      }, {
-        p: ZEICHEN.punkt,
+        T: 4.4,
+        warte: 0.1
+      }, { p: hoch(P[L - 1]), tempo: 0.2 }, { p: hoch(punkt), tempo: 0.2 }, {
+        p: punkt,
         tempo: 0.16,
         tu: () => {
           puk = 1;
         },
-        warte: 0.35
+        warte: 0.4
+      }, { p: hoch(punkt), tempo: 0.2 }, {
+        p: new V(...lage(0.02, 0.30), 0.16),
+        tempo: 0.22
       }, {
-        p: new V(CX[0] * 0.24 + RX[0] * 0.12, CX[1] * 0.24 + RX[1] * 0.12, 0.17),
-        tempo: 0.18
-      }, {
-        p: new V(CX[0] * 0.24 - RX[0] * 0.17, CX[1] * 0.24 - RX[1] * 0.17, 0.27),
-        tempo: 0.24
+        p: new V(...lage(-0.17, 0.26), 0.17),
+        tempo: 0.22
       }]) || nr !== lebt) return;
       st = 2;
       warte = 7;
@@ -558,6 +599,8 @@ export const ende = {
       fuehrt: true,
       gruppe: g,
       teile: {},
+      /** für Prüfwerkzeuge: Anteil des Strichs, Punkt gesetzt, Arm wieder in Ruhe */
+      stand: () => ({ strich: l, punkt: !!puk, fertig: st === 2 || RUHIG }),
       an: () => {
         st = 0;
         warte = 0.5;
@@ -569,7 +612,7 @@ export const ende = {
         lebt++;
         F.abbruch();
       },
-      bild({ e, dt, aktiv, te }) {
+      bild({ e, dt, aktiv }) {
         const d = dt || 0.016;
         g.visible = e > 0.02;
         if (RUHIG) {
@@ -590,18 +633,17 @@ export const ende = {
             A.fluss.puls();
           }
         }
-        const k = f.U.uK.value = nach(f.U.uK.value, da * e, da ? 12 : 2.2, d);
-        hof.U.uK.value = k * 0.5;
-        f.U.uBis.value = hof.U.uBis.value = l * z;
-        f.U.uKopf.value = l < 0.999 ? l * z : -1;
-        pu.material.uniforms.uK.value = nach(pu.material.uniforms.uK.value, puk * da * e, 9, d);
-        const schreibt = st === 1 && l > 0 && l < 0.999;
-        tip.material.uniforms.uK.value = nach(tip.material.uniforms.uK.value, schreibt ? 1 : 0, 12, d);
+        const schreibt = st === 1 && l > 0 && l < 0.999,
+          k = staerke(licht).value = nach(staerke(licht).value, da * e, da ? 12 : 2.2, d);
+        dunkel.opacity = misch(0.86, 0.42, uni.uHell.value) * e;
+        for (const f of kanten) f.U.uK.value = 0.62 * e;
+        U.uBis.value = l;
+        U.uHeiss.value = nach(U.uHeiss.value, +schreibt, schreibt ? 10 : 2, d);
+        staerke(hof).value = k * l * 0.8;
+        staerke(hofPu).value = staerke(pu).value = nach(staerke(pu).value, puk * da * e, 6, d);
+        staerke(tip).value = nach(staerke(tip).value, +schreibt, 12, d);
         tip.position.copy(A.arm.spitze);
-        tip.visible = tip.material.uniforms.uK.value > 0.02;
-        void te;
-        void misch;
-        void sanft;
+        tip.visible = staerke(tip).value > 0.02;
       }
     };
   },
