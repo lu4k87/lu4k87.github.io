@@ -42,6 +42,10 @@
   --warn: #f5b942;
   --auf-warn: #1b1300;
   --abdeckung: rgb(0 0 0 / .6);
+  /* Achsen X rot, Y grün, Z blau wie in UX | Control Interface */
+  --achse-x: #ef4444;
+  --achse-y: #10b981;
+  --achse-z: #38bdf8;
 }
 [data-theme="light"] {
   color-scheme: light;
@@ -56,4 +60,7 @@
   --linie-stark: rgb(20 24 26 / .42);
   --hauch: rgb(20 24 26 / .06);
   --hauch-stark: rgb(20 24 26 / .13);
+  --achse-x: #c21f14;
+  --achse-y: #047857;
+  --achse-z: #0369a1;
 }

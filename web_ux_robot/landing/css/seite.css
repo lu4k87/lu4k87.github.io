@@ -1003,11 +1003,25 @@ input[type="range"]:active::-moz-range-thumb {
   line-height: 1.2;
   white-space: nowrap;
 }
-.werte b {
-  display: inline-block;
-  min-width: 4ch;
-  text-align: right;
+/* Wert steht immer ein Leerzeichen hinter „X:“; der Platz für „−999“ ist rechts reserviert, damit nichts springt */
+.werte .zahl {
+  min-width: 7ch;
+}
+.werte .zahl.z {
+  min-width: 10ch;
+}
+.werte .zahl :is(i, b) {
+  font-style: normal;
   font-weight: 600;
+}
+.werte .x i {
+  color: var(--achse-x);
+}
+.werte .y i {
+  color: var(--achse-y);
+}
+.werte .z i {
+  color: var(--achse-z);
 }
 .werte .punkt {
   width: 9px;

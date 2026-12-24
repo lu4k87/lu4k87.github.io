@@ -46,6 +46,9 @@ export const held = {
   },
 };
 
+/** Drehachsen im Kapitel „Sechs Gelenke“: Anfang und Ende je Gelenk entlang seiner Achse (m ab Gelenkmitte) */
+const ACHSEN = [[-0.22, 0.13], [-0.26, 0.13], [-0.13, 0.26], [-0.1, 0.18], [-0.24, 0.13], [-0.19, 0.03]];
+
 export const gelenke = {
   kamera: [
     { c: [0.62, -1.28, 0.42], t: [0.10, 0, 0.255], f: 27, b: 0.004 },
@@ -57,22 +60,28 @@ export const gelenke = {
     A.B.S.add(g);
     const F = A.F,
       f = farbe('akzent'),
-      lot = new Faden(2, { farbe: f, breite: 1.6, strich: 0.012, grundk: 0.75 }),
+      lot = new Faden(2, { farbe: f, breite: 1.6, strich: 0.012, grundk: 0.75, scharf: true }),
       bogen = [],
       ganz = [],
       zeiger = [],
+      achsen = [],
       RAD = [0.078, 0.082, 0.072, 0.062, 0.066, 0.05],
       AB = [0.062, 0, 0, 0, 0, 0.012];
     g.add(lot);
     for (let i = 0; i < 6; i++) {
-      const b = new Faden(40, { farbe: f, breite: 3.4 }),
-        r = new Faden(72, { farbe: farbe('text'), breite: 1.1 }),
-        s = new Faden(2, { farbe: f, breite: 1.6 });
+      const b = new Faden(40, { farbe: f, breite: 3.4, scharf: true }),
+        r = new Faden(72, { farbe: farbe('text'), breite: 1.1, scharf: true }),
+        s = new Faden(2, { farbe: f, breite: 1.6, scharf: true });
       r.U.uK.value = 0.32;
       g.add(b, r, s);
       bogen.push(b);
       ganz.push(r);
       zeiger.push(s);
+      /* Drehachse: im Gehäuse nur ein Hauch, davor klar; dreht das Gelenk, geht sie von Weiß zu Türkis */
+      const c = farbe('text').clone(), linie = { farbe: c, breite: 1.3, strich: 0.03, punkt: true, weich: 0.045 };
+      const a = { c, innen: new Faden(2, { ...linie, tief: false }), davor: new Faden(2, { ...linie, scharf: true }), P: [new V(), new V()], q: null, k: 0 };
+      g.add(a.innen, a.davor);
+      achsen.push(a);
     }
     const o = new V(),
       x = new V(),
@@ -159,6 +168,13 @@ export const gelenke = {
           bogen[i].U.uK.value = e;
           ganz[i].U.uK.value = e * 0.3;
           zeiger[i].U.uK.value = e;
+          const D = achsen[i], M = A.arm.M[i].elements;
+          if (dt) D.k = nach(D.k, klemm(Math.abs(q - (D.q ?? q)) / dt / 0.25), 5, dt);
+          D.q = q;
+          D.c.copy(farbe('text')).lerp(f, D.k);
+          D.P.forEach((p, j) => p.set(M[12], M[13], M[14]).addScaledVector(z, ACHSEN[i][j]));
+          D.innen.setze(D.P).U.uK.value = e * misch(0.16, 0.34, D.k);
+          D.davor.setze(D.P).U.uK.value = e * misch(0.4, 0.75, D.k);
         }
         if (t - letzt > 0.07) {
           letzt = t;

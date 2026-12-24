@@ -4,7 +4,7 @@ import { uni } from './buehne.js';
 const V = THREE.Vector3;
 export const bild = { uBild: { value: new THREE.Vector2(1, 1) } };
 export class Faden extends THREE.Mesh {
-  /** o: farbe (THREE.Color, darf leben) · breite px · strich Meter (0 = durchgezogen) · tief = verdeckt von Körpern */
+  /** o: farbe (THREE.Color, darf leben) · breite px · strich Meter (0 = durchgezogen) · punkt = Strichpunktlinie wie für Achsen in einer Zeichnung · weich Meter, über die beide Enden auslaufen · tief = verdeckt von Körpern · scharf = zählt für die Tiefenunschärfe, sonst verschwimmt die Linie mit dem Hintergrund */
   constructor(n, o = {}) {
     const g = new THREE.BufferGeometry(),
       A = (k) => new THREE.BufferAttribute(new Float32Array(n * 2 * k), k).setUsage(THREE.DynamicDrawUsage),
@@ -32,17 +32,20 @@ export class Faden extends THREE.Mesh {
       uGrundk: { value: o.grundk ?? 1 },
       uStrich: { value: o.strich || 0 },
       uZug: { value: 0 },
+      uPunkt: { value: +!!o.punkt },
+      uWeich: { value: o.weich || 0 },
+      uLang: { value: 0 },
       uZiel: { value: 1 }
     };
     super(g, new THREE.ShaderMaterial({
       transparent: true,
-      depthWrite: false,
+      depthWrite: !!o.scharf,
       depthTest: o.tief !== false,
       side: THREE.DoubleSide,
       uniforms: { ...U, ...bild, uHell: uni.uHell },
       vertexShader: `attribute vec3 vor,nachher; attribute float seite,lauf; uniform vec2 uBild; uniform float uBreite; varying float vS,vL,vB;
       void main(){ mat4 M=projectionMatrix*modelViewMatrix; vec4 p=M*vec4(position,1.),a=M*vec4(vor,1.),b=M*vec4(nachher,1.); vec2 A=a.xy/max(a.w,.01)*uBild,B=b.xy/max(b.w,.01)*uBild; vec2 d=B-A; float l=length(d); d=l>1e-4?d/l:vec2(1.,0.); float w=uBreite+1.5; p.xy+=vec2(-d.y,d.x)*seite*w/uBild*p.w; gl_Position=p; vS=seite*w*.5; vL=lauf; vB=uBreite*.5; }`,
-      fragmentShader: `uniform vec3 uF; uniform float uK,uVon,uBis,uKopf,uSchweif,uGrundk,uStrich,uZug,uHell; varying float vS,vL,vB; void main(){ if(vL<uVon||vL>uBis) discard; float a=1.-smoothstep(vB-.5,vB+.7,abs(vS)); if(uStrich>0.){ float m=fract((vL-uZug)/uStrich); a*=smoothstep(.0,.08,m)*(1.-smoothstep(.55,.63,m)); } float k=uGrundk; if(uKopf>-.5){ float d=uKopf-vL; k+=(d>0.?exp(-d/uSchweif):exp(d/.006))*1.8; } a*=uK*min(1.,k); if(a<.003) discard; gl_FragColor=vec4(uF*mix(1.35*max(1.,k),.95,uHell),a);
+      fragmentShader: `uniform vec3 uF; uniform float uK,uVon,uBis,uKopf,uSchweif,uGrundk,uStrich,uZug,uPunkt,uWeich,uLang,uHell; varying float vS,vL,vB; void main(){ if(vL<uVon||vL>uBis) discard; float a=1.-smoothstep(vB-.5,vB+.7,abs(vS)); if(uStrich>0.){ float m=fract((vL-uZug)/uStrich); a*=uPunkt>.5?smoothstep(.0,.04,m)*(1.-smoothstep(.66,.70,m))+smoothstep(.80,.83,m)*(1.-smoothstep(.87,.90,m)):smoothstep(.0,.08,m)*(1.-smoothstep(.55,.63,m)); } if(uWeich>0.) a*=smoothstep(0.,uWeich,vL)*smoothstep(0.,uWeich,uLang-vL); float k=uGrundk; if(uKopf>-.5){ float d=uKopf-vL; k+=(d>0.?exp(-d/uSchweif):exp(d/.006))*1.8; } a*=uK*min(1.,k); if(a<.003) discard; gl_FragColor=vec4(uF*mix(1.35*max(1.,k),.95,uHell),a);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }`
@@ -68,7 +71,7 @@ export class Faden extends THREE.Mesh {
       }
     }
     for (const n of ['position', 'vor', 'nachher', 'lauf']) g[n].needsUpdate = true;
-    this.laenge = l;
+    this.laenge = this.U.uLang.value = l;
     return this;
   }
 }
