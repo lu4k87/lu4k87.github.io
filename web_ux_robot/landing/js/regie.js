@@ -284,6 +284,10 @@ export class Regie {
       return;
     }
     if (this.A.pause) return;
+    if (k.o?.haelt?.()) { // der Nutzer greift gerade ein: Die Kamera wartet und läuft danach weich wieder an
+      w.spiel = 0;
+      return;
+    }
     w.spiel = Math.min(1, w.spiel + dt / 1.4); // weich anlaufen, schon während die Kamera ausrollt
     w.ziel = Math.min(b, w.ziel + (b - a) / s * dt * w.spiel * klemm((b - w.ziel) / (b - a) * 9 + 0.12));
   }

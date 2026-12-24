@@ -529,6 +529,7 @@
 }
 .gj li {
   position: relative;
+  container-type: inline-size;
 }
 .gj svg {
   display: block;
@@ -557,9 +558,16 @@
   text-align: center;
 }
 .gj b {
-  font-size: min(8cqw, 1.9rem);
+  font-size: min(18cqw, 1.9rem); /* je Ring: Auch „−146°“ bleibt innerhalb des Bogens */
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
+}
+
+/* kleine Ringe (Handy): Wert auf die Mitte, wo der Ring am breitesten ist; „J1“ rückt in die Öffnung unten */
+@container (max-width: 8.5rem) {
+  .gj p {
+    inset-block-start: 28%;
+  }
 }
 
 /* Übersicht: zwölf Namen am Ring, in der Mitte die gezeigte Komponente */

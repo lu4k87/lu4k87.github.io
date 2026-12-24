@@ -119,6 +119,13 @@ export function ikFrei(p, a, q0, n = 40) {
   }
   return q;
 }
+/** Volle Lage: Greiferspitze p, Werkzeugachse a und Drehung w des Greifers (Richtung seiner Querachse von oben); J6 gleicht aus, was die übrigen Gelenke verdrehen */
+export function ikLage(p, a, q0, w, n = 12) {
+  const q = ikFrei(p, a, q0, n), e = fk(q, T)[5].elements, c = Math.cos(w), s = Math.sin(w),
+    x = c * e[0] + s * e[1], y = c * e[4] + s * e[5]; // gewünschte Richtung in den Achsen des Flansches
+  q[5] -= Math.atan2(x, y);
+  return q;
+}
 const mat = (c, r, x = {}) => new THREE.MeshPhysicalMaterial({
   color: new THREE.Color().setRGB(...c),
   roughness: r,

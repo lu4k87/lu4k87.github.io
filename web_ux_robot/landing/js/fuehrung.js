@@ -1,9 +1,10 @@
 // Führung der Greiferspitze: folgen (Handsteuerung), fahren (geplante Strecke), greifen, halten
 import * as THREE from 'three';
-import { ik, ikFrei } from './arm.js';
+import { ik, ikFrei, ikLage } from './arm.js';
 import { klemm, sanft, winkelnah } from './hilfe.js';
 const V = THREE.Vector3;
 export const HEIM = new V(0.27, 0, 0.26);
+const UNTEN = new V(0, 0, -1);
 export class Fuehrung {
   constructor(arm) {
     this.arm = arm;
@@ -136,7 +137,10 @@ export class Fuehrung {
     const k = 1 - Math.exp(-dt / this.traege);
     this.p.lerp(this.ziel, k);
     this.w += (this.zw - this.w) * k;
-    this.q = this.achse ? ikFrei(this.p, this.achse, this.q, 12) : ik(this.p, this.q, this.w);
+    /* Kommt der Greifer schräg aus einem Kapitel, richtet er sich weich auf statt in einem Bild */
+    const schraeg = !this.achse && this.arm.achse.z > -0.999996;
+    if (schraeg) this.q = ikLage(this.p, this.a.copy(this.arm.achse).lerp(UNTEN, 1 - Math.exp(-dt * 6)).normalize(), this.q, this.w);
+    else this.q = this.achse ? ikFrei(this.p, this.achse, this.q, 12) : ik(this.p, this.q, this.w);
     this.arm.stelle(this.q);
     this.v += (this.p.distanceTo(this.alt) / Math.max(dt, 1e-3) - this.v) * Math.min(1, dt * 12);
     this.alt.copy(this.p);

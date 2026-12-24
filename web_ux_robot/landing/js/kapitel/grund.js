@@ -1,31 +1,58 @@
 // Grundlage: sechs Gelenke · Digital Twin mit Vorschau · Übersicht aller Komponenten
 import * as THREE from 'three';
-import { ladeArm, ik, fk } from '../arm.js';
+import { ladeArm, ik, ikLage, fk } from '../arm.js';
 import { Faden, kreis } from '../faden.js';
 import { farbe, uni } from '../buehne.js';
 import { HEIM } from '../fuehrung.js';
 import { rund, bauU } from '../teile.js';
 import { patch, tiefe } from '../stoffe.js';
-import { klemm, stufe, sanft, misch, nach, rad, T, winkelnah } from '../hilfe.js';
+import { RUHIG, klemm, stufe, sanft, misch, nach, rad, T, winkelnah } from '../hilfe.js';
 const V = THREE.Vector3, v = new V(), n = new V(), e1 = new THREE.Plane();
 
-/** Zeiger auf die senkrechte Ebene durch den Arm, die zur Kamera schaut */
-function zeigerAmArm(A, aus) {
+/** Zeiger auf die senkrechte Ebene durch den Punkt bei, die zur Kamera schaut */
+function zeigerAmArm(A, bei, aus) {
   const K = A.B.K, R = A.regie, g = A.griffe;
   g.strahl.setFromCamera({ x: A.maus.ex / innerWidth * 2 - 1, y: 1 - A.maus.ey / R.Hv * 2 }, K);
-  n.set(K.position.x, K.position.y, 0).normalize();
-  e1.setFromNormalAndCoplanarPoint(n, v.copy(n).multiplyScalar(0.16));
+  n.subVectors(K.position, bei).setZ(0).normalize();
+  e1.setFromNormalAndCoplanarPoint(n, bei);
   return g.strahl.ray.intersectPlane(e1, aus);
 }
 
 /** Drehachsen im Kapitel „Sechs Gelenke“: Anfang und Ende je Gelenk entlang seiner Achse (m ab Gelenkmitte) */
 const ACHSEN = [[-0.22, 0.13], [-0.26, 0.13], [-0.13, 0.26], [-0.1, 0.18], [-0.24, 0.13], [-0.19, 0.03]];
 
+/** Kameralage auf dem Bogen um den Arm: Winkel um den Sockel (0 = von vorn), Höhe (beide °), Abstand (m) */
+const umArm = (w, h, r) => ({
+  c: [0.105 + Math.cos(w * rad) * Math.cos(h * rad) * r, Math.sin(w * rad) * Math.cos(h * rad) * r, 0.265 + Math.sin(h * rad) * r],
+  t: [0.105, 0, 0.265], f: 27, b: 0.004
+});
+/** Weg der Greiferspitze: gerade Strecken bis p in s Sekunden, abgestimmt auf die Kamerafahrt (von der Seite hoch, von vorn quer).
+ *  kipp = Neigung des Greifers nach x, y; ohne Angabe lehnt er sich mit zur Seite (lehn). So drehen alle sechs Gelenke. */
+const WEG = [
+  { p: [0.29, 0, 0.087], s: 4.8 },
+  { p: [0.29, 0, 0.315], s: 4.5 },
+  { p: [0.25, 0.2, 0.24], s: 4.5 },
+  { p: [0.25, -0.2, 0.24], s: 6.4 },
+  { p: [0.25, -0.2, 0.24], s: 3.6, kipp: [0.3, 0.2] }
+];
+const lehn = (y) => klemm(1.75 * y, -0.4, 0.4), RUNDE = WEG.reduce((s, w) => s + w.s, 0);
+for (const w of WEG) {
+  w.kipp ||= [0, lehn(w.p[1])];
+  w.p = new V(...w.p);
+}
+/** Stand t (s) auf dem Weg: i = Ziel der Strecke, k = Anteil darauf */
+const aufWeg = (t) => {
+  for (let i = 1; ; i = (i + 1) % WEG.length) {
+    if (t < WEG[i].s || !i) return { i, k: sanft(klemm(t / WEG[i].s)) };
+    t -= WEG[i].s;
+  }
+};
+
 export const gelenke = {
-  kamera: [
-    { c: [0.62, -1.28, 0.42], t: [0.10, 0, 0.255], f: 27, b: 0.004 },
-    { c: [0.30, -1.34, 0.40], t: [0.11, 0, 0.255], f: 27, b: 0.004 }
-  ],
+  /* langsamer Bogen vorn um den Roboter herum: von seiner einen Seite zur anderen (User 2026-12-25) */
+  kamera: [umArm(-48, 4, 1.3), umArm(-24, 9, 1.34), umArm(3, 12, 1.38), umArm(30, 8, 1.34), umArm(55, 1, 1.3)],
+  dauer: 22,
+  ruhe: 0,
   ring: -0.6,
   async bau(A, k) {
     const g = new THREE.Group();
@@ -75,6 +102,70 @@ export const gelenke = {
     }
     let hand = null, letzt = 0;
     const ziel = new V(0.29, 0, 0.2), start = new V(), tv = new V();
+    /* Greifer: Spitze p, Neigung n, Drehung w; ab = Lage, von der er weich auf den Weg geht (an 0…1) */
+    const L = { p: new V(), n: [0, 0], w: 0 }, ab = { p: new V(), n: [0, 0], w: 0 }, achse = new V();
+    let uhr = 0, an = 0, frei = false;
+    const losgehen = () => {
+      const a = A.arm.achse;
+      L.p.copy(F.p);
+      L.n = [-a.x / a.z, -a.y / a.z];
+      L.w = F.w;
+      ab.p.copy(L.p);
+      ab.n = [...L.n];
+      ab.w = L.w;
+      an = 0;
+      frei = false;
+    };
+    const fuehre = (dt, q) => {
+      if (F.stopp) return null;
+      const d = Math.min(dt, 0.05), auto = A.selbst(3);
+      if (Array.isArray(hand)) {
+        ziel.addScaledVector(tv.setFromMatrixColumn(A.B.K.matrixWorld, 0).setZ(0).normalize(), hand[0] * d * 0.14); // „rechts“ gilt im Bild, egal wo die Kamera steht
+        ziel.z += hand[1] * d * 0.14;
+      }
+      if (hand === 'zeiger') { // in jedem Bild neu: Die Kamera rollt noch aus, die Spitze bleibt trotzdem unter dem Zeiger
+        const p = zeigerAmArm(A, start, tv);
+        if (p) ziel.copy(F.klemme(p));
+      }
+      if (hand) frei = true;
+      else if (frei && auto) losgehen();
+      if (frei) {
+        L.p.lerp(F.klemme(ziel), 1 - Math.exp(-d / 0.05));
+        L.n = [nach(L.n[0], 0, 5, d), nach(L.n[1], lehn(L.p.y), 5, d)];
+        L.w = nach(L.w, 0, 5, d);
+      } else {
+        if (auto) uhr = (uhr + d) % RUNDE;
+        an = RUHIG ? 1 : Math.min(1, an + d / 1.6);
+        const { i, k } = aufWeg(uhr), a = WEG[(i || WEG.length) - 1], b = WEG[i], g = sanft(an);
+        L.p.lerpVectors(ab.p, tv.lerpVectors(a.p, b.p, k), g);
+        L.n = [0, 1].map((j) => misch(ab.n[j], misch(a.kipp[j], b.kipp[j], k), g));
+        L.w = misch(ab.w, 0, g);
+      }
+      F.zw = L.w;
+      return ikLage(L.p, achse.set(...L.n, -1).normalize(), q, L.w);
+    };
+    /* gestrichelt: die Gerade, auf der die Spitze gerade fährt; beim Ziehen das Lot durch die Spitze */
+    let lotI = 1, lotK = 0;
+    const lotA = new V(), lotB = new V();
+    const zeigeLot = (e, dt) => {
+      const i = frei ? -1 : aufWeg(uhr).i;
+      if (i !== lotI) {
+        lotK = nach(lotK, 0, 9, dt);
+        if (lotK < 0.03) lotI = i;
+      }
+      if (lotI < 0) {
+        lotA.copy(A.arm.spitze).setZ(0.05);
+        lotB.copy(lotA).setZ(0.38);
+      } else {
+        const a = WEG[(lotI || WEG.length) - 1].p, b = WEG[lotI].p;
+        tv.subVectors(b, a).normalize().multiplyScalar(0.04);
+        lotA.copy(a).sub(tv);
+        lotB.copy(b).add(tv);
+      }
+      if (i === lotI) lotK = nach(lotK, +(lotA.distanceTo(lotB) > 0.01), 5, dt);
+      lot.setze([lotA, lotB]);
+      lot.U.uK.value = e * 0.8 * lotK;
+    };
     A.griffe.neu({
       kap: k,
       name: ['Greiferspitze bewegen', 'Move the gripper tip'],
@@ -82,16 +173,17 @@ export const gelenke = {
       ort: () => A.arm.spitze,
       beginn: () => {
         start.copy(F.p);
+        ziel.copy(F.p);
         hand = true;
       },
-      zieh: (dx, dy, e) => {
-        const p = zeigerAmArm(A, tv);
-        if (p) ziel.copy(F.klemme(p));
+      zieh: () => {
+        hand = 'zeiger';
       },
       ende: () => {
         hand = null;
       },
       taste: (a, b) => {
+        if (!frei) ziel.copy(F.p);
         hand = a || b ? [a, b] : null;
       }
     });
@@ -99,23 +191,18 @@ export const gelenke = {
       gruppe: g,
       fuehrt: true,
       teile: {},
-      bild({ e, aktiv, t, dt }) {
+      /* Wer dreht, zieht oder tippt, bekommt eine ruhige Kamera; drei Sekunden später fährt sie weiter */
+      haelt: () => !!hand || A.regie.zieht || !A.selbst(3),
+      an() {
+        uhr = 0;
+        hand = null;
+        losgehen();
+        F.eigen = fuehre;
+      },
+      bild({ e, t, dt }) {
         g.visible = e > 0.01;
         if (!g.visible) return;
-        if (aktiv) {
-          if (Array.isArray(hand)) {
-            ziel.z += hand[1] * dt * 0.14;
-            ziel.x += hand[0] * dt * 0.14;
-          } else if (!hand && A.selbst(3)) {
-            const s = 0.5 - 0.5 * Math.cos(t * 0.85);
-            ziel.lerp(v.set(0.29, 0, 0.075 + 0.27 * s), 1 - Math.exp(-dt * 3));
-          }
-          F.klemme(ziel);
-          F.folge(v.copy(ziel), 0);
-        }
-        const S = A.arm.spitze;
-        lot.setze([v.set(S.x, S.y, 0.05).clone(), new V(S.x, S.y, 0.38)]);
-        lot.U.uK.value = e * 0.8;
+        zeigeLot(e, dt);
         for (let i = 0; i < 6; i++) {
           const E = A.arm.M[i].elements, q = A.arm.q[i], c = Math.cos(-q), s = Math.sin(-q);
           o.set(E[12], E[13], E[14]);
