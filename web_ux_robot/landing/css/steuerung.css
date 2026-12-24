@@ -14,6 +14,50 @@ html.fuehrt .text button, html.fuehrt .text a {
 html.zeigt, html.zeigt main {
   cursor: pointer;
 }
+/* Bildschirm in der Szene (js/schirm.js lupe): Klick fährt davor und zurück, wie bei den Live-Fenstern */
+html.zeigt[data-kapitel="ui"], html.zeigt[data-kapitel="ui"] main {
+  cursor: zoom-in;
+}
+html.zeigt.nah, html.zeigt.nah main {
+  cursor: zoom-out;
+}
+.griff.lupe {
+  display: grid;
+  place-items: center;
+  margin: calc(var(--mass) * -1 - 8px) 0 0 calc(var(--mass) * -1);
+  border-radius: 4px;
+}
+.griff.lupe::before {
+  border: 1px solid var(--linie);
+  border-radius: 4px;
+  background: var(--flaeche);
+}
+.griff.lupe:hover::before {
+  transform: none;
+  background: color-mix(in srgb, var(--fg) 12%, var(--flaeche));
+}
+.griff.da.lupe::after {
+  content: none;
+}
+.griff.lupe > span {
+  position: relative;
+  display: grid;
+}
+.griff.lupe svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.griff.lupe .zu, .griff.lupe[aria-expanded="true"] .auf {
+  display: none;
+}
+.griff.lupe[aria-expanded="true"] .zu {
+  display: block;
+}
 
 .blatt {
   position: relative;

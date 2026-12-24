@@ -114,6 +114,7 @@ export class Regie {
     this.zZeit = 0.22;
     this.zoomAuf(0); // zoom, zSoll: Verhältnis zum Abstand der Kapitelansicht, logarithmisch: < 0 näher, > 0 weiter weg
     this.weiter = null;
+    this.nahK = 0; // 0 = Ansicht des Kapitels, 1 = gerade vor der Fläche aus vorFlaeche()
     for (const k of kap) k.poses = (k.kamera || []).map((o) => lage({ s: k.schmal, ...o }));
     this.messen();
     this.g = this.soll();
@@ -203,6 +204,7 @@ export class Regie {
     if (d) n.schub = 0; // ein zu hoher Text beginnt oben
     if (d && !(n.te > 0.01)) n.lauf = 0;
     this.start = steht || !weich ? null : this.abflug(this.poseVon(this.kap[i], zurueck ? 1 : 0));
+    this.nahWeg();
     this.zoomAuf(0);
     this.zoomU = null;
     this.gerade(true);
@@ -249,6 +251,7 @@ export class Regie {
   stelle(g, i = Math.max(0, this.kap.findLastIndex((k) => g - k.s >= -0.03))) {
     this.weiter = { i, ziel: g, fertig: true };
     this.g = g;
+    this.nahWeg();
     this.zoomAuf(0);
     this.zoomU = this.start = null;
     this.sprung();
@@ -287,9 +290,56 @@ export class Regie {
     const [a, b] = this.grenzen(k);
     this.zSoll = klemm(this.zSoll + d, a, b);
   }
+  /** Gerade vor eine Fläche fahren, bis sie die freie Bühne füllt (Klick auf einen Bildschirm); null = zurück zur Ansicht des Kapitels.
+   *  o: m Mesh, dessen Vorderseite nach −y zeigt · mass [b, h] in m, samt Rahmen · um(an) meldet den Wechsel */
+  vorFlaeche(o) {
+    if (o === this.nah) return;
+    this.nah?.um?.(false);
+    this.nah = o;
+    if (o) {
+      this.nahZiel = o;
+      this.zoomAuf(0);
+      this.zoomU = null;
+      this.gerade();
+    }
+    o?.um?.(true);
+  }
+  /** Sofort weg von der Fläche: die neue Fahrt beginnt schon an der jetzigen Kameralage */
+  nahWeg() {
+    this.vorFlaeche(null);
+    this.nahK = this.nahKV = 0;
+  }
+  /** Kameralage P auf dem Weg vor die Fläche */
+  mitFlaeche(P, dt) {
+    const an = +!!this.nah;
+    if (RUHIG) this.nahK = an;
+    else feder(this, 'nahK', an, 0.34, dt);
+    if (Math.abs(an - this.nahK) < 5e-4 && Math.abs(this.nahKV || 0) < 5e-3) this.nahK = an;
+    if (!this.nahK) return P;
+    const { m, mass } = this.nahZiel, g = m.matrixWorld.getMaxScaleOnAxis(), b = mass[0] * g, h = mass[1] * g, F = this.frei, c = this.nahP ||= new V(), n = this.nahQ ||= new V();
+    m.getWorldPosition(c);
+    n.set(0, -1, 0).transformDirection(m.matrixWorld);
+    /* Platz: unter der Kopfzeile und dem Knopf (.lupe), über der Werteanzeige */
+    const o = Math.max(F.y, this.kopf) + 56, u = (this.hud ? this.hud.y : F.y + F.h) - 14, r = F.w - (this.quer ? 36 : 16),
+      hoch = Math.max(h * F.h / (u - o), b * F.h / r), f = 24,
+      eng = Math.max(1, (this.quer ? 1.02 : 0.98) / (F.w / F.h)), d = hoch / (2 * Math.tan(f * rad / 2) * eng) * Math.exp(this.zoom);
+    return mischLage(P, {
+      r: d * Math.hypot(n.x, n.y),
+      w: Math.atan2(n.y, n.x),
+      z: d * n.z,
+      t: [c.x, c.y, c.z],
+      f,
+      b: 0,
+      fo: d,
+      v: [0, ((o + u) / 2 - F.y) / F.h - 0.5],
+      vs: 0,
+      s: 1
+    }, klemm(this.nahK));
+  }
   /** Ansicht des Kapitels wiederherstellen */
   heim() {
     this.start = this.abflug(null);
+    this.nahWeg();
     this.zoomAuf(0);
     this.zoomU = null;
     this.gerade(true);
@@ -431,7 +481,10 @@ export class Regie {
         k.e = k.te;
       }
     });
-    if (akt !== this.akt && !this.quer) this.gerade();
+    if (akt !== this.akt && !this.quer) {
+      this.gerade();
+      this.vorFlaeche(null);
+    }
     this.akt = akt;
     this.mitlaufen();
   }
@@ -589,7 +642,7 @@ export class Regie {
       feder(this, 'zoom', this.zFolge, this.zZeit, dt);
     }
     if (Math.abs(this.zSoll - this.zoom) < 1e-4 && Math.abs(this.zoomV) < 1e-3) this.zoom = this.zSoll;
-    P = this.vorWand(this.herum(P));
+    P = this.mitFlaeche(this.vorWand(this.herum(P)), dt);
     this.imRaum(P);
     this.ort(P, this.dreh, this.neig, cam.position);
     this.auge = cam.position;

@@ -121,6 +121,7 @@ export const ui = {
     );
     void G;
     return {
+      ...s.lupe(k, [0.614, 0.356]),
       gruppe: P.g,
       fuehrt: true,
       teile: B.teile,

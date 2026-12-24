@@ -2,9 +2,8 @@
 // Ebene 1 = Arm und Teile (wie twin.js) · 3 = nur im Fenster · 4 = Oberfläche im Fenster, unverfälscht in Bildschirmauflösung darüber
 import * as THREE from 'three';
 import { welten } from './kapitel/szenen.js';
-import { klemm, misch, nach, stufe, sprachlich, RUHIG } from './hilfe.js';
+import { klemm, misch, nach, stufe, sprachlich, RUHIG, KNOPF } from './hilfe.js';
 
-const KNOPF = `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="auf" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="zu" d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/></svg>`;
 const LUFT = 24;
 /** alle Kinder zusätzlich (nur = ausschließlich) auf eine Ebene legen */
 export const ebene = (o, n, nur) => {

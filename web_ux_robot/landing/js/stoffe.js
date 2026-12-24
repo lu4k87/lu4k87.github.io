@@ -6,7 +6,7 @@ const W = {
   glanzschwarz: { c: [0.006, 0.0062, 0.0068], r: 0.16, cc: 1, ccr: 0.05 },
   chrom: { c: [0.60, 0.605, 0.62], m: 1, r: 0.17 },
   stahl: { c: [0.30, 0.31, 0.325], m: 1, r: 0.33 },
-  alu: { c: [0.66, 0.67, 0.68], m: 1, r: 0.36, koern: 0.4 },
+  alu: { c: [0.66, 0.67, 0.68], m: 1, r: 0.36, koern: 0.4, grenze: 0.55 },
   alu_dunkel: { c: [0.085, 0.09, 0.095], m: 1, r: 0.38, koern: 0.3 },
   weiss: { c: [0.80, 0.80, 0.785], r: 0.42, sp: 0.5, koern: 0.18 },
   weiss_glanz: { c: [0.82, 0.82, 0.81], r: 0.24, cc: 0.6, ccr: 0.12 },
@@ -86,7 +86,7 @@ export function machStoff(name, o = {}) {
   }
   m.name = name;
   m.userData.w = w;
-  return patch(m, { muster: w.muster || 0, korn: w.koern || 0, ao: true, bau: o.bau, matt: o.matt });
+  return patch(m, { muster: w.muster || 0, korn: w.koern || 0, ao: true, bau: o.bau, matt: o.matt, grenze: w.grenze });
 }
 /** Schatten, der mit dem Aufbau eines Geräts wächst und schwindet, statt als ganze Form stehen zu bleiben */
 export function bauTiefe(bau) {
@@ -123,14 +123,15 @@ export function tiefe(deck = { value: 1 }) {
   };
   return m;
 }
-/** ao = Attribut „ao“ nutzen · matt = entspiegeltes Displayglas · bau = {uBau, uVon, uBis, uAchse}: Teil baut sich entlang der Achse auf; fertig aufgebaut (uBau = 1) wird nichts mehr weggeschnitten, das Teil darf sich dann frei bewegen · welle = {uRadius, uInnen}: Welt wächst als Kugelwelle */
-export function patch(m, { muster = 0, korn = 0, ao = false, bau = null, welle = null, matt = false } = {}) {
+/** ao = Attribut „ao“ nutzen · matt = entspiegeltes Displayglas · grenze = Spiegelung läuft weich gegen diese Helligkeit (große ebene Metallflächen überstrahlen sonst grell weiß) · bau = {uBau, uVon, uBis, uAchse}: Teil baut sich entlang der Achse auf; fertig aufgebaut (uBau = 1) wird nichts mehr weggeschnitten, das Teil darf sich dann frei bewegen · welle = {uRadius, uInnen}: Welt wächst als Kugelwelle */
+export function patch(m, { muster = 0, korn = 0, ao = false, bau = null, welle = null, matt = false, grenze = 0 } = {}) {
   const fein = muster || korn;
   m.defines = { ...(m.defines || {}), MUSTER: muster, KORN: (korn || 0).toFixed(3) };
   if (bau) m.defines.BAU = 1;
   if (welle) m.defines.WELLE = 1;
   if (ao) m.defines.AOV = 1;
   if (matt) m.defines.MATT = 1;
+  if (grenze) m.defines.GRENZE = grenze.toFixed(3);
   if (fein) m.defines.FEIN = 1;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uni, bau || {}, welle || {});
@@ -174,6 +175,9 @@ export function patch(m, { muster = 0, korn = 0, ao = false, bau = null, welle =
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       #ifdef MATT
       reflectedLight.indirectSpecular/=1.+reflectedLight.indirectSpecular/.010; clearcoatSpecularIndirect/=1.+clearcoatSpecularIndirect/.018; clearcoatSpecularDirect/=1.+clearcoatSpecularDirect/.12;
+      #endif
+      #ifdef GRENZE
+      { vec3 sp=reflectedLight.directSpecular+reflectedLight.indirectSpecular; float hell=max(sp.r,max(sp.g,sp.b)),k=1./(1.+max(0.,hell-GRENZE*.5)/(GRENZE*.5)); k=hell>GRENZE*.5?(GRENZE*.5+(hell-GRENZE*.5)*k)/hell:1.; reflectedLight.directSpecular*=k; reflectedLight.indirectSpecular*=k; }
       #endif`)
       .replace('#include <opaque_fragment>', `
       #if defined(BAU)||defined(WELLE)
@@ -181,6 +185,6 @@ export function patch(m, { muster = 0, korn = 0, ao = false, bau = null, welle =
       #endif
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => [muster, korn, !!ao, !!bau, !!welle, !!matt].join('|');
+  m.customProgramCacheKey = () => [muster, korn, !!ao, !!bau, !!welle, !!matt, grenze].join('|');
   return m;
 }

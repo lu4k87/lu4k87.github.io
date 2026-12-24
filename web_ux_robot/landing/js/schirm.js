@@ -1,6 +1,6 @@
 // Bildschirm mit echter Oberfläche: Aufnahme mit durchsichtigem 3D-Fenster (dahinter der Twin live), gedrückte Tasten, laufende Zahlen
 import * as THREE from 'three';
-import { klemm, nach, stufe } from './hilfe.js';
+import { klemm, nach, stufe, KNOPF } from './hilfe.js';
 const V = THREE.Vector3,
   lader = new THREE.TextureLoader(),
   speicher = new Map(),
@@ -207,6 +207,32 @@ export class Schirm {
     strahl.setFromCamera(h2, this.A.B.K);
     const t = strahl.intersectObject(this.m, false)[0];
     return t ? [t.uv.x * this.px[0], (1 - t.uv.y) * this.px[1]] : null;
+  }
+  /** Klick auf den Bildschirm: Kamera fährt gerade davor, noch ein Klick (oder Escape) zurück – wie bei den Live-Fenstern (fenster.js).
+   *  mass = Bildschirm samt Rahmen in m. Liefert klick/ueber für das Kapitel; der Knopf an der Ecke gilt auch für Tastatur und Vorleser */
+  lupe(k, mass) {
+    const R = this.A.regie, W = document.documentElement, da = () => this.m.visible && this.U.uAn.value > 0.6, p = new V(),
+      ziel = { m: this.m, mass, um: (an) => {
+        G.b.setAttribute('aria-expanded', an);
+        W.classList.toggle('nah', an);
+      } },
+      um = () => {
+        R.vorFlaeche(R.nah === ziel ? null : ziel);
+        this.A.schmutz = true;
+      },
+      G = this.A.griffe.neu({
+        kap: k,
+        name: ['Bildschirm vergrößern', 'Enlarge screen'],
+        art: 'knopf lupe',
+        zeichen: KNOPF,
+        mass: 40,
+        klick: um,
+        an: da,
+        ort: () => this.m.localToWorld(p.set(mass[0] / 2, 0, mass[1] / 2))
+      });
+    G.b.setAttribute('aria-expanded', 'false');
+    G.b.dataset.auditIgnore = ''; /* liegt auf der festen Bühne, der Text läuft schmal darunter durch */
+    return { klick: (e) => { if (da() && this.treffer(e.clientX, e.clientY)) um(); }, ueber: (e) => da() && !!this.treffer(e.clientX, e.clientY) };
   }
   /** Tasten des Bildschirms als echte Knöpfe über dem 3D-Bild (Maus, Finger, Tastatur) */
   knoepfe(k, liste, doppelt = false) {

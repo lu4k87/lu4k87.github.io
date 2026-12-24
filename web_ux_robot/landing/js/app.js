@@ -345,6 +345,12 @@ addEventListener('keydown', (e) => {
   e.preventDefault();
   tu();
 });
+/* Escape: weg vom vergrößerten Bildschirm */
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || e.defaultPrevented || !A.regie?.nah || $('#menue').open) return;
+  A.regie.vorFlaeche(null);
+  A.schmutz = true;
+});
 /* Doppelklick auf die freie Fläche: Ansicht zurück */
 addEventListener('dblclick', (e) => {
   if (!A.regie || RUHIG || !frei(e)) return;
@@ -601,7 +607,7 @@ function standbild(dt) {
   }
   const R = A.regie,
     bewegt = Math.abs(R.soll() - R.g) > 1e-4 || A.hell !== (W.dataset.theme === 'light' ? 1 : 0) || R.zieht ||
-      Math.abs(R.dSoll - R.dreh) + Math.abs(R.nSoll - R.neig) + Math.abs(R.zSoll - R.zoom) > 3e-3 || !!R.start || R.rollt;
+      Math.abs(R.dSoll - R.dreh) + Math.abs(R.nSoll - R.neig) + Math.abs(R.zSoll - R.zoom) > 3e-3 || Math.abs(+!!R.nah - R.nahK) > 1e-3 || !!R.start || R.rollt;
   if (A.schmutz || bewegt) {
     A.schmutz = false;
     schritt(RUHIG || !bewegt ? 1e-3 : dt);

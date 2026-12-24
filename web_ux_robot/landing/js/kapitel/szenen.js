@@ -1299,7 +1299,7 @@ export const sz_labor = {
     const eb = schein(
       new THREE.PlaneGeometry(0.11, 0.075).rotateX(Math.PI / 2),
       `float y=u.y; float s=abs(y-uP); a=(smoothstep(.035,.0,s)*.95+exp(-max(uP-y,0.)*9.)*step(y,uP)*.28)*smoothstep(.5,.42,abs(u.x-.5));`,
-      { farbe: farbe('akzent'), u: { uP: { value: 0 } }, ordnung: 8 }
+      { farbe: farbe('akzent'), kopf: 'uniform float uP;', u: { uP: { value: 0 } }, ordnung: 8 }
     );
     eb.position.set(SC.x, SC.y, 0.07);
     eb.rotation.z = 92 * rad;
