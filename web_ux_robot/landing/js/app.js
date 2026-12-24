@@ -419,7 +419,7 @@ function werte(dt) {
   wx.textContent = mm(F.p.x);
   wy.textContent = mm(F.p.y);
   wz.textContent = mm(F.p.z);
-  const s = F.stopp ? 'stopp' : F.v > 0.006 ? 'faehrt' : 'bereit';
+  const s = F.stopp ? 'stopp' : F.v > 0.006 || Math.abs(F.zw - F.w) > 0.02 ? 'faehrt' : 'bereit';
   if (s + istEn() !== hudS) {
     hudS = s + istEn();
     hud.dataset.zustand = s;

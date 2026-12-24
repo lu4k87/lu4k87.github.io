@@ -249,6 +249,7 @@ export const pad = {
       art: 'weit',
       da: da(-1, 0.45)
     });
+    let faehrt = null; /* Fahrtasten im Kapiteltext: Weltachsen wie beschriftet, der Stick zeigt die Fahrt aus Sicht der Kamera */
     /** eigenes Gamepad lesen (falls angeschlossen) */
     const lies = () => {
       const g = [...(navigator.getGamepads?.() || [])].find((x) => x && x.connected && x.axes.length >= 2);
@@ -278,8 +279,11 @@ export const pad = {
       fuehrt: true,
       teile: B.teile,
       an: () => B.an(),
+      halt: (id, an) => {
+        faehrt = an ? new V().setComponent('xyz'.indexOf(id[0]), id[1] === '+' ? 1 : -1) : null;
+      },
       aus: () => {
-        zug = tast = null;
+        zug = tast = faehrt = null;
       },
       tu: {
         greifen() {
@@ -311,7 +315,10 @@ export const pad = {
             x = z[0];
             y = z[1];
           }
-          if (x || y || h) ein = u.set(S.rx * x + S.vx * y, S.ry * x + S.vy * y, h).multiplyScalar(0.19);
+          if (faehrt) {
+            h = faehrt.z;
+            ein = u.copy(faehrt).multiplyScalar(0.19);
+          } else if (x || y || h) ein = u.set(S.rx * x + S.vx * y, S.ry * x + S.vy * y, h).multiplyScalar(0.19);
           B.schritt(dt, ein, dw);
           if (h < -0.05 && F.ziel.z < (F.teil ? F.teil.h : 0) + 0.012) {
             if (t - rt0 > 0.4) {

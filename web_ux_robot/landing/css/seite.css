@@ -1603,7 +1603,7 @@ html.dreht, html.dreht * {
   }
 }
 @media not all and (hover: none) and (pointer: coarse) {
-  .tipp > .nur-finger, .bedienung.nur-finger {
+  .tipp > .nur-finger {
     display: none;
   }
 }
@@ -1710,106 +1710,240 @@ html.dreht, html.dreht * {
 .nachlesen:hover {
   text-decoration-color: currentColor;
 }
-/* Zwei Reiter unter dem Einleitungstext (js/reiter.js). Beide Fächer teilen sich eine Fläche: Beim Wechsel verschiebt sich nichts */
-.reiter {
+/* Ein Feld im Kapiteltext: links die Bedienung, rechts der Weg des Befehls, unten die Kennzahlen */
+.strecke {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--a1);
-  padding: var(--a1);
-  border-radius: var(--radius-karte);
-  background: var(--hauch-stark);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+  border: 1px solid var(--linie);
+  border-radius: var(--radius-tafel);
+  background: color-mix(in srgb, var(--flaeche) 72%, transparent);
 }
-html:not(.js) .reiter {
-  display: none;
-}
-.text > .reiter, .reiter + .faecher {
+.text > .strecke {
   margin-top: 1.25rem;
 }
-.reiter button {
+html:not(.js) .strecke, .ohne3d .strecke {
+  grid-template-columns: minmax(0, 1fr);
+}
+.s-l, .s-r {
+  padding: .7rem 1rem 1rem;
+}
+.s-l {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a3);
+}
+.s-l + .s-r {
+  border-left: 1px solid var(--linie);
+}
+html:not(.js) .s-r, .ohne3d .s-r {
+  border-left: 0;
+}
+.strecke h3 {
+  font-size: 1.3rem;
+  line-height: 1.25;
+}
+.s-k, .s-r > h3 {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: var(--a2);
-  min-height: 2.75rem;
-  padding: .25rem var(--a2);
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  font-size: var(--t-daten);
-  font-weight: 700;
-  line-height: 1.25;
-  cursor: pointer;
+  min-height: 2.25rem;
 }
-.reiter button:hover {
-  background: var(--hauch-stark);
+.s-r > h3 {
+  margin-bottom: var(--a3);
 }
-.reiter button[aria-selected="true"] {
-  background: var(--akzent);
-  color: var(--auf-akzent);
+.s-k .taste {
+  min-height: 2.25rem;
+  padding: .1rem .7rem;
+  white-space: nowrap;
 }
-.faecher {
+.strecke .kreuz {
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) .15rem minmax(0, .9fr);
+}
+.kreuz .taste {
+  flex-direction: column;
+  gap: .1rem;
+  min-height: 3.75rem;
+  padding: .35rem .25rem;
+  font-size: var(--t-klein);
+}
+.kreuz .ico {
+  width: 1.375rem;
+  height: 1.375rem;
+  color: var(--akzent);
+}
+.kreuz .gedrueckt .ico {
+  color: inherit;
+}
+.kreuz :is([data-halt="x-"], [data-halt="z-"]) .ico {
+  rotate: 180deg;
+}
+.kreuz [data-halt="y+"] .ico {
+  rotate: -90deg;
+}
+.kreuz [data-halt="y-"] .ico {
+  rotate: 90deg;
+}
+/* Listen von Befehlen: je Zeile einer, gleich breit */
+.strecke .sag {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  gap: .4rem;
 }
-.fach {
+.strecke .sag .taste {
+  justify-content: flex-start;
+  min-height: 2.5rem;
+  text-align: left;
+}
+.strecke .sag:has(> :nth-child(6)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.strecke .sag:has(> :nth-child(6)) .taste {
+  padding-inline: .5rem;
+  white-space: nowrap;
+  font-size: var(--t-klein);
+}
+.strecke .sag > :nth-child(7) {
+  grid-column: 1 / -1;
+}
+.strecke .bedienung > .halt:only-child {
+  width: 100%;
+  min-height: 5.5rem;
+}
+.strecke .bedienung > .taste:not(:only-child) {
+  flex: 1 1 auto;
+  min-height: 2.5rem;
+  padding-inline: .5rem;
+  font-size: var(--t-klein);
+  white-space: nowrap;
+}
+.strecke .paar {
+  flex: 1 1 100%;
+}
+.strecke .paar .taste {
+  flex: 1 1 0;
+  min-height: 2.5rem;
+  padding-inline: .5rem;
+  font-size: var(--t-klein);
+  white-space: nowrap;
+}
+.stapelfeld {
+  display: grid;
+}
+.stapelfeld > * {
   grid-area: 1 / 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 1.25rem;
 }
-.fach[hidden] {
+.stapelfeld:has(.frage:not([hidden])) > .tipp, .stapelfeld > :has(> .frage[hidden]) {
   visibility: hidden;
 }
-html:not(.js) .fach {
-  grid-area: auto;
-  visibility: visible;
-  margin-bottom: var(--a5);
+.stapelfeld .frage {
+  font-size: var(--t-daten);
+  line-height: 1.35;
 }
-.fach > .zahlen {
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--linie);
+.strecke .regler {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
 }
-/* Befehlsweg: je Station eine Zeile, Pfeil im Zwischenraum */
+.strecke .frage p {
+  flex-basis: 100%;
+  margin: 0;
+}
+/* Befehlsweg: je Station eine Zeile; die Kreise leuchten nacheinander auf, solange der Arm fährt */
 .weg-k {
   display: grid;
-  grid-template-columns: 1.5rem max-content minmax(0, 1fr);
-  column-gap: var(--a4);
-  row-gap: 1.35rem;
+  gap: .7rem;
   font-size: var(--t-daten);
-  line-height: 1.55;
+  line-height: 1.35;
 }
 .weg-k li {
   position: relative;
-  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 1.5rem 9.5rem minmax(0, 1fr);
-  grid-template-columns: subgrid;
-  align-items: start;
+  grid-template-columns: 2.375rem minmax(0, 1fr);
+  column-gap: var(--a3);
+  align-content: center;
 }
 .weg-k .z {
-  width: 1.5rem;
-  height: 1.5rem;
+  grid-row: 1 / 3;
+  align-self: center;
+  width: 2.375rem;
+  height: 2.375rem;
+  padding: .5rem;
+  border: 1px solid var(--linie-stark);
+  border-radius: 50%;
+  background: var(--bg);
   color: var(--akzent);
+  transition: background-color .2s var(--aus), color .2s var(--aus);
+}
+.weg-k b, .weg-k b + span {
+  grid-column: 2;
 }
 .weg-k b + span {
+  font-size: var(--t-klein);
   text-wrap: pretty;
+}
+.weg-k li + li::before {
+  content: "";
+  position: absolute;
+  left: calc(1.1875rem - 1px);
+  top: -.7rem;
+  width: 2px;
+  height: .7rem;
+  background: var(--linie-stark);
+  transition: background-color .2s var(--aus);
+}
+.strecke.an .weg-k .z {
+  border-color: var(--akzent);
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+.strecke.an .weg-k li + li::before {
+  background: var(--akzent);
+}
+.strecke.an li:nth-child(2) > .z, .strecke.an li:nth-child(2)::before {
+  transition-delay: .12s;
+}
+.strecke.an li:nth-child(3) > .z, .strecke.an li:nth-child(3)::before {
+  transition-delay: .24s;
+}
+.strecke.an li:nth-child(4) > .z, .strecke.an li:nth-child(4)::before {
+  transition-delay: .36s;
+}
+.strecke > .zahlen {
+  grid-column: 1 / -1;
+  padding: .7rem 1rem;
+  border-top: 1px solid var(--linie);
 }
 :is(.daten, .kette) + .mehr-k {
   padding-top: 0;
   border-top: 0;
 }
-.weg-k li + li::before {
-  content: "";
-  position: absolute;
-  left: .75rem;
-  top: -.8rem;
-  width: .42rem;
-  height: .42rem;
-  border: solid var(--fg);
-  border-width: 1.5px 1.5px 0 0;
-  translate: -50% -50%;
-  rotate: 135deg;
+/* Fakten in zwei Spalten: Name über dem Satz; der letzte steht bei ungerader Zahl allein über die ganze Breite */
+.daten.zwei {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--a5);
+  border-bottom: 0;
+  line-height: 1.4;
+}
+.daten.zwei > div {
+  grid-column: auto;
+  display: block;
+  padding-block: .55rem;
+}
+.daten.zwei dd {
+  padding-left: calc(1.2em + var(--a2));
+}
+.daten.zwei > div:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--a4);
+}
+.daten.zwei > div:last-child:nth-child(odd) dd {
+  padding-left: 0;
+}
+.skala .nachlesen {
+  margin-left: auto;
 }
 .zahlen {
   display: grid;
@@ -2032,11 +2166,12 @@ html.ruht .uhr-k circle + circle {
   .paarwahl a {
     min-height: 2.75rem;
   }
-  .weg-k {
-    grid-template-columns: 1.5rem minmax(0, 1fr);
+  .strecke {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .weg-k b + span {
-    grid-column: 2;
+  .s-l + .s-r {
+    border-left: 0;
+    border-top: 1px solid var(--linie);
   }
   .zahlen, .zahlen.z2 {
     grid-template-columns: minmax(0, 1fr);
@@ -2087,5 +2222,56 @@ html.ruht .uhr-k circle + circle {
   .mehr-k {
     gap: var(--a2);
     padding-top: var(--a2);
+  }
+}
+@media (max-width: 599px) {
+  .daten.zwei {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .strecke.an .weg-k :is(.z, li)::before, .strecke.an .weg-k .z {
+    transition-delay: 0s;
+  }
+}
+/* breit, aber niedrig (Laptop): das Feld und die Fakten rücken zusammen */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (max-height: 960px) {
+  .text:has(> .strecke) > * + *, .text > .strecke {
+    margin-top: .7rem;
+  }
+  .text:has(> .strecke) > .satz {
+    line-height: 1.5;
+  }
+  .s-l, .s-r {
+    padding: .45rem .85rem .7rem;
+  }
+  .s-l {
+    gap: var(--a2);
+  }
+  .s-r > h3 {
+    margin-bottom: var(--a1);
+  }
+  .strecke .weg-k {
+    gap: .45rem;
+    line-height: 1.3;
+  }
+  .weg-k li + li::before {
+    top: -.45rem;
+    height: .45rem;
+  }
+  .kreuz .taste {
+    min-height: 3.25rem;
+  }
+  .strecke .tipp {
+    line-height: 1.4;
+  }
+  .strecke > .zahlen {
+    padding-block: .45rem;
+  }
+  .daten.zwei {
+    line-height: 1.35;
+  }
+  .daten.zwei > div {
+    padding-block: .4rem;
   }
 }

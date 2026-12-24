@@ -342,12 +342,27 @@ export const touch = {
         tipp('heim');
         B.heim();
       }
-    }]);
+    }], true);
     return {
       gruppe: P.g,
       fuehrt: true,
       teile: B.teile,
       an: () => B.an(),
+      halt: (id, an) => HT.setze(id, an),
+      tu: {
+        heim() {
+          tipp('heim');
+          B.heim();
+        },
+        saug() {
+          tipp('saug');
+          if (!F.teil) B.greifer();
+        },
+        los() {
+          tipp('los');
+          if (F.teil) B.greifer();
+        }
+      },
       aus: () => { HT.t = {}; },
       bild({ e, aktiv, dt, t }) {
         P.zeige(stufe(e, 0.1, 0.8));
