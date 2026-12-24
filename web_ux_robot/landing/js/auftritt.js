@@ -105,7 +105,7 @@ export const KLEIN = [
       (s) => ({ n: 'touch', spiegel: s < 0, ort: [0.148 * s, -0.045, 0.004], dreh: [38, 0, -10 * s], mass: 0.94 })
     )
   },
-  { n: 'ml2', mass: 0.78, frei: 0.042, dreh: [0, 0, 90] },
+  { n: 'ml2', mass: 0.74, frei: 0.042, mittig: true, dreh: [0, 0, 90] },
   { n: 'leap', mass: 1.5, dreh: [0, 0, 90] },
   { n: 'mikro', mass: 0.62, dreh: [0, 0, 90] },
   { n: 'tobii', mass: 0.86, frei: 0.047, dreh: [0, 0, 90] },
@@ -159,6 +159,8 @@ export async function ladeKlein(A) {
     g.visible = false;
     g.updateWorldMatrix(true, true);
     g.position.z = TELLER + (d.frei || 0) - box.setFromObject(g, true).min.z;
+    /* Nullpunkt an der Front statt in der Gerätemitte: über den Teller rücken */
+    if (d.mittig) g.position.sub(A.B.plaetze[i].worldToLocal(box.getCenter(new V())).setZ(0));
     g.updateWorldMatrix(true, true);
     box.setFromObject(g);
     bau.uVon.value = box.min.z - 0.004;
