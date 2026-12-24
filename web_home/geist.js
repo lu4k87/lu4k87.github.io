@@ -1,7 +1,7 @@
 /* Ghost-Ebene nach dem Vorbild des Digital Twin: Echtes bleibt neutral, Virtuelles ist transparentes Hellblau.
    Vergangenheit = Schweif am Greifer · Zukunft = Vorschau-Arm und Ziel-Körper */
 import * as THREE from './three/three.module.min.js';
-import {Rig} from './rig.js?v=4c9b29c9';
+import {Rig} from './rig.js?v=b5023376';
 const hex=c=>new THREE.Color().setStyle(c,THREE.LinearSRGBColorSpace); // Farben direkt im Anzeige-Farbraum
 /* Grundton gemessen an den Ghost-Boxen im Digital Twin (#22d3ee); Kante im Hellen kräftiger, im Dunkeln heller */
 const FILL=[hex('#1fc4ea'),hex('#22d3ee')],EDGE=[hex('#0aa3cf'),hex('#a5f3ff')];

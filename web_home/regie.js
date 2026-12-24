@@ -1,8 +1,8 @@
 /* Regie des Zwillings: Farbe, Platz und Bewegung je Motiv. Die Punkte liegen fest in motive.js, hier bewegen sich nur ihre Knochen.
    z.t Zeit · z.a Akt 0–1 (beim Scrollen durch das Projekt) · z.seit Zeit seit Aufbau · z.m Maus im Motiv {x,y,z,w} · z.k Sekunden seit Klick */
 import * as THREE from './three/three.module.min.js';
-import {Rig,ik} from './rig.js?v=4c9b29c9';
-import {KARTON,BAND,PAL,BAHN,HIER,BU,STATION,WEG,STUFE,ORT,BETRIEB,KERZEN,KX,STELEN,BUCHUNG,ZELLE,TOR} from './motive.js?v=4c9b29c9';
+import {Rig,ik} from './rig.js?v=b5023376';
+import {KARTON,BAND,PAL,BAHN,HIER,BU,STATION,WEG,STUFE,ORT,BETRIEB,KERZEN,KX,STELEN,BUCHUNG,ZELLE,TOR} from './motive.js?v=b5023376';
 const PI=Math.PI,rad=PI/180,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)},nah=(d,r)=>Math.exp(-d*d/(2*r*r));
 const E=new THREE.Euler(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),W=new THREE.Vector3(),M0=new THREE.Matrix4();
 export const NB=64;

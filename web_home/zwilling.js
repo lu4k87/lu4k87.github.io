@@ -2,9 +2,9 @@
    strömt ihr Inhalt daraus und baut sich im Raum als Motiv des Projekts auf (motive.js), beim Zurückstellen fließt er wieder hinein.
    Jeder Punkt ist ein Texel: Ort und Tempo rechnet die Grafikkarte, Ziele kommen aus zwei Datensätzen A → B. */
 import * as THREE from './three/three.module.min.js';
-import {tint} from './geist.js?v=4c9b29c9';
-import {RW,CZ,FLOOR,PW,PH,TOP} from './buehne.js?v=4c9b29c9';
-import {Knochen,TICK,NEIGE,PLATZ,FARBE,MOTIV,FOLGE,TAKT,LIEGT,NB,RUNDE,ANLAUF,torZeit,pendel} from './regie.js?v=4c9b29c9';
+import {tint} from './geist.js?v=b5023376';
+import {RW,CZ,FLOOR,PW,PH,TOP} from './buehne.js?v=b5023376';
+import {Knochen,TICK,NEIGE,PLATZ,FARBE,MOTIV,FOLGE,TAKT,LIEGT,NB,RUNDE,ANLAUF,torZeit,pendel} from './regie.js?v=b5023376';
 const PI=Math.PI,rad=PI/180,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 const BR=384;
 
@@ -82,8 +82,8 @@ export function zwilling({scene,U,teile,rig,panels,bodies,view,schmal}){
   /* ---------- Datensätze aus dem Worker ---------- */
   const satz={},wartet=new Set();let werk=null;
   const nimm=({name,pos,inf,seg})=>{const t=(a,typ)=>{const x=new THREE.DataTexture(a,BR,NZ,THREE.RGBAFormat,typ);x.needsUpdate=true;return x};satz[name]={p:t(pos,THREE.FloatType),i:t(inf,THREE.UnsignedByteType),l:seg.map(s=>{const g=new THREE.BufferGeometry();g.setIndex(new THREE.BufferAttribute(s,1));return g})};wartet.delete(name);if(!wartet.size&&werk){werk.terminate();werk=null}wecker?.()};
-  const hol=name=>{if(satz[name]||wartet.has(name))return;wartet.add(name);if(werk)werk.postMessage({name,N});else import('./motive.js?v=4c9b29c9').then(m=>{m.modellteile(teile);nimm({name,...m.baue(name,N)})})};
-  let wecker=null;try{werk=new Worker(new URL('./motive.js?v=4c9b29c9',import.meta.url),{type:'module'});werk.onmessage=e=>nimm(e.data);werk.onerror=()=>{werk=null;const l=[...wartet];wartet.clear();l.forEach(hol)};werk.postMessage({teile})}catch(e){werk=null}
+  const hol=name=>{if(satz[name]||wartet.has(name))return;wartet.add(name);if(werk)werk.postMessage({name,N});else import('./motive.js?v=b5023376').then(m=>{m.modellteile(teile);nimm({name,...m.baue(name,N)})})};
+  let wecker=null;try{werk=new Worker(new URL('./motive.js?v=b5023376',import.meta.url),{type:'module'});werk.onmessage=e=>nimm(e.data);werk.onerror=()=>{werk=null;const l=[...wartet];wartet.clear();l.forEach(hol)};werk.postMessage({teile})}catch(e){werk=null}
   const SAETZE={kosmos:['kosmos1','kosmos2'],kohle:['kohle1','kohle2']},saetze=b=>SAETZE[b]||[b],da=b=>saetze(b).every(s=>satz[s]);
   for(const b of['zwilling','zelle','kosmos','kohle','buero','karte','blick','welle','haken','accredo','kreislauf','kalender','stele','hirn','kurse','radial','ablauf'])saetze(b).forEach(hol);
 

@@ -1,16 +1,16 @@
 import * as THREE from './three/three.module.min.js';
-import {Rig,ik as ikR,decode} from './rig.js?v=4c9b29c9';
-import {trail,HINTER,kartenmaske,ghostRig,ghostBody,landelicht,plumb,tone,tint} from './geist.js?v=4c9b29c9';
-import {zwilling} from './zwilling.js?v=4c9b29c9';
-import {backdrop,studioEnv,table,rack,props,panel,signs,wallHit,PW,PH,TOP} from './buehne.js?v=4c9b29c9';
-import {filme,flug} from './kino.js?v=4c9b29c9';
-import {faeden} from './finale.js?v=4c9b29c9';
-import {TOR} from './motive.js?v=4c9b29c9';
-import {wende} from './wende.js?v=4c9b29c9';
-import {klang} from './klang.js?v=4c9b29c9';
+import {Rig,ik as ikR,decode} from './rig.js?v=b5023376';
+import {trail,HINTER,kartenmaske,ghostRig,ghostBody,landelicht,plumb,tone,tint} from './geist.js?v=b5023376';
+import {zwilling} from './zwilling.js?v=b5023376';
+import {backdrop,studioEnv,table,rack,props,panel,signs,wallHit,PW,PH,TOP} from './buehne.js?v=b5023376';
+import {filme,flug} from './kino.js?v=b5023376';
+import {faeden} from './finale.js?v=b5023376';
+import {TOR} from './motive.js?v=b5023376';
+import {wende} from './wende.js?v=b5023376';
+import {klang} from './klang.js?v=b5023376';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],root=document.documentElement;
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)},rad=Math.PI/180;
-const calm=matchMedia('(prefers-reduced-motion:reduce)'),FOV=26,WEIT=5; // Öffnungswinkel, in der Fahrt bis WEIT Grad mehr
+const calm=matchMedia('(prefers-reduced-motion:reduce)'),FOV=26,WEIT=5,FERN=.18; // Öffnungswinkel, in der Fahrt bis WEIT Grad mehr · FERN = Anteil, um den die Kamera beim Scrollen zwischen zwei Halten weiter weg steht
 /* Projekte, Bilder und Leiste kommen aus der Seite: Kachel mit data-i = Platz im Regal, .card[data-j] = Halt der Fahrt */
 const A=u=>new URL(u,import.meta.url).href,tiles=$$('.tile[data-i]'),PROJ=tiles.map(a=>({i:a.dataset.i,t:a.querySelector('.nm').textContent,u:a.href,b:a.querySelector('img').src}));
 const CH=$$('.card[data-j]'),N=CH.length,IDX=CH.map(c=>PROJ.findIndex(p=>p.i===c.id)),dot=$('.rail .dot'),hero=$('.hero'),scn=$('.scn');
@@ -302,9 +302,12 @@ async function start(){
   marks(dt,hw);const hu=hops(dt,hw);
   if(!drag){for(const i of[0,1]){orb[i]+=orbV[i]*dt;orbV[i]*=Math.exp(-dt*3.2)}const back=Math.exp(-dt*(Math.abs(vs)>.05||play?3.5:0));orb[0]*=back;orb[1]*=back}orb[0]=clamp(orb[0],-55,55);orb[1]=clamp(orb[1],-9,34);
   // jede Durchfahrt weicht etwas ab: neu gewürfelt, sobald ein Projekt steht
-  let jz=0,je=0,jw=0;if(!play&&!calm.matches)for(let j=0;j<=N;j++){const a=j?dw[j-1][1]:1.1,b=j<N?dw[j][0]:main.T-.4;if(s>a&&s<b){const w=Math.sin((s-a)/(b-a)*Math.PI)**2,c=jit[j];jz=c.a*w;je=c.e*w;jw=c.w*w;c.u=true}else if(jit[j].u)jit[j]=roll()}
+  let jz=0,je=0,jw=0,jf=0;if(!play&&!calm.matches)for(let j=0;j<=N;j++){const a=j?dw[j-1][1]:1.1,b=j<N?dw[j][0]:main.T-.4;if(s>a&&s<b){const w=Math.sin((s-a)/(b-a)*Math.PI)**2,c=jit[j];jz=c.a*w;je=c.e*w;jw=c.w*w;jf=FERN*ss(0,1.2,s-a)*ss(0,1.2,b-s);c.u=true}else if(jit[j].u)jit[j]=roll()}
   K[5]+=jz;K[6]=Math.max(3.5,K[6]+je);K[3]*=1+jw;K[4]*=1+jw;
-  const asp=cam.aspect,Wr=root.clientWidth,d=Math.max(K[4],K[3]*Math.pow(Wr/cb.w,.55)/asp)/tf(),az=(K[5]+orb[0]+px*1.6+Math.sin(life*.21)*.5)*rad,el=(K[6]+orb[1]-py*1.1)*rad;
+  const asp=cam.aspect,Wr=root.clientWidth,weite=()=>Math.max(K[4],K[3]*Math.pow(Wr/cb.w,.55)/asp)/tf(),az=(K[5]+orb[0]+px*1.6+Math.sin(life*.21)*.5)*rad,el=(K[6]+orb[1]-py*1.1)*rad;
+  // FERN nur, soweit hinter der Kamera Platz ist: 3,3 m um die Raummitte, ab 3,35 m öffnet sich die Wand (uCut)
+  if(jf){const ce=Math.cos(el),z=K[2]-1.5,b=(K[0]*Math.sin(az)+z*Math.cos(az))*ce,q=b*b-ce*ce*(K[0]*K[0]+z*z-3.3*3.3),f=1+clamp((Math.sqrt(Math.max(0,q))-b)/(ce*ce*weite())-1,0,jf);K[3]*=f;K[4]*=f}
+  const d=weite();
   cam.position.set(K[0]+Math.sin(az)*Math.cos(el)*d,K[1]+Math.sin(el)*d,K[2]+Math.cos(az)*Math.cos(el)*d);cam.lookAt(K[0],K[1],K[2]);{const da=azOld===null||calm.matches?0:(az-azOld)/Math.max(dt,.004);azOld=az;bank=lerp(bank,clamp(da*.045,-.042,.042)*(1-hw),1-Math.exp(-dt*3));cam.rotateZ(bank)}
   // Tempo der Kamera steuert Objektiv, Schärfe und Lichtspuren. Gemessen am Weg bei festem Objektiv, sonst schaukelt es sich auf; träge, damit es zwischen zwei Mausrad-Rasten nicht pumpt
   {const d0=d*tf()/(2*Math.tan(FOV*rad/2));zielP.set(K[0]+Math.sin(az)*Math.cos(el)*d0,K[1]+Math.sin(el)*d0,K[2]+Math.cos(az)*Math.cos(el)*d0);const v=kamAlt.y<-9||calm.matches?0:kamAlt.distanceTo(zielP)/Math.max(dt,.004)/d0;kamAlt.copy(zielP);const f=tauch?0:ss(.1,.5,v);tempo=lerp(tempo,f,1-Math.exp(-dt*(f>tempo?2.6:.95)));fahrt=lerp(fahrt,tempo,1-Math.exp(-dt*3));fov=calm.matches||tauch?lerp(FOV,fov,Math.exp(-dt*6)):FOV+WEIT*fahrt;cam.fov=fov}
