@@ -6,9 +6,10 @@ import { Faden, kreis } from '../faden.js';
 import { anGeraet, handStoff, ladePosen } from '../hand.js';
 import { farbe, uni, PAL } from '../buehne.js';
 import { V, hand, schein } from './helfer.js';
-import { klemm, nach, stufe, misch, rad, RUHIG, T as Tx } from '../hilfe.js';
+import { klemm, nach, stufe, misch, rad, RUHIG, beiSprache, T as Tx } from '../hilfe.js';
 import { vrFenster, gestenFenster } from '../einblick.js';
 import { MrBild, setzeMaske } from '../mrbild.js';
+import { ladeTouch, RUHEND } from '../touch.js';
 
 const MITTE = new V(0.28, 0.0, 0.12), NAH = [[0.325, -0.065, 0.2], [0.245, 0.07, 0.9]];
 /** Zug am Bildschirm → Weg im Raum: rechts/links quer zur Kamera, hoch/runter = Höhe; m je px in der Tiefe des Geräts */
@@ -63,6 +64,16 @@ class Spur {
   }
 }
 
+/** Funktionen neben der Grifftaste, die der Selbstlauf nach jedem Umsetzen reihum zeigt (ohne E-STOP: den löst nur der Mensch aus) */
+const REIHE = ['fliegen', 'tafel', 'gehen', 'hud'], SAGT = {
+  griff: ['Grifftaste:<br> Arm folgt der Hand', 'Grip button:<br> arm follows the hand'],
+  abzug: ['Abzug:<br> Greifer auf und zu', 'Trigger:<br> gripper open and close'],
+  fliegen: ['Stick rechts:<br> um den Roboter fliegen', 'Right stick:<br> fly around the robot'],
+  gehen: ['Stick links:<br> im Raum gehen', 'Left stick:<br> walk through the room'],
+  tafel: ['X: Handpanel', 'X: hand panel'],
+  hud: ['Y: Anzeigen aus und an', 'Y: displays off and on'],
+  stopp: ['Beide Griffe und<br> beide Abzüge: E-STOP', 'Both grips and<br> both triggers: E-STOP']
+};
 const nahVR = new V(0.77, -0.53, 0.2), nahGeste = new V(0.755, -0.525, 0.17);
 export const vr = {
   schmal: 1.28,
@@ -79,28 +90,25 @@ export const vr = {
       B = new Ablauf(A, { orte: NAH, hoch: 0.17 }),
       O = await ladePosen(A.basis),
       Q = new THREE.Group(),
-      C = new THREE.Group();
-    P.innen.add(Q, C);
-    const [q, c, H] = await Promise.all([
+      C = new THREE.Group(),
+      CL = new THREE.Group();
+    P.innen.add(Q, C, CL);
+    const [q, c, cl, H, HL] = await Promise.all([
       P.lade('quest', { in: Q }),
-      P.lade(
-        'touch',
-        {
-          in: C,
-          stoffe: {
-            seite: { stoff: 'dunkelgrau', e: [0.10, 0.85, 0.74], ei: 0 },
-            abzug: { stoff: 'mattschwarz', e: [0.10, 0.85, 0.74], ei: 0 }
-          }
-        }
-      ),
-      hand(A)
+      ladeTouch(A.basis, { bau: P.bau }),
+      ladeTouch(A.basis, { bau: P.bau, links: true }),
+      hand(A),
+      hand(A, { links: true })
     ]);
-    C.add(H);
+    C.add(c, H);
+    CL.add(cl, HL);
     anGeraet(H, O, 'touch', false);
-    const wH = Array.from(H.winkel), w = new Float32Array(21);
+    anGeraet(HL, O, 'touch', true);
+    const wH = Array.from(H.winkel), wL = Array.from(HL.winkel), w = new Float32Array(21);
     q.position.set(0, -0.06, 0);
     Q.position.set(0, 0, 0.33);
     C.position.set(0.10, 0, 0.2);
+    CL.position.set(-0.10, 0, 0.2);
     P.spanne();
     P.bau.uBis.value = 0.62; /* über dem Scheitel des Kopfbands, sonst schneidet der Aufbau es oben ab */
     P.bau.uVon.value = 0.05;
@@ -111,13 +119,15 @@ export const vr = {
       wp = new V(),
       tv = new V(),
       lose = new V();
-    let halt = false, kupp = 0, tast = null, zuTast = 0;
+    let halt = false, kupp = 0, tast = null, zuTast = 0, tut = null, nummer = null, nr = 0, trug = false, stoppt = 0, tippA = 0, tippB = 0, flugT = 0, sagtR = null, sagtL = null;
+    const Z = { l: { ...RUHEND }, r: { ...RUHEND }, geh: 0, flug: 0, hud: 1, tafel: 0 }, soll = { hud: true, tafel: false };
     const kopplung = new Faden(2, { farbe: farbe('akzent'), breite: 1.2, strich: 0.016, grundk: 0.8 });
     A.B.S.add(kopplung);
     let blickt = 0;
     const weg = new V();
-    const fe = await vrFenster(A, k, { dreh: () => blickt, hand: () => weg.copy(F.p).sub(MITTE), griffAn: () => kupp > 0.5 });
+    const fe = await vrFenster(A, k, { dreh: () => blickt, hand: () => weg.copy(F.p).sub(MITTE), Z });
     const start = () => {
+      if (F.stopp) return;
       halt = true;
       z.beginn();
       B.nutzer = true;
@@ -136,17 +146,60 @@ export const vr = {
       zieh: () => { },
       ende: stop,
       taste: (x, y) => {
-        tast = x || y ? [x, y] : null;
+        tast = (x || y) && !F.stopp ? [x, y] : null;
       }
     });
-    const s = A.schilder.neu({
+    // je Hand ein Schild: nennt die Taste, die gerade arbeitet
+    const schild = (g, seite, was) => A.schilder.neu({
       kap: k,
-      text: ['Grifftaste gehalten:<br> Hand und Arm gekuppelt', 'Grip held:<br> hand and arm are coupled'],
-      ort: () => c.localToWorld(tv.set(0.02, -0.03, -0.03)),
-      seite: 'r',
+      text: SAGT.griff,
+      ort: () => g.localToWorld(seite === 'u' ? tv.set(0, -0.045, -0.085) : tv.set(0.02, -0.03, -0.03)),
+      seite,
       still: true,
-      da: () => (fe.gross ? 0 : stufe(k.u, 0.35, 0.5) * kupp)
+      da: () => (fe.gross || !was() ? 0 : stufe(k.u, 0.35, 0.5) * stufe(P.k, 0.8, 1))
     });
+    const sR = schild(c, 'r', () => sagtR), sL = schild(cl, 'u', () => sagtL);
+    const sage = (S, n) => {
+      const t = n && Tx(...SAGT[n]);
+      if (t && S.sagt !== t) S.t.innerHTML = S.sagt = t;
+    };
+    for (const S of [sR, sL]) S.t.removeAttribute('data-en');
+    const knopf = (n) => k.el.querySelector(`[data-tu="${n}"]`), stoppText = () => {
+      knopf('vr_stopp').firstElementChild.textContent = F.stopp ? Tx('E-STOP lösen', 'Release E-STOP') : Tx('Alle vier Tasten: E-STOP', 'All four buttons: E-STOP');
+    };
+    let stoppAlt = false;
+    knopf('vr_stopp').firstElementChild.removeAttribute('data-en');
+    beiSprache(stoppText);
+    /** Taste X oder Y tippen: Handpanel bzw. Anzeigen umschalten */
+    const schalte = (n, an = !soll[n]) => {
+      soll[n] = an;
+      n === 'tafel' ? tippA = 1 : tippB = 1;
+      knopf(n).setAttribute('aria-pressed', String(n === 'tafel' ? an : !an));
+    };
+    const grund = () => {
+      if (!soll.hud) schalte('hud', true);
+      if (soll.tafel) schalte('tafel', false);
+      tut = nummer = null;
+      B.frei = false;
+    };
+    /** Selbstlauf: eine Funktion vorführen, solange der Arm wartet */
+    const vorfuehren = (dt) => {
+      const traegt = !!F.teil;
+      if (trug && !traegt && !F.stopp && A.selbst(3.2)) nummer = { n: REIHE[nr++ % REIHE.length], t: -0.9 };
+      trug = traegt;
+      if (!nummer) return;
+      if (F.plan) return; /* erst fährt der Arm hoch */
+      B.frei = true;
+      const vor = nummer.t, um = nummer.n === 'hud' || nummer.n === 'tafel';
+      nummer.t += dt;
+      const bei = (x) => vor < x && nummer.t >= x;
+      if (um && bei(0)) schalte(nummer.n);
+      if (um && bei(2.4)) schalte(nummer.n);
+      if (nummer.t > (um ? 3.2 : nummer.n === 'gehen' ? 3.4 : 5.6)) {
+        nummer = null;
+        B.frei = false;
+      }
+    };
     return {
       gruppe: P.g,
       fuehrt: true,
@@ -157,15 +210,36 @@ export const vr = {
       aus: () => {
         stop();
         tast = null;
+        grund();
         sp.forEach((x) => x.leer());
       },
       halt: (id, an) => {
-        an ? start() : stop();
+        if (id === 'griff') return an ? start() : stop();
+        /* gehen und fliegen nur mit gelöster Grifftaste, wie in der Brille */
+        if (an) {
+          F.abbruch();
+          B.nutzer = true;
+        }
+        tut = an ? id : null;
+      },
+      tu: {
+        abzug() {
+          if (!F.stopp) B.greifer();
+        },
+        tafel: () => schalte('tafel'),
+        hud: () => schalte('hud'),
+        vr_stopp() {
+          F.abbruch();
+          stop();
+          A.stopp(!F.stopp);
+          stoppt = F.stopp ? 1.6 : 0;
+        }
       },
       bild({ e, u, aktiv, dt, t }) {
         P.zeige(stufe(e, 0.1, 0.8));
         const da = stufe(u, 0.08, 0.34) * stufe(e, 0.5, 0.95);
         H.zeige(da * stufe(e, 0.6, 1));
+        HL.zeige(da * stufe(e, 0.6, 1));
         if (!P.g.visible) {
           sp.forEach((x) => x.bild(wp, 0, false));
           kopplung.visible = false;
@@ -180,32 +254,74 @@ export const vr = {
             const a = A.regie.pose.w + Math.PI;
             ein = tv.set(Math.sin(a) * tast[0], -Math.cos(a) * tast[0], tast[1]).multiplyScalar(0.12);
           }
+          if (nummer && (!A.selbst(3.2) || F.stopp)) {
+            const n = nummer.n;
+            if (n in soll && soll[n] !== (n === 'hud')) schalte(n);
+            nummer = null;
+            B.frei = false;
+          }
+          vorfuehren(dt);
           B.schritt(dt, ein);
         }
-        const bewegt = aktiv && (halt || B.v.length() > 0.01 || !!F.teil && !!F.plan);
+        if (stoppAlt !== F.stopp) {
+          stoppAlt = F.stopp;
+          stoppText();
+        }
+        const bewegt = aktiv && !F.stopp && !tut && !nummer && (halt || B.v.length() > 0.01 || !!F.teil && !!F.plan);
         kupp = nach(kupp, bewegt ? 1 : 0, 16, dt);
         zuTast = nach(zuTast, F.teil ? 1 : 0, 16, dt);
-        // Brille: zeigt sich, dreht sich dann zum Arm und rückt nach hinten links
+        // Sticks: links geht nach vorn (losgelassen zurück an den Platz), rechts kreist um den Roboter
+        const macht = tut || (nummer?.t > 0 ? nummer.n : null), geht = macht === 'gehen' && !(nummer && nummer.t > 1.7), kreist = macht === 'fliegen',
+          gv = klemm(((geht ? 0.26 : 0) - Z.geh) * 9, -1, 1);
+        Z.geh += gv * 0.2 * dt;
+        flugT = kreist ? flugT + dt : 0;
+        // nur zur Wandtafel hin: gegenüber ist der Raum offen
+        const fv = klemm(((kreist ? 0.45 * (1 - Math.cos(flugT * 1.12)) : 0) - Z.flug) * 6, -1, 1);
+        Z.flug += fv * 1.05 * dt;
+        Z.hud = nach(Z.hud, soll.hud ? 1 : 0, 12, dt);
+        Z.tafel = nach(Z.tafel, soll.tafel ? 1 : 0, 12, dt);
+        tippA = Math.max(0, tippA - dt * 2.2);
+        tippB = Math.max(0, tippB - dt * 2.2);
+        stoppt = Math.max(0, stoppt - dt);
+        const not = nach(Z.r.stopp, stoppt > 0 ? 1 : 0, 14, dt);
+        Object.assign(Z.l, { griff: not, abzug: not, a: Math.min(1, tippA * 1.6), b: Math.min(1, tippB * 1.6), y: nach(Z.l.y, Math.abs(gv) > 0.06 ? gv : 0, 14, dt), stopp: not });
+        Object.assign(Z.r, { griff: Math.max(kupp, not), abzug: Math.max(zuTast, not), x: nach(Z.r.x, Math.abs(fv) > 0.06 ? fv : 0, 14, dt), stopp: not });
+        cl.stelle(Z.l);
+        c.stelle(Z.r);
+        const rechts = stoppt > 0 ? 'stopp' : Math.abs(Z.r.x) > 0.1 ? 'fliegen' : B.greift > 0 ? 'abzug' : kupp > 0.4 ? 'griff' : null,
+          links = Math.abs(Z.l.y) > 0.1 ? 'gehen' : tippA > 0 || soll.tafel ? 'tafel' : tippB > 0 || !soll.hud ? 'hud' : null;
+        sage(sR, sagtR = rechts);
+        sage(sL, sagtL = F.stopp ? null : links);
+        // Brille: zeigt sich, dreht sich dann zum Arm und steht wie ein Kopf mittig zwischen den beiden Controllern, darüber
         const dreh = blickt = stufe(u, 0.10, 0.42), schw = RUHIG ? 0 : Math.sin(t * 0.8) * 0.004;
-        Q.position.set(misch(0.02, -0.10, dreh), misch(-0.01, -0.06, dreh), misch(0.315, 0.425, dreh) + schw);
+        Q.position.set(misch(0.02, 0.012, dreh), misch(-0.01, 0.138, dreh), misch(0.315, 0.435, dreh) + schw);
         Q.rotation.set(misch(6, 10, dreh) * rad, 0, misch(82, 214, dreh) * rad, 'ZYX');
         // Controller: genau der Weg der Greiferspitze (1 : 1); gelöst treibt die Hand allein
         lose.set(Math.sin(t * 0.9) * 0.012, Math.sin(t * 0.67 + 1) * 0.018, Math.sin(t * 1.1) * 0.009).multiplyScalar(
           RUHIG ? 0 : 1 - kupp
         );
-        C.position.set(0.02, 0.13, 0.285).add(tv.copy(F.p).sub(MITTE).multiplyScalar(1)).add(lose);
+        C.position.set(0.10, 0.235, 0.285).add(tv.copy(F.p).sub(MITTE).multiplyScalar(1)).add(lose);
         C.position.z = Math.max(0.19, C.position.z - 0.05);
         C.position.x += (1 - da) * 0.25;
         C.rotation.set(24 * rad, -8 * rad, 42 * rad, 'ZYX');
         C.visible = da > 0.01;
-        T.seite.material.emissiveIntensity = kupp * 0.55;
-        T.abzug.material.emissiveIntensity = zuTast * 0.5;
-        T.abzug.rotation.x = zuTast * 0.12;
+        // linke Hand: ruht neben der rechten
+        CL.position.set(-0.05 - (1 - da) * 0.25, 0.01, 0.235 + (RUHIG ? 0 : Math.sin(t * 0.8 + 2) * 0.004));
+        CL.rotation.copy(C.rotation);
+        CL.visible = C.visible;
+        w.set(wL);
+        w[3] += Math.max(Z.l.a, Z.l.b, Math.abs(Z.l.y)) * 6;
+        w[6] += Z.l.abzug * 8;
+        w[7] += Z.l.abzug * 9;
+        w[10] += Z.l.griff * 5;
+        w[11] += Z.l.griff * 6;
+        HL.stelle(w);
         w.set(wH);
-        w[6] += zuTast * 8;
-        w[7] += zuTast * 9;
-        w[10] += kupp * 5;
-        w[11] += kupp * 6;
+        w[3] += Math.abs(Z.r.x) * 6;
+        w[6] += Z.r.abzug * 8;
+        w[7] += Z.r.abzug * 9;
+        w[10] += Z.r.griff * 5;
+        w[11] += Z.r.griff * 6;
         H.stelle(w);
         T.platte.getWorldPosition(wp);
         nahVR.copy(wp);
@@ -218,7 +334,6 @@ export const vr = {
           kopplung.U.uZug.value = -t * 0.12;
         }
         void vers;
-        void s;
       }
     };
   },

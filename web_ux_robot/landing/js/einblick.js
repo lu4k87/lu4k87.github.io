@@ -3,9 +3,10 @@
 import * as THREE from 'three';
 import { fenster, ebene } from './fenster.js';
 import { handStoff } from './hand.js';
+import { ladeTouch } from './touch.js';
 import { tiefe } from './stoffe.js';
 import { klemm, misch, nach, stufe, winkelnah, rad, RUHIG } from './hilfe.js';
-const V = THREE.Vector3, GR = 180 / Math.PI, MONO = '"JetBrains Mono", ui-monospace, monospace', SANS = '"Plus Jakarta Sans", system-ui, sans-serif';
+const V = THREE.Vector3, HOCH = new V(0, 0, 1), GR = 180 / Math.PI, MONO = '"JetBrains Mono", ui-monospace, monospace', SANS = '"Plus Jakarta Sans", system-ui, sans-serif';
 const lade = (A, n) => new THREE.TextureLoader().loadAsync(A.basis + (A.handy ? 'ui/klein/' : 'ui/') + n + '.webp').then((t) => {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -16,16 +17,14 @@ const zahl = (v, n = 0) => (Math.abs(v) < 0.5 / 10 ** n ? 0 : v).toFixed(n);
 const BEREICH = [[-360, 360], [-150, 150], [-3.5, 300], [-360, 360], [-124, 124], [-360, 360]];
 const SCHULTER = 0.2435, REICH = 0.44;
 
-/** Steuerung der Brille wie in der echten VR-Ansicht (twin/xr.js): Griff mit farbigem Ring, Strahl nach vorn */
-function griff(farbe, strahl) {
-  const g = new THREE.Group(),
-    k = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.11, 24), new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.2, roughness: 0.6 })),
-    r = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.005, 12, 48), new THREE.MeshStandardMaterial({ color: farbe, emissive: farbe, emissiveIntensity: 0.6 }));
-  k.rotation.x = Math.PI / 2;
-  k.position.z = 0.03;
-  r.position.z = -0.03;
-  g.add(k, r);
-  if (strahl) {
+/** Controller im Fenster: das echte Gerät, Strahl nach vorn; das Modell zeigt mit y nach vorn, die Gruppe wie in WebXR mit −z */
+async function griff(A, links, farbe) {
+  const g = new THREE.Group(), m = await ladeTouch(A.basis, { links, e: new THREE.Color(farbe).toArray(), grund: 0.16 });
+  g.up.set(0, 0, 1);
+  m.rotation.x = -Math.PI / 2;
+  g.add(m);
+  g.stelle = m.stelle;
+  if (!links) {
     const s = new THREE.Mesh(
       new THREE.CylinderGeometry(0.0011, 0.0011, 1, 6, 1, true),
       new THREE.MeshBasicMaterial({ color: farbe, transparent: true, opacity: 0.8 })
@@ -51,9 +50,12 @@ function schale(tex, az, el, b, h, hoch = 0) {
   return g;
 }
 
-/** Blick in die Quest 3 · dreh() 0…1 = Brille schaut zum Arm · hand() Weg der Hand · griffAn() Grifftaste */
-export async function vrFenster(A, kap, { dreh, hand, griffAn }) {
-  const [lr, lf, rr, rf, li] = await Promise.all(['vr_leiste_r', 'vr_leiste_f', 'vr_rechts_r', 'vr_rechts_f', 'vr_links'].map((n) => lade(A, n)));
+/** Blick in die Quest 3 · dreh() 0…1 = Brille schaut zum Arm · hand() Weg der Hand · Z = Zustand beider Controller (kapitel/steuer2.js):
+ *  l, r = Tasten je Hand · geh = Schritte nach vorn (m) · flug = Winkel um den Roboter · hud, tafel = 0…1 eingeblendet */
+export async function vrFenster(A, kap, { dreh, hand, Z }) {
+  const [lr, lf, ls, rr, rf, li, pr, ps] = await Promise.all(
+    ['vr_leiste_r', 'vr_leiste_f', 'vr_leiste_s', 'vr_rechts_r', 'vr_rechts_f', 'vr_links', 'vr_panel', 'vr_panel_s'].map((n) => lade(A, n))
+  );
   const S = new THREE.Scene(), hud = new THREE.Group(), welt = new THREE.Group();
   S.add(hud);
   const leiste = schale(lr, 0, 19.5, 1.12, 0.104), links = schale(li, -27.5, -7.1, 0.34, 0.649, 0.0555);
@@ -65,16 +67,30 @@ export async function vrFenster(A, kap, { dreh, hand, griffAn }) {
   lt.anisotropy = 8;
   const rechts = schale(lt, 27.5, -7.1, 0.34, 0.472, 0.144);
   hud.add(leiste, links, rechts);
+  // Handpanel über der linken Hand (Taste X), Maße und Neigung wie in twin/xr.js
+  const P = document.createElement('canvas'), tafel = new THREE.Group();
+  P.width = 1024;
+  P.height = 1152;
+  const pc = P.getContext('2d', { willReadFrequently: true }), pt = new THREE.CanvasTexture(P);
+  pt.colorSpace = THREE.SRGBColorSpace;
+  pt.anisotropy = 8;
+  const blatt = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.27 * 1152 / 1024), new THREE.MeshBasicMaterial({ map: pt, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
+  blatt.position.set(0, 0.2, -0.11);
+  blatt.rotation.x = -0.75;
+  blatt.renderOrder = 2;
+  tafel.add(blatt);
+  S.add(tafel);
   ebene(hud, 4, true);
+  ebene(tafel, 4, true);
   // Steuerungen liegen im Labor, aber nur im Fenster
-  const cl = griff(0x10b981), cr = griff(0x38bdf8, true);
+  const [cl, cr] = await Promise.all([griff(A, true, 0x10b981), griff(A, false, 0x38bdf8)]);
   welt.add(cl, cr);
   ebene(welt, 3, true);
   welt.visible = false;
   A.B.S.add(welt);
   const auge = new V(-0.60, -0.10, 0.46), ziel = new V(0.24, 0, 0.27), p = new V(), q = new V(), F = A.F;
-  const grundW = Math.atan2(ziel.y - auge.y, ziel.x - auge.x), grundN = Math.atan2(ziel.z - auge.z, Math.hypot(ziel.x - auge.x, ziel.y - auge.y));
-  let hw = null, hn = 0, tz = 0, alt = null, fest = 0;
+  const start = auge.clone(), blickW = Math.atan2(ziel.y - auge.y, ziel.x - auge.x), grundN = Math.atan2(ziel.z - auge.z, Math.hypot(ziel.x - auge.x, ziel.y - auge.y));
+  let hw = null, hn = 0, tz = 0, alt = null;
   const wert = (an) => {
     const E = F.p, x = E.x * 1000, y = E.y * 1000, z = E.z * 1000, pr = klemm(Math.hypot(E.x, E.y, E.z - SCHULTER) / REICH), Q = A.arm.q;
     c.clearRect(0, 0, 680, 944);
@@ -110,6 +126,17 @@ export async function vrFenster(A, kap, { dreh, hand, griffAn }) {
       [`Yw ${zahl(((F.w || 0) * GR + 540) % 360 - 180, 1)}`, 519.3, 765]].forEach(([t, a, b]) => c.fillText(t, a, b));
     lt.needsUpdate = true;
   };
+  const wertTafel = (stopp) => {
+    const E = F.p;
+    pc.clearRect(0, 0, 1024, 1152);
+    pc.drawImage((stopp ? ps : pr).image, 0, 0, 1024, 1152);
+    pc.textBaseline = 'middle';
+    pc.fillStyle = '#f8fafc';
+    pc.font = `700 26px ${SANS}`;
+    [`X ${zahl(E.x * 1000)}`, `Y ${zahl(E.y * 1000)}`, `Z ${zahl(E.z * 1000)}`, 'R 180.0', 'P 0.0', `Yw ${zahl(((F.w || 0) * GR + 540) % 360 - 180, 1)}`]
+      .forEach((t, i) => pc.fillText(t, [81, 413, 744][i % 3], i < 3 ? 751 : 839));
+    pt.needsUpdate = true;
+  };
   document.fonts?.ready.then(() => wert(false));
   const f = fenster(A).neu({
     kap,
@@ -120,6 +147,12 @@ export async function vrFenster(A, kap, { dreh, hand, griffAn }) {
     fov: 57,
     kamera: (K, dt, t) => {
       // Kopf: dreht mit der Brille auf der Bühne zum Arm, danach ruhiges Mitschauen
+      // Standort: linker Stick geht nach vorn, rechter Stick kreist um die Achse des Roboters
+      const grundW = blickW + Z.flug;
+      auge.copy(start);
+      auge.x += Math.cos(blickW) * Z.geh;
+      auge.y += Math.sin(blickW) * Z.geh;
+      auge.applyAxisAngle(HOCH, Z.flug);
       const d = dreh(), ruhe = RUHIG ? 0 : 1, w = grundW + (1 - d) * 1.05 + (Math.sin(t * 0.47) * 0.035 + F.p.y * 0.12) * ruhe,
         n = grundN * 0.75 + (Math.sin(t * 0.61 + 1) * 0.012 + (F.p.z - 0.2) * 0.08) * ruhe;
       K.position.set(auge.x + Math.sin(t * 0.33) * 0.006 * ruhe, auge.y + Math.sin(t * 0.41) * 0.008 * ruhe, auge.z + Math.sin(t * 0.9) * 0.003 * ruhe);
@@ -137,7 +170,9 @@ export async function vrFenster(A, kap, { dreh, hand, griffAn }) {
       const wq = grundW;
       q.copy(hand());
       cr.position.set(auge.x + Math.cos(wq) * 0.44 + Math.sin(wq) * 0.17, auge.y + Math.sin(wq) * 0.44 - Math.cos(wq) * 0.17, auge.z - 0.24).addScaledVector(q, 0.6);
-      cl.position.set(auge.x + Math.cos(wq) * 0.42 - Math.sin(wq) * 0.19, auge.y + Math.sin(wq) * 0.42 + Math.cos(wq) * 0.19, auge.z - 0.27 + Math.sin(t * 0.8) * 0.004 * ruhe);
+      // linke Hand: mit offenem Handpanel weiter außen, damit der Arm frei bleibt
+      const seite = misch(0.135, 0.25, Z.tafel);
+      cl.position.set(auge.x + Math.cos(wq) * 0.47 - Math.sin(wq) * seite, auge.y + Math.sin(wq) * 0.47 + Math.cos(wq) * seite, auge.z - misch(0.235, 0.275, Z.tafel) + Math.sin(t * 0.8) * 0.004 * ruhe);
       p.copy(A.arm.spitze);
       cr.lookAt(p);
       cr.rotateY(Math.PI);
@@ -145,17 +180,29 @@ export async function vrFenster(A, kap, { dreh, hand, griffAn }) {
       cr.strahl.scale.y = l;
       cr.strahl.position.z = -l / 2 - 0.03;
       cr.punkt.position.z = -l - 0.03;
-      cl.lookAt(p.set(cl.position.x - 1, cl.position.y + 0.25, cl.position.z + 0.35));
-      const an = griffAn();
+      p.set(cl.position.x + Math.cos(wq + 0.1), cl.position.y + Math.sin(wq + 0.1), cl.position.z + 0.1);
+      cl.lookAt(p);
+      cl.rotateY(Math.PI);
+      cl.stelle(Z.l);
+      cr.stelle(Z.r);
+      tafel.position.copy(cl.position);
+      tafel.quaternion.copy(cl.quaternion);
+      blatt.material.opacity = Z.tafel;
+      tafel.visible = Z.tafel > 0.01;
+      // Y blendet nur die Karten aus, die Sicherheitsleiste bleibt; hinter dem Handpanel wird die linke Karte blass
+      rechts.bild.material.opacity = Z.hud;
+      links.bild.material.opacity = Z.hud * (1 - 0.85 * Z.tafel);
+      const an = F.stopp ? 2 : +(Z.r.griff > 0.5);
       if (an !== alt) {
-        leiste.bild.material.map = an ? lf : lr;
+        leiste.bild.material.map = [lr, lf, ls][an];
         alt = an;
         tz = 0;
       }
       tz -= dt || 0.016;
       if (tz <= 0) {
         tz = 0.09;
-        wert(an);
+        wert(an === 1);
+        if (Z.tafel > 0.01) wertTafel(an === 2);
       }
     },
     vor: () => { welt.visible = true; },
@@ -163,8 +210,6 @@ export async function vrFenster(A, kap, { dreh, hand, griffAn }) {
   });
   f.sz = S;
   f.flaechen = hud;
-  void fest;
-  void misch;
   void stufe;
   return f;
 }

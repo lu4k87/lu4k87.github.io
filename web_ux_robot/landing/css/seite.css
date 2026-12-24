@@ -1815,6 +1815,21 @@ html:not(.js) .s-r, .ohne3d .s-r {
 .strecke .sag > :nth-child(7) {
   grid-column: 1 / -1;
 }
+.strecke .haende {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .4rem;
+  width: 100%;
+  font-size: var(--t-klein);
+}
+.strecke .haende + .sag > .taste.taste {
+  white-space: normal; /* schmale Spalte: nach dem Doppelpunkt umbrechen statt überstehen */
+  line-height: 1.25;
+  padding-inline: .4rem;
+}
+.strecke .haende + .sag > .taste.taste.rot {
+  white-space: nowrap;
+}
 .strecke .bedienung > .halt:only-child {
   width: 100%;
   min-height: 5.5rem;
