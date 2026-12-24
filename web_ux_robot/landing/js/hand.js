@@ -150,7 +150,9 @@ export async function ladeHand(basis, { links = false, stoff } = {}) {
   return g;
 }
 /** Hand in Griffhaltung an ein Gerät setzen (Koordinaten des Geräts); links = gespiegelt an x */
+/** links: eigene Haltung <name>l, falls das Gerät nicht symmetrisch ist */
 export function anGeraet(h, P, name, links) {
+  if (links && P[name + 'l']) name += 'l';
   const o = P[name];
   h.pose(name);
   h.position.set(o.p[0] * (links ? -1 : 1), o.p[1], o.p[2]);

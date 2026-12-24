@@ -399,24 +399,29 @@ export const uebersicht = {
   ],
   ring: (u) => -0.6 + u * 0.35,
   kleinAb: true,
+  dreh: 'rund',
   async bau(A, k) {
     await A.ladeKleinLauf;
-    const F = A.F, p = new V(), links = [...k.el.querySelectorAll('.wahl a')];
-    let an = -1;
+    const F = A.F,
+      p = new V(),
+      links = [...k.el.querySelectorAll('.wahl a')],
+      heb = new Float32Array(12),
+      W = document.documentElement;
+    let an = -1, naechst = 0, reihe = 0;
+    const zeige = (i) => {
+      if (i === an) return;
+      an = i;
+      links.forEach((a, j) => a.classList.toggle('stark', j === i));
+    };
     links.forEach((a, i) => {
       for (const [ev, x] of [['pointerenter', i], ['focus', i], ['pointerleave', -1], ['blur', -1]])
-        a.addEventListener(ev, () => {
-          an = x;
-        });
+        a.addEventListener(ev, () => zeige(x));
     });
-    const heb = new Float32Array(12);
-    let naechst = 0;
     const namen = links.map((a, i) => A.schilder.neu({
       kap: k,
       text: [a.dataset.kurz, a.dataset.kurzEn].map((n) => `<b class="nr">${i + 1}</b><span class="nam">${n}</span>`),
       ort: () => {
         A.B.plaetze[i].getWorldPosition(p);
-        p.x *= 1.0;
         p.z = 0.17 + heb[i] * 0.05;
         return p;
       },
@@ -425,26 +430,58 @@ export const uebersicht = {
       da: () => A.klein[i].k || 0,
       matt: () => (an < 0 || an === i ? 1 : 0.4)
     }));
+    /** Gerät unter dem Zeiger: das nächste auf dem Bildschirm, vordere gehen vor */
+    const unter = (e) => {
+      let best = -1, d = 1;
+      const r = Math.min(130, A.regie.Hv * 0.10);
+      for (let i = 0; i < 12; i++) {
+        if (!(A.klein[i].k > 0.5)) continue;
+        A.B.plaetze[i].getWorldPosition(p);
+        p.z = 0.09;
+        const t = p.distanceTo(A.B.K.position),
+          q = A.griffe.px(p),
+          x = Math.hypot(e.clientX - q.x, e.clientY - q.y) / (r * 2.4 / t);
+        if (x < d) {
+          d = x;
+          best = i;
+        }
+      }
+      return best;
+    };
     return {
       fuehrt: true,
       teile: { blau: [0.27, -0.17, 0.5], rot: [0.33, 0.05, 1.2], gruen: [0.17, 0.25, 0] },
+      ueber(e) {
+        const i = unter(e);
+        zeige(i);
+        return i >= 0;
+      },
+      klick(e) {
+        const i = unter(e);
+        if (i >= 0) links[i].click();
+      },
+      aus() {
+        zeige(-1);
+        W.classList.remove('zeigt');
+        A.fluss.richte();
+      },
       bild({ t, dt, e, aktiv }) {
         A.kleinWelle = e < 0.98;
         for (let i = 0; i < 12; i++) {
           heb[i] = nach(heb[i], an === i ? 1 : 0, 9, dt);
-          const K = A.klein[i];
-          if (K.g) K.g.position.z = K.g.userData.z ??= K.g.position.z;
-          if (K.g) K.g.position.z = K.g.userData.z + heb[i] * 0.045;
-          A.B.plaetze[i].userData.l.material.uniforms.uK.value = 0.12 + heb[i] * 1.0;
+          const g = A.klein[i].g;
+          if (g) g.position.z = (g.userData.z ??= g.position.z) + heb[i] * 0.045;
+          A.B.plaetze[i].userData.l.material.uniforms.uK.value = aktiv || e >= 0.01 ? 0.12 + heb[i] : 0.12;
           namen[i].el.classList.toggle('stark', an === i);
         }
-        if (!aktiv) {
-          if (e < 0.01) for (let i = 0; i < 12; i++) A.B.plaetze[i].userData.l.material.uniforms.uK.value = 0.12;
-          return;
-        }
+        if (!aktiv) return;
+        /* reihum schickt jedes Gerät einen Befehl zum Arm; liegt der Zeiger auf einem, kommt er von dort */
         naechst -= dt;
-        if (naechst < 0) {
-          naechst = 2.4;
+        if (naechst < 0 && !A.fluss.pulse.length) {
+          naechst = an >= 0 ? 0.5 : 1.0;
+          const i = an >= 0 ? an : (reihe = (reihe + 5) % 12);
+          A.B.plaetze[i].getWorldPosition(p);
+          A.fluss.richte(Math.atan2(p.y, p.x));
           A.fluss.puls();
         }
         const w = t * 0.5;

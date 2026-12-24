@@ -11,6 +11,14 @@ Microsoft Rocketbox, Female_Adult_01            MIT                  m/figur/LIC
 UFACTORY xArm Lite 6 mit Greifern               BSD (3-Clause)       m/geraete/LICENSE-xarm
   (m/geraete/arm.bin / with grippers)
   https://github.com/xArm-Developer/xarm_ros2
+Simple Icons 16, 26 Logos (m/logos/)             CC0 1.0              m/logos/LICENSE
+  https://github.com/simple-icons/simple-icons
+  Markenhinweis / trademark notice: m/logos/DISCLAIMER.md
+
+Sprachaufnahmen / voice recordings (m/ton/)     künstlich erzeugt    -
+  Befehle und Ansagen mit Qwen3-TTS (Apache 2.0), keine Aufnahme einer Person
+  Commands and announcements generated with Qwen3-TTS (Apache 2.0), not a recording of a person
+  https://github.com/QwenLM/Qwen3-TTS
 
 Übrige Modelle, Szenen, Bilder, Texte und Programme: Projekt UX Robot.
 All other models, scenes, images, texts and programs: UX Robot project.

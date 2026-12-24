@@ -6,8 +6,11 @@ import { Schirm, zahlenfeld } from '../schirm.js';
 import { Faden, kreis } from '../faden.js';
 import { farbe, uni } from '../buehne.js';
 import { V, sicht, sichtfeld, schein, Worte, Marke, Blick, Spurbild, NAMEN } from './helfer.js';
-import { klemm, nach, stufe, misch, rad, RUHIG, T, istEn } from '../hilfe.js';
+import { klemm, nach, stufe, misch, rad, RUHIG, T, istEn, sprachlich } from '../hilfe.js';
+import { ton } from '../ton.js';
 
+/** Datei des Befehls (de_…, en_…) · Ansage der Oberfläche danach */
+const KLANG = { s_start: ['start', 'antwort_start'], s_scan: ['scan', 'antwort_scan'], s_zu: ['zu'], s_schnell: ['schnell'], s_aus: ['aus'] };
 const SAGT = {
   s_start: ['„Fahre zur Startposition“', '“Go to the start position”', 'MoveTo: initial'],
   s_scan: ['„Szene scannen“', '“Scan the scene”', 'MoveTo: scan'],
@@ -70,7 +73,25 @@ export const sprache = {
       knopf[x.dataset.tu] = x;
     });
     let ausAlt = null;
-    const start = (n) => {
+    // Ton: beim Klick auf einen Befehl zu hören, abschaltbar; im Selbstlauf bleibt es still
+    ton.lade(A.basis, ['klick', 'fahrt', 'antwort_start', 'antwort_scan', ...Object.values(KLANG).flatMap(([n]) => ['de_' + n, 'en_' + n])]);
+    const tk = document.createElement('button'), zeigTon = () => {
+      tk.setAttribute('aria-checked', ton.an);
+      tk.innerHTML = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="${ton.an ? 'M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11' : 'M16 9.5l5 5M21 9.5l-5 5'}"/></svg><span data-en="${ton.an ? 'Sound on' : 'Sound off'}">${ton.an ? 'Ton an' : 'Ton aus'}</span>`;
+      sprachlich(tk.lastElementChild);
+    };
+    tk.type = 'button';
+    tk.className = 'taste ton';
+    tk.setAttribute('role', 'switch');
+    tk.addEventListener('click', () => {
+      ton.schalte(!ton.an);
+      zeigTon();
+      if (ton.wecke()) ton.spiel('klick', { laut: 0.8 });
+    });
+    zeigTon();
+    k.el.querySelector('.bedienung')?.append(tk);
+    let faehrt = 0;
+    const start = (n, hoerbar) => {
       if (F.stopp && n !== 's_aus') {
         n = 'gesperrt';
       }
@@ -80,7 +101,10 @@ export const sprache = {
       }
       if (n === 'gesperrt') return;
       const t = T(SAGT[n][0], SAGT[n][1]), w = t.split(' ').length;
-      L = { n, t: 0, w, D: 0.34 + w * 0.26, en: istEn() };
+      if (hoerbar) ton.still();
+      const laut = hoerbar && ton.wecke() && (ton.spiel('klick', { laut: 0.8 }), ton.spiel((istEn() ? 'en_' : 'de_') + KLANG[n][0], { nach: 0.22, sprache: true, laut: 1.3 }));
+      /* mit Ton laufen Wörter, Pegel und Befehl im Takt der Stimme */
+      L = { n, t: 0, w, D: laut ? 0.24 + laut : 0.34 + w * 0.26, je: laut ? laut * 0.86 / w : 0.26, laut: !!laut, en: istEn() };
       satz.setze(t);
       satz.bis(0);
       bef.setze(SAGT[n][2]);
@@ -129,8 +153,10 @@ export const sprache = {
         L = null;
         scan = 0;
         F.faktor = 1;
+        ton.still();
+        faehrt = 0;
       },
-      tu: Object.fromEntries(Object.keys(SAGT).map((n) => [n, () => start(n)])),
+      tu: Object.fromEntries(Object.keys(SAGT).map((n) => [n, () => start(n, true)])),
       bild({ e, aktiv, dt, t }) {
         P.zeige(stufe(e, 0.1, 0.8));
         const da = stufe(e, 0.7, 1);
@@ -170,7 +196,7 @@ export const sprache = {
           L.t += dt;
           const q = L.t - 0.22;
           spricht = q > 0 && L.t < L.D ? 1 : 0;
-          satz.bis(Math.floor((q - 0.05) / 0.26) + 1);
+          satz.bis(Math.floor((q - 0.05) / L.je) + 1);
           satz.k = nach(satz.k, 1, 14, dt);
           if (L.t > L.D + 0.1 && !L.ab) {
             L.ab = true;
@@ -182,14 +208,27 @@ export const sprache = {
           if (L.ab && !L.los && L.t > L.D + 0.5) {
             L.los = true;
             if (L.n !== 's_aus') tue[L.n]?.();
+            if (L.laut) {
+              if (KLANG[L.n][1]) ton.spiel(KLANG[L.n][1], { laut: 0.8 });
+              faehrt = 1;
+            }
           }
           if (L.t > L.D + 2.6 && !F.plan && !F.stopp) L = null;
         } else {
           satz.k = nach(satz.k, 0, 7, dt);
           bef.k = nach(bef.k, 0, 7, dt);
         }
+        // Fahrgeräusch der Oberfläche, solange der Arm den hörbaren Befehl ausführt
+        if (faehrt) {
+          const l = aktiv && !!F.plan && !F.stopp;
+          if (l && faehrt === 1 && ton.spiel('fahrt', { schleife: true, laut: 0.7 })) faehrt = 2;
+          else if (!l && faehrt === 2) {
+            ton.still('fahrt');
+            faehrt = 0;
+          }
+        }
         for (const n in knopf) knopf[n].classList.toggle('gedrueckt', !!L && L.n === n && L.t < L.D + 0.8);
-        const silbe = spricht ? 0.35 + 0.65 * Math.abs(Math.sin(t * 12.1) * Math.sin(t * 5.3 + 0.7)) : 0;
+        const silbe = L?.laut ? ton.pegel() : spricht ? 0.35 + 0.65 * Math.abs(Math.sin(t * 12.1) * Math.sin(t * 5.3 + 0.7)) : 0;
         env = nach(env, silbe, spricht ? 26 : 9, dt);
         const an = L && L.t < L.D + 0.1 ? 1 : 0;
         // Balken
@@ -277,8 +316,10 @@ export const sprache = {
 };
 
 const PLAETZE = [[0.315, -0.15, 0.2], [0.35, 0.045, 0.5], [0.255, 0.215, 0], [0.15, -0.29, 0.35]];
+const nahBlick = new V(0.58, -0.28, 0.26);
 export const blick = {
   zeiger: true,
+  nah: (c) => c.copy(nahBlick),
   schmal: 1.1,
   rand: 0.03,
   kamera: [
@@ -296,6 +337,8 @@ export const blick = {
     O.position.set(-0.135, 0.195, 0.285);
     O.rotation.z = 140 * rad;
     P.spanne();
+    P.g.updateMatrixWorld(true);
+    m.getWorldPosition(nahBlick);
     const bl = new Blick(A, O),
       sp = new Spurbild(A),
       G = new V(0.3, 0, 0),

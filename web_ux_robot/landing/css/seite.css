@@ -311,7 +311,7 @@ html:not(.ruht) .steht, .ruht .laeuft {
 
 /* Ohne 3D: ruhiges Dokument mit Bildern */
 /* ohne 3D (kein WebGL oder kein JavaScript): Text neben einem Standbild, ohne Bedienelemente, die dann nichts bewirken */
-html:not(.js) .nur3d, .ohne3d .nur3d, html:not(.js) .kopftasten {
+html:not(.js) .nur3d, .ohne3d .nur3d, html:not(.js) .wofuer, html:not(.js) .kopftasten {
   display: none !important;
 }
 html:not(.js) main button {
@@ -669,7 +669,7 @@ input[type="range"]::-moz-range-thumb {
   border-bottom: 1px solid var(--linie);
   font-size: var(--t-daten);
 }
-.schichten button, .apps button, .geraete button {
+.schichten button, .apps button {
   width: 100%;
   border: 0;
   cursor: pointer;
@@ -697,14 +697,6 @@ input[type="range"]::-moz-range-thumb {
   grid-template-columns: minmax(0, 13.5rem) minmax(0, 1fr);
   gap: var(--a4);
   align-items: center;
-}
-.geraete {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--a5);
-  font-size: var(--t-daten);
-  font-weight: 600;
-  border-bottom: 1px solid var(--linie);
 }
 address {
   display: grid;
@@ -735,27 +727,27 @@ address a {
 }
 
 /* Zeilen zum Auswählen: Die Fläche reicht beidseitig über den Text hinaus, Text und Linien bleiben auf der Spaltenkante */
-.wahl, .geraete {
+.wahl {
   --ueber: .45rem;
 }
-:is(.wahl a, .mliste a, .mseiten a, .schichten button, .apps button, .geraete button) {
+:is(.wahl a, .mliste a, .mseiten a, .schichten button, .apps button) {
   --zeile: transparent;
   background: var(--zeile);
   box-shadow: calc(-1 * var(--ueber)) 0 0 var(--zeile), var(--ueber) 0 0 var(--zeile);
   transition: background-color .15s var(--aus), box-shadow .15s var(--aus);
 }
-:is(.wahl a, .mliste a, .mseiten a, .schichten button, .apps button, .geraete button):is(:hover, [aria-pressed="true"]),
+:is(.wahl a, .mliste a, .mseiten a, .schichten button, .apps button):is(:hover, [aria-pressed="true"]),
 .wahl a:focus-visible {
   --zeile: var(--hauch-stark);
 }
 /* Tastaturrahmen der Zeilen: so breit wie ihre Fläche (statt outline, der direkt am Text säße) */
-:is(.wahl a, .mliste a, .mseiten a, .schichten button, .apps button, .geraete button) {
+:is(.wahl a, .mliste a, .mseiten a, .schichten button, .apps button) {
   position: relative;
 }
-:is(.wahl a, .mliste a, .mseiten a, .schichten button, .apps button, .geraete button):focus-visible {
+:is(.wahl a, .mliste a, .mseiten a, .schichten button, .apps button):focus-visible {
   outline: 0;
 }
-:is(.wahl a, .mliste a, .mseiten a, .schichten button, .apps button, .geraete button):focus-visible::after {
+:is(.wahl a, .mliste a, .mseiten a, .schichten button, .apps button):focus-visible::after {
   content: "";
   position: absolute;
   inset: -1px calc(-1 * var(--ueber));
@@ -764,7 +756,7 @@ address a {
   pointer-events: none;
 }
 /* gedrückt: Zeilen, Links, Regler, Griffe und Kapitelstriche antworten sofort; Ziffern bleiben auf der helleren Fläche lesbar */
-:is(.wahl a, .mliste a, .mseiten a, .schichten button, .apps button, .geraete button):active {
+:is(.wahl a, .mliste a, .mseiten a, .schichten button, .apps button):active {
   --zeile: color-mix(in srgb, var(--akzent) 24%, transparent);
   transition-duration: 0s;
 }
@@ -1151,7 +1143,7 @@ input[type="range"]:active::-moz-range-thumb {
 }
 /* sehr schmale Geräte (320 px): nichts ragt hinaus, keine Beschriftung bricht um */
 @media (max-width: 599px) {
-  .wahl, .geraete {
+  .wahl {
     --ueber: .3rem;
   }
 }
@@ -1193,9 +1185,6 @@ input[type="range"]:active::-moz-range-thumb {
   }
   .mliste h3 {
     padding-bottom: var(--a1);
-  }
-  .geraete {
-    grid-template-columns: minmax(0, 1fr);
   }
   a.taste {
     padding-inline: var(--a2);
@@ -1377,7 +1366,7 @@ input[type="range"]:active::-moz-range-thumb {
   .wahl a {
     min-height: 2.4rem;
   }
-  :is(.schichten, .apps, .geraete) button {
+  :is(.schichten, .apps) button {
     min-height: 2.6rem;
   }
 }
@@ -1661,10 +1650,6 @@ html.dreht, html.dreht * {
     margin-left: -1rem;
     width: calc(var(--spalte) + 1rem);
   }
-  .live .geraete {
-    column-gap: var(--a3);
-    font-size: clamp(.8125rem, 2.1vw, .9375rem);
-  }
   .live .daten > div {
     grid-template-columns: 6rem minmax(0, 1fr);
     gap: var(--a3);
@@ -1679,5 +1664,372 @@ html.dreht, html.dreht * {
 @media (max-width: 1023px) {
   .live .werte {
     display: none;
+  }
+}
+
+/* ---------- Zeichen, Weg des Befehls, Kennzahlen, Stack ---------- */
+.zeichen {
+  position: absolute;
+}
+.z {
+  width: 1.2em;
+  height: 1.2em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.daten dt {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--a2);
+}
+.daten dt .z {
+  margin-top: .1em;
+  color: var(--akzent);
+}
+.mehr-k {
+  display: grid;
+  gap: var(--a3);
+  padding-top: var(--a3);
+  border-top: 1px solid var(--linie);
+}
+.wegkopf {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--a4);
+  font-size: var(--t-daten);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.nachlesen {
+  font-weight: 600;
+  text-decoration: underline 1px var(--linie-stark);
+  text-underline-offset: .3em;
+}
+.nachlesen:hover {
+  text-decoration-color: currentColor;
+}
+.weg-k {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  column-gap: 1.75rem;
+  font-size: var(--t-klein);
+  line-height: 1.35;
+}
+.weg-k li {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: .4rem;
+  align-content: start;
+}
+.weg-k .z {
+  color: var(--akzent);
+  margin-top: .05em;
+}
+.weg-k b + span {
+  grid-column: 1 / -1;
+  text-wrap: balance;
+}
+:is(.daten, .kette) + .mehr-k {
+  padding-top: 0;
+  border-top: 0;
+}
+/* Pfeil im Zwischenraum: Linie mit Spitze, läuft beim Betreten des Kapitels einmal durch */
+.weg-k li + li::before {
+  content: "";
+  position: absolute;
+  left: -1.35rem;
+  top: .35em;
+  width: .55em;
+  height: .55em;
+  border: solid var(--fg);
+  border-width: 1.5px 1.5px 0 0;
+  rotate: 45deg;
+}
+.zahlen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--a3) var(--a4);
+  font-size: var(--t-klein);
+  line-height: 1.3;
+}
+.zahlen.z2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.zahlen li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--a3);
+}
+.zahlen b, .zahlen li > span > span {
+  display: block;
+}
+.zahlen li > span > span {
+  text-wrap: balance;
+}
+.zahlen b {
+  font-size: 1.3125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.mini {
+  width: 2.5rem;
+  height: 2.5rem;
+  fill: none;
+  stroke: var(--linie-stark);
+  stroke-width: 4;
+  display: grid;
+  place-items: center;
+}
+.mini .an, .uhr-k circle + circle {
+  stroke: var(--akzent);
+}
+.mini .z {
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--akzent);
+  stroke-width: 1.5;
+}
+.uhr-k {
+  rotate: -90deg;
+}
+.uhr-k circle + circle {
+  stroke-dasharray: 1;
+}
+.text.da .uhr-k circle + circle {
+  animation: fuellen calc(var(--s) + 1.2s) linear infinite;
+}
+html.ruht .uhr-k circle + circle {
+  animation-play-state: paused;
+}
+@keyframes fuellen {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  80%, 100% {
+    stroke-dashoffset: 0;
+  }
+}
+.paarwahl {
+  display: flex;
+  align-items: center;
+  gap: var(--a2);
+  font-size: var(--t-daten);
+  font-weight: 600;
+}
+.paarwahl > span {
+  margin-right: var(--a1);
+}
+.paarwahl a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 .85rem;
+  border: 1px solid var(--linie-stark);
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+.paarwahl a:hover {
+  background: var(--hauch-stark);
+  border-color: var(--fg);
+}
+.paarwahl a[aria-current] {
+  background: var(--akzent);
+  border-color: var(--akzent);
+  color: var(--auf-akzent);
+}
+.text > .paarwahl + h2 {
+  margin-top: var(--a3);
+}
+.stapel {
+  border-bottom: 1px solid var(--linie);
+  font-size: var(--t-daten);
+}
+.stapel > li {
+  display: grid;
+  grid-template-columns: 6.7rem minmax(0, 1fr);
+  gap: var(--a1) var(--a2);
+  align-items: start;
+  padding-block: .3rem;
+  border-top: 1px solid var(--linie);
+  transition: background-color .2s var(--aus), box-shadow .2s var(--aus);
+}
+.stapel > li.an {
+  background: var(--hauch-stark);
+  box-shadow: calc(-1 * var(--ueber)) 0 0 var(--hauch-stark), var(--ueber) 0 0 var(--hauch-stark);
+}
+.rolle {
+  font-weight: 700;
+  line-height: 1.3;
+  padding-top: .2rem;
+}
+.stapel ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+}
+.marke-t {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 1.75rem;
+  padding: 0 .45rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--hauch);
+  font-size: var(--t-klein);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color .16s var(--aus), border-color .16s var(--aus), color .16s var(--aus);
+}
+.marke-t:hover {
+  background: var(--hauch-stark);
+  border-color: var(--fg);
+}
+.marke-t[aria-pressed="true"] {
+  background: var(--akzent);
+  border-color: var(--akzent);
+  color: var(--auf-akzent);
+}
+.marke-t.lauf {
+  background: var(--hauch-stark);
+  border-color: var(--akzent);
+}
+.marke-t:active {
+  background: color-mix(in srgb, var(--akzent) 30%, transparent);
+}
+.marke-t .z {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.ver {
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: .875rem;
+}
+.wofuer {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--a2);
+  min-height: 2.8em;
+  font-size: var(--t-daten);
+  line-height: 1.4;
+}
+.wofuer .z {
+  margin-top: .1em;
+  color: var(--akzent);
+}
+.wofuer > span:last-child {
+  text-wrap: pretty;
+}
+.fussnote {
+  text-wrap: balance;
+  font-size: var(--t-klein);
+  line-height: 1.4;
+}
+@supports (grid-template-columns: subgrid) {
+  .stapel {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: var(--a3);
+  }
+  .stapel > li {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+  .rolle {
+    max-width: 7.4em;
+  }
+}
+@media (max-width: 599px) {
+  .stapel {
+    display: block;
+  }
+  .rolle {
+    max-width: none;
+  }
+  .stapel > li {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: .5rem;
+  }
+  .rolle {
+    padding-top: 0;
+  }
+  .marke-t {
+    min-height: 2.5rem;
+  }
+  .paarwahl a {
+    min-height: 2.75rem;
+  }
+  .weg-k {
+    grid-auto-flow: row;
+    row-gap: 1.5rem;
+  }
+  .weg-k li + li::before {
+    left: .3rem;
+    top: -1.1rem;
+    rotate: 135deg;
+  }
+  .weg-k b + span {
+    grid-column: 2;
+  }
+  .zahlen, .zahlen.z2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uhr-k circle + circle {
+    stroke-dashoffset: 0;
+  }
+}
+/* großer Bildschirm: Marken bekommen mehr Luft */
+@media (min-width: 2200px) and (min-height: 1100px) {
+  .marke-t {
+    min-height: 2rem;
+    padding-inline: .55rem;
+  }
+  .stapel ul {
+    gap: .3rem;
+  }
+  .stapel > li {
+    padding-block: .35rem;
+  }
+  .rolle {
+    padding-top: .3rem;
+  }
+}
+/* breit, aber niedrig: Stack-Liste und Zusatzblock rücken zusammen */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (max-height: 960px) {
+  .stapel > li {
+    padding-block: .2rem;
+  }
+  .live .kap[id="stapel"] .text > * + * {
+    margin-top: .6rem;
+  }
+  .live .kap[id="stapel"] .wofuer {
+    min-height: 1.4em;
+  }
+}
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (max-height: 800px) {
+  .marke-t {
+    min-height: 1.5rem;
+    padding-inline: .35rem;
+    font-size: .875rem;
+  }
+  .mehr-k {
+    gap: var(--a2);
+    padding-top: var(--a2);
   }
 }

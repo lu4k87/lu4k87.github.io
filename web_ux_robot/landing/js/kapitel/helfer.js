@@ -4,7 +4,7 @@ import { ladeHand } from '../hand.js';
 import { tiefe } from '../stoffe.js';
 import { Faden, kreis } from '../faden.js';
 import { farbe, uni } from '../buehne.js';
-import { klemm, nach, stufe, T } from '../hilfe.js';
+import { klemm, nach, stufe, T, beiSprache } from '../hilfe.js';
 export const V = THREE.Vector3;
 export async function hand(A, o = {}) {
   const h = await ladeHand(A.basis, o);
@@ -26,6 +26,21 @@ export const sicht = (A) => {
   const w = (A.regie.pose?.w ?? 0) + Math.PI;
   return { vx: Math.cos(w), vy: Math.sin(w), rx: Math.sin(w), ry: -Math.cos(w) };
 };
+/** Nummerierte Liste wird anwählbar: Klick spult das Kapitel zu diesem Schritt (Mitte des Abschnitts) und hält dort */
+export function schritte(A, li) {
+  li.forEach((l, i) => {
+    const b = document.createElement('button'), text = l.textContent.trim();
+    b.type = 'button';
+    b.className = 'schritt';
+    b.dataset.auditIgnore = ''; /* liegt absichtlich deckungsgleich über der Zeile */
+    b.addEventListener('click', () => {
+      A.regie.spule((i + 0.75) / li.length, true);
+      A.schmutz = true;
+    });
+    beiSprache(() => b.setAttribute('aria-label', T('Zum Schritt: ', 'Go to step: ') + (l.querySelector('[data-en]')?.textContent.trim() || text)));
+    l.append(b);
+  });
+}
 /** Netz in linke und rechte Hälfte teilen (x < 0 | x > 0) */
 export function halbiere(m) {
   const g = m.geometry, I = g.index.array, p = g.attributes.position;

@@ -7,6 +7,7 @@ import { kette, sehen } from './sicher.js';
 import { sz_standard, sz_logistik, sz_amr, sz_bau, sz_bar, sz_labor } from './szenen.js';
 import { figur, guide } from './mensch.js';
 import { schichten, apps } from './technik1.js';
+import { stapel } from './stapel.js';
 import { messen, hardware, ende } from './technik2.js';
 export const KAPITEL = {
   ...grund,
@@ -26,6 +27,7 @@ export const KAPITEL = {
   sz_bar,
   sz_labor,
   schichten,
+  stapel,
   apps,
   messen,
   hardware,

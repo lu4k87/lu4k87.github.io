@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 const W = {
   mattschwarz: { c: [0.0165, 0.0172, 0.0185], r: 0.46, sp: 0.5, koern: 0.35 },
-  gummi: { c: [0.0125, 0.013, 0.014], r: 0.74, sp: 0.42, muster: 1 },
+  gummi: { c: [0.0145, 0.0150, 0.0160], r: 0.66, sp: 0.46, muster: 4 },
   glanzschwarz: { c: [0.006, 0.0062, 0.0068], r: 0.16, cc: 1, ccr: 0.05 },
   chrom: { c: [0.60, 0.605, 0.62], m: 1, r: 0.17 },
   stahl: { c: [0.30, 0.31, 0.325], m: 1, r: 0.33 },
@@ -25,6 +25,15 @@ const W = {
   kupfer: { c: [0.85, 0.45, 0.27], m: 1, r: 0.28 },
   messing: { c: [0.80, 0.60, 0.28], m: 1, r: 0.25 },
   platine: { c: [0.006, 0.065, 0.030], r: 0.42, cc: 0.35 },
+  schale_schwarz: { c: [0.0205, 0.0212, 0.0228], r: 0.50, sp: 0.5, koern: 0.45 },
+  satin: { c: [0.345, 0.325, 0.32], m: 1, r: 0.34, koern: 0.25 },
+  satin_hell: { c: [0.56, 0.53, 0.52], m: 1, r: 0.36, koern: 0.2 },
+  satin_dunkel: { c: [0.150, 0.138, 0.134], m: 1, r: 0.40, koern: 0.5 },
+  klarschwarz: { c: [0.0045, 0.0047, 0.0052], r: 0.10, cc: 1, ccr: 0.03 },
+  stickgummi: { c: [0.0150, 0.0155, 0.0165], r: 0.62, sp: 0.45, koern: 0.2 },
+  druck: { c: [0.25, 0.258, 0.27], r: 0.45, sp: 0.5 },
+  druck_dunkel: { c: [0.13, 0.135, 0.145], r: 0.5, sp: 0.4 },
+  leuchtweiss: { c: [0.35, 0.36, 0.37], r: 0.12, cc: 1, ccr: 0.03, e: [0.80, 0.94, 0.97], ei: 0.85 },
   gewebe: { c: [0.30, 0.305, 0.31], m: 1, r: 0.42, muster: 3 },
 };
 export const uni = { uZeit: { value: 0 } };
@@ -36,6 +45,8 @@ const HOEHE = `
 float hoehe(vec3 q){ vec3 n=abs(vObN); vec2 a=n.z>n.x&&n.z>n.y?q.xy:(n.x>n.y?q.yz:q.xz);
 #if MUSTER==1
  vec2 b=vec2(a.x+a.y,a.x-a.y)*1.05; vec2 g=abs(fract(b)-.5); float k=smoothstep(.30,.12,max(g.x,g.y)); return k*.085;
+#elif MUSTER==4
+ vec2 b=vec2(a.x*.86+a.y*.50,a.x*.86-a.y*.50); vec2 g=abs(fract(b*.80)-.5); return (.5-max(g.x,g.y))*.34;
 #elif MUSTER==2
  vec2 b=a*1.6; float s=sin(b.x*6.283),t=sin(b.y*6.283); return (.5+.5*s*sign(sin(b.y*3.1416)))*.05+(.5+.5*t*sign(sin(b.x*3.1416)))*.05;
 #elif MUSTER==3
@@ -144,7 +155,13 @@ export function patch(m, { muster = 0, korn = 0, ao = false, bau = null, welle =
       #endif`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       #ifdef FEIN
-      { vec3 q=vOb*1000.; float ht=hoehe(q); vec3 dx=dFdx(vOb*1000.),dy=dFdy(vOb*1000.); float px=max(length(dx),length(dy)); float weg=smoothstep(.55,.16,px); vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition); vec3 r1=cross(sy,normal),r2=cross(normal,sx); float det=dot(sx,r1); vec2 dh=vec2(dFdx(ht),dFdy(ht))*.001*weg; vec3 gr=sign(det)*(dh.x*r1+dh.y*r2); normal=normalize(abs(det)*normal-gr); }
+      { vec3 q=vOb*1000.; float ht=hoehe(q); vec3 dx=dFdx(vOb*1000.),dy=dFdy(vOb*1000.); float px=max(length(dx),length(dy)); float weg=
+      #if MUSTER==4
+      smoothstep(.36,.10,px);
+      #else
+      smoothstep(.55,.16,px);
+      #endif
+      vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition); vec3 r1=cross(sy,normal),r2=cross(normal,sx); float det=dot(sx,r1); vec2 dh=vec2(dFdx(ht),dFdy(ht))*.001*weg; vec3 gr=sign(det)*(dh.x*r1+dh.y*r2); normal=normalize(abs(det)*normal-gr); }
       #endif`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
       #ifdef AOV

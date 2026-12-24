@@ -5,10 +5,12 @@ import { Ablauf } from '../ablauf.js';
 import { Faden, kreis } from '../faden.js';
 import { anGeraet, ladePosen } from '../hand.js';
 import { farbe, uni, PAL } from '../buehne.js';
-import { V, hand, sichtfeld } from './helfer.js';
+import { V, hand, schein } from './helfer.js';
 import { klemm, nach, stufe, misch, rad, RUHIG, T as Tx } from '../hilfe.js';
+import { vrFenster, gestenFenster } from '../einblick.js';
+import { MrBild, setzeMaske } from '../mrbild.js';
 
-const MITTE = new V(0.28, 0.0, 0.12), NAH = [[0.31, -0.10, 0.2], [0.27, 0.13, 0.9]];
+const MITTE = new V(0.28, 0.0, 0.12), NAH = [[0.325, -0.065, 0.2], [0.245, 0.07, 0.9]];
 /** Zug am Bildschirm → Weg im Raum: rechts/links quer zur Kamera, hoch/runter = Höhe; m je px in der Tiefe des Geräts */
 class Zug {
   constructor(A) {
@@ -61,11 +63,13 @@ class Spur {
   }
 }
 
+const nahVR = new V(0.77, -0.53, 0.2), nahGeste = new V(0.755, -0.525, 0.17);
 export const vr = {
   schmal: 1.28,
+  nah: (c) => c.copy(nahVR),
   kamera: [
-    { c: [1.33, -0.42, 0.52], t: [0.755, -0.53, 0.30], f: 27, b: 0.014, fo: 0.60 },
-    { c: [1.66, -0.34, 0.62], t: [0.58, -0.38, 0.25], f: 32, b: 0.005, fo: 0.95 },
+    { c: [1.33, -0.42, 0.52], t: [0.755, -0.53, 0.30], f: 27, b: 0.014, fo: 0.60, v: [-0.08, 0] },
+    { c: [1.66, -0.34, 0.62], t: [0.58, -0.38, 0.25], f: 32, b: 0.005, fo: 0.95, v: [-0.05, 0] },
     { c: [1.72, -0.26, 0.64], t: [0.44, -0.29, 0.20], f: 34, b: 0.003, fo: 1.0 }
   ],
   ring: 2,
@@ -98,7 +102,7 @@ export const vr = {
     Q.position.set(0, 0, 0.33);
     C.position.set(0.10, 0, 0.2);
     P.spanne();
-    P.bau.uBis.value = 0.46;
+    P.bau.uBis.value = 0.62; /* über dem Scheitel des Kopfbands, sonst schneidet der Aufbau es oben ab */
     P.bau.uVon.value = 0.05;
     const T = c.teile,
       sp = [new Spur(A), new Spur(A)],
@@ -110,6 +114,9 @@ export const vr = {
     let halt = false, kupp = 0, tast = null, zuTast = 0;
     const kopplung = new Faden(2, { farbe: farbe('akzent'), breite: 1.2, strich: 0.016, grundk: 0.8 });
     A.B.S.add(kopplung);
+    let blickt = 0;
+    const weg = new V();
+    const fe = await vrFenster(A, k, { dreh: () => blickt, hand: () => weg.copy(F.p).sub(MITTE), griffAn: () => kupp > 0.5 });
     const start = () => {
       halt = true;
       z.beginn();
@@ -138,7 +145,7 @@ export const vr = {
       ort: () => c.localToWorld(tv.set(0.02, -0.03, -0.03)),
       seite: 'r',
       still: true,
-      da: () => stufe(k.u, 0.35, 0.5) * kupp
+      da: () => (fe.gross ? 0 : stufe(k.u, 0.35, 0.5) * kupp)
     });
     return {
       gruppe: P.g,
@@ -179,7 +186,7 @@ export const vr = {
         kupp = nach(kupp, bewegt ? 1 : 0, 16, dt);
         zuTast = nach(zuTast, F.teil ? 1 : 0, 16, dt);
         // Brille: zeigt sich, dreht sich dann zum Arm und rückt nach hinten links
-        const dreh = stufe(u, 0.10, 0.42), schw = RUHIG ? 0 : Math.sin(t * 0.8) * 0.004;
+        const dreh = blickt = stufe(u, 0.10, 0.42), schw = RUHIG ? 0 : Math.sin(t * 0.8) * 0.004;
         Q.position.set(misch(0.02, -0.10, dreh), misch(-0.01, -0.06, dreh), misch(0.315, 0.425, dreh) + schw);
         Q.rotation.set(misch(6, 10, dreh) * rad, 0, misch(82, 214, dreh) * rad, 'ZYX');
         // Controller: genau der Weg der Greiferspitze (1 : 1); gelöst treibt die Hand allein
@@ -202,6 +209,7 @@ export const vr = {
         H.stelle(w);
         H.gelenkeNeu();
         T.platte.getWorldPosition(wp);
+        nahVR.copy(wp);
         sp[0].bild(wp, da * 0.9, bewegt);
         sp[1].bild(A.arm.spitze, da * 0.9, bewegt);
         kopplung.visible = kupp * da > 0.02;
@@ -222,40 +230,28 @@ const maske = {
   uL: { value: [new THREE.Vector4(), new THREE.Vector4()] },
   uZ: { value: [new THREE.Vector2(), new THREE.Vector2()] },
   uAlles: { value: 0 },
-  uText: { value: new THREE.Vector2(-2, -1) }
+  uText: { value: new THREE.Vector2(-2, -1) },
+  uK: { value: 0 }
 };
+const GLAS = `uniform vec4 uL[2]; uniform vec2 uZ[2]; uniform vec2 uText; uniform float uAlles; float glas(){ float k=uAlles; for(int i=0;i<2;i++){ vec2 d=gl_FragCoord.xy-uZ[i]; vec2 q=vec2(dot(uL[i].xy,d),dot(uL[i].zw,d)); float r=pow(pow(abs(q.x),3.2)+pow(abs(q.y),3.2),1./3.2); k=max(k,1.-smoothstep(.97,1.0,r)); } return k*smoothstep(uText.x,uText.y,gl_FragCoord.x); }`;
 function maskiere(m) {
-  Object.assign(m.uniforms, maske);
-  m.fragmentShader = m.fragmentShader.replace(
-    'void main(){',
-    `uniform vec4 uL[2]; uniform vec2 uZ[2]; uniform vec2 uText; uniform float uAlles; float glas(){ float k=uAlles; for(int i=0;i<2;i++){ vec2 d=gl_FragCoord.xy-uZ[i]; vec2 q=vec2(dot(uL[i].xy,d),dot(uL[i].zw,d)); float r=pow(pow(abs(q.x),3.2)+pow(abs(q.y),3.2),1./3.2); k=max(k,1.-smoothstep(.97,1.0,r)); } return k*smoothstep(uText.x,uText.y,gl_FragCoord.x); } void main(){ float mk=glas(); if(mk<.004) discard; `
-  ).replace(
-    '#include <tonemapping_fragment>',
-    'gl_FragColor.a*=mk;\n#include <tonemapping_fragment>'
-  );
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, maske);
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `${GLAS} uniform float uK; void main() { float mk=glas()*uK; if(mk<.004) discard;`).replace(
+      '#include <opaque_fragment>',
+      '#include <opaque_fragment>\n gl_FragColor.a*=mk;'
+    );
+  };
+  m.customProgramCacheKey = () => 'mrglas';
   return m;
 }
-const flaeche = (g, f, frag, u = {}) => {
-  const o = new THREE.Mesh(g, maskiere(new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    uniforms: { uF: { value: f }, uK: { value: 1 }, uZeit: uni.uZeit, uHell: uni.uHell, ...u },
-    vertexShader: 'varying vec3 p,n,v; void main(){ p=position; n=normalMatrix*normal; vec4 q=modelViewMatrix*vec4(position,1.); v=-q.xyz; gl_Position=projectionMatrix*q; }',
-    fragmentShader: `varying vec3 p,n,v; uniform vec3 uF; uniform float uK,uZeit,uHell; void main(){ ${frag} gl_FragColor=vec4(uF*mix(1.25,.95,uHell),clamp(a*uK,0.,1.));
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-  }`
-  })));
-  o.renderOrder = 5;
-  return o;
-};
 
 export const mr = {
+  dicht: 0.95,
   schmal: 1.1,
   kamera: [
-    { c: [1.24, -0.98, 0.66], t: [0.10, -0.02, 0.21], f: 27, b: 0.0, fo: 0.5 },
-    { c: [1.34, -0.82, 0.62], t: [0.10, -0.02, 0.21], f: 27, b: 0.0, fo: 0.5 }
+    { c: [1.24, -0.98, 0.66], t: [0.10, -0.02, 0.21], f: 27, b: 0.0, fo: 0.5, v: [-0.11, -0.05] },
+    { c: [1.34, -0.82, 0.62], t: [0.10, -0.02, 0.21], f: 27, b: 0.0, fo: 0.5, v: [-0.11, -0.05] }
   ],
   ring: 3,
   ruhe: 0.28,
@@ -263,50 +259,22 @@ export const mr = {
     const P = new Auftritt(A, 3), F = A.F, B = new Ablauf(A), G = new THREE.Group(), O = new THREE.Group();
     A.B.S.add(G);
     A.B.dinge.add(O);
-    const m = await P.lade('ml2', { in: O });
+    const m = await P.lade('ml2', { in: O, stoffe: { rahmen: { stoff: 'dunkelgrau', koern: 0.1 } } });
     P.bau.uForm.value.set(0, 0.014); /* stehender Schnitt durch die Bügel: gerade, dünne Kante */
     for (const n of ['rechner', 'rechner_ring']) m.teile[n].visible = false;
+    /* klare Gläser: Klarlack und Umgebungsspiegelung lagen als weiße Schlieren über den Einblendungen */
+    m.traverse((o) => {
+      if (o.name !== 'glas') return;
+      Object.assign(o.material, { clearcoat: 0, envMapIntensity: 0.12, specularIntensity: 0.2, opacity: 0.26 });
+      o.material.needsUpdate = true;
+    });
     let regler = +k.el.querySelector('[data-regler]').value / 100; /* die Brille ist entweder davor oder am Auge: dazwischen läuft das Aufsetzen als Bewegung ab, nie als Standbild */
     const weg = (r) => (r < 0.74 ? r / 0.74 * 0.67 : misch(0.96, 1, (r - 0.74) / 0.26));
-    let zeigt = weg(regler); /* Einblendung leuchtet hinter dem getönten Glas auch bei hellem Licht; erst am Auge gelten die dunklen Töne */
-    const ak = new THREE.Color(),
-      ok = new THREE.Color(),
-      warn = new THREE.Color(),
-      TOENE = [[ak, 'akzent'], [ok, 'vis'], [warn, 'safe']],
-      F1 = (n, o) => {
-        const f = new Faden(n, o);
-        maskiere(f.material);
-        G.add(f);
-        return f;
-      };
-    // Ebenen: Arbeitsfläche, Reichweite, Greiferlinie, Statusring, Gelenkgrenzen, Abstand
-    const arbeit = flaeche(
-      new THREE.RingGeometry(0.15, 0.415, 96, 1, -2.7, 5.4),
-      ak,
-      'float r=length(p.xy),w=atan(p.y,p.x); vec2 g=abs(fract(p.xy/.05+.5)-.5)*.05; vec2 fw=fwidth(p.xy); vec2 l=1.-smoothstep(vec2(.0),fw*1.4,g); float a=.05+max(l.x,l.y)*.20+smoothstep(.006,.0,abs(r-.415))*.0;'
-    );
-    arbeit.position.z = 0.0015;
-    G.add(arbeit);
-    const kuppel = flaeche(
-      new THREE.SphereGeometry(0.44, 72, 36, 0, Math.PI * 2, 0, Math.PI * 0.62),
-      ak,
-      'float f=pow(1.-abs(dot(normalize(n),normalize(v))),3.); float lo=atan(p.z,p.x)*12./3.14159,la=p.y/.44; float a=f*.42; vec2 q=vec2(lo,asin(clamp(la,-1.,1.))*12./3.14159); vec2 g=abs(fract(q+.5)-.5),fw=fwidth(q); vec2 l=1.-smoothstep(vec2(0.),fw*1.3,g); a+=max(l.x*step(fw.x,.3),l.y)*.16;'
-    );
-    kuppel.rotation.x = Math.PI / 2;
-    kuppel.position.z = 0.2433;
-    G.add(kuppel);
-    const rand = [F1(120, { farbe: ak, breite: 2.2 }), F1(80, { farbe: ak, breite: 2.2 })];
-    rand[0].setze(kreis(0.415, 0.0018, 120, -2.7, 2.7));
-    rand[1].setze(kreis(0.15, 0.0018, 80, -2.7, 2.7));
-    const lot = F1(2, { farbe: ak, breite: 2.6, strich: 0.01 }),
-      fuss = F1(48, { farbe: ak, breite: 2.2 }),
-      ab = F1(2, { farbe: warn, breite: 2.2 }),
-      stat = F1(96, { farbe: ok, breite: 5 }),
-      stat2 = F1(96, { farbe: ok, breite: 1.4 }),
-      grenz = [1, 2, 4].map(
-        (g) => ({ g, a: F1(48, { farbe: ak, breite: 1.4 }), b: F1(2, { farbe: ak, breite: 3.4 }) })
-      );
-    stat2.setze(kreis(0.118, 0.002, 96));
+    let zeigt = weg(regler);
+    // Einblendungen der echten Oberfläche; sichtbar nur, wo ein Glas davor liegt
+    setzeMaske(maskiere);
+    const E = new MrBild(A.basis), QU = { p: null, M: A.arm.M, q: A.arm.q };
+    G.add(E.g);
     const schau = new V(),
       ort = new V(),
       re = new V(),
@@ -314,50 +282,16 @@ export const mr = {
       nv = new V(),
       p2 = new V(),
       q1 = new V(),
-      s1 = new V(),
-      s2 = new V(),
-      s3 = new V(),
-      s4 = new V(),
       o = new V(),
       x = new V(),
-      y = new V(),
-      zz = new V();
-    let mm1 = 0, mm2 = 0, tz = 0;
-    const im = (w) => {
-      const p = A.griffe.px(w), d = A.dpr || 1, X = p.x * d, Y = (A.regie.Hv - p.y) * d;
-      let r = maske.uAlles.value;
-      for (let i = 0; i < 2; i++) {
-        const dx = X - maske.uZ.value[i].x,
-          dy = Y - maske.uZ.value[i].y,
-          l = maske.uL.value[i],
-          a = Math.abs(l.x * dx + l.y * dy),
-          b = Math.abs(l.z * dx + l.w * dy);
-        if (Math.pow(a, 3.2) + Math.pow(b, 3.2) < 1) r = 1;
-      }
-      return r * stufe(k.e, 0.9, 1) * stufe(zeigt, 0.02, 0.2);
-    };
-    const L = [
-      ['Greiferlinie', 'Gripper line', s1, 'l'],
-      ['Abstand', 'Distance', s2, 'r'],
-      ['Reichweite', 'Reach', s3, 'l'],
-      ['Bereit', 'Ready', s4, 'l']
-    ].map(
-      ([d, e, p, seite]) => A.schilder.neu({
-        kap: k,
-        text: [`<span>${d}</span> <b class="zahl"></b>`, `<span>${e}</span> <b class="zahl"></b>`],
-        ort: () => p,
-        seite,
-        still: true,
-        da: () => im(p) * (p === s2 && !ab.visible ? 0 : 1)
-      })
-    );
+      y = new V();
     const linse = (i) => {
       const c = i ? 1 : -1;
-      o.set(c * 0.0325, -0.002, -0.004);
+      o.set(c * 0.0345, -0.002, -0.004);
       m.localToWorld(o);
-      x.set(c * 0.0325 + 0.0262, -0.002, -0.004);
+      x.set(c * 0.0345 + 0.0248, -0.002, -0.004);
       m.localToWorld(x);
-      y.set(c * 0.0325, -0.002, 0.0165);
+      y.set(c * 0.0345, -0.002, 0.0165);
       m.localToWorld(y);
       const d = A.dpr || 1,
         a = A.griffe.px(o),
@@ -395,25 +329,27 @@ export const mr = {
         nv.copy(schau).sub(ort).normalize();
         re.set(nv.y, -nv.x, 0).normalize();
         ob.crossVectors(re, nv);
+        /* schmale freie Fläche: Brille weiter rechts und etwas kleiner, der Bügel bleibt neben dem Text */
+        const breit = R.quer ? stufe(R.frei.w / R.frei.h, 0.85, 1.7) : 1;
+        if (R.quer) for (const p of k.poses) p.v[0] = misch(0.05, -0.11, breit);
         const auf = stufe(e, 0.15, 1),
           n = stufe(zeigt, 0.55, 1),
-          ab1 = misch(misch(0.62, 0.36, stufe(zeigt, 0, 0.6)), 0.085, n),
-          tief = misch(misch(-0.10, -0.002, stufe(zeigt, 0.02, 0.45)), -0.004, n) - (1 - auf) * 0.12;
-        p2.copy(ort).addScaledVector(nv, ab1).addScaledVector(
+          vor = stufe(zeigt, 0, 0.5),
+          ab1 = misch(misch(0.34, misch(0.172, 0.152, breit), vor), 0.085, n);
+        /* ein Glas liegt genau vor dem Greifer, das andere daneben */
+        q1.set(0.21, -0.085, 0.09).sub(ort).normalize();
+        p2.copy(ort).addScaledVector(q1.lerp(nv, n).normalize(), ab1).addScaledVector(
           ob,
-          tief + (RUHIG ? 0 : Math.sin(t * 0.8) * 0.0012)
-        ).addScaledVector(
-          re,
-          (1 - stufe(zeigt, 0, 0.4)) * 0.05 + n * 0.0325
-        );
+          0.004 - (1 - auf) * 0.12 + (1 - vor) * 0.012 + (RUHIG ? 0 : Math.sin(t * 0.8) * 0.0007)
+        ).addScaledVector(re, 0.0325 + (1 - vor) * 0.03);
         O.position.copy(p2);
-        m.teile.wellenleiter.material.emissiveIntensity = misch(1.1, 0.12, n);
+        m.teile.wellenleiter.material.emissiveIntensity = misch(0.45, 0.12, n);
         O.rotation.set(0, 0, Math.atan2(nv.y, nv.x) + Math.PI / 2);
         O.rotateX(
           -Math.asin(klemm(nv.z, -1, 1)) + (1 - stufe(zeigt, 0, 0.4)) * 0.22
         ); /* Schnittebene fest an der Brille: Bügel enden immer an derselben Stelle, der Rahmen bleibt ganz */
         const ax = P.bau.uAchse.value.set(0, 1, 0).applyQuaternion(O.quaternion), dp = ax.dot(p2);
-        P.bau.uForm.value.y = misch(0.014, 0.003, stufe(zeigt, 0.58, 0.84));
+        P.bau.uForm.value.y = misch(0.014, 0.0025, Math.max(stufe(e, 0.75, 1), stufe(zeigt, 0.58, 0.84)));
         P.bau.uVon.value = dp - 0.05;
         P.bau.uBis.value = dp + 0.135;
         P.bau.uBau.value = stufe(e, 0.1, 0.8) * 0.474 * (1 - stufe(
@@ -424,81 +360,69 @@ export const mr = {
         O.updateWorldMatrix(true, true);
         linse(0);
         linse(1);
-        const voll = stufe(zeigt, 0.78, 0.95);
-        maske.uAlles.value = voll;
-        for (const [c, n] of TOENE) c.copy(PAL.dunkel[n]).lerp(PAL.hell[n], A.hell * voll);
-        const kk = stufe(e, 0.6, 1) * stufe(zeigt, 0.02, 0.2);
-        for (const f of [arbeit.material, kuppel.material]) f.uniforms.uK.value = kk;
-        const S = A.arm.spitze, b = F.teil ? F.teil.h : 0, h = Math.max(0, S.z - b);
-        lot.setze([new V(S.x, S.y, S.z - b), new V(S.x, S.y, 0.002)]);
-        fuss.setze(kreis(0.018, 0.002, 48, 0, Math.PI * 2, o.set(S.x, S.y, 0)));
-        let nah = null, d = 9;
-        for (const q of Object.values(A.teile)) if (q !== F.teil && q.da > 0.9) {
-          const l = Math.hypot(S.x - q.p.x, S.y - q.p.y);
-          if (l < d) {
-            d = l;
-            nah = q;
-          }
-        }
-        if (nah) {
-          q1.set(nah.p.x, nah.p.y, nah.p.z + nah.h);
-          ab.setze([S.clone(), q1.clone()]);
-          mm2 = S.distanceTo(q1);
-          s2.copy(S).lerp(q1, 0.5);
-        }
-        ab.visible = !!nah && mm2 > 0.02;
-        const pul = 0.5 + 0.5 * Math.sin(t * 2.2);
-        stat.setze(kreis(0.112, 0.002, 96, t * 0.5, t * 0.5 + (F.v > 0.01 ? 2.2 : 6.283)));
-        stat.U.uK.value = kk * (0.7 + 0.3 * pul);
-        for (const f of [lot, fuss, ab, stat2, ...rand]) f.U.uK.value = kk;
-        for (const { g, a, b: c } of grenz) {
-          const E = A.arm.M[g].elements, w = A.arm.q[g], cs = Math.cos(-w), sn = Math.sin(-w), r = 0.074;
-          o.set(E[12], E[13], E[14]);
-          zz.set(E[8], E[9], E[10]);
-          x.set(E[0] * cs + E[4] * sn, E[1] * cs + E[5] * sn, E[2] * cs + E[6] * sn);
-          y.crossVectors(zz, x);
-          const Q = [];
-          for (let j = 0; j < 48; j++) {
-            const v = misch(-2.1, 2.1, j / 47);
-            Q.push(new V().copy(o).addScaledVector(x, Math.cos(v) * r).addScaledVector(y, Math.sin(v) * r));
-          }
-          a.setze(Q);
-          const pt = (rr) => new V().copy(o).addScaledVector(x, Math.cos(w) * rr).addScaledVector(y, Math.sin(w) * rr);
-          c.setze([pt(r * 0.86), pt(r * 1.14)]);
-          a.U.uK.value = kk * 0.7;
-          c.U.uK.value = kk;
-        }
-        s1.set(S.x, S.y, Math.max(0.02, (S.z - b) * 0.5));
-        s3.set(0, -0.415, 0.003).applyAxisAngle(new V(0, 0, 1), R.pose.w + 1.0);
-        s4.set(Math.cos(R.pose.w + 1.2) * 0.115, Math.sin(R.pose.w + 1.2) * 0.115, 0.004);
-        tz -= dt;
-        if (tz < 0) {
-          tz = 0.1;
-          mm1 = h;
-          const z = (i, w) => {
-            const el = L[i].el.querySelector('b');
-            if (el && el.textContent !== w) el.textContent = w;
-          };
-          z(0, Math.round(mm1 * 1000) + '\u202fmm');
-          z(1, Math.round(mm2 * 1000) + '\u202fmm');
-          z(2, '440\u202fmm');
-          const z4 = L[3].el.querySelector('span span');
-          if (z4) {
-            const w = F.v > 0.01 ? Tx('Fährt', 'Moving') : Tx('Bereit', 'Ready');
-            if (z4.textContent !== w) z4.textContent = w;
-          }
-        }
+        const voll = maske.uAlles.value = stufe(zeigt, 0.78, 0.95);
+        maske.uK.value = stufe(e, 0.6, 1) * stufe(zeigt, 0.02, 0.2);
+        QU.p = A.arm.spitze;
+        QU.lage = F.stopp ? 'estop' : F.v > 0.01 || F.plan ? 'moving' : 'idle';
+        QU.gegriffen = !!F.teil;
+        QU.hell = A.hell * voll;
+        QU.glas = 1 - n;
+        E.bild(QU);
+        E.stelle(R.pose.w);
+        E.groesse(K, (R.quer ? 1 : 1.5) * misch(R.quer ? 0.62 : 0.44, 0.9, n));
         void u;
       }
     };
   },
 };
 
+/** Erfassungsfeld der Leap Motion 2: Lichtkegel mit hellen Kanten, aufsteigenden Schnittebenen und heller Zone in Handhöhe */
+function leuchtkegel(oben, unten, h) {
+  const G = new THREE.Group(), u = { uH: { value: 0.5 }, uZu: { value: 0 } }, kopf = 'uniform float uH,uZu;', hoehe = h.toFixed(3),
+    pyramide = (o, n) => {
+      const g = new THREE.CylinderGeometry(o, n, h, 4, 24, true, Math.PI / 4);
+      return g.rotateX(Math.PI / 2);
+    };
+  G.add(
+    schein(
+      pyramide(oben, unten),
+      `float h=p.z/${hoehe}+.5; float kante=abs(fract(u.x*4.+.5)-.5)/max(fwidth(u.x*4.),1e-5);
+      float k=smoothstep(2.4,.8,kante)+.35*smoothstep(12.,0.,kante); float lauf=fract(h*4.-uZeit*.35); float l=smoothstep(.10,0.,abs(lauf-.5));
+      float zone=exp(-pow((h-uH)/.055,2.)); float rand=smoothstep(.985,.995,h);
+      a=(.025+.05*(1.-h)+.07*l+.62*k+(.05+.07*uZu)*zone)*smoothstep(1.02,.62,h)+.5*rand; a*=mix(1.,1.5,uHell); c=mix(uF,vec3(1.),(.35*k+.25*zone)*(1.-uHell));`,
+      { u, kopf }
+    ),
+    /* Kern: Licht direkt über dem Gerät */
+    schein(pyramide(oben * 0.62, unten * 0.7), `float h=p.z/${hoehe}+.5; a=.20*pow(1.-h,2.4)*mix(1.,1.4,uHell);`, { u, kopf })
+  );
+  /* Schnittebene in Handhöhe */
+  const e = schein(
+    new THREE.PlaneGeometry(1, 1),
+    `vec2 q=abs(u-.5)*2.; float r=max(q.x,q.y); float w=fwidth(r); a=.015+.50*smoothstep(1.-3.*w,1.-w,r)+.07*smoothstep(.6,1.,r); a*=mix(1.,1.5,uHell);`,
+    { u, kopf }
+  );
+  G.add(e);
+  const teile = [...G.children];
+  return {
+    G,
+    /** k Deckung · z Handhöhe über der Mitte des Kegels (m) · zu Kneifen 0–1 */
+    bild(k, z, zu) {
+      const q = klemm(z / h + 0.5, 0.12, 0.94);
+      u.uH.value = q;
+      u.uZu.value = zu;
+      e.position.z = (q - 0.5) * h;
+      e.scale.setScalar(misch(unten, oben, q) * Math.SQRT2);
+      for (const o of teile) o.material.uniforms.uK.value = k;
+    }
+  };
+}
+
 export const geste = {
   schmal: 1.22,
+  nah: (c) => c.copy(nahGeste),
   rand: 0.05,
   kamera: [
-    { c: [1.30, -0.42, 0.42], t: [0.755, -0.525, 0.15], f: 28, b: 0.012, fo: 0.58 },
+    { c: [1.46, -0.40, 0.48], t: [0.62, -0.44, 0.165], f: 30, b: 0.008, fo: 0.7 },
     { c: [1.70, -0.32, 0.60], t: [0.44, -0.33, 0.18], f: 34, b: 0.003, fo: 1.0 }
   ],
   ring: 4,
@@ -520,12 +444,12 @@ export const geste = {
       kopplung = new Faden(2, { farbe: farbe('akzent'), breite: 1.2, strich: 0.016 }),
       ring = new Faden(40, { farbe: farbe('akzent'), breite: 2.6 });
     A.B.S.add(kopplung, ring);
-    let halt = false, zu = 0, tast = null;
+    let halt = false, zu = 0, tast = null, fe = null;
     const wA = O.offen.w, wB = O.kneifen.w, w = new Float32Array(21), frei = new V();
-    const feld = sichtfeld(0.235, 0.022, 0.27);
-    feld.position.z = 0.155;
-    feld.rotation.z = 55 * rad;
-    P.innen.add(feld);
+    const feld = leuchtkegel(0.245, 0.022, 0.27);
+    feld.G.position.z = 0.155;
+    feld.G.rotation.z = 55 * rad;
+    P.innen.add(feld.G);
     const start = () => {
       halt = true;
       z.beginn();
@@ -554,10 +478,11 @@ export const geste = {
       ort: () => tv.copy(wp).setZ(wp.z - 0.018),
       seite: 'u',
       still: true,
-      da: () => stufe(zu, 0.6, 1)
+      da: () => (fe?.gross ? 0 : stufe(zu, 0.6, 1))
     });
     void s;
     void m;
+    fe = await gestenFenster(A, k, { H, kneif: () => zu, an: () => zu > 0.6 });
     return {
       gruppe: P.g,
       fuehrt: true,
@@ -575,7 +500,7 @@ export const geste = {
         P.zeige(stufe(e, 0.1, 0.8));
         const da = stufe(e, 0.55, 1);
         H.zeige(da);
-        feld.material.uniforms.uK.value = da;
+        feld.bild(da, H.position.z - 0.155, zu);
         if (!P.g.visible) {
           sp.forEach((x) => x.bild(wp, 0, false));
           kopplung.visible = ring.visible = false;
@@ -607,6 +532,7 @@ export const geste = {
         H.updateWorldMatrix(true, true);
         H.gelenkeNeu();
         H.spitze.z.getWorldPosition(wp);
+        nahGeste.copy(wp).setZ(wp.z * 0.7);
         sp[0].bild(wp, da * 0.9, an);
         sp[1].bild(A.arm.spitze, da * 0.9, an);
         ring.visible = da * zu > 0.02;

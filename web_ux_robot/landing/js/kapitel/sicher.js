@@ -7,7 +7,7 @@ import { ladeModell } from '../modell.js';
 import { machStoff } from '../stoffe.js';
 import { bauU, walze } from '../teile.js';
 import { RUHIG, klemm, anteil, misch, nach, rad, sanft, stufe } from '../hilfe.js';
-import { V, hand, schein, NAMEN } from './helfer.js';
+import { V, hand, schein, schritte, NAMEN } from './helfer.js';
 import { geist, anStrecke } from './grund.js';
 
 export const mitAo = (g) => {
@@ -562,11 +562,16 @@ export const sehen = {
     { c: [0.98, -0.88, 0.44], t: [0.20, -0.02, 0.205], f: 36.5, b: 0.003 }
   ],
   ring: 11.5,
+  dauer: 24,
+  zoom: [1, 2.3],
+  nah: (c) => c.set(PLATZ.blau[0], PLATZ.blau[1], 0.05),
   async bau(A, k) {
     const F = A.F, S = A.B.S, ak = farbe('akzent'), bl = farbe('twin'), O = new THREE.Group(), g = new THREE.Group();
     A.B.dinge.add(O);
     S.add(g);
-    const li = [...k.el.querySelectorAll('.kette li')], bau = bauU(-0.005, 0.42, ak), tb = bauU(-0.002, 0.10, ak);
+    const li = [...k.el.querySelectorAll('.kette li')];
+    schritte(A, li);
+    const bau = bauU(-0.005, 0.42, ak), tb = bauU(-0.002, 0.10, ak);
     const [Z, G] = await Promise.all([
       ladeModell(A.basis + 'geraete/zedm', { bau, stoffe: { led: { stoff: 'led', ei: 2.4 } } }),
       geist(A, bl)
@@ -831,8 +836,7 @@ export const sehen = {
       ort: () => h2.copy(UO),
       an: () => st() > 4.1 && st() < 5,
       klick: () => {
-        const i = k.i, R = A.regie;
-        scrollTo({ top: R.ruhe(i, 0.985), behavior: RUHIG ? 'instant' : 'smooth' });
+        A.regie.spule(0.985);
       }
     });
     const TEILE = Object.fromEntries(Object.entries(PLATZ));

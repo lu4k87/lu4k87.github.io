@@ -1,6 +1,8 @@
-// Scroll-Regie: Abschnitte → Stand je Kapitel, weiche Kamerafahrt, Drehung des Rings
+// Regie: Stand je Kapitel, weiche Kamerafahrt, Drehen und Zoomen durch den Nutzer.
+// Breit führt die Zeit durch ein Kapitel (fahre), das Mausrad zoomt nur. Schmal führt das Scrollen, weil der Text unter der Bühne läuft.
+// Rechenmaß g = Weg in Bildschirmhöhen; die Seite scrollt breit unsichtbar mit, damit Text, Sprungmarken und Tastaturfokus stimmen.
 import * as THREE from 'three';
-import { klemm, anteil, sanft, stufe, misch, nach, rad, winkelnah, RUHIG } from './hilfe.js';
+import { klemm, anteil, sanft, stufe, misch, nach, feder, rad, winkelnah, RUHIG } from './hilfe.js';
 const V = THREE.Vector3;
 /** Kameralage: c Ort · t Ziel · f Bildwinkel° · b Unschärfe · fo Schärfeabstand (sonst bis Ziel) · v Versatz im Bild (Anteil der freien Fläche) · vs zusätzlicher Versatz quer, nur wenn der Text unter der Bühne läuft · s weiter aufziehen, wenn der Text unter der Bühne läuft (Kapitel: schmal) */
 const lage = (o) => {
@@ -20,6 +22,10 @@ const lage = (o) => {
     ring: o.ring
   };
 };
+/** Abstand Kamera – Ziel einer Lage */
+const weite = (P) => Math.hypot(P.r, P.z);
+/** Zoom: Stufe je Raste des Mausrads · so nah bzw. fern an der nächsten bzw. weitesten Lage des Kapitels (Kapitel: zoom) */
+export const RASTE = 0.15, ZOOM = [0.6, 2.3], WEIT = 4.8;
 const mischLage = (A, B, k) => {
   const wb = winkelnah(B.w, A.w), m = (a, b) => misch(a, b, k);
   return {
@@ -35,6 +41,67 @@ const mischLage = (A, B, k) => {
     s: m(A.s, B.s)
   };
 };
+/** Lage auf einer glatten Kurve durch alle Lagen (x = 0 … Anzahl − 1): läuft durch die mittleren Lagen hindurch, ohne dort anzuhalten oder überzuschwingen */
+const kurve = (P, x) => {
+  const i = Math.min(P.length - 2, Math.floor(x)), k = x - i, A = P[i], B = P[i + 1], L = P[i - 1], N = P[i + 2];
+  const steig = (p, q) => (p * q > 0 ? 2 * p * q / (p + q) : 0);
+  const h = (a, b, l, n) => {
+    const d = b - a, ma = l == null ? d : steig(a - l, d), mb = n == null ? d : steig(d, n - b);
+    return a + d * k * k * (3 - 2 * k) + ma * k * (k - 1) * (k - 1) + mb * k * k * (k - 1);
+  };
+  const m = (f) => h(f(A), f(B), L && f(L), N && f(N)), wb = winkelnah(B.w, A.w);
+  return {
+    r: m((o) => o.r),
+    w: h(A.w, wb, L && winkelnah(L.w, A.w), N && winkelnah(N.w, wb)),
+    z: m((o) => o.z),
+    t: [0, 1, 2].map((j) => m((o) => o.t[j])),
+    f: m((o) => o.f),
+    b: m((o) => o.b),
+    fo: m((o) => o.fo),
+    v: [0, 1].map((j) => m((o) => o.v[j])),
+    vs: m((o) => o.vs),
+    s: m((o) => o.s)
+  };
+};
+/** Lage P, die mit dem Tempo V (je s) noch s Sekunden weiterläuft */
+const auslauf = (P, V, s) => ({
+  ...P,
+  r: P.r + V.r * s,
+  w: P.w + V.w * s,
+  z: P.z + V.z * s,
+  t: P.t.map((x, j) => x + V.t[j] * s),
+  f: P.f + V.f * s,
+  fo: P.fo + V.fo * s,
+  v: P.v.map((x, j) => x + V.v[j] * s)
+});
+/** Endfilter über die ganze Lage: nimmt jedem Knick im Weg die Härte (Ende einer Kurve, Wechsel von Fahrt zu Zoom) */
+const schleife = (Z, P, zeit, dt) => {
+  const f = (n, z) => feder(Z, n, z, zeit, dt);
+  return {
+    ...P,
+    r: f('r', P.r),
+    w: f('w', winkelnah(P.w, Z.w)),
+    z: f('z', P.z),
+    t: P.t.map((x, j) => f('t' + j, x)),
+    f: f('f', P.f),
+    fo: f('fo', P.fo),
+    v: P.v.map((x, j) => f('v' + j, x))
+  };
+};
+/** Anfangszustand des Endfilters: Lage P mit Tempo V */
+const ansatz = (P, V) => {
+  const Z = { r: P.r, w: P.w, z: P.z, f: P.f, fo: P.fo };
+  P.t.forEach((x, j) => { Z['t' + j] = x; });
+  P.v.forEach((x, j) => { Z['v' + j] = x; });
+  if (V) {
+    for (const n of ['r', 'w', 'z', 'f', 'fo']) Z[n + 'V'] = V[n];
+    V.t.forEach((x, j) => { Z['t' + j + 'V'] = x; });
+    V.v.forEach((x, j) => { Z['v' + j + 'V'] = x; });
+  }
+  return Z;
+};
+/** Fahrt: zügig los, lang ausrollen */
+const fahrt = (t) => sanft(Math.pow(t, 0.82));
 export class Regie {
   constructor(A, kap) {
     this.A = A;
@@ -42,14 +109,19 @@ export class Regie {
     this.g = 0;
     this.aktiv = -1;
     this.mx = this.my = 0;
-    this.dreh = this.neig = this.dSoll = this.nSoll = 0;
+    this.dreh = this.neig = this.dSoll = this.nSoll = this.schwung = 0;
     this.lage = null;
+    this.zZeit = 0.22;
+    this.zoomAuf(0); // zoom, zSoll: Verhältnis zum Abstand der Kapitelansicht, logarithmisch: < 0 näher, > 0 weiter weg
+    this.nah = this.fern = 0; // 0…1: wie dicht am Anschlag
+    this.weiter = null;
     for (const k of kap) k.poses = (k.kamera || []).map((o) => lage({ s: k.schmal, ...o }));
     this.messen();
     this.g = this.soll();
   }
   /** Maße in Bildschirmhöhen; breit = haftender Text neben der Bühne, schmal = Text läuft unter der festen Bühne durch */
   messen() {
+    const w = this.weiter, stand = w && this.kap[0].L ? klemm((w.ziel - this.anf(w.i)) / (this.end(w.i) - this.anf(w.i))) : 0;
     const E = this.kap.map((k) => k.el),
       quer = this.quer = getComputedStyle(E[0]).getPropertyValue('--lage').trim() !== 'hoch',
       n = E.length,
@@ -57,6 +129,7 @@ export class Regie {
       kopf = document.querySelector('.kopf').offsetHeight,
       b = innerWidth;
     this.Hv = bu.offsetHeight;
+    document.documentElement.classList.toggle('fuehrt', quer && document.documentElement.classList.contains('live'));
     this.H = quer ? this.Hv : innerHeight;
     const H = this.H, vor = quer ? 0 : this.Hv + H * 0.2;
     this.anfang = E[0].offsetTop - (quer ? 0 : this.Hv);
@@ -69,7 +142,7 @@ export class Regie {
     this.kap.forEach((k, i) => {
       k.L = (i < n - 1 ? this.kap[i + 1].s : this.ende) - k.s;
       k.xa = i ? 0.17 : 0;
-      k.xb = i < n - 1 ? Math.max(k.xa + 0.05, k.L - (quer ? 0.25 : 0.16)) : Math.max(k.L, 0.3);
+      k.xb = i < n - 1 ? Math.max(k.xa + 0.05, k.L - (quer ? 0.36 : 0.16)) : Math.max(k.L, 0.3);
     });
     this.weg = quer ? [0.34, 0.17] : [0.26, 0.1];
     this.her = quer ? 0.26 : 0.17;
@@ -84,6 +157,7 @@ export class Regie {
     this.frei = quer
       ? { x: li, y: kopf * 0.4, w: b - li - lb, h: H - kopf * 0.4 }
       : { x: 0, y: kopf * 0.8, w: b, h: this.Hv - kopf * 0.8 };
+    if (w) Object.assign(w, { ziel: this.anf(w.i) + (this.end(w.i) - this.anf(w.i)) * stand, t: 1 });
     this.spalten();
   }
   /** Breit: Wie weit ragt ein Text über das Fenster hinaus? */
@@ -101,21 +175,191 @@ export class Regie {
       h.classList.toggle('lang', k.ueber > 0);
     }
   }
-  /** Ein zu hoher Text fährt mit dem Scrollen nach oben; k.hol = Element, das im Bild bleibt (Tastaturfokus, eigene Rückfrage) */
+  /** Ein zu hoher Text lässt sich mit Rad oder Finger verschieben (k.schub); k.hol = Element, das im Bild bleibt (Tastaturfokus, eigene Rückfrage) */
   pan(k, dt) {
     if (!k.ueber) return 0;
-    const w = k.xb - k.xa, p = k.ueber * anteil(k.x, k.xa + w * 0.14, k.xa + w * 0.84), h = k.hol;
+    const p = k.schub = klemm(k.schub || 0, 0, k.ueber), h = k.hol;
     let z = 0;
     if (h?.isConnected && h.offsetParent) {
       const r = h.getBoundingClientRect(), y = k.oben + r.top - k.text.getBoundingClientRect().top;
       z = klemm(Math.min(Math.max(p, y + r.height + 12 - k.unten), y - 12 - k.oben), 0, k.ueber) - p;
     }
-    k.zug = RUHIG || this.A.pause || (h && h !== k.frage) ? z : nach(k.zug || 0, z, 10, dt);
-    return klemm(p + k.zug, 0, k.ueber);
+    const sofort = RUHIG || this.A.pause;
+    k.zug = sofort || (h && h !== k.frage) ? z : nach(k.zug || 0, z, 10, dt);
+    if (sofort || k.lauf == null) k.lauf = p;
+    else feder(k, 'lauf', p, 0.18, dt);
+    return klemm(k.lauf + k.zug, 0, k.ueber);
   }
   /** Kameralagen eines Kapitels ersetzen (Prüfwerkzeug) */
   stell(id, L) { this.kap.find((k) => k.id === id).poses = L.map(lage); }
-  soll() { return klemm((scrollY - this.anfang) / this.H, 0, this.ende); }
+  /** Wo die Regie hinwill: breit der eigene Ablauf, schmal die Scrollhöhe */
+  soll() { return this.quer && this.weiter ? this.weiter.ziel : klemm((scrollY - this.anfang) / this.H, 0, this.ende); }
+  /** Anfang (u = 0) und Ende (u = 1) des ruhigen Teils von Kapitel i */
+  anf(i) { return this.kap[i].s + (i ? Math.max(this.kap[i].xa, 0.2) : 0); }
+  end(i) { return this.kap[i].s + this.kap[i].xb - 0.004; }
+  /** Breit: zu Kapitel i fahren und es abspielen. weich = sichtbare Fahrt (Nachbarn), sonst Schnitt */
+  fahre(i, weich = true) {
+    const g = this.weiter?.ziel ?? this.g, steht = RUHIG || this.A.pause, zurueck = weich && i < this.akt;
+    this.start = steht || !weich ? null : this.abflug(this.poseVon(this.kap[i], zurueck ? 1 : 0));
+    this.zoomAuf(0);
+    this.zoomU = null;
+    this.gerade(true);
+    if (steht || !weich) this.sprung();
+    if (steht) {
+      const k = this.kap[i], z = k.s + (i ? misch(this.anf(i) - k.s, k.xb, k.ruhe ?? 0.5) : 0);
+      this.weiter = { i, ziel: z, fertig: true };
+      this.start = null;
+      return;
+    }
+    const nach = zurueck ? this.end(i) : this.anf(i);
+    if (!weich) this.g = nach - (i ? 0.16 : 0);
+    const von = weich ? g : this.g;
+    this.weiter = { i, von, nach, ziel: von, t: 0, dauer: this.start ? this.start.dauer * 0.8 : 0.7, spiel: 0 };
+  }
+  /** Losfahren, wo die Kamera gerade steht, samt Drehung des Nutzers und dem Tempo, das sie noch hat; die Dauer richtet sich nach dem Weg bis Z */
+  abflug(Z) {
+    const Q = this.pose;
+    if (!Q) return null;
+    const h = Math.atan2(Q.z, Q.r), L = weite(Q), n = this.neig, hh = n ? klemm(h + n, Math.min(h, 0.06), Math.max(h, 1.35)) : h;
+    const P = { ...Q, w: Q.w + this.dreh, r: L * Math.cos(hh), z: L * Math.sin(hh), t: [...Q.t], v: [...Q.v] };
+    const V = this.tempo ? { ...this.tempo, w: this.tempo.w + (this.drehV || 0) } : null;
+    this.filter = ansatz(P, V);
+    if (!Z) return { P, V, t: 0, dauer: 1.6 };
+    const dw = Math.abs(winkelnah(Z.w, P.w) - P.w), weg = Math.hypot(Z.r - P.r, Z.z - P.z, ...Z.t.map((x, j) => x - P.t[j]));
+    return { P, V, t: 0, dauer: klemm(1.5 + 0.5 * weg + 0.45 * dw, 1.7, 3), hub: Z.hub ?? 0.1 };
+  }
+  /** Nach einem Schnitt: nichts von der alten Bewegung mitnehmen */
+  sprung() {
+    this.alt = this.tempo = this.schub = this.filter = null;
+    this.gV = 0;
+  }
+  /** Im laufenden Kapitel zum Stand u vor- oder zurückspulen; danach läuft es weiter oder bleibt dort stehen (halt) */
+  spule(u, halt = false) {
+    const i = this.akt, von = this.soll();
+    if (this.quer) this.weiter = { i, von, nach: misch(this.anf(i), this.end(i), u), ziel: von, t: 0, dauer: 1.4, spiel: 0, halt };
+    else scrollTo({ top: this.ruhe(i, u), behavior: RUHIG ? 'instant' : 'smooth' });
+  }
+  /** Prüfwerkzeuge: Kapitel i beim Stand u anhalten */
+  halte(i, u) { this.stelle(this.anf(i) + (this.end(i) - this.anf(i)) * u, i); }
+  /** Prüfwerkzeuge: beliebige Stelle g der Erzählung anhalten */
+  stelle(g, i = Math.max(0, this.kap.findLastIndex((k) => g - k.s >= -0.03))) {
+    this.weiter = { i, ziel: g, fertig: true };
+    this.g = g;
+    this.zoomAuf(0);
+    this.zoomU = this.start = null;
+    this.sprung();
+  }
+  ablauf(dt) {
+    const w = this.weiter;
+    if (!w || w.fertig) return;
+    if (w.t < 1) {
+      w.t = Math.min(1, w.t + dt / w.dauer);
+      w.ziel = misch(w.von, w.nach, fahrt(w.t));
+      return;
+    }
+    if (w.halt) {
+      w.fertig = true;
+      return;
+    }
+    const a = this.anf(w.i), b = this.end(w.i), k = this.kap[w.i], s = k.dauer ?? klemm((b - a) * 11, 6, 16);
+    if (w.ziel >= b - 1e-4) {
+      w.fertig = true;
+      return;
+    }
+    if (this.A.pause) return;
+    w.spiel = Math.min(1, w.spiel + dt / 1.4); // weich anlaufen, schon während die Kamera ausrollt
+    w.ziel = Math.min(b, w.ziel + (b - a) / s * dt * w.spiel * klemm((b - w.ziel) / (b - a) * 9 + 0.12));
+  }
+  /** Zoom ohne Fahrt setzen */
+  zoomAuf(z) {
+    this.zoom = this.zSoll = this.zFolge = z;
+    this.zoomV = 0;
+  }
+  /** Mausrad, Tasten, zwei Finger: d > 0 = weiter weg; eng = dicht am Finger bleiben */
+  zoome(d, eng = false) {
+    this.zZeit = eng ? 0.1 : 0.22;
+    const k = this.kap[this.akt];
+    this.zoomU ??= k.u;
+    const [a, b] = this.grenzen(k);
+    this.zSoll = klemm(this.zSoll + d, a, b);
+    this.nahSoll = this.zSoll <= a + 0.02;
+    this.fernSoll = this.zSoll >= b - 0.02;
+  }
+  /** Ansicht des Kapitels wiederherstellen */
+  heim() {
+    this.start = this.abflug(null);
+    this.zoomAuf(0);
+    this.zoomU = null;
+    this.gerade(true);
+  }
+  /** Drehung des Nutzers auf dem kürzesten Weg zurücknehmen */
+  gerade(sofort) {
+    const U = Math.PI * 2;
+    this.dreh -= Math.round(this.dreh / U) * U;
+    this.dSoll = this.nSoll = this.schwung = 0;
+    if (sofort) this.dreh = this.neig = this.drehV = this.neigV = 0;
+  }
+  /** Erlaubter Zoom [nah, fern] als Logarithmus zum Abstand der Ansicht, bei der das Zoomen begann */
+  grenzen(k) {
+    const W = this.weiten(k), [a, b] = k.zoom || ZOOM, d = W.bei(this.zoomU ?? k.u);
+    const fern = Math.max(W.fern * 1.5, Math.min(W.fern * b, WEIT)); /* über WEIT hinaus würde die Bühne winzig */
+    return [Math.log(W.nah * a / d), Math.min(Math.log(fern / d), k.wand ?? 9)];
+  }
+  /** Abstände entlang der Kameralagen; steigend = Zoomen läuft zuerst auf dem Weg vom Gerät zur Übersicht */
+  weiten(k) {
+    if (k.weiten && k.weiten.poses === k.poses) return k.weiten;
+    const T = Array.from({ length: 25 }, (_, i) => weite(this.poseVon(k, i / 24)));
+    const steigt = T[24] / T[0] > 1.2 && T.every((x, i) => !i || x >= T[i - 1] - 1e-4);
+    const bei = (u) => {
+      const x = klemm(u) * 24, i = Math.min(23, Math.floor(x));
+      return misch(T[i], T[i + 1], x - i);
+    };
+    return k.weiten = { poses: k.poses, T, steigt, bei, nah: Math.min(...T), fern: Math.max(...T) };
+  }
+  /** Kameralage von Kapitel k beim Stand u, mit dem Zoom des Nutzers */
+  gezoomt(k, u, zoom = this.zoom) {
+    if ((this.zoomU == null && !zoom) || !k.poses.length) return this.poseVon(k, u);
+    const W = this.weiten(k), v = k === this.kap[this.akt] ? this.zoomU ?? u : u, d = W.bei(v) * Math.exp(zoom);
+    let P, f;
+    if (W.steigt) {
+      let a = 0, b = 1;
+      if (d <= W.T[0]) b = 0;
+      else if (d >= W.T[24]) a = 1;
+      else for (let i = 0; i < 14; i++) {
+        const m = (a + b) / 2;
+        if (W.bei(m) < d) a = m;
+        else b = m;
+      }
+      P = this.poseVon(k, d >= W.T[24] ? 1 : (a + b) / 2);
+      f = d / weite(P);
+    } else {
+      P = this.poseVon(k, v);
+      f = Math.exp(zoom);
+    }
+    return this.zumGeraet(k, { ...P, r: P.r * f, z: P.z * f, fo: P.fo * f, b: P.b / Math.max(1, f * f) }, d / (W.nah * (k.zoom || ZOOM)[0]));
+  }
+  /** Ganz nah (naehe 1 = Anschlag) führt der Zoom auf das vorgestellte Gerät zu (Kapitel-Feld nah(ziel) nennt einen anderen Punkt) */
+  zumGeraet(k, P, naehe) {
+    const s = sanft(anteil(-Math.log(naehe), -0.75, 0));
+    if (s <= 0 || (!k.vorn?.punkte && !k.nah)) return P;
+    const c = this.nahP ||= new V(), q = this.nahQ ||= new V();
+    if (k.nah) k.nah(c);
+    else {
+      const lo = this.nahLo ||= new V(), hi = this.nahHi ||= new V();
+      lo.setScalar(1e9);
+      hi.setScalar(-1e9);
+      for (const { kind, E } of k.vorn.punkte)
+        if (kind.visible)
+          for (const p of E) {
+            q.copy(p).applyMatrix4(kind.matrixWorld);
+            lo.min(q);
+            hi.max(q);
+          }
+      if (lo.x > hi.x) return P;
+      c.addVectors(lo, hi).multiplyScalar(0.5);
+    }
+    return { ...P, t: P.t.map((x, i) => misch(x, c.getComponent(i), s)), fo: misch(P.fo, Math.hypot(P.r, P.z), s) };
+  }
   /** Scrollhöhe, an der Kapitel i ruhig steht */
   ruhe(i, u = 0.12) {
     const k = this.kap[i];
@@ -125,23 +369,53 @@ export class Regie {
     const P = typeof k.o?.kamera === 'function' ? null : k.poses;
     if (!P.length) return null;
     if (P.length === 1) return P[0];
-    const x = klemm(u) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(x));
-    return mischLage(P[i], P[i + 1], P.length > 2 ? stufe(x - i, 0, 1) : x - i);
+    const x = klemm(u) * (P.length - 1);
+    return kurve(P, x);
   }
-  schritt(dt) {
-    const alt = this.g, z = this.soll();
-    this.g = RUHIG ? z : Math.abs(z - this.g) > 3 ? z : nach(this.g, z, 9, dt);
-    if (Math.abs(z - this.g) < 0.0004) this.g = z;
-    const g = this.g;
-    let akt = 0;
+  /** Drehung durch den Nutzer: auf der Bühne ganz herum (dreh: 'rund', mit Nachlauf), in Räumen mit Wänden höchstens ±dreh.
+   *  Das nächste Kapitel beginnt wieder mit seiner eigenen Ansicht (gerade). */
+  wenden(dt, weg) {
+    const j = this.kap[this.akt], D = j?.dreh ?? (j?.raum ? 0.9 : 'rund'), rund = D === 'rund', U = Math.PI * 2;
+    if (rund) {
+      if (!this.zieht && this.schwung) {
+        this.dSoll += this.schwung * dt;
+        this.schwung *= Math.exp(-2.4 * dt);
+        if (Math.abs(this.schwung) < 0.004) this.schwung = 0;
+      }
+      this.nSoll = klemm(this.nSoll, -0.62, 0.5);
+      this.frei360 = true;
+      return;
+    }
+    if (this.frei360) {
+      const n = Math.round(this.dSoll / U) * U;
+      this.dSoll -= n;
+      this.dreh -= n;
+      this.schwung = 0;
+      this.frei360 = false;
+    }
     if (!this.zieht) {
-      const f = Math.exp(-Math.min(1, Math.abs(g - alt)) * 5);
+      const f = Math.exp(-Math.min(1, weg) * 5);
       this.dSoll *= f;
       this.nSoll *= f;
     }
-    const D = this.kap[this.akt]?.dreh ?? 0.9;
-    this.dSoll = klemm(this.dSoll, -D, D);
-    this.nSoll = klemm(this.nSoll, -D * 0.4, D * 0.4);
+    const eng = (x, m) => (Math.abs(x) <= m
+      ? x
+      : this.zieht ? klemm(x, -m, m) : Math.sign(x) * Math.max(m, Math.abs(x) * Math.exp(-3 * dt)));
+    this.dSoll = eng(this.dSoll, D);
+    this.nSoll = eng(this.nSoll, D * 0.4);
+  }
+  schritt(dt) {
+    this.ablauf(dt);
+    const alt = this.g, z = this.soll();
+    if (RUHIG || (this.quer && this.weiter) || Math.abs(z - this.g) > 3) {
+      if (Math.abs(z - this.g) > 3) this.sprung();
+      this.g = z;
+      this.gV = 0;
+    } else feder(this, 'g', z, 0.2, dt);
+    if (Math.abs(z - this.g) < 0.0004 && Math.abs(this.gV) < 0.004) this.g = z;
+    const g = this.g;
+    let akt = 0;
+    this.wenden(dt, Math.abs(g - alt));
     this.kap.forEach((k, i) => {
       const x = g - k.s, letzt = i === this.kap.length - 1;
       k.x = x;
@@ -155,7 +429,26 @@ export class Regie {
         k.e = k.te;
       }
     });
+    if (akt !== this.akt && !this.quer) this.gerade();
     this.akt = akt;
+    this.mitlaufen();
+  }
+  /** Breit: Seite unsichtbar mitscrollen. Scrollt etwas anderes (Suche im Text, Zurück-Taste), folgt die Regie dorthin */
+  mitlaufen() {
+    if (!this.quer) {
+      this.weiter = null;
+      return;
+    }
+    if (!this.weiter) this.halte(this.akt, this.kap[this.akt].u || 0);
+    else if (this.sollY != null && Math.abs(scrollY - this.sollY) > 4 && !this.A.anhalten) {
+      const g = klemm((scrollY - this.anfang) / this.H, 0, this.ende);
+      let i = 0;
+      this.kap.forEach((k, j) => { if (g - k.s >= -0.03) i = j; });
+      if (i !== this.weiter.i) this.fahre(i, false);
+    }
+    const y = this.anfang + this.g * this.H;
+    if (Math.abs(scrollY - y) > 0.6) scrollTo({ top: y, behavior: 'instant' });
+    this.sollY = scrollY;
   }
   /** Um wie viele Pixel das Bild nach rechts muss, damit kein Gerät in die Textspalte ragt (Kapitel-Feld rand = Zusatz als Anteil der freien Breite) */
   abstand(cam, W) {
@@ -181,6 +474,13 @@ export class Regie {
       hh = n ? klemm(h + n, Math.min(h, 0.06), Math.max(h, 1.35)) : h,
       rr = L * Math.cos(hh);
     return p.set(P.t[0] + Math.cos(w) * rr, P.t[1] + Math.sin(w) * rr, P.t[2] + L * Math.sin(hh));
+  }
+  /** Halb herum: Drehpunkt rückt zur Tischmitte und die Kamera weiter weg, sonst liefe sie auf der Rückseite durch den Arm */
+  herum(P) {
+    const s = this.frei360 ? Math.sin(this.dreh / 2) ** 2 : 0, ab = Math.hypot(P.t[0], P.t[1]);
+    if (s < 1e-4 || ab < 0.35) return P;
+    const f = 1 + s * 0.9 * ab / Math.max(0.4, P.r);
+    return { ...P, t: [P.t[0] * (1 - 0.5 * s), P.t[1] * (1 - 0.5 * s), P.t[2]], r: P.r * f, z: P.z * f, fo: P.fo * f };
   }
   /** Drehung an den Wänden der Szene begrenzen; k.raum = [x0, x1, y0, y1, z1] in den Koordinaten von k.raumIn (bewegte Halle) oder der Welt */
   imRaum(P) {
@@ -215,13 +515,51 @@ export class Regie {
     const d = anteilFrei((x) => frei(this.dreh * x, this.neig));
     if (d < 1) this.dreh = this.dSoll = this.dreh * d;
   }
+  /** Rausfahren endet vor den Wänden der Szene; der Anschlag wandert mit */
+  vorWand(P) {
+    const k = this.kap[this.akt], b = k?.raum;
+    if (!b || !k.o || this.zoom <= 0.01) {
+      if (k) k.wand = null;
+      return P;
+    }
+    const q = this.rq ||= new V(), M = (f) => ({ ...P, r: P.r * f, z: P.z * f, fo: P.fo * f }), drin = (f) => {
+      this.ort(M(f), this.dreh, this.neig, q);
+      if (k.raumIn) k.raumIn.worldToLocal(q);
+      return q.x > b[0] && q.x < b[1] && q.y > b[2] && q.y < b[3] && q.z < b[4];
+    };
+    if (drin(1)) {
+      if (k.wand != null && drin(1.15)) k.wand = null;
+      return P;
+    }
+    const klein = Math.exp(-this.zoom); // Ansicht ohne Zoom
+    if (!drin(klein)) return M(klein);
+    let a = klein, z = 1;
+    for (let i = 0; i < 10; i++) {
+      const m = (a + z) / 2;
+      if (drin(m)) a = m;
+      else z = m;
+    }
+    k.wand = this.zoom + Math.log(a);
+    this.zoomAuf(k.wand);
+    this.fernSoll = true;
+    return M(a);
+  }
+  /** Nähe zum Anschlag für die Tasten vor/zurück: 0 = frei, 1 = Anschlag */
+  anschlag(dt) {
+    const k = this.kap[this.akt];
+    if (!this.zSoll) this.nahSoll = this.fernSoll = false;
+    const [a, b] = this.zSoll ? this.grenzen(k) : [-1, 1], n = this.zSoll < 0 ? klemm(1 - (this.zoom - a) / 0.45) : 0,
+      f = this.zSoll > 0 ? klemm(1 - (b - this.zoom) / 0.45) : 0;
+    this.nah = nach(this.nah, this.nahSoll ? Math.max(n, 0.6) : n * 0.55, 10, dt);
+    this.fern = nach(this.fern, this.fernSoll ? Math.max(f, 0.6) : f * 0.55, 10, dt);
+  }
   kamera(dt) {
     const K = this.kap, g = this.g, B = this.A.B, cam = B.K;
     let P = null;
     for (let i = 0; i < K.length; i++) {
       const k = K[i], a = k.s + k.xa, b = k.s + k.xb;
       if (g <= b || i === K.length - 1) {
-        if (g >= a || i === 0 || RUHIG) P = this.poseVon(k, RUHIG ? k.ruhe ?? 0.5 : (g - a) / Math.max(0.01, b - a));
+        if (g >= a || i === 0 || RUHIG) P = this.gezoomt(k, RUHIG ? k.ruhe ?? 0.5 : (g - a) / Math.max(0.01, b - a));
         else {
           const v = K[i - 1], vb = v.s + v.xb, t = (g - vb) / (a - vb), h = k.poses[0]?.hub ?? 0.1;
           P = mischLage(this.poseVon(v, 1), this.poseVon(k, 0), sanft(t));
@@ -233,11 +571,33 @@ export class Regie {
       }
     }
     if (!P) return;
+    /* Kapitelwechsel: eine einzige weiche Fahrt von dort, wo die Kamera gerade steht, bis zur Ansicht des neuen Kapitels */
+    if (this.start) {
+      const S = this.start, w = this.quer && this.weiter;
+      S.t += dt / S.dauer;
+      if (S.t >= 1) this.start = null;
+      else {
+        if (w) P = this.gezoomt(K[w.i], K[w.i].u) || P;
+        const s = S.t * S.dauer, bogen = Math.sin(Math.PI * fahrt(S.t)) ** 2 * (S.hub || 0);
+        P = mischLage(S.V ? auslauf(S.P, S.V, (1 - Math.exp(-3 * s)) / 3) : S.P, P, fahrt(S.t));
+        P.r *= 1 + bogen;
+        P.z += bogen * 0.5;
+      }
+    }
+    if (RUHIG || !this.filter) this.filter = ansatz(P);
+    else P = schleife(this.filter, P, this.zZeit < 0.2 || !this.quer ? 0.1 : 0.2, dt); // am Finger knapp, sonst lang
     const m = this.A.maus, ruhig = RUHIG ? 0 : 1;
-    this.mx = nach(this.mx, m.x * ruhig, 2.6, dt);
-    this.my = nach(this.my, m.y * ruhig, 2.6, dt);
-    this.dreh = nach(this.dreh, this.dSoll, 7, dt);
-    this.neig = nach(this.neig, this.nSoll, 7, dt);
+    feder(this, 'mx', m.x * ruhig, 0.75, dt);
+    feder(this, 'my', m.y * ruhig, 0.75, dt);
+    feder(this, 'dreh', this.dSoll, this.zieht ? 0.14 : 0.26, dt);
+    feder(this, 'neig', this.nSoll, this.zieht ? 0.14 : 0.26, dt);
+    if (RUHIG) this.zoom = this.zSoll;
+    else {
+      this.zFolge = nach(this.zFolge, this.zSoll, this.zZeit < 0.2 ? 50 : 16, dt); // Rasten des Mausrads verschleifen
+      feder(this, 'zoom', this.zFolge, this.zZeit, dt);
+    }
+    if (Math.abs(this.zSoll - this.zoom) < 1e-4 && Math.abs(this.zoomV) < 1e-3) this.zoom = this.zSoll;
+    P = this.vorWand(this.herum(P));
     this.imRaum(P);
     this.ort(P, this.dreh, this.neig, cam.position);
     this.auge = cam.position;
@@ -256,9 +616,25 @@ export class Regie {
     cam.setViewOffset(W, H, W / 2 - mx, H / 2 - my, W, H);
     cam.updateMatrixWorld();
     const sch = this.quer ? this.abstand(cam, W) : 0;
-    if (sch > 0.5) cam.setViewOffset(W, H, W / 2 - mx - sch, H / 2 - my, W, H);
+    if (this.schub == null || RUHIG) this.schub = sch;
+    else feder(this, 'schub', sch, 0.4, dt);
+    if (this.schub > 0.5) cam.setViewOffset(W, H, W / 2 - mx - this.schub, H / 2 - my, W, H);
     B.nach.blende = P.b;
     B.nach.fokus = P.fo;
-    this.pose = P;
+    /* Tempo der Kamera merken: ein Kapitelwechsel mitten in der Bewegung nimmt es mit */
+    const Q = this.alt, d = 1 / dt;
+    this.tempo = Q && dt > 0 ? {
+      r: (P.r - Q.r) * d,
+      w: (winkelnah(P.w, Q.w) - Q.w) * d,
+      z: (P.z - Q.z) * d,
+      t: P.t.map((x, j) => (x - Q.t[j]) * d),
+      f: (P.f - Q.f) * d,
+      fo: (P.fo - Q.fo) * d,
+      v: P.v.map((x, j) => (x - Q.v[j]) * d)
+    } : null;
+    const T = this.tempo;
+    this.rollt = !!T && Math.abs(T.r) + Math.abs(T.w) + Math.abs(T.z) + Math.abs(T.t[0]) + Math.abs(T.t[1]) + Math.abs(T.t[2]) > 4e-3; // „Bewegung anhalten“ zeichnet so lange weiter
+    this.alt = this.pose = P;
+    this.anschlag(dt);
   }
 }

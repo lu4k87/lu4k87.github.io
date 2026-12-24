@@ -27,10 +27,10 @@ dev_ws/
 ├── config/                                                                # Zentrale Einstellungen (kein ROS-Paket)
 │   └── network.yaml                                                       # Roboter-IP, IP-Kameras, Tobii – gelesen über dev_ws_network
 ├── docs/                                                                  # Dokumentationsseiten (Übersicht: README.md / readme-de.md)
-│   ├── project_docs.html                                                  # Projekt-Doku: 3D-Startseite in 31 Kapiteln, Steuerungskomponenten und Szenen (Nexus: /ws/docs/project_docs.html; erzeugt von tools/landing/seite.py)
+│   ├── project_docs.html                                                  # Projekt-Doku: 3D-Startseite in 32 Kapiteln, Steuerungskomponenten und Szenen (Nexus: /ws/docs/project_docs.html; erzeugt von tools/landing/seite.py)
 │   ├── project_docs_hub.html                                              # Unterlagen, häufige Fragen, alle Funktionen (Knopf „Alte Version“ auf der Startseite)
 │   ├── project_docs_alt.html                                              # Fassung davor (Knopf „Alte Version“ auf project_docs_hub.html)
-│   ├── landing/                                                           # 3D-Startseite: js/ (Kapitel, Bühne), css/, m/ (Modelle, Szenen, Bilder der Oberflächen), lib/ (three.js), LIZENZEN.txt
+│   ├── landing/                                                           # 3D-Startseite: js/ (Kapitel, Bühne), css/, m/ (Modelle, Szenen, Bilder der Oberflächen, Klänge, Logos), lib/ (three.js), LIZENZEN.txt
 │   ├── hub/                                                               # Unterlagen-Seite: js/ (Bereiche, Inhalte daten.js + daten_en.js), css/, img/, set/ (3D-Modell, Licht), three/
 │   ├── operate_manual.html                                                # Bedienhandbuch (deutsch, eigenständiges HTML; Nexus: /manuals/operate_manual.html)
 │   ├── operate_setup_guide.html                                           # Setup-Guide DE/EN: Inbetriebnahme-Checkliste, PC vorinstalliert oder ab nacktem Ubuntu (/manuals/operate_setup_guide.html)
@@ -242,7 +242,7 @@ dev_ws/
 │   ├── install_blender.sh                                                 # Installiert/aktualisiert Blender + Blender-MCP-Server ohne sudo (--check)
 │   ├── reel_render.py                                                     # Rendert eine Video-Seite Bild für Bild (Headless Chrome → ffmpeg)
 │   ├── make_docs_lite6.py                                                 # Erzeugt docs/js/lite6_mesh.js (Lite-6-Meshes für die Projektseiten)
-│   ├── landing/                                                           # Baut docs/project_docs.html: seite.py (Aufbau) + texte.py (alle Texte de/en); danach python3 tools/landing/seite.py
+│   ├── landing/                                                           # Baut docs/project_docs.html: seite.py (Aufbau) + texte.py (alle Texte de/en) + zeichen.py (Symbole, Logos); danach python3 tools/landing/seite.py
 │   └── generate_reachability_grid.py                                      # Berechnet Erreichbarkeitsgitter + Manipulierbarkeit des Lite 6 vorab
 ├── touch_panel/                                                           # UX | Compact Interface für ein Zusatz-Touch-Display (UX | Nexus Launcher /touch)
 │   ├── touch_panel_server.py                                              # Flask-Blueprint: Seite /touch + /api/touch/* (state, stop, close, sequences)

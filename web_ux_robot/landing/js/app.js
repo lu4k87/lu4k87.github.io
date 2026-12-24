@@ -4,13 +4,13 @@ import { Buehne, uni, farbe, setzeAlarm } from './buehne.js';
 import { ladeArm, armStoffe, ik } from './arm.js';
 import { Fuehrung, HEIM } from './fuehrung.js';
 import { baueTeile, bauU } from './teile.js';
-import { Regie } from './regie.js';
+import { Regie, RASTE } from './regie.js';
 import { Griffe, Schilder } from './griff.js';
 import { ladeKlein, winkelFuer } from './auftritt.js';
 import { Fluss } from './fluss.js';
 import { bild as fadenBild } from './faden.js';
 import { uni as stoffUni } from './stoffe.js';
-import { RUHIG, T, setzeSprache, istEn, nach, stufe, winkelnah, klemm } from './hilfe.js';
+import { RUHIG, T, setzeSprache, istEn, beiSprache, nach, stufe, winkelnah, klemm } from './hilfe.js';
 import { Twin } from './twin.js';
 import { KAPITEL } from './kapitel/alle.js';
 
@@ -92,6 +92,22 @@ const kap = $$('section.kap').map(
 ),
   text = kap.map((k) => $('.text', k.el));
 const zuKapitel = (i, weich = true) => {
+  if (A.regie?.quer) {
+    A.schmutz = true;
+    if (weich || !A.gestartet || RUHIG || A.pause) A.regie.fahre(i, weich);
+    else {
+      /* weiter Sprung: abblenden, umsetzen, aufblenden */
+      W.classList.add('schnitt', 'geschnitten');
+      clearTimeout(A.schnitt);
+      A.schnitt = setTimeout(() => {
+        A.regie.fahre(i, false);
+        A.regie.start = null;
+        requestAnimationFrame(() => W.classList.remove('schnitt'));
+        A.schnitt = setTimeout(() => W.classList.remove('geschnitten'), 600);
+      }, 150);
+    }
+    return;
+  }
   const y = A.regie ? A.regie.ruhe(i) : kap[i].el.offsetTop;
   scrollTo({ top: y, behavior: weich && !RUHIG ? 'smooth' : 'instant' });
 };
@@ -102,7 +118,7 @@ document.addEventListener('click', (e) => {
     if (i >= 0) {
       e.preventDefault();
       $('#menue').open && $('#menue').close();
-      zuKapitel(i, Math.abs(i - (A.regie?.akt || 0)) < 4);
+      zuKapitel(i, Math.abs(i - (A.regie?.akt || 0)) < (A.regie?.quer ? 2 : 4));
       history.pushState(null, '', '#' + kap[i].id);
       const h = $('h1,h2', kap[i].el);
       h.tabIndex = -1;
@@ -188,18 +204,36 @@ const frei = (e) => {
   return R && !RUHIG && !kap[R.akt].ohneDreh &&
     !e.target.closest?.('a,button,input,label,dialog,.kopf,.leiste,.text.da,.kap .text:not(.live *)') &&
     (R.quer ? e.clientX > R.frei.x - 24 : e.clientY < R.Hv);
-}, zugAus = () => {
+}, zugAus = (e) => {
   if (!zug) return;
+  const R = A.regie, z = zug, o = kap[R.akt].o;
   zug = null;
-  A.regie.zieht = false;
+  R.zieht = false;
   W.classList.remove('dreht');
+  if (e?.type !== 'pointerup') return;
+  if (!z.los) o?.klick?.(e);
+  else if (!A.pause && performance.now() - z.zeit < 60) R.schwung = klemm(z.tempo, -3.2, 3.2);
 };
 addEventListener('pointerdown', (e) => {
   if (e.button || !e.isPrimary || !frei(e)) return;
   const R = A.regie;
-  zug = { id: e.pointerId, x: e.clientX, y: e.clientY, d: R.dSoll, n: R.nSoll, los: false };
+  zug = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    d: R.dSoll,
+    n: R.nSoll,
+    los: false,
+    zeit: performance.now(),
+    tempo: 0
+  };
+  R.schwung = 0;
 }, { passive: true });
 addEventListener('pointermove', (e) => {
+  if (!zug && e.pointerType !== 'touch') {
+    const o = kap[A.regie?.akt]?.o;
+    if (o?.ueber) W.classList.toggle('zeigt', !!frei(e) && o.ueber(e));
+  }
   if (!zug || e.pointerId !== zug.id) return;
   const dx = e.clientX - zug.x, dy = e.clientY - zug.y, R = A.regie;
   if (!zug.los) {
@@ -208,7 +242,10 @@ addEventListener('pointermove', (e) => {
     W.classList.add('dreht');
   }
   if (!A.pause) A.beruehrt();
-  R.dSoll = zug.d - dx * 0.0046;
+  const jetzt = performance.now(), v = zug.d - dx * 0.0046;
+  if (jetzt > zug.zeit) zug.tempo += ((v - R.dSoll) / (jetzt - zug.zeit) * 1000 - zug.tempo) * 0.45;
+  zug.zeit = jetzt;
+  R.dSoll = v;
   if (e.pointerType !== 'touch') R.nSoll = zug.n + dy * 0.0036;
 }, { passive: true });
 for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, zugAus, { passive: true });
@@ -219,6 +256,91 @@ addEventListener('keydown', (e) => {
     e.target.closest?.('button,input,dialog,a'))
     return;
   A.regie.dSoll += e.key === 'ArrowLeft' ? -0.16 : 0.16;
+  A.schmutz = true;
+});
+
+// ── Zoomen: Mausrad, zwei Finger, Pfeil hoch/runter, + und − · Kapitel wechseln: Tasten an der Leiste, Bild auf/ab ──
+const zoome = (d, eng) => {
+  A.regie.zoome(d, eng);
+  A.schmutz = true;
+  if (!A.pause) A.beruehrt();
+};
+/** Text, der höher ist als das Fenster und unter dem Zeiger liegt */
+const langerText = (e) => {
+  const k = kap[A.regie.akt];
+  return k.ueber > 0 && e.target.closest?.('.text') === k.text ? k : null;
+};
+addEventListener('wheel', (e) => {
+  const R = A.regie;
+  if (!R || !W.classList.contains('live') || e.ctrlKey || e.target.closest?.('dialog')) return;
+  if (!R.quer && e.clientY > R.Hv) return; /* schmal: Text unter der Bühne scrollt normal */
+  e.preventDefault();
+  const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1), k = R.quer && langerText(e);
+  if (k) {
+    k.schub = klemm((k.schub || 0) + dy, 0, k.ueber);
+    k.hol = null;
+    A.schmutz = true;
+  } else zoome(klemm(dy / 100, -3, 3) * RASTE);
+}, { passive: false });
+/* Zwei Finger: Abstand = Zoom. Ein Finger auf einem zu hohen Text schiebt ihn */
+const finger = new Map();
+let spanne = 0;
+const abstandFinger = () => {
+  const [a, b] = [...finger.values()];
+  return Math.hypot(a.x - b.x, a.y - b.y);
+};
+addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'touch' || !A.regie) return;
+  finger.set(e.pointerId, { x: e.clientX, y: e.clientY, text: A.regie.quer ? langerText(e) : null });
+  if (finger.size === 2) {
+    spanne = abstandFinger();
+    zugAus();
+  }
+}, { passive: true });
+addEventListener('pointermove', (e) => {
+  const f = finger.get(e.pointerId);
+  if (!f) return;
+  const dy = e.clientY - f.y;
+  f.x = e.clientX;
+  f.y = e.clientY;
+  if (finger.size === 2 && spanne) {
+    const s = abstandFinger();
+    if (s > 10) zoome(Math.log(spanne / s), true);
+    spanne = s;
+  } else if (f.text) {
+    f.text.lauf = f.text.schub = klemm((f.text.schub || 0) - dy, 0, f.text.ueber);
+    A.schmutz = true;
+  }
+}, { passive: true });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => {
+  finger.delete(e.pointerId);
+  spanne = 0;
+}, { passive: true });
+/** Ein Kapitel vor oder zurück */
+const blaettern = (d) => {
+  const i = klemm((A.regie.weiter?.i ?? A.regie.akt) + d, 0, kap.length - 1);
+  if (i === (A.regie.weiter?.i ?? A.regie.akt)) return;
+  zuKapitel(i);
+  history.replaceState(null, '', i ? '#' + kap[i].id : location.pathname + location.search);
+};
+addEventListener('keydown', (e) => {
+  const R = A.regie;
+  if (!R?.quer || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || $('#menue').open) return;
+  if (e.target.closest?.('input,textarea,select') || (e.key === ' ' && e.target.closest?.('button,a'))) return;
+  const tu = {
+    ArrowUp: () => zoome(-RASTE), ArrowDown: () => zoome(RASTE), '+': () => zoome(-RASTE), '-': () => zoome(RASTE),
+    PageDown: () => blaettern(1), PageUp: () => blaettern(-1), ' ': () => blaettern(e.shiftKey ? -1 : 1),
+    Home: () => zuKapitel(0, false), End: () => zuKapitel(kap.length - 1, false)
+  }[e.key];
+  if (!tu) return;
+  e.preventDefault();
+  tu();
+});
+/* Doppelklick auf die freie Fläche: Ansicht zurück */
+addEventListener('dblclick', (e) => {
+  if (!A.regie || RUHIG || !frei(e)) return;
+  A.regie.heim();
+  A.schmutz = true;
 });
 
 // ── Leiste, Menü ──
@@ -239,6 +361,41 @@ const zeigeAktiv = (i) => {
   const g = kap[i].el.dataset.gruppe;
   for (const l of $$('.leiste > ol > li')) l.classList.toggle('offen', l.dataset.gruppe === g);
   W.dataset.kapitel = kap[i].id;
+  benenne(i);
+};
+// Tasten vor/zurück über und unter der Kapitelleiste: füllen sich, je näher der Zoom am Anschlag ist (nah → weiter, fern → zurück)
+const blatt = [-1, 1].map((d) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'blatt ' + (d < 0 ? 'zurueck' : 'weiter');
+  b.innerHTML = `<span class="ziel"><b></b><span></span></span>
+    <i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${d < 0 ? 'M5 15l7-7 7 7' : 'M5 9l7 7 7-7'}"/></svg></i>`;
+  b.addEventListener('click', () => blaettern(d));
+  $('.leiste')[d < 0 ? 'prepend' : 'append'](b);
+  return { b, d, an: -1 };
+});
+const benenne = (i) => {
+  for (const { b, d } of blatt) {
+    const n = kap[i + d], name = n && ($(`.leiste a[href="#${n.id}"] span`)?.textContent || n.id);
+    b.disabled = !n;
+    $('.ziel > b', b).textContent = d < 0 ? T('Zurück', 'Back') : T('Weiter', 'Next');
+    $('.ziel > span', b).textContent = name || '';
+    b.setAttribute('aria-label', n ? T(d < 0 ? 'Zurück: ' : 'Weiter: ', d < 0 ? 'Back: ' : 'Next: ') + name : T('Kein weiteres Kapitel', 'No further chapter'));
+  }
+};
+beiSprache(() => benenne(A.akt || 0));
+let dicht = 0;
+const leuchte = () => {
+  /* ganz nah ragt das Gerät hinter den Text: Schleier dichter */
+  const n = A.regie.quer ? Math.round(Math.max(klemm(-A.regie.zoom / 0.5), A.regie.kap[A.akt]?.dicht ?? 0) * 50) / 50 : 0;
+  if (n !== dicht) W.style.setProperty('--dicht', dicht = n);
+  for (const t of blatt) {
+    const x = Math.round((t.d < 0 ? A.regie.fern : A.regie.nah) * 50) / 50;
+    if (x === t.an) continue;
+    t.an = x;
+    t.b.style.setProperty('--an', x);
+    t.b.classList.toggle('leuchtet', x > 0.8 && !t.b.disabled);
+  }
 };
 zeigeAktiv(0);
 
@@ -361,12 +518,11 @@ async function start() {
   A.ladeKleinLauf = ladeKlein(A).then(() => {
     A.kleinFertig = true;
   }).catch((e) => A.fehler.push(String(e)));
-  if (location.hash) {
-    const i = kap.findIndex((k) => '#' + k.id === location.hash);
-    if (i > 0) {
-      zuKapitel(i, false);
-      A.regie.g = A.regie.soll();
-    }
+  history.scrollRestoration = 'manual';
+  const hier = Math.max(0, kap.findIndex((k) => '#' + k.id === location.hash));
+  if (hier || A.regie.quer) {
+    zuKapitel(hier, false);
+    A.regie.g = A.regie.soll();
   }
   A.regie.schritt(0);
   await baue(kap[A.regie.akt]);
@@ -442,7 +598,7 @@ function standbild(dt) {
   }
   const R = A.regie,
     bewegt = Math.abs(R.soll() - R.g) > 1e-4 || A.hell !== (W.dataset.theme === 'light' ? 1 : 0) || R.zieht ||
-      Math.abs(R.dSoll - R.dreh) + Math.abs(R.nSoll - R.neig) > 3e-3;
+      Math.abs(R.dSoll - R.dreh) + Math.abs(R.nSoll - R.neig) + Math.abs(R.zSoll - R.zoom) > 3e-3 || !!R.start || R.rollt;
   if (A.schmutz || bewegt) {
     A.schmutz = false;
     schritt(RUHIG || !bewegt ? 1e-3 : dt);
@@ -569,6 +725,10 @@ function schritt(dt, zeichne = true) {
       o.k = o.verz;
       o.bau.uBau.value = o.k;
       o.g.visible = o.k > 0.002;
+      if (o.schirm) {
+        o.schirm.visible = o.k > 0.6;
+        o.schirm.material.color.setScalar(stufe(o.k, 0.6, 1));
+      }
     }
   });
   A.alarm = nach(A.alarm, F.stopp ? 1 : 0, 14, dt);
@@ -595,6 +755,7 @@ function schritt(dt, zeichne = true) {
   W.style.setProperty('--weg', (R.g / R.ende).toFixed(4));
   werte(dt);
   R.kamera(dt);
+  leuchte();
   A.griffe.bild();
   A.schilder.bild();
   for (const h of A.haende) h.stoff.uniforms.uHell.value = A.hell;
@@ -674,9 +835,17 @@ A.stufe = G;
 window.A = A;
 window.__zu = (id, u = 0.4) => {
   const i = kap.findIndex((k) => k.id === id);
-  if (A.regie.quer) scrollTo({ top: A.regie.ruhe(i, u), behavior: 'instant' });
+  if (A.regie.quer) A.regie.halte(i, u);
   else scrollTo({ top: A.regie.ruhe(i, u), behavior: 'instant' });
   A.regie.g = A.regie.soll();
+  A.schmutz = true;
+};
+/** Stelle x (Bildschirmhöhen ab Kapitelanfang) einstellen */
+window.__bei = (id, x) => {
+  const R = A.regie, k = R.kap.find((q) => q.id === id);
+  if (R.quer) R.stelle(k.s + x);
+  else scrollTo({ top: R.anfang + (k.s + x) * R.H, behavior: 'instant' });
+  R.g = R.soll();
   A.schmutz = true;
 };
 window.__schritt = (n = 1, dt = 1 / 60) => {

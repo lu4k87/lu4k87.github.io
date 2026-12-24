@@ -191,8 +191,8 @@ export const pad = {
     P.innen.position.z = 0.262;
     const [lt, rt] = halbiere(T.abzug), [lb, rb] = halbiere(T.schulter);
     P.spanne();
-    const druck = { a: 0, b: 0, y: 0 }, hoch = {};
-    for (const n of ['a', 'b', 'x', 'y']) hoch[n] = T['taste_' + n].position.z;
+    const druck = { a: 0, b: 0, y: 0 }, tasten = {};
+    for (const n in druck) tasten[n] = [T['taste_' + n], T['zeichen_' + n]].map((o) => ({ o, z: o.position.z }));
     const st = { x: 0, y: 0 }, re = { x: 0, y: 0 }, trig = { l: 0, r: 0, lb: 0, rb: 0 };
     let zug = null, tast = null, rumpel = 0, gp = null, alt = [], rt0 = -9;
     const u = new V(), wp = new V();
@@ -234,7 +234,7 @@ export const pad = {
     A.schilder.neu({
       kap: k,
       text: ['LT hebt, RT senkt', 'LT lifts, RT lowers'],
-      ort: () => m.localToWorld(o2.set(0.046, 0.036, -0.006)),
+      ort: () => m.localToWorld(o2.set(0.052, 0.043, -0.004)),
       seite: 'r',
       still: true,
       da: da(-1, 0.45)
@@ -242,7 +242,7 @@ export const pad = {
     A.schilder.neu({
       kap: k,
       text: ['A greift', 'A grips'],
-      ort: () => m.localToWorld(o3.set(0.046, 0.003, 0.014)),
+      ort: () => m.localToWorld(o3.set(0.0444, 0.0038, 0.015)),
       seite: 'r',
       still: true,
       art: 'weit',
@@ -352,7 +352,8 @@ export const pad = {
         rb.position.z = -trig.rb * 0.0006;
         for (const n in druck) {
           druck[n] = Math.max(0, druck[n] - dt * 2.4);
-          T['taste_' + n].position.z = hoch[n] - Math.sin(Math.min(1, druck[n] * 1.4) * Math.PI) * 0.0016;
+          const tief = Math.sin(Math.min(1, druck[n] * 1.4) * Math.PI) * 0.0016;
+          for (const { o, z } of tasten[n]) o.position.z = z - tief;
         }
         // Daumen folgen den Sticks, Zeigefinger den Triggern
         w.set(wL);
@@ -364,9 +365,11 @@ export const pad = {
         w[7] += trig.l * 12;
         L.stelle(w);
         w.set(wR);
-        const dA = Math.sin(Math.min(1, Math.max(druck.a, druck.b, druck.y) * 1.4) * Math.PI);
-        w[0] += dA * 5;
-        w[3] += dA * 6;
+        /* rechter Daumen: vom Stick auf A, B oder Y und zurück */
+        for (const n in druck) {
+          const dA = stufe(Math.sin(Math.min(1, druck[n] * 1.4) * Math.PI), 0, 0.7), z = O['pad' + n].w;
+          if (dA > 0) for (let i = 0; i < 5; i++) w[i] += (z[i] - w[i]) * dA;
+        }
         w[6] += trig.r * 9;
         w[7] += trig.r * 12;
         R.stelle(w);

@@ -8,6 +8,12 @@ export const stufe = (x, a, b) => weich(anteil(x, a, b));
 export const misch = (a, b, k) => a + (b - a) * k;
 /** weiches Nachführen, unabhängig von der Bildrate */
 export const nach = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
+/** Feder ohne Überschwingen: fährt weich an und weich aus, unabhängig von der Bildrate. o[n] = Wert, o[n + 'V'] = Tempo; zeit (s) = Nachlauf hinter einem bewegten Ziel */
+export const feder = (o, n, ziel, zeit, dt) => {
+  const v = n + 'V', w = 2 / zeit, d = o[n] - ziel, s = ((o[v] || 0) + w * d) * dt, e = Math.exp(-w * dt);
+  o[v] = ((o[v] || 0) - w * s) * e;
+  return o[n] = ziel + (d + s) * e;
+};
 export const rad = Math.PI / 180;
 export const winkelnah = (w, bei) => bei + Math.atan2(Math.sin(w - bei), Math.cos(w - bei));
 

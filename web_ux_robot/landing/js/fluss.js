@@ -45,6 +45,13 @@ export class Fluss {
     this.fest = new Float32Array(7);
     this.sperre = -1;
     this.grund = 0.35;
+    this.w = RUHE;
+  }
+  /** Richtung, aus der die Befehle kommen (Winkel des Platzes); ohne Angabe: der vordere Platz */
+  richte(w = RUHE) {
+    if (w === this.w) return;
+    this.w = w;
+    this.aussen.rotation.z = this.innen.rotation.z = w;
   }
   /** ein Befehl; bis = Prüfung, an der er hängen bleibt (-1 = geht durch) */
   puls(bis = -1) { if (this.pulse.length < 3) this.pulse.push({ t: 0, bis }); }
@@ -71,7 +78,7 @@ export class Fluss {
       }
     }
     // sieben Prüfungen nacheinander, beginnend am aktiven Platz
-    const start = Math.floor((((RUHE + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2 / 7)));
+    const start = Math.floor((((this.w % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2 / 7));
     for (let n = 0; n < 7; n++) {
       let k = 0;
       for (const p of this.pulse) {

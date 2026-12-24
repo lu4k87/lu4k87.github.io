@@ -10,6 +10,7 @@ import { Ablauf } from '../ablauf.js';
 import { V, schein } from './helfer.js';
 import { netz } from './sicher.js';
 import { Wahl } from './technik1.js';
+import { tafel } from '../tafel.js';
 const ak = () => farbe('akzent');
 
 // ── Messen: sechs Gelenke als laufende Kurven ──
@@ -313,13 +314,27 @@ export const hardware = {
     { c: [1.62, -1.28, 0.86], t: [0.06, 0.0, 0.14], f: 39, b: 0.003 }
   ],
   async bau(A, k) {
-    const S = A.S, W = new Wahl(k, 12), v = new V(), box = new THREE.Box3(), bx = new THREE.Box3(), huelle = (n) => {
+    const T = tafel(k.el), S = A.S, W = new Wahl(k, 12), v = new V(), box = new THREE.Box3(), bx = new THREE.Box3(), huelle = (n) => {
       box.makeEmpty();
       n.traverse((q) => {
         if (q.isMesh && q.visible && !q.userData.ohneBau) box.union(bx.setFromObject(q, true));
       });
       return box;
     }, L = [], a = ak(), grau = farbe('text'), R = Object.entries(GERAETE);
+    // Liste links und Geräte im Bild sind dieselbe Wahl
+    const waehle = (i) => {
+      const n = T.marken.findIndex((b) => +b.dataset.n === i);
+      if (n !== T.i) T.nimm(n);
+    }, zeige = () => T.marken.forEach((b, j) => {
+      b.setAttribute('aria-pressed', String(j === T.i));
+      b.classList.toggle('lauf', T.i < 0 && +b.dataset.n === W.i);
+    });
+    T.bei = (i, b) => {
+      if (b) W.nimm(+b.dataset.n);
+      else W.hand = null;
+      zeige();
+      A.schmutz = true;
+    };
     await Promise.all(R.map(async ([i, o], j) => {
       const g = new THREE.Group(), b = bauU(0, 0.4, a), [x, y] = lage(o.x, o.y);
       g.position.set(x, y, 0);
@@ -365,7 +380,7 @@ export const hardware = {
         mass: 96,
         ort: () => v.set(x, y, (o.h + oben) / 2),
         an: () => b.uBau.value > 0.9,
-        klick: () => W.nimm(+i)
+        klick: () => waehle(+i)
       });
     }));
     const rr = [new Faden(96, { farbe: a, breite: 3 }), new Faden(64, { farbe: a, breite: 3 })];
@@ -382,7 +397,7 @@ export const hardware = {
       mass: 110,
       ort: () => v.set(0, 0, 0.12),
       an: () => k.e > 0.9,
-      klick: () => W.nimm(0)
+      klick: () => waehle(0)
     });
     A.griffe.neu({
       kap: k,
@@ -391,7 +406,7 @@ export const hardware = {
       mass: 70,
       ort: () => v.copy(A.arm.spitze).setZ(A.arm.spitze.z + 0.03),
       an: () => k.e > 0.9,
-      klick: () => W.nimm(1)
+      klick: () => waehle(1)
     });
     const x = L.reduce((o, l) => ((o[l.i] = l), o), {});
     ROLLE.forEach(
@@ -412,10 +427,11 @@ export const hardware = {
     return {
       fuehrt: true,
       teile: {},
-      tu: { geraet: (b) => W.nimm(+b.dataset.n) },
+      aus() { if (T.i >= 0) T.nimm(-1); },
       bild({ u, e, t, dt, aktiv }) {
         const d = dt || 0.016;
-        W.bild(u);
+        if (T.i >= 0) W.nimm(+T.marken[T.i].dataset.n); /* gewählt bleibt gewählt, auch wenn die Vorführung weiterläuft */
+        if (W.bild(u)) zeige();
         L.sch?.bild(d, stufe(e, 0.75, 1));
         for (const l of L) {
           const z = stufe(e, 0.08 + l.j * 0.028, 0.66 + l.j * 0.028);
