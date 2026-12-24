@@ -74,10 +74,11 @@ const REIHE = ['fliegen', 'tafel', 'gehen', 'hud'], SAGT = {
   hud: ['Y: Anzeigen aus und an', 'Y: displays off and on'],
   stopp: ['Beide Griffe und<br> beide Abzüge: E-STOP', 'Both grips and<br> both triggers: E-STOP']
 };
-/** Anteil von Gehen und Fliegen, den Brille und Hände auf der Bühne mitmachen: der ganze Weg stünde vor dem Arm */
-const MIT = { geh: 0.4, flug: 0.2 }, HOCH = new V(0, 0, 1);
-/** Drehung des Modells, in der die Brille zum Arm schaut */
-const ZUM_ARM = 214 * rad;
+const HOCH = new V(0, 0, 1);
+/** Drehung des Modells, in der die Brille zum Greifer schaut (Fensterkamera = Brille) */
+const ZUM_ARM = 237 * rad;
+/** Weiteste Vorführung der Sticks: Flug um den Roboter (rad, vom Text aus nach links: so bleibt der Arm frei), Schritte (m) */
+const FLUG = -0.3, GEH = 0.2;
 const nahVR = new V(0.77, -0.53, 0.2), nahGeste = new V(0.755, -0.525, 0.17);
 export const vr = {
   schmal: 1.28,
@@ -129,7 +130,7 @@ export const vr = {
     A.B.S.add(kopplung);
     let blickt = 0;
     const weg = new V();
-    const fe = await vrFenster(A, k, { dreh: () => blickt, hand: () => weg.copy(F.p).sub(MITTE), Z });
+    const fe = await vrFenster(A, k, { brille: q, platz: P.g, dreh: () => blickt, hand: () => weg.copy(F.p).sub(MITTE), Z });
     const start = () => {
       if (F.stopp) return;
       halt = true;
@@ -276,11 +277,11 @@ export const vr = {
         zuTast = nach(zuTast, F.teil ? 1 : 0, 16, dt);
         // Sticks: links geht nach vorn (losgelassen zurück an den Platz), rechts kreist um den Roboter
         const macht = tut || (nummer?.t > 0 ? nummer.n : null), geht = macht === 'gehen' && !(nummer && nummer.t > 1.7), kreist = macht === 'fliegen',
-          gv = klemm(((geht ? 0.26 : 0) - Z.geh) * 9, -1, 1);
+          gv = klemm(((geht ? GEH : 0) - Z.geh) * 9, -1, 1);
         Z.geh += gv * 0.2 * dt;
         flugT = kreist ? flugT + dt : 0;
-        // nur zur Wandtafel hin: gegenüber ist der Raum offen
-        const fv = klemm(((kreist ? 0.45 * (1 - Math.cos(flugT * 1.12)) : 0) - Z.flug) * 6, -1, 1);
+        // nur zur Wandtafel hin: gegenüber ist der Raum offen, und die Brille stünde auf der Bühne vor dem Arm
+        const fv = klemm(((kreist ? FLUG * (1 - Math.cos(flugT * 1.12)) : 0) - Z.flug) * 6, -1, 1);
         Z.flug += fv * 1.05 * dt;
         Z.hud = nach(Z.hud, soll.hud ? 1 : 0, 12, dt);
         Z.tafel = nach(Z.tafel, soll.tafel ? 1 : 0, 12, dt);
@@ -298,10 +299,10 @@ export const vr = {
         sage(sL, sagtL = F.stopp ? null : links);
         // Brille: zeigt sich, dreht sich dann zum Arm und steht wie ein Kopf mittig zwischen den beiden Controllern, darüber; dreht und neigt sich genau wie der Blick im Fenster
         const dreh = blickt = stufe(u, 0.10, 0.42), schw = RUHIG ? 0 : Math.sin(t * 0.8) * 0.004, kopf = fe.kopf(t, dt);
-        Q.position.set(misch(0.02, 0.012, dreh), misch(-0.01, 0.138, dreh), misch(0.315, 0.435, dreh) + schw);
+        Q.position.set(misch(0.02, 0.062, dreh), misch(-0.01, 0.138, dreh), misch(0.315, 0.45, dreh) + schw);
         Q.rotation.set(-kopf.n, 0, ZUM_ARM + kopf.w, 'ZYX');
         // gehen und fliegen: Brille und Hände zusammen, um die Achse des Roboters wie im Fenster
-        const um = Z.flug * MIT.flug, vor = Z.geh * MIT.geh;
+        const um = Z.flug, vor = Z.geh;
         P.innen.rotation.z = um;
         P.innen.position.copy(P.g.worldToLocal(P.g.getWorldPosition(tv).applyAxisAngle(HOCH, um)));
         P.innen.position.x += Math.sin(ZUM_ARM + um) * vor;

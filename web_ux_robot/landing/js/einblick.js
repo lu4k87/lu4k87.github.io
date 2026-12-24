@@ -4,9 +4,10 @@ import * as THREE from 'three';
 import { fenster, ebene } from './fenster.js';
 import { handStoff } from './hand.js';
 import { ladeTouch } from './touch.js';
+import { PLATZ } from './auftritt.js';
 import { tiefe } from './stoffe.js';
 import { feder, klemm, misch, nach, stufe, winkelnah, rad, RUHIG } from './hilfe.js';
-const V = THREE.Vector3, HOCH = new V(0, 0, 1), GR = 180 / Math.PI, MONO = '"JetBrains Mono", ui-monospace, monospace', SANS = '"Plus Jakarta Sans", system-ui, sans-serif';
+const V = THREE.Vector3, GR = 180 / Math.PI, MONO = '"JetBrains Mono", ui-monospace, monospace', SANS = '"Plus Jakarta Sans", system-ui, sans-serif';
 const lade = (A, n) => new THREE.TextureLoader().loadAsync(A.basis + (A.handy ? 'ui/klein/' : 'ui/') + n + '.webp').then((t) => {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -18,6 +19,8 @@ const BEREICH = [[-360, 360], [-150, 150], [-3.5, 300], [-360, 360], [-124, 124]
 const SCHULTER = 0.2435, REICH = 0.44;
 /** So weit dreht sich der Kopf, bis er zum Arm schaut */
 const KOPFWEG = 132 * rad;
+/** Neigung des Kopfs beim Blick auf Arm und Hände */
+const NEIGUNG = -13 * rad;
 
 /** Controller im Fenster: das echte Gerät, Strahl nach vorn; das Modell zeigt mit y nach vorn, die Gruppe wie in WebXR mit −z */
 async function griff(A, links, farbe) {
@@ -52,48 +55,9 @@ function schale(tex, az, el, b, h, hoch = 0) {
   return g;
 }
 
-/** Das Labor ist zur Lichtseite (y = -3,4 m) offen. Beim Umsehen in der Brille steht dort die Wand von gegenüber (y = 2,5 m), gespiegelt: nur Putz, Sockel und Leiste, keine Schilder, Tafel oder Regal */
-const PUTZ = 1; /* Bild raum_t1.webp */
-function vierteWand(raum) {
-  const g = new THREE.Group();
-  raum.g.updateWorldMatrix(true, true);
-  raum.g.traverse((o) => {
-    const k = o.userData.kopf;
-    if (!o.isMesh || k?.art !== 'fest' || (k.map ?? PUTZ) !== PUTZ) return;
-    const P = o.geometry.attributes.position, I = o.geometry.index.array, neu = [],
-      gut = (i) => P.getY(i) > 2.42 && (k.map === PUTZ || P.getZ(i) < -0.67 || (P.getZ(i) > 0.1 && P.getZ(i) < 0.33));
-    for (let i = 0; i < I.length; i += 3) if (gut(I[i]) && gut(I[i + 1]) && gut(I[i + 2])) neu.push(I[i], I[i + 1], I[i + 2]);
-    if (!neu.length) return;
-    const w = new THREE.BufferGeometry();
-    for (const n in o.geometry.attributes) w.setAttribute(n, o.geometry.attributes[n]);
-    w.setIndex(neu);
-    /* gebackenes Licht vom freien Wandstreifen (x = 2,65…3,1 m) in gleicher Höhe, sonst bleiben die Schatten von Tafel und Regal stehen */
-    const frei = [...new Set(neu)].filter((i) => P.getX(i) > 2.65 && P.getX(i) < 3.1).sort((a, b) => P.getZ(a) - P.getZ(b));
-    for (const n of k.map === PUTZ ? ['wa', 'wb'] : []) {
-      const alt = o.geometry.attributes[n], a = alt.clone(), z = alt.itemSize;
-      for (const i of new Set(neu)) {
-        let l = 0, h = frei.length - 1;
-        while (l < h) {
-          const c = (l + h) >> 1;
-          P.getZ(frei[c]) < P.getZ(i) ? l = c + 1 : h = c;
-        }
-        for (let j = 0; j < z; j++) a.array[i * z + j] = alt.array[frei[l] * z + j];
-      }
-      w.setAttribute(n, a);
-    }
-    const m = new THREE.Mesh(w, o.material);
-    m.frustumCulled = false;
-    m.applyMatrix4(o.matrixWorld);
-    g.add(m);
-  });
-  g.scale.y = -1;
-  g.position.y = -0.9;
-  return g;
-}
-
-/** Blick in die Quest 3 · dreh() 0…1 = Brille schaut zum Arm · hand() Weg der Hand · Z = Zustand beider Controller (kapitel/steuer2.js):
- *  l, r = Tasten je Hand · geh = Schritte nach vorn (m) · flug = Winkel um den Roboter · hud, tafel = 0…1 eingeblendet */
-export async function vrFenster(A, kap, { dreh, hand, Z }) {
+/** Blick in die Quest 3 · brille = Modell auf der Bühne: seine Lage ist die Kamera, platz = seine Gruppe auf dem Ring · dreh() 0…1 = Brille schaut zum Arm · hand() Weg der Hand
+ *  Z = Zustand beider Controller (kapitel/steuer2.js): l, r = Tasten je Hand · hud, tafel = 0…1 eingeblendet */
+export async function vrFenster(A, kap, { brille, platz, dreh, hand, Z }) {
   const [lr, lf, ls, rr, rf, li, pr, ps] = await Promise.all(
     ['vr_leiste_r', 'vr_leiste_f', 'vr_leiste_s', 'vr_rechts_r', 'vr_rechts_f', 'vr_links', 'vr_panel', 'vr_panel_s'].map((n) => lade(A, n))
   );
@@ -129,18 +93,16 @@ export async function vrFenster(A, kap, { dreh, hand, Z }) {
   ebene(welt, 3, true);
   welt.visible = false;
   A.B.S.add(welt);
-  const auge = new V(-0.60, -0.10, 0.46), ziel = new V(0.24, 0, 0.27), p = new V(), q = new V(), F = A.F;
-  const start = auge.clone(), blickW = Math.atan2(ziel.y - auge.y, ziel.x - auge.x), grundN = Math.atan2(ziel.z - auge.z, Math.hypot(ziel.x - auge.x, ziel.y - auge.y));
+  const auge = new V(), blick = new V(), lage = new THREE.Matrix4(), p = new V(), q = new V(), F = A.F;
   let hw = null, hn = 0, tz = 0, alt = null;
-  const KO = { w: 0, n: grundN * 0.75, weg: new V(), y: 0, z: 0.12 }, ruhe = RUHIG ? 0 : 1;
-  /** Kopfhaltung für Fensterbild und Brille auf der Bühne: dreht zum Arm, danach schaut sie dem Greifer nach · w Drehung neben dem Blick zum Arm, n Neigung (rad), weg (m) */
+  const KO = { w: 0, n: NEIGUNG, y: 0, z: 0.12 }, ruhe = RUHIG ? 0 : 1;
+  /** Kopfhaltung der Brille auf der Bühne: dreht zum Arm, danach schaut sie dem Greifer nach · w Drehung neben dem Blick zum Arm, n Neigung (rad) */
   const kopf = (t, dt) => {
     /* dem Greifer weich nach: Anfahren und Halten des Arms rucken nicht im Blick */
     feder(KO, 'y', F.p.y, 0.7, dt);
     feder(KO, 'z', F.p.z, 0.7, dt);
-    KO.w = (dreh() - 1) * KOPFWEG + (Math.sin(t * 0.47) * 0.06 + KO.y * 0.5) * ruhe;
-    KO.n = grundN * 0.75 + (Math.sin(t * 0.61 + 1) * 0.02 + (KO.z - 0.12) * 0.35) * ruhe;
-    KO.weg.set(Math.sin(t * 0.33) * 0.006, Math.sin(t * 0.41) * 0.008, Math.sin(t * 0.9) * 0.003).multiplyScalar(ruhe);
+    KO.w = (dreh() - 1) * KOPFWEG + (Math.sin(t * 0.47) * 0.06 - KO.y * 0.5) * ruhe; /* von vorn gesehen liegt +y rechts */
+    KO.n = NEIGUNG + (Math.sin(t * 0.61 + 1) * 0.02 + (KO.z - 0.12) * 0.35) * ruhe;
     return KO;
   };
   const wert = (an) => {
@@ -198,15 +160,17 @@ export async function vrFenster(A, kap, { dreh, hand, Z }) {
     inhalt: 1.6,
     fov: 57,
     kamera: (K, dt, t) => {
-      // Standort: linker Stick geht nach vorn, rechter Stick kreist um die Achse des Roboters
-      const grundW = blickW + Z.flug;
-      auge.copy(start);
-      auge.x += Math.cos(blickW) * Z.geh;
-      auge.y += Math.sin(blickW) * Z.geh;
-      auge.applyAxisAngle(HOCH, Z.flug);
-      const { w: dw, n, weg } = KO, w = grundW + dw;
-      K.position.copy(auge).add(weg);
-      K.lookAt(p.set(K.position.x + Math.cos(w) * Math.cos(n), K.position.y + Math.sin(w) * Math.cos(n), K.position.z + Math.sin(n)));
+      // Das Fenster zeigt genau, was die Brille auf der Bühne sieht (ihr Modell schaut nach −y); gerechnet auf ihrem Platz vorn, sonst drehte der Ring beim Kapitelwechsel das Bild mit
+      lage.identity();
+      for (let o = brille; o !== platz; o = o.parent) {
+        o.updateMatrix();
+        lage.premultiply(o.matrix);
+      }
+      auge.setFromMatrixPosition(lage).add(PLATZ);
+      blick.set(0, -1, 0).transformDirection(lage);
+      const w = Math.atan2(blick.y, blick.x), n = Math.asin(blick.z), wq = w - KO.w;
+      K.position.copy(auge);
+      K.lookAt(p.copy(auge).add(blick));
       // Anzeigen folgen dem Kopf weich
       if (hw == null) {
         hw = w;
@@ -217,7 +181,6 @@ export async function vrFenster(A, kap, { dreh, hand, Z }) {
       hud.position.copy(K.position);
       hud.rotation.set(0, -hn, hw, 'ZYX');
       // rechte Hand: derselbe Weg wie die Steuerung auf der Bühne
-      const wq = grundW;
       q.copy(hand());
       cr.position.set(auge.x + Math.cos(wq) * 0.44 + Math.sin(wq) * 0.17, auge.y + Math.sin(wq) * 0.44 - Math.cos(wq) * 0.17, auge.z - 0.24).addScaledVector(q, 0.6);
       // linke Hand: mit offenem Handpanel weiter außen, damit der Arm frei bleibt
@@ -261,7 +224,6 @@ export async function vrFenster(A, kap, { dreh, hand, Z }) {
   f.sz = S;
   f.flaechen = hud;
   f.kopf = kopf;
-  fenster(A).raum.then(() => welt.add(ebene(vierteWand(fenster(A).w), 3, true)));
   void stufe;
   return f;
 }
