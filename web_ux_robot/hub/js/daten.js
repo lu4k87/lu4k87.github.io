@@ -171,21 +171,26 @@ export const GER = [
   {"i": "arm", "n": "xArm Lite 6", "d": "Leichter 6-Achs-Roboter von UFactory, angesteuert per Ethernet (Modbus TCP); jeder Steuerweg nutzt die für seinen Befehlsweg relevanten Schutzstufen.", "an": "Ethernet, Modbus TCP", "img": "../img/xarm_lite6.jpg"},
   {"i": "sauger", "n": "Vakuumgreifer", "d": "Sauggreifer am Tool-Digital-I/O (TGPIO) für Pick-and-Place; eine 5-V-Laserdiode zeigt das Ziel unter 50 mm Z-Höhe.", "an": "Tool-I/O (TGPIO)", "svg": "<svg aria-hidden=\"true\" class=\"ger\" viewBox=\"0 0 160 90\"> <path class=\"d\" d=\"M80 72V56M72 70V60M88 70V60\"/> <rect class=\"f\" height=\"5\" rx=\"1.5\" width=\"40\" x=\"60\" y=\"3\"/><circle cx=\"66\" cy=\"5.5\" r=\".8\"/><circle cx=\"94\" cy=\"5.5\" r=\".8\"/> <rect height=\"8\" width=\"24\" x=\"68\" y=\"8\"/><rect class=\"f\" height=\"26\" rx=\"4\" width=\"32\" x=\"64\" y=\"16\"/><circle cx=\"72\" cy=\"24\" r=\"1.6\"/><path class=\"t\" d=\"M72 34H90\"/> <path d=\"M96 26H105C111 26 113 30 113 36V58M64 26H56C52 26 50 29 50 34V46\"/> <rect height=\"7\" width=\"10\" x=\"75\" y=\"42\"/> <path class=\"f\" d=\"M75 49H85L89 55H71Z\"/><path class=\"f\" d=\"M71 55H89L93 62H67Z\"/><path class=\"f\" d=\"M67 62H93L97 70H63Z\"/> <path class=\"t\" d=\"M63 70C63 75 97 75 97 70\"/><rect height=\"8\" rx=\"2\" width=\"84\" x=\"38\" y=\"76\"/> </svg>"}];
 
-/* Unterlagen mit Bild */
+/* Die acht Unterlagen in vier Gruppen (a = Gruppe, f = Umfang). Gruppen, Namen, Aussagen und Adressen wortgleich mit SEITEN in docs/js/linie.js,
+   Umfang wortgleich mit der Faktenzeile der Seite → ros2_nexus/test/test_ws_docs.py vergleicht beides */
+export const GRP = [
+  {"i": "kennenlernen", "n": "Kennenlernen", "x": "Das Projekt in Kürze"},
+  {"i": "verstehen", "n": "Verstehen", "x": "Wie und warum es funktioniert"},
+  {"i": "einrichten", "n": "Einrichten", "x": "Vom Karton zum laufenden System"},
+  {"i": "bedienen", "n": "Bedienen", "x": "Starten und nachschlagen"}];
 export const DOK = [
-  {"i": "projektvorstellung", "t": "Projektvorstellung", "x": "Das Projekt interaktiv: 3D-Digital-Twin mit Pick & Place, Greif-Ablauf in 7 Schritten, KI-Agent, Evaluierung", "u": "../../present_presentation.html", "img": "../img/vorstellung.jpg", "art": "seite"},
-  {"i": "steuerwege_schutzstufen", "t": "Steuerwege & Schutzstufen", "x": "Zehn Steuerwege, interaktive Befehlswege und Fähigkeits-Matrix", "u": "../../present_control_modes.html", "img": "../img/interakt.jpg", "art": "seite"},
-  {"i": "poster_a2", "t": "Poster A2", "x": "Das Projekt auf einer Seite, für Poster-Session und Druck", "u": "../../poster/poster_a2.pdf", "img": "../img/poster.jpg", "art": "pdf"},
-  {"i": "paper_studie", "t": "Paper & Studie", "x": "Human-Factors-Ansatz, Diagnose-Zyklus, Palettier-Studie", "u": "../../present_research.html", "img": "../img/forschung.jpg", "art": "seite"},
-  {"i": "setup_guide", "t": "Setup-Guide", "x": "Vom Karton zur Abnahme: 8 Phasen, 43 Schritte", "u": "../../operate_setup_guide.html", "img": "../img/setup_guide.jpg", "art": "seite"},
-  {"i": "schnellstart", "t": "Schnellstart", "x": "System starten, Betriebsart wählen", "u": "../../de/running.html", "img": "../img/rcu.jpg", "art": "seite"},
-  {"i": "handbuch", "t": "Handbuch", "x": "Nachschlagen im Betrieb: Architektur, Regelkreis, Sicherheitskette, Ports", "u": "../../operate_manual.html", "img": "../img/handbuch.jpg", "art": "seite"},
-  {"i": "installation", "t": "Installation", "x": "Geräte und Programme Schritt für Schritt einrichten", "u": "../../de/installation.html", "img": "../img/nexus.jpg", "art": "seite"}];
+  {"i": "vorstellung", "a": "kennenlernen", "t": "Projektvorstellung", "x": "Was UX Robot kann und wie Mensch und KI sich die Steuerung teilen", "f": "8 Merkmale, 6 Abläufe", "u": "../../present_presentation.html", "img": "../img/vorstellung.jpg"},
+  {"i": "poster", "a": "kennenlernen", "t": "Poster A2", "x": "Das ganze Projekt auf einem Blatt, zum Drucken und Aushängen", "f": "1 Blatt, DIN A2", "u": "../../poster/poster.html", "img": "../img/poster.jpg"},
+  {"i": "steuerwege", "a": "verstehen", "t": "Steuerwege & Sicherheitskette", "x": "Zehn Wege, den Arm zu steuern, und welche Schutzstufen dabei greifen", "f": "10 Steuerwege, 7 Schutzstufen", "u": "../../present_control_modes.html", "img": "../img/steuerwege.jpg"},
+  {"i": "paper", "a": "verstehen", "t": "Paper & Studie", "x": "Der Human-Factors-Ansatz und die geplante Palettier-Studie", "f": "5 Abschnitte und Literatur", "u": "../../present_research.html", "img": "../img/paper.jpg"},
+  {"i": "setup", "a": "einrichten", "t": "Setup-Guide", "x": "Den Arbeitsplatz vom Karton bis zur Abnahme aufbauen", "f": "8 Phasen, 44 Schritte", "u": "../../operate_setup_guide.html", "img": "../img/setup.jpg"},
+  {"i": "installation", "a": "einrichten", "t": "Installation", "x": "Welche Geräte und Programme nötig sind und wie sie eingerichtet werden", "f": "System, ROS-2-Pakete, Python", "u": "../../de/installation.html", "img": "../img/installation.jpg"},
+  {"i": "schnellstart", "a": "bedienen", "t": "Schnellstart", "x": "Das System starten, zuerst als Roboter-Simulation ohne Hardware", "f": "3 Schritte", "u": "../../de/running.html", "img": "../img/schnellstart.jpg"},
+  {"i": "handbuch", "a": "bedienen", "t": "Handbuch", "x": "Nachschlagen im Betrieb: Architektur, Sicherheitskette, Ports, Fehlerbilder", "f": "6 Abschnitte, 32 Fehlerbilder", "u": "../../operate_manual.html", "img": "../img/handbuch.jpg"}];
 
 /* Weitere Seiten (x leer = Sprung ins Handbuch) */
 export const MEHR = [
   {"i": "konzept", "t": "Konzept", "x": "Warum es das Projekt gibt und wie sich Mensch und KI die Steuerung teilen", "u": "../../de/concept.html"},
-  {"i": "installation", "t": "Installation", "x": "Welche Geräte und Programme nötig sind und wie alles Schritt für Schritt eingerichtet wird", "u": "../../de/installation.html"},
   {"i": "aufbau_des_codes", "t": "Aufbau des Codes", "x": "Wo welcher Programmteil liegt, z. B. Bedienoberfläche oder Robotersteuerung", "u": "../../de/repository_structure.html"},
   {"i": "projektuebersicht_readme", "t": "Projektübersicht (README)", "x": "Kurzer Einstieg: was das System kann und wo es weitergeht", "u": "../../readme-de.html"},
   {"i": "ux_control_interface", "t": "UX | Control Interface", "x": "Die Bedienoberfläche im Browser: Arm bewegen, Objekte anlegen, Abläufe planen", "u": "../../de/robot_control_ui.html"},

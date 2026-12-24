@@ -20,7 +20,7 @@
     { i: 'steuerwege', g: 1, u: ['../present_control_modes.html'], n: ['Steuerwege & Sicherheitskette', 'Control modes & safety chain'],
       a: ['Zehn Wege, den Arm zu steuern, und welche Schutzstufen dabei greifen', 'Ten ways to control the arm and the safeguards that apply'] },
     { i: 'paper', g: 1, u: ['../present_research.html'], n: ['Paper & Studie', 'Paper & study'],
-      a: ['Der Human-Factors-Ansatz RobotUX und die geplante Palettier-Studie', 'The human factors approach RobotUX and the planned palletizing study'] },
+      a: ['Der Human-Factors-Ansatz und die geplante Palettier-Studie', 'The human factors approach and the planned palletizing study'] },
     { i: 'setup', g: 2, u: ['../operate_setup_guide.html'], n: ['Setup-Guide', 'Setup guide'],
       a: ['Den Arbeitsplatz vom Karton bis zur Abnahme aufbauen', 'Set up the workstation, from the box to acceptance'] },
     { i: 'installation', g: 2, u: ['../de/installation.html', '../en/installation.html'], n: ['Installation', 'Installation'],

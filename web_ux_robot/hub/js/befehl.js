@@ -340,7 +340,7 @@ export default function absichern(z, {D}) {
       MAX = 420,
       Y = w => y0 - Math.min(1, w / MAX) * (y0 - top);
     x.clearRect(0, 0, cw, ch);
-    x.font = '600 15px Hanken';
+    x.font = '600 15px "Plus Jakarta Sans"';
     x.textBaseline = 'alphabetic';
     x.strokeStyle = F.li;
     x.lineWidth = 1;

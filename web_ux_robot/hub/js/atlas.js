@@ -229,7 +229,7 @@ export default function funktionen(z, {D}) {
       const text = b.n.replace(/\u00a0/g, ' ').replace(/\u2060/g, '');
       let gr = 46;
       const breit = () => {
-        x.font = `680 ${gr}px Hanken`;
+        x.font = `700 ${gr}px "Plus Jakarta Sans"`;
         return [...text].map((_, i) => x.measureText(text.slice(0, i + 1)).width);
       };
       let W = breit();
@@ -270,7 +270,7 @@ export default function funktionen(z, {D}) {
     kam: {tx: 0, ty: 0.05, tz: 0, W: 2.3, H: 1.12, az: -30, el: 45, sx: 0.49, sy: 0.485},
     async start(b) {
       const K = werk();
-      await document.fonts.load('680 40px Hanken');
+      await document.fonts.load('700 40px "Plus Jakarta Sans"');
       karte = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 1.08).rotateX(-Math.PI / 2), K.M.ink.clone());
       karte.material.alphaMap = druck();
       karte.position.y = 0.0006;

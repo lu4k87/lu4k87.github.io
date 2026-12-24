@@ -10,7 +10,7 @@ import befehl from './befehl.js';
 import atlas from './atlas.js';
 import aufbau from './aufbau.js';
 import doku from './doku.js';
-const STAND = '2026-12-23'; // bei jeder inhaltlichen Änderung nachziehen
+const STAND = '2026-12-24'; // bei jeder inhaltlichen Änderung nachziehen
 const root = document.documentElement;
 const merke = (k, v) => {
   try {
@@ -75,7 +75,7 @@ function thema() {
   merke('project_docs_theme', root.dataset.theme);
   farbleiste();
 }
-const farbleiste = () => ($('meta[name=theme-color]').content = root.dataset.theme === 'dark' ? '#121c21' : '#dbe6eb');
+const farbleiste = () => ($('meta[name=theme-color]').content = root.dataset.theme === 'dark' ? '#0d0f11' : '#edf3f4');
 function andereSprache() {
   const da = [...document.querySelectorAll('.bereich')].findLast(e => e.getBoundingClientRect().top <= innerHeight * 0.42),
     oben = da?.getBoundingClientRect().top || 0;

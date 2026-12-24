@@ -1,4 +1,4 @@
-/* Unterlagen und Fragen: eine Suche über alles, darunter Dokumente, 60 Fragen nach Thema und weitere Seiten */
+/* Unterlagen und Fragen: eine Suche über alles, darunter die acht Unterlagen, 60 Fragen nach Thema und weitere Seiten */
 import {$, $$, ico, horcher, esc, auf} from './teile.js';
 import {ruhig} from './buehne.js';
 import {D, t} from './sprache.js';
@@ -35,17 +35,25 @@ function fragen(host, H) {
   };
 }
 const weitere = () => {
-  const doppelt = new Set(D.DOK.map(d => d.u)),
-    liste = (k, l) =>
-      `<ul class="${k}">${l.map(m => `<li>${auf(m.u, m.t)}${m.x ? `<p class="klein">${m.x}</p>` : ''}</li>`).join('')}</ul>`;
+  const liste = (k, l) =>
+    `<ul class="${k}">${l.map(m => `<li>${auf(m.u, m.t)}${m.x ? `<p class="klein">${m.x}</p>` : ''}</li>`).join('')}</ul>`;
   return `${liste(
     'mehr',
-    D.MEHR.filter(m => m.x && !doppelt.has(m.u)),
+    D.MEHR.filter(m => m.x),
   )}<h3 class="zw">${t('Direkt ins Handbuch', 'Straight to the manual')}</h3>${liste(
     'direkt',
     D.MEHR.filter(m => !m.x),
   )}`;
 };
+/* Acht Unterlagen in vier Gruppen, je mit Bild, Aussage und Umfang; sie öffnen im selben Tab wie im Menü der Unterseiten */
+const gruppen = () =>
+  D.GRP.map(
+    g => `<section><h3>${g.n}</h3><p>${g.x}</p><ul>${D.DOK.filter(d => d.a === g.i)
+      .map(
+        d => `<li><a href="${d.u}"><img src="${d.img}" alt="" loading="lazy" width="960" height="600"><b>${esc(d.t)}</b><span>${d.x}</span><span class="klein">${d.f}</span></a></li>`,
+      )
+      .join('')}</ul></section>`,
+  ).join('');
 export default function unterlagen(z) {
   const H = horcher(),
     alles = t('Alles durchsuchen', 'Search everything'),
@@ -57,7 +65,7 @@ export default function unterlagen(z) {
             `Search documents, ${D.FAQ.length} questions and ${D.FN.length} functions`,
           );
   z.innerHTML = `<div class="wrap abschnitt da"><div class="kopfzeile eins"><h2>${t('Unterlagen und Antworten', 'Documents and answers')}</h2></div><label class="feld gross">${ico('suche')}<span class="sr">${alles}</span><input type="search" placeholder="${platzhalter}" autocomplete="off" spellcheck="false"></label><p class="sr" aria-live="polite"></p><div class="da-e" hidden></div>
-  <div class="da-s"><ul class="da-d">${D.DOK.map(d => `<li><a href="${d.u}" target="_blank" rel="noopener"><img src="${d.img}" alt="" loading="lazy" width="960" height="600"><span><b>${d.t}</b>${d.x}</span><span class="art">${d.art === 'pdf' ? 'PDF' : t('Seite', 'Page')}${ico('raus')}</span></a></li>`).join('')}</ul><h3 class="zw">${t('Fragen und Antworten', 'Questions and answers')}</h3><div class="da-f"></div><h3 class="zw">${t('Weitere Seiten', 'More pages')}</h3>${weitere()}</div></div>`;
+  <div class="da-s"><div class="da-g">${gruppen()}</div><h3 class="zw">${t('Fragen und Antworten', 'Questions and answers')}</h3><div class="da-f"></div><h3 class="zw">${t('Weitere Seiten', 'More pages')}</h3>${weitere()}</div></div>`;
   const inp = $('input', z),
     erg = $('.da-e', z),
     st = $('.da-s', z),
