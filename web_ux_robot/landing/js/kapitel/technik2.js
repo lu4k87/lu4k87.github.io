@@ -301,7 +301,7 @@ const ROLLE = [
   ['Meta Quest 3 · VR und AR', 'Meta Quest 3 · VR and AR'],
   ['Tobii Pro Glasses 3 · Blickrichtung', 'Tobii Pro Glasses 3 · gaze direction'],
   ['Leap Motion 2 · Handgesten', 'Leap Motion 2 · hand gestures'],
-  ['Xbox Elite Series 2 · Sticks und Tasten', 'Xbox Elite Series 2 · sticks and buttons'],
+  ['Xbox Wireless Controller · Sticks und Tasten', 'Xbox Wireless Controller · sticks and buttons'],
   ['Touch-Display · UX\u00a0|\u2060\u00a0Compact Interface', 'Touch display · UX\u00a0|\u2060\u00a0Compact Interface'],
   ['Mikrofon · Sprachbefehle', 'Microphone · voice commands'],
   ['Dell Precision 3660 · ROS 2, KI, Oberflächen', 'Dell Precision 3660 · ROS 2, AI, interfaces']
