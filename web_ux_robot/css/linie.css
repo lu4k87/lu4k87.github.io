@@ -1,12 +1,13 @@
 /* Gemeinsame Gestaltung aller Unterseiten der Projekt-Doku (Entwurf User 2026-12-24, Skill docs-layout).
-   Gehört zu js/linie.js. Farben = Werte der 3D-Startseite (docs/landing/css/tokens.css); fünf Schriftgrößen für alle Seiten. */
+   Gehört zu js/linie.js. Farben = Werte der 3D-Startseite (docs/landing/css/tokens.css); sechs Schriftgrößen für alle Seiten. */
 @import url(../fonts/fonts.css);
+@import url(zeichen.css);
 
 :root {
   color-scheme: light;
   --bg: #edf3f4; --flaeche: #fbfcfc; --fg: #14181a; --akzent: #0a7a6d; --auf: #fff;
   --linie: rgb(20 24 26 / .18); --linie2: rgb(20 24 26 / .42); --hauch: rgb(20 24 26 / .06);
-  --t1: .9375rem; --t2: 1.125rem; --t3: 1.375rem; --t4: 2.125rem; --t5: clamp(2.25rem, 1.6rem + 2.2vw, 3.75rem);
+  --t1: .9375rem; --t2: 1.125rem; --t3: 1.375rem; --t3h: 1.625rem; --t4: 2.125rem; --t5: clamp(2.25rem, 1.6rem + 2.2vw, 3.75rem);
   --r: 6px; --breite: 1880px; --rand: clamp(1rem, 4vw, 4rem); --kopf: 73px;
   --sans: "Plus Jakarta Sans", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
   --aus: cubic-bezier(.2, .7, .2, 1);
@@ -22,10 +23,11 @@
 * { margin: 0; }
 html { scroll-padding-top: calc(var(--kopf) + 1.5rem); scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
 body { background: var(--bg); color: var(--fg); font: 400 var(--t2)/1.5 var(--sans); }   /* Zeilenabstand 1.5 für alle Texte (User 2026-12-24), enger nur Überschriften und Knöpfe */
-h1, h2, h3 { font-weight: 700; line-height: 1.15; letter-spacing: -.015em; text-wrap: balance; }
+h1, h2, h3, h4 { font-weight: 700; line-height: 1.2; letter-spacing: -.015em; text-wrap: balance; }
 h1 { font-size: var(--t5); letter-spacing: -.03em; }
 h2 { font-size: var(--t4); }
-h3 { font-size: var(--t3); }
+h3 { font-size: var(--t3h); }
+h4 { font-size: var(--t3); }
 p { text-wrap: pretty; }
 ul, ol { list-style: none; padding: 0; }
 a { color: inherit; }
@@ -58,7 +60,8 @@ pre code { overflow-wrap: normal; }
 .cmd button .ico { width: 18px; height: 18px; }
 
 table { width: 100%; border-collapse: collapse; }
-th, td { padding: .65rem 1rem .65rem 0; border-bottom: 1px solid var(--linie); text-align: start; vertical-align: top; }
+th, td { padding: .85rem 1rem .85rem 0; border-bottom: 1px solid var(--linie); text-align: start; vertical-align: top; }
+tbody tr:last-child > * { border-bottom: 0; }
 thead th { font-size: var(--t1); font-weight: 600; border-color: var(--linie2); }
 
 /* ── Kopf mit einem Menü für alle Seiten ── */
@@ -111,7 +114,7 @@ thead th { font-size: var(--t1); font-weight: 600; border-color: var(--linie2); 
 .bahn a:hover { color: var(--akzent); }
 /* „Passt dazu“ */
 .neben > div { position: sticky; top: calc(var(--kopf) + 2.5rem); }
-.neben h3 { padding-bottom: .5rem; border-bottom: 1px solid var(--linie); }
+.neben h3 { font-size: var(--t3); padding-bottom: .5rem; border-bottom: 1px solid var(--linie); }
 .neben a { display: block; padding: .75rem 0; border-bottom: 1px solid var(--linie); text-decoration: none; }
 .neben a b { display: block; font-size: var(--t2); }
 .neben a:hover b { color: var(--akzent); }
@@ -150,13 +153,63 @@ thead th { font-size: var(--t1); font-weight: 600; border-color: var(--linie2); 
 .tafel[hidden="until-found"] { display: block; padding: 0; content-visibility: hidden; }
 .tafel > .weiter { justify-self: start; margin-top: .5rem; }
 
+/* ── Gliederung (Text:C, User 2026-12-24): Unterabschnitte mit Symbol, Aussagen als Karten, alles sichtbar ── */
+[data-ico]::before { content: ""; display: block; flex: none; width: 28px; height: 28px; background: var(--akzent); -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+:is(h2, h3, h4)[data-ico] { position: relative; padding-inline-start: 40px; }
+:is(h2, h3, h4)[data-ico]::before { position: absolute; left: 0; top: calc(var(--oben, 0rem) + .6em - 14px); }
+p[data-ico] { position: relative; padding-inline-start: 40px; }
+p[data-ico]::before { position: absolute; left: 0; top: calc(.75em - 14px); }
+h2[data-ico] { padding-inline-start: 50px; }
+h2[data-ico]::before { width: 36px; height: 36px; top: calc(.6em - 18px); }
+/* Unterabschnitt: h4 im Teil, h3 im Abschnitt; Linie und Luft davor, außer direkt unter der Überschrift darüber */
+.tafel > :not(h3) ~ h4, .ab > :not(h2) ~ h3 { --oben: 2rem; margin-top: 1rem; padding-top: var(--oben); border-top: 1px solid var(--linie); }
+.ab > h4 { margin-top: .75rem; }
+.lead { font-size: var(--t3); }
+/* Karten: Symbol oder Nummer, Stichwort, kurzer Text; die letzte Reihe füllt die Breite */
+.ab > h2 + h3, .ab > h2 + .anker + h3 { margin-top: .75rem; }
+.karten { display: flex; flex-wrap: wrap; gap: .9rem; }
+.karten > li { flex: 1 1 15.5rem; min-width: 0; position: relative; padding: 1.15rem 1.25rem 1.25rem; border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); overflow-wrap: break-word; }
+.tafel .karten > li { border-color: transparent; background: var(--bg); }
+.karten > li, .symbole > li { hyphens: auto; hyphenate-limit-chars: 14 6 5; } /* nur lange Wörter trennen */
+.karten > li::before { margin-bottom: .7rem; }
+.karten > li > b:first-child { display: block; margin-bottom: .15rem; }
+ol.karten { counter-reset: karte; }
+ol.karten > li { counter-increment: karte; }
+ol.karten > li::before { content: counter(karte); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--akzent); color: var(--auf); font: 700 var(--t1)/1 var(--sans); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.karten.kurz > li { flex-basis: 11rem; }
+.karten.breit > li { flex-basis: 24rem; }
+.karten.mittel > li { flex-basis: 19rem; } /* fünf oder sechs: zwei Reihen zu drei */
+.karten.drei > li { flex-basis: 11rem; } /* drei kurze: eine Reihe */
+.karten.zeilen > li { flex-basis: 100%; padding-inline-start: calc(1.25rem + 44px); } /* drei längere: je eine Zeile, Symbol links */
+.karten.zeilen > li::before { position: absolute; left: 1.25rem; top: 1.15rem; margin: 0; }
+.karten.zahlen > li > b:first-child { font-size: var(--t3); }
+/* Tasten und Bedienung: Taste als Marke, Symbol der Wirkung rechts oben */
+.tasten > li { flex-basis: 12rem; }
+.tasten > li[data-ico]::before { position: absolute; right: 1.15rem; top: 1.15rem; margin: 0; }
+.karten > li > .taste:first-child { width: fit-content; max-width: calc(100% - 1.9rem); margin-bottom: .6rem; padding: .05rem .5rem; border-radius: 4px; background: color-mix(in srgb, var(--akzent) 16%, var(--flaeche)); }
+/* Punkteliste als Karten: Symbol oder Nummer links, eine Unterliste bleibt in ihrer Karte */
+.punkte.symbole { display: flex; flex-wrap: wrap; gap: .7rem; padding: 0; list-style: none; counter-reset: karte; }
+.symbole > li { flex: 1 1 15.5rem; min-width: 0; position: relative; padding: .9rem 1.1rem 1rem 3.4rem; border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); overflow-wrap: break-word; }
+.tafel .symbole > li { border-color: transparent; background: var(--bg); }
+.symbole.lang > li, .symbole > li:has(> :is(ul, ol)) { flex-basis: 100%; }
+.symbole > li > span:first-child:has(+ ul) { font-weight: 700; }
+.symbole > li::before { position: absolute; left: 1.1rem; top: calc(.9rem + .75em - 12px); width: 24px; height: 24px; }
+ol.symbole > li::before { counter-increment: karte; content: counter(karte); display: grid; place-items: center; border-radius: 50%; background: var(--akzent); color: var(--auf); font: 700 var(--t1)/1 var(--sans); top: .95rem; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+/* Symbol in Tabellen und Fakten */
+th[data-ico] { position: relative; padding-inline-start: 38px; }
+th[data-ico]::before { position: absolute; left: 0; top: calc(.85rem + .75em - 12px); width: 24px; height: 24px; }
+.fakten [data-ico] { position: relative; padding-inline-start: 42px; }
+.fakten [data-ico]::before { position: absolute; left: 0; top: 1.2rem; }
+
 /* Schritte zum Abhaken */
-.haken { display: grid; gap: 1.25rem; }
-.haken > li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: .8rem; }
+.haken { display: grid; gap: .9rem; }
+.haken > li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: .8rem; padding: 1.1rem 1.25rem 1.2rem; border-radius: var(--r); background: var(--bg); }
+.haken .cmd { background: var(--flaeche); }
 .haken input { width: 20px; height: 20px; margin: .25rem 0 0; accent-color: var(--akzent); cursor: pointer; }
 .haken .txt { display: grid; gap: .6rem; min-width: 0; }
 .haken label { cursor: pointer; }
-.punkte { display: grid; gap: .35rem; padding-inline-start: 1.25em; }
+.punkte { display: grid; gap: .6rem; padding-inline-start: 1.25em; }
+.punkte > li::marker { color: var(--akzent); font-weight: 700; }
 ul.punkte { list-style: disc; }
 ol.punkte { list-style: decimal; }
 
@@ -218,6 +271,6 @@ ol.punkte { list-style: decimal; }
   .haken { display: block; }
   .haken > li + li { margin-top: 1rem; }
   h2, h3, h3 + p { break-after: avoid; }
-  .haken > li { break-inside: avoid; }
+  .haken > li, .karten > li, .symbole > li { break-inside: avoid; }
   pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 }

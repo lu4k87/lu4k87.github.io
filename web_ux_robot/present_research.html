@@ -9,14 +9,6 @@
 <link rel="stylesheet" href="css/linie.css">
 <script src="js/linie.js" data-seite="paper"></script>
 <style>
-/* Längere Absätze nebeneinander: Zeilen bleiben lesbar, Text so breit wie die Tabellen */
-.prosa { columns: 2 24rem; column-gap: 2.5rem; }
-.prosa p { break-inside: avoid; }
-@media (min-width: 601px) { .prosa p { text-align: justify; hyphens: auto; } }
-.prosa p + p { margin-top: 1rem; }
-.ab > h3 { margin-top: 1rem; }
-.ab > h2 + h3 { margin-top: 0; }
-.tafel h4 { margin-top: .5rem; font-size: var(--t2); }
 /* Breite Tabelle rollt auf schmalen Schirmen in sich, die erste Spalte bleibt stehen */
 .rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
 .rolle table { min-width: 46rem; }
@@ -43,102 +35,106 @@
     <div class="anfang" id="top">
       <div class="titel">
         <h1 data-en="Paper &amp;amp; study">Paper &amp; Studie</h1>
-        <p class="satz" data-en="The human factors approach RobotUX and the planned palletizing study.">Der Human-Factors-Ansatz RobotUX und die geplante Palettier-Studie.</p>
+        <p class="satz" data-en="The human factors approach and the planned palletizing study.">Der Human-Factors-Ansatz und die geplante Palettier-Studie.</p>
         <a class="knopf" data-ws-href="web_ux_robot/pdf/robotux_paper_draft_de.pdf" data-ws-href-en="web_ux_robot/pdf/robotux_paper_draft.pdf" target="_blank" rel="noopener" data-en="Open the paper draft">Paper-Entwurf öffnen</a>
       </div>
       <dl class="fakten">
-        <div><dt data-en="For">Für</dt><dd data-en="Research and teaching">Forschung und Lehre</dd></div>
-        <div><dt data-en="Scope">Umfang</dt><dd data-en="8&amp;nbsp;sections and references">8&nbsp;Abschnitte und Literatur</dd></div>
-        <div><dt data-en="Status">Stand</dt><dd data-en="Draft of 28&amp;nbsp;Nov&amp;nbsp;2026">Entwurf vom 28.11.2026</dd></div>
-        <div><dt>Format</dt><dd data-en="Web page, PDF in &lt;a data-ws-href=&quot;web_ux_robot/pdf/robotux_paper_draft_de.pdf&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;German&lt;/a&gt; and &lt;a data-ws-href=&quot;web_ux_robot/pdf/robotux_paper_draft.pdf&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;English&lt;/a&gt;">Webseite, PDF auf <a data-ws-href="web_ux_robot/pdf/robotux_paper_draft_de.pdf" target="_blank" rel="noopener">Deutsch</a> und <a data-ws-href="web_ux_robot/pdf/robotux_paper_draft.pdf" target="_blank" rel="noopener">Englisch</a></dd></div>
+        <div data-ico="gruppe"><dt data-en="For">Für</dt><dd data-en="Research and teaching">Forschung und Lehre</dd></div>
+        <div data-ico="liste"><dt data-en="Scope">Umfang</dt><dd data-en="5&amp;nbsp;sections and references">5&nbsp;Abschnitte und Literatur</dd></div>
+        <div data-ico="kalender"><dt data-en="Status">Stand</dt><dd data-en="Draft of 28&amp;nbsp;Nov&amp;nbsp;2026">Entwurf vom 28.11.2026</dd></div>
+        <div data-ico="welt"><dt>Format</dt><dd data-en="Web page, PDF in &lt;a data-ws-href=&quot;web_ux_robot/pdf/robotux_paper_draft_de.pdf&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;German&lt;/a&gt; and &lt;a data-ws-href=&quot;web_ux_robot/pdf/robotux_paper_draft.pdf&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;English&lt;/a&gt;">Webseite, PDF auf <a data-ws-href="web_ux_robot/pdf/robotux_paper_draft_de.pdf" target="_blank" rel="noopener">Deutsch</a> und <a data-ws-href="web_ux_robot/pdf/robotux_paper_draft.pdf" target="_blank" rel="noopener">Englisch</a></dd></div>
       </dl>
     </div>
 
     <section class="ab" id="intro">
-      <h2 data-en="Introduction">Einleitung</h2>
+      <h2 data-en="Introduction" data-ico="buch">Einleitung</h2>
       <p data-en="&lt;b&gt;Working paper “Towards RobotUX”:&lt;/b&gt; A Holistic Human Factors Approach for Diagnosing and Improving Human-Robot Interaction. A Configurable Multimodal Platform and Exploratory Design Study."><b>Arbeitspapier „Towards RobotUX“:</b> Ein ganzheitlicher Human-Factors-Ansatz zur Diagnose und Verbesserung der Mensch-Roboter-Interaktion. Konfigurierbare multimodale Plattform und explorative Gestaltungsstudie.</p>
-      <h3 id="abstract" data-en="Explaining, not only measuring">Erklären statt nur messen</h3>
-      <div class="prosa">
-        <p data-en="Multimodal robot interfaces, simulation environments and human-centred evaluation frameworks have advanced considerably. Yet HRI research often examines interaction from a single perspective – technological, behavioural, cognitive or experiential – and shows that and where problems occur, but rarely why.">Multimodale Roboter-Interfaces, Simulationsumgebungen und menschzentrierte Evaluationsansätze sind weit entwickelt. Studien betrachten die Interaktion aber meist aus einer Perspektive – technisch, behavioral, kognitiv oder erlebnisbezogen – und zeigen damit, dass und wo etwas schiefgeht, selten warum.</p>
-        <p data-en="RobotUX is a holistic, interdisciplinary Human Factors approach: methods are selected per research question, evidence is integrated per interaction episode, and every difficulty is attributed to an explanatory level before a design change follows. The approach is put into practice with the configurable multimodal platform UX&amp;nbsp;Robot and demonstrated in an exploratory design study on robotic palletizing.">RobotUX ist ein ganzheitlicher, interdisziplinärer Human-Factors-Ansatz: Methoden werden je Forschungsfrage gewählt, Evidenz wird je Interaktionsepisode zusammengeführt, und jede Schwierigkeit wird einer Erklärungsebene zugeordnet, bevor eine Gestaltungsänderung folgt. Umgesetzt wird der Ansatz mit der konfigurierbaren multimodalen Plattform UX&nbsp;Robot, gezeigt an einer explorativen Gestaltungsstudie zum robotischen Palettieren.</p>
-      </div>
-      <h3 id="erklaerungen" data-en="One long task time, four explanations">Eine lange Aufgabenzeit, vier Erklärungen</h3>
-      <p data-en="Interaction difficulties emerge from the interplay of user, interface, robot behaviour and task.">Interaktionsschwierigkeiten entstehen aus dem Zusammenspiel von Mensch, Interface, Roboterverhalten und Aufgabe.</p>
-      <div class="prosa">
-        <p data-en="Robotic manipulators are increasingly operated by workers, technicians and service staff with limited robotics expertise. They translate a task goal into spatial targets, motion commands and confirmations while monitoring a system whose internal state is only partly visible (Endsley, 1995).">Roboterarme werden zunehmend von Beschäftigten, Technikerinnen und Servicekräften ohne Robotik-Ausbildung bedient. Sie übersetzen ein Aufgabenziel in räumliche Ziele, Bewegungsbefehle und Bestätigungen und überwachen dabei ein System, dessen innerer Zustand nur teilweise sichtbar ist (Endsley, 1995).</p>
-        <p data-en="Every input channel brings its own failure modes: the Midas Touch problem of gaze selection (Jacob, 1990), recognition errors in speech, hidden modes in graphical interfaces.">Jeder Eingabekanal bringt eigene Fehlerquellen mit: das Midas-Touch-Problem der Blickauswahl (Jacob, 1990), Erkennungsfehler der Sprache, verdeckte Modi im grafischen Interface.</p>
-        <p data-en="A single measure shows that and where something goes wrong. A long task time, for example, has at least four competing explanations – and each calls for a different improvement.">Ein einzelnes Maß zeigt, dass und wo etwas schiefgeht. Eine lange Aufgabenzeit etwa hat mindestens vier konkurrierende Erklärungen – und jede verlangt eine andere Verbesserung.</p>
-      </div>
-      <ul class="punkte">
-        <li data-en="&lt;b&gt;Perceptual:&lt;/b&gt; Status display not noticed"><b>Perzeptiv:</b> Statusanzeige nicht gesehen</li>
-        <li data-en="&lt;b&gt;Cognitive:&lt;/b&gt; Robot behaviour misunderstood"><b>Kognitiv:</b> Roboterverhalten falsch verstanden</li>
-        <li data-en="&lt;b&gt;Behavioural:&lt;/b&gt; Controller axes unintuitive"><b>Behavioral:</b> Controller-Achsen unintuitiv</li>
-        <li data-en="&lt;b&gt;Technical:&lt;/b&gt; Motion planning failed"><b>Technisch:</b> Bahnplanung fehlgeschlagen</li>
+      <h3 id="abstract" data-en="Explaining, not only measuring" data-ico="suche">Erklären statt nur messen</h3>
+      <ul class="karten breit">
+        <li data-ico="stapel" data-en="&lt;b&gt;Starting point&lt;/b&gt; Multimodal robot interfaces, simulation environments and human-centred evaluation frameworks have advanced considerably."><b>Ausgangslage</b> Multimodale Roboter-Interfaces, Simulationsumgebungen und menschzentrierte Evaluationsansätze sind weit entwickelt.</li>
+        <li data-ico="suche" data-en="&lt;b&gt;Gap&lt;/b&gt; Yet HRI research often examines interaction from a single perspective – technological, behavioural, cognitive or experiential – and shows that and where problems occur, but rarely why."><b>Lücke</b> Studien betrachten die Interaktion aber meist aus einer Perspektive – technisch, behavioral, kognitiv oder erlebnisbezogen – und zeigen damit, dass und wo etwas schiefgeht, selten warum.</li>
+        <li data-ico="lampe" data-en="&lt;b&gt;Approach&lt;/b&gt; RobotUX is a holistic, interdisciplinary Human Factors approach: methods are selected per research question, evidence is integrated per interaction episode, and every difficulty is attributed to an explanatory level before a design change follows."><b>Ansatz</b> RobotUX ist ein ganzheitlicher, interdisziplinärer Human-Factors-Ansatz: Methoden werden je Forschungsfrage gewählt, Evidenz wird je Interaktionsepisode zusammengeführt, und jede Schwierigkeit wird einer Erklärungsebene zugeordnet, bevor eine Gestaltungsänderung folgt.</li>
+        <li data-ico="arm" data-en="&lt;b&gt;Implementation&lt;/b&gt; The approach is put into practice with the configurable multimodal platform UX&amp;nbsp;Robot and demonstrated in an exploratory design study on robotic palletizing."><b>Umsetzung</b> Umgesetzt wird der Ansatz mit der konfigurierbaren multimodalen Plattform UX&nbsp;Robot, gezeigt an einer explorativen Gestaltungsstudie zum robotischen Palettieren.</li>
       </ul>
-      <h3 id="beitraege" data-en="Three contributions">Drei Beiträge</h3>
-      <ol class="punkte">
-        <li data-en="&lt;b&gt;Method: Research and design process.&lt;/b&gt; System-independent: question before method, evidence per episode and an explicit diagnosis step (paper, section 3)."><b>Methodik: Forschungs- und Gestaltungsprozess.</b> Systemunabhängig: Frage vor Methode, Evidenz je Episode und ein expliziter Diagnoseschritt (Paper, Abschnitt 3).</li>
-        <li data-en="&lt;b&gt;Platform: UX&amp;nbsp;Robot.&lt;/b&gt; Controller, speech and gaze, an adaptable interface, simulation and a study module – re-test diagnosed changes under comparable conditions (paper, section 4)."><b>Plattform: UX&nbsp;Robot.</b> Controller, Sprache und Blick, anpassbare Oberfläche, Simulation und Studienmodul – diagnostizierte Änderungen unter vergleichbaren Bedingungen neu testen (Paper, Abschnitt 4).</li>
-        <li data-en="&lt;b&gt;Study: Exploratory design study.&lt;/b&gt; One complete RobotUX cycle in a simulated palletizing scenario, from initial evaluation to formative re-evaluation (paper, sections 5 and 6)."><b>Studie: Explorative Gestaltungsstudie.</b> Ein vollständiger RobotUX-Zyklus im simulierten Palettierszenario, von der Erstevaluation bis zur formativen Re-Evaluation (Paper, Abschnitte 5 und 6).</li>
+      <h3 id="erklaerungen" data-en="One long task time, four explanations" data-ico="uhr">Eine lange Aufgabenzeit, vier Erklärungen</h3>
+      <p data-en="Interaction difficulties emerge from the interplay of user, interface, robot behaviour and task.">Interaktionsschwierigkeiten entstehen aus dem Zusammenspiel von Mensch, Interface, Roboterverhalten und Aufgabe.</p>
+      <h4 data-ico="achtung" data-en="Why it gets difficult">Warum es schwierig wird</h4>
+      <ul class="karten breit">
+        <li data-ico="nutzer" data-en="&lt;b&gt;People without robotics training&lt;/b&gt; Robotic manipulators are increasingly operated by workers, technicians and service staff with limited robotics expertise. They translate a task goal into spatial targets, motion commands and confirmations while monitoring a system whose internal state is only partly visible (Endsley, 1995)."><b>Menschen ohne Robotik-Ausbildung</b> Roboterarme werden zunehmend von Beschäftigten, Technikerinnen und Servicekräften ohne Robotik-Ausbildung bedient. Sie übersetzen ein Aufgabenziel in räumliche Ziele, Bewegungsbefehle und Bestätigungen und überwachen dabei ein System, dessen innerer Zustand nur teilweise sichtbar ist (Endsley, 1995).</li>
+        <li data-ico="geraete" data-en="&lt;b&gt;Failure modes per input channel&lt;/b&gt; Every input channel brings its own failure modes: the Midas Touch problem of gaze selection (Jacob, 1990), recognition errors in speech, hidden modes in graphical interfaces."><b>Fehlerquellen je Eingabekanal</b> Jeder Eingabekanal bringt eigene Fehlerquellen mit: das Midas-Touch-Problem der Blickauswahl (Jacob, 1990), Erkennungsfehler der Sprache, verdeckte Modi im grafischen Interface.</li>
+      </ul>
+      <h4 data-ico="zweig" data-en="Four possible causes of the same task time">Vier mögliche Ursachen für dieselbe Aufgabenzeit</h4>
+      <p data-en="A single measure shows that and where something goes wrong. A long task time, for example, has at least four competing explanations – and each calls for a different improvement.">Ein einzelnes Maß zeigt, dass und wo etwas schiefgeht. Eine lange Aufgabenzeit etwa hat mindestens vier konkurrierende Erklärungen – und jede verlangt eine andere Verbesserung.</p>
+      <ul class="karten kurz">
+        <li data-ico="blick" data-en="&lt;b&gt;Perceptual&lt;/b&gt; Status display not noticed"><b>Perzeptiv</b> Statusanzeige nicht gesehen</li>
+        <li data-ico="kopf" data-en="&lt;b&gt;Cognitive&lt;/b&gt; Robot behaviour misunderstood"><b>Kognitiv</b> Roboterverhalten falsch verstanden</li>
+        <li data-ico="hand" data-en="&lt;b&gt;Behavioural&lt;/b&gt; Controller axes unintuitive"><b>Behavioral</b> Controller-Achsen unintuitiv</li>
+        <li data-ico="zahnrad" data-en="&lt;b&gt;Technical&lt;/b&gt; Motion planning failed"><b>Technisch</b> Bahnplanung fehlgeschlagen</li>
+      </ul>
+      <h3 id="beitraege" data-en="Three contributions" data-ico="stapel">Drei Beiträge</h3>
+      <ol class="karten zeilen">
+        <li data-en="&lt;b&gt;Method: Research and design process&lt;/b&gt; System-independent: question before method, evidence per episode and an explicit diagnosis step (paper, section 3)."><b>Methodik: Forschungs- und Gestaltungsprozess</b> Systemunabhängig: Frage vor Methode, Evidenz je Episode und ein expliziter Diagnoseschritt (Paper, Abschnitt 3).</li>
+        <li data-en="&lt;b&gt;Platform: UX&amp;nbsp;Robot&lt;/b&gt; Controller, speech and gaze, an adaptable interface, simulation and a study module – re-test diagnosed changes under comparable conditions (paper, section 4)."><b>Plattform: UX&nbsp;Robot</b> Controller, Sprache und Blick, anpassbare Oberfläche, Simulation und Studienmodul – diagnostizierte Änderungen unter vergleichbaren Bedingungen neu testen (Paper, Abschnitt 4).</li>
+        <li data-en="&lt;b&gt;Study: Exploratory design study&lt;/b&gt; One complete RobotUX cycle in a simulated palletizing scenario, from initial evaluation to formative re-evaluation (paper, sections 5 and 6)."><b>Studie: Explorative Gestaltungsstudie</b> Ein vollständiger RobotUX-Zyklus im simulierten Palettierszenario, von der Erstevaluation bis zur formativen Re-Evaluation (Paper, Abschnitte 5 und 6).</li>
       </ol>
       <p class="klein" data-en="&lt;b&gt;Keywords:&lt;/b&gt; Human-Robot Interaction, Human Factors, RobotUX, Multimodal Interaction, Interaction Problem Diagnosis, Simulation-Based Evaluation, Evidence-Based Design"><b>Schlagworte:</b> Human-Robot Interaction, Human Factors, RobotUX, Multimodale Interaktion, Diagnose von Interaktionsproblemen, Simulationsbasierte Evaluation, Evidenzbasierte Gestaltung</p>
     </section>
 
     <section class="ab" id="approach">
-      <h2 data-en="The RobotUX approach">Ansatz RobotUX</h2>
+      <h2 data-en="The RobotUX approach" data-ico="kreislauf">Ansatz RobotUX</h2>
       <p data-en="Built on human-centred design (ISO 9241-210) and ISO 9241-11 – shifting the focus from measuring interaction quality to explaining it.">Aufbauend auf menschzentrierter Gestaltung (ISO 9241-210) und ISO 9241-11 – mit dem Schwerpunkt auf dem Erklären statt dem Messen der Interaktionsqualität.</p>
       <div class="teile" id="zyklus">
         <div class="tafeln">
           <section class="tafel" id="schritt-1">
-            <h3 data-en="Configure">Konfigurieren</h3>
+            <h3 data-en="Configure" data-ico="zahnrad">Konfigurieren</h3>
             <p data-en="Derive the research question; select interface variant, modalities, task scenario and complementary methods.">Forschungsfrage ableiten; Interface-Variante, Modalitäten, Aufgabe und komplementäre Methoden wählen.</p>
-            <h4 data-en="In the palletizing study">In der Palettier-Studie</h4>
+            <h4 data-en="In the palletizing study" data-ico="palette">In der Palettier-Studie</h4>
             <p data-en="Layout template Operate, light theme, German, mouse and gamepad (speech commands still open); eye tracking only as a measurement. The configuration is frozen and versioned before data collection.">Layout-Vorlage Operate, helles Design, Deutsch, Maus und Gamepad (Sprachbefehle noch offen); Eye-Tracking nur als Messung. Die Konfiguration wird vor der Datenerhebung eingefroren und versioniert.</p>
           </section>
           <section class="tafel" id="schritt-2">
-            <h3 data-en="Evaluate">Evaluieren</h3>
+            <h3 data-en="Evaluate" data-ico="formular">Evaluieren</h3>
             <p data-en="Run task-based sessions; record logs, observation, gaze, questionnaires and interviews on a common timeline.">Aufgaben durchführen; Protokolle, Beobachtung, Blick, Fragebögen und Interviews auf einer Zeitachse erfassen.</p>
-            <h4 data-en="In the palletizing study">In der Palettier-Studie</h4>
+            <h4 data-en="In the palletizing study" data-ico="palette">In der Palettier-Studie</h4>
             <p data-en="Tasks T1–T4 with written instructions, success criterion and target time; logs, observation, gaze, questionnaires and interviews.">Aufgaben T1–T4 mit schriftlicher Anleitung, Erfolgskriterium und Zielzeit; Protokolle, Beobachtung, Blick, Fragebögen und Interviews.</p>
           </section>
           <section class="tafel" id="schritt-3">
-            <h3 data-en="Diagnose">Diagnostizieren</h3>
+            <h3 data-en="Diagnose" data-ico="suche">Diagnostizieren</h3>
             <p data-en="Triangulate evidence per difficulty; attribute perceptual, cognitive, behavioural, technical and contextual causes.">Evidenz je Schwierigkeit triangulieren; perzeptive, kognitive, behaviorale, technische und kontextuelle Ursachen zuordnen.</p>
-            <h4 data-en="In the palletizing study">In der Palettier-Studie</h4>
+            <h4 data-en="In the palletizing study" data-ico="palette">In der Palettier-Studie</h4>
             <p data-en="First a blinded diagnosis from performance and logs only, then with all data – this shows what the additional sources contribute (RQ2).">Zuerst eine verblindete Diagnose nur aus Leistung und Protokollen, dann mit allen Daten – so wird sichtbar, was die zusätzlichen Quellen beitragen (RQ2).</p>
           </section>
           <section class="tafel" id="schritt-4">
-            <h3 data-en="Recommend">Empfehlen</h3>
+            <h3 data-en="Recommend" data-ico="lampe">Empfehlen</h3>
             <p data-en="Translate diagnoses into prioritised design requirements and user-preparation measures.">Diagnosen in priorisierte Gestaltungsanforderungen und Maßnahmen zur Vorbereitung der Nutzenden übersetzen.</p>
-            <h4 data-en="In the palletizing study">In der Palettier-Studie</h4>
+            <h4 data-en="In the palletizing study" data-ico="palette">In der Palettier-Studie</h4>
             <p data-en="One testable requirement per diagnosis, e.g. “the confirmation state is noticed within two seconds without searching”.">Je Diagnose eine prüfbare Anforderung, z.&nbsp;B. „der Bestätigungszustand wird innerhalb von zwei Sekunden ohne Suchen bemerkt“.</p>
           </section>
           <section class="tafel" id="schritt-5">
-            <h3 data-en="Implement">Umsetzen</h3>
+            <h3 data-en="Implement" data-ico="werkzeug">Umsetzen</h3>
             <p data-en="Adapt the configurable interface (layout, feedback, guidance, modality mapping) without changing robot behaviour.">Konfigurierbares Interface anpassen (Layout, Rückmeldung, Führung, Modalitäten), Roboterverhalten bleibt gleich.</p>
-            <h4 data-en="In the palletizing study">In der Palettier-Studie</h4>
+            <h4 data-en="In the palletizing study" data-ico="palette">In der Palettier-Studie</h4>
             <p data-en="Only targeted interface changes; robot behaviour, tasks and measures stay constant.">Nur gezielte Interface-Änderungen; Roboterverhalten, Aufgaben und Maße bleiben konstant.</p>
           </section>
           <section class="tafel" id="schritt-6">
-            <h3 data-en="Re-evaluate">Re-Evaluieren</h3>
+            <h3 data-en="Re-evaluate" data-ico="kreislauf">Re-Evaluieren</h3>
             <p data-en="Repeat comparable tasks and measures; check whether difficulties are resolved and whether new ones emerge.">Vergleichbare Aufgaben und Maße wiederholen; prüfen, ob Schwierigkeiten behoben sind und neue entstehen.</p>
-            <h4 data-en="In the palletizing study">In der Palettier-Studie</h4>
+            <h4 data-en="In the palletizing study" data-ico="palette">In der Palettier-Studie</h4>
             <p data-en="New sample, same tasks: each difficulty is rated resolved, reduced, persisting or new (RQ3).">Neue Stichprobe, gleiche Aufgaben: Jede Schwierigkeit gilt als behoben, verringert, fortbestehend oder neu (RQ3).</p>
           </section>
         </div>
       </div>
       <p data-en="The RobotUX process is an iterative, evidence-driven research and design cycle.">Der RobotUX-Prozess ist ein iterativer, evidenzgeleiteter Forschungs- und Gestaltungszyklus.</p>
       <p data-en="The findings of step 6 feed the next configuration (step 1). Each step produces an artefact the next one builds on.">Die Ergebnisse von Schritt 6 fließen in die nächste Konfiguration (Schritt 1). Jeder Schritt erzeugt ein Artefakt, auf dem der nächste aufbaut.</p>
-      <h3 id="grundsaetze" data-en="Six principles">Sechs Grundsätze</h3>
-      <ol class="punkte">
-        <li data-en="&lt;b&gt;Question before method:&lt;/b&gt; Methods are chosen for the research question, not applied as a fixed battery."><b>Frage vor Methode:</b> Methoden werden für die Forschungsfrage gewählt, nicht als feste Batterie angewendet.</li>
-        <li data-en="&lt;b&gt;Complementarity:&lt;/b&gt; Each method supplies evidence the others cannot: behaviour, ratings, attention or verbal explanations."><b>Komplementarität:</b> Jede Methode liefert Evidenz, die die anderen nicht liefern: Verhalten, Bewertungen, Aufmerksamkeit oder verbale Erklärungen.</li>
-        <li data-en="&lt;b&gt;Episode as unit of analysis:&lt;/b&gt; Evidence is integrated per interaction episode on a common timeline."><b>Episode als Analyseeinheit:</b> Evidenz wird je Interaktionsepisode auf einer gemeinsamen Zeitachse zusammengeführt.</li>
-        <li data-en="&lt;b&gt;Explain before optimising:&lt;/b&gt; A design change follows only after competing explanations have been weighed."><b>Erklären vor Optimieren:</b> Eine Gestaltungsänderung folgt erst, nachdem konkurrierende Erklärungen abgewogen wurden.</li>
-        <li data-en="&lt;b&gt;Traceability:&lt;/b&gt; Each recommendation points to the evidence and diagnosis it rests on."><b>Nachvollziehbarkeit:</b> Jede Empfehlung verweist auf die Evidenz und die Diagnose, auf der sie beruht.</li>
-        <li data-en="&lt;b&gt;System independence:&lt;/b&gt; No specific robot, interface or modality is assumed; platform-specific parts are limited to steps 1 and 5."><b>Systemunabhängigkeit:</b> Kein bestimmter Roboter, kein bestimmtes Interface, keine bestimmte Modalität; plattformspezifisch sind nur die Schritte 1 und 5.</li>
+      <h3 id="grundsaetze" data-en="Six principles" data-ico="waage">Sechs Grundsätze</h3>
+      <ol class="karten mittel">
+        <li data-en="&lt;b&gt;Question before method&lt;/b&gt; Methods are chosen for the research question, not applied as a fixed battery."><b>Frage vor Methode</b> Methoden werden für die Forschungsfrage gewählt, nicht als feste Batterie angewendet.</li>
+        <li data-en="&lt;b&gt;Complementarity&lt;/b&gt; Each method supplies evidence the others cannot: behaviour, ratings, attention or verbal explanations."><b>Komplementarität</b> Jede Methode liefert Evidenz, die die anderen nicht liefern: Verhalten, Bewertungen, Aufmerksamkeit oder verbale Erklärungen.</li>
+        <li data-en="&lt;b&gt;Episode as unit of analysis&lt;/b&gt; Evidence is integrated per interaction episode on a common timeline."><b>Episode als Analyseeinheit</b> Evidenz wird je Interaktionsepisode auf einer gemeinsamen Zeitachse zusammengeführt.</li>
+        <li data-en="&lt;b&gt;Explain before optimising&lt;/b&gt; A design change follows only after competing explanations have been weighed."><b>Erklären vor Optimieren</b> Eine Gestaltungsänderung folgt erst, nachdem konkurrierende Erklärungen abgewogen wurden.</li>
+        <li data-en="&lt;b&gt;Traceability&lt;/b&gt; Each recommendation points to the evidence and diagnosis it rests on."><b>Nachvollziehbarkeit</b> Jede Empfehlung verweist auf die Evidenz und die Diagnose, auf der sie beruht.</li>
+        <li data-en="&lt;b&gt;System independence&lt;/b&gt; No specific robot, interface or modality is assumed; platform-specific parts are limited to steps 1 and 5."><b>Systemunabhängigkeit</b> Kein bestimmter Roboter, kein bestimmtes Interface, keine bestimmte Modalität; plattformspezifisch sind nur die Schritte 1 und 5.</li>
       </ol>
-      <h3 id="methoden" data-en="Methods follow the diagnostic question">Methoden folgen der diagnostischen Frage</h3>
+      <h3 id="methoden" data-en="Methods follow the diagnostic question" data-ico="zweig">Methoden folgen der diagnostischen Frage</h3>
       <div class="rolle" tabindex="0" role="group" aria-label="Methoden je diagnostischer Frage" data-en-aria="Methods per diagnostic question">
         <table>
           <thead><tr><th scope="col" data-en="Diagnostic question">Diagnostische Frage</th> <th scope="col" data-en="Behaviour / technology">Verhalten / Technik</th> <th scope="col" data-en="Subjective / verbal">Subjektiv / verbal</th> <th scope="col" data-en="Attention / physiology">Aufmerksamkeit / Physiologie</th></tr></thead>
@@ -152,7 +148,7 @@
           </tbody>
         </table>
       </div>
-      <h3 id="related" data-en="Related work">Verwandte Arbeiten</h3>
+      <h3 id="related" data-en="Related work" data-ico="buch">Verwandte Arbeiten</h3>
       <p data-en="Existing work supplies instruments, heuristics, frameworks and platforms. RobotUX builds on them and couples episode-level diagnosis to redesign.">Bestehende Arbeiten liefern Instrumente, Heuristiken, Frameworks und Plattformen. RobotUX baut darauf auf und koppelt die Diagnose je Episode an die Neugestaltung.</p>
       <div class="rolle" tabindex="0" role="group" aria-label="RobotUX im Vergleich mit verwandten Arbeiten" data-en-aria="RobotUX compared with related work">
         <table>
@@ -175,28 +171,28 @@
     </section>
 
     <section class="ab" id="platform">
-      <h2 data-en="Platform">Plattform</h2>
+      <h2 data-en="Platform" data-ico="arm">Plattform</h2>
       <p data-en="UFACTORY xArm&amp;nbsp;Lite&amp;nbsp;6 with vacuum gripper, ROS&amp;nbsp;2 Jazzy and MoveIt&amp;nbsp;2 on a single workstation.">UFACTORY xArm&nbsp;Lite&nbsp;6 mit Vakuumgreifer, ROS&nbsp;2 Jazzy und MoveIt&nbsp;2 auf einer Workstation.</p>
-      <ul class="punkte">
-        <li data-en="&lt;b&gt;Controller (Gamepad, MoveIt Servo):&lt;/b&gt; Continuous Cartesian control with predictive collision protection and haptic feedback."><b>Controller (Gamepad, MoveIt Servo):</b> Kontinuierliche kartesische Steuerung mit vorausschauendem Kollisionsschutz und haptischer Rückmeldung.</li>
-        <li data-en="&lt;b&gt;Speech (Whisper, local):&lt;/b&gt; Push-to-talk, restricted command grammar in German and English."><b>Sprache (Whisper, lokal):</b> Push-to-Talk, eingeschränkte Befehlsgrammatik auf Deutsch und Englisch.</li>
-        <li data-en="&lt;b&gt;Eye-Tracking (Tobii Pro Glasses&amp;nbsp;3):&lt;/b&gt; Gaze control is available on the platform; in the study gaze serves only as a measurement instrument."><b>Eye-Tracking (Tobii Pro Glasses&nbsp;3):</b> Blicksteuerung ist auf der Plattform vorhanden; in der Studie dient der Blick nur als Messinstrument.</li>
-        <li data-en="&lt;b&gt;Interface and simulation (adaptable GUI, digital twin):&lt;/b&gt; Layout templates, themes and languages; task-oriented scenes for reproducible studies."><b>Interface und Simulation (anpassbare GUI, digitaler Zwilling):</b> Layout-Vorlagen, Designs und Sprachen; aufgabenorientierte Szenen für reproduzierbare Studien.</li>
+      <ul class="karten breit">
+        <li data-ico="pad" data-en="&lt;b&gt;Controller (Gamepad, MoveIt Servo)&lt;/b&gt; Continuous Cartesian control with predictive collision protection and haptic feedback."><b>Controller (Gamepad, MoveIt Servo)</b> Kontinuierliche kartesische Steuerung mit vorausschauendem Kollisionsschutz und haptischer Rückmeldung.</li>
+        <li data-ico="mikro" data-en="&lt;b&gt;Speech (Whisper, local)&lt;/b&gt; Push-to-talk, restricted command grammar in German and English."><b>Sprache (Whisper, lokal)</b> Push-to-Talk, eingeschränkte Befehlsgrammatik auf Deutsch und Englisch.</li>
+        <li data-ico="blick" data-en="&lt;b&gt;Eye-Tracking (Tobii Pro Glasses&amp;nbsp;3)&lt;/b&gt; Gaze control is available on the platform; in the study gaze serves only as a measurement instrument."><b>Eye-Tracking (Tobii Pro Glasses&nbsp;3)</b> Blicksteuerung ist auf der Plattform vorhanden; in der Studie dient der Blick nur als Messinstrument.</li>
+        <li data-ico="ui" data-en="&lt;b&gt;Interface and simulation (adaptable GUI, digital twin)&lt;/b&gt; Layout templates, themes and languages; task-oriented scenes for reproducible studies."><b>Interface und Simulation (anpassbare GUI, digitaler Zwilling)</b> Layout-Vorlagen, Designs und Sprachen; aufgabenorientierte Szenen für reproduzierbare Studien.</li>
       </ul>
       <p data-en="Further modalities – VR teleoperation (Meta Quest&amp;nbsp;3), hand tracking (Leap Motion) and an LLM-based assistant – belong to the platform but are not used in the study reported here.">Weitere Modalitäten – VR-Teleoperation (Meta Quest&nbsp;3), Hand-Tracking (Leap Motion) und ein sprachmodellbasierter Assistent – gehören zur Plattform, werden in der hier beschriebenen Studie aber nicht genutzt.</p>
       <p data-en="The &lt;a data-ws-href=&quot;web_ux_robot/project_docs.html&quot;&gt;UX&amp;nbsp;Robot home page&lt;/a&gt; shows what else the platform can do. The code is private, publication under Apache 2.0 is planned.">Was die Plattform sonst kann, zeigt die <a data-ws-href="web_ux_robot/project_docs.html">Startseite von UX&nbsp;Robot</a>. Der Code ist nicht öffentlich, die Veröffentlichung unter Apache 2.0 ist geplant.</p>
     </section>
 
     <section class="ab" id="study">
-      <h2 data-en="Study">Studie</h2>
+      <h2 data-en="Study" data-ico="gruppe">Studie</h2>
       <p data-en="&lt;b&gt;Exploratory design study on robotic palletizing, in preparation.&lt;/b&gt; Deliberately formative, no hypotheses on effect sizes; 8–10 new robotics novices per iteration."><b>Explorative Gestaltungsstudie zum robotischen Palettieren, in Vorbereitung.</b> Bewusst formativ, keine Hypothesen über Effektstärken; je Iteration 8–10 neue Robotik-Neulinge.</p>
-      <h3 id="forschungsfragen" data-en="Research questions">Forschungsfragen</h3>
-      <ul class="punkte">
-        <li data-en="&lt;b&gt;RQ1:&lt;/b&gt; Which interaction difficulties arise when robotics novices perform palletizing tasks with the baseline interface?"><b>RQ1:</b> Welche Interaktionsschwierigkeiten treten auf, wenn Robotik-Neulinge Palettieraufgaben mit der Ausgangskonfiguration bearbeiten?</li>
-        <li data-en="&lt;b&gt;RQ2:&lt;/b&gt; Can each difficulty be attributed to an explanatory level with at least medium confidence – and how often does this require agreeing evidence from two or more types of data source?"><b>RQ2:</b> Lässt sich jeder Schwierigkeit eine Erklärungsebene mit mindestens mittlerer Sicherheit zuordnen – und wie oft braucht es dafür übereinstimmende Evidenz aus zwei oder mehr Arten von Datenquellen?</li>
-        <li data-en="&lt;b&gt;RQ3:&lt;/b&gt; Which interface adaptations follow from the diagnoses, and do the addressed difficulties decrease in a formative re-evaluation without new ones emerging?"><b>RQ3:</b> Welche Interface-Anpassungen folgen aus den Diagnosen, und verringern sich die adressierten Schwierigkeiten in der Re-Evaluation, ohne dass neue entstehen?</li>
+      <h3 id="forschungsfragen" data-en="Research questions" data-ico="kopf">Forschungsfragen</h3>
+      <ul class="karten zeilen">
+        <li data-ico="suche" data-en="&lt;b&gt;RQ1&lt;/b&gt; Which interaction difficulties arise when robotics novices perform palletizing tasks with the baseline interface?"><b>RQ1</b> Welche Interaktionsschwierigkeiten treten auf, wenn Robotik-Neulinge Palettieraufgaben mit der Ausgangskonfiguration bearbeiten?</li>
+        <li data-ico="zweig" data-en="&lt;b&gt;RQ2&lt;/b&gt; Can each difficulty be attributed to an explanatory level with at least medium confidence – and how often does this require agreeing evidence from two or more types of data source?"><b>RQ2</b> Lässt sich jeder Schwierigkeit eine Erklärungsebene mit mindestens mittlerer Sicherheit zuordnen – und wie oft braucht es dafür übereinstimmende Evidenz aus zwei oder mehr Arten von Datenquellen?</li>
+        <li data-ico="werkzeug" data-en="&lt;b&gt;RQ3&lt;/b&gt; Which interface adaptations follow from the diagnoses, and do the addressed difficulties decrease in a formative re-evaluation without new ones emerging?"><b>RQ3</b> Welche Interface-Anpassungen folgen aus den Diagnosen, und verringern sich die adressierten Schwierigkeiten in der Re-Evaluation, ohne dass neue entstehen?</li>
       </ul>
-      <h3 id="aufgaben" data-en="Tasks">Aufgaben</h3>
+      <h3 id="aufgaben" data-en="Tasks" data-ico="palette">Aufgaben</h3>
       <table>
         <thead><tr><th scope="col" data-en="Task">Aufgabe</th> <th scope="col" data-en="Content">Inhalt</th></tr></thead>
         <tbody>
@@ -210,7 +206,7 @@
         <img src="img/rcu_palletizing.png" alt="Simuliertes Palettierszenario: Aufgabenfenster mit Lastbalken und Lagenplan, Palettierzelle im digitalen Zwilling, Verfahrfeld" data-en-alt="Simulated palletizing scenario: task window with load bars and layout plan, palletizing cell in the Digital Twin, jogging pad" width="1600" height="1000" loading="lazy">
         <figcaption class="klein" data-en="Simulated logistics scenario “Auto palletizing”: euro pallet, 80&amp;nbsp;kg load limit, 900&amp;nbsp;mm stacking height.">Simuliertes Logistikszenario „Auto palletising“: Europalette, Lastgrenze 80&nbsp;kg, Ladehöhe 900&nbsp;mm.</figcaption>
       </figure>
-      <h3 id="messmethoden" data-en="Measures">Messmethoden</h3>
+      <h3 id="messmethoden" data-en="Measures" data-ico="mass">Messmethoden</h3>
       <table>
         <thead><tr><th scope="col" data-en="Method">Methode</th> <th scope="col" data-en="Diagnostic purpose">Diagnostischer Zweck</th></tr></thead>
         <tbody>
@@ -225,20 +221,25 @@
     </section>
 
     <section class="ab" id="results">
-      <h2 data-en="Results">Ergebnisse</h2>
+      <h2 data-en="Results" data-ico="diagramm">Ergebnisse</h2>
       <p data-en="&lt;b&gt;The study has not been conducted yet.&lt;/b&gt;"><b>Die Studie ist noch nicht durchgeführt.</b></p>
       <p data-en="Section 6 of the paper follows after the initial evaluation and the formative re-evaluation; until then this page contains no figures.">Abschnitt 6 des Papers folgt nach der Erstevaluation und der formativen Re-Evaluation; bis dahin enthält diese Seite keine Zahlen.</p>
-      <h3 id="discussion" data-en="Discussion: contribution and limitations">Diskussion: Beitrag und Grenzen</h3>
-      <div class="prosa">
-        <p data-en="The intended added value of RobotUX lies less in new instruments than in the way existing instruments are combined and used. The redesign-and-re-evaluation loop itself is standard human-centred design practice; the contribution lies in coupling it to episode-level diagnosis.">Der angestrebte Mehrwert von RobotUX liegt weniger in neuen Instrumenten als in der Art, wie bestehende Instrumente kombiniert und genutzt werden. Die Schleife aus Neugestaltung und Re-Evaluation ist gängige Praxis menschzentrierter Gestaltung; der Beitrag liegt in ihrer Kopplung an die Diagnose je Episode.</p>
-        <p data-en="RobotUX does not claim superiority over other approaches. Small university samples, a purely simulated setting and the lack of a control condition limit the conclusions; whether the approach yields more or better explanations than a standard usability test must be examined in a controlled comparison.">RobotUX beansprucht keine Überlegenheit gegenüber anderen Ansätzen. Kleine Stichproben aus dem Hochschulumfeld, eine reine Simulation und die fehlende Kontrollbedingung begrenzen die Aussagen; ob der Ansatz mehr oder bessere Erklärungen liefert als ein üblicher Usability-Test, muss ein kontrollierter Vergleich zeigen.</p>
-      </div>
-      <h3 id="outlook" data-en="Conclusion: towards transferable guidelines">Fazit: auf dem Weg zu übertragbaren Leitlinien</h3>
-      <p data-en="Each RobotUX cycle produces diagnoses that are specific to a user group, task and interface. Accumulated across studies, systems and domains, recurring diagnoses and effective changes can be condensed into transferable design and evaluation guidelines for human-centred robot interfaces.">Jeder RobotUX-Zyklus erzeugt Diagnosen, die für eine Nutzergruppe, eine Aufgabe und ein Interface gelten. Über Studien, Systeme und Anwendungsfelder hinweg lassen sich wiederkehrende Diagnosen und wirksame Änderungen zu übertragbaren Gestaltungs- und Evaluationsleitlinien für menschzentrierte Roboter-Interfaces verdichten.</p>
+      <h3 id="discussion" data-en="Discussion: contribution and limitations" data-ico="waage">Diskussion: Beitrag und Grenzen</h3>
+      <ul class="karten breit">
+        <li data-ico="lampe" data-en="&lt;b&gt;Added value&lt;/b&gt; The intended added value of RobotUX lies less in new instruments than in the way existing instruments are combined and used."><b>Mehrwert</b> Der angestrebte Mehrwert von RobotUX liegt weniger in neuen Instrumenten als in der Art, wie bestehende Instrumente kombiniert und genutzt werden.</li>
+        <li data-ico="kreislauf" data-en="&lt;b&gt;Coupling to diagnosis&lt;/b&gt; The redesign-and-re-evaluation loop itself is standard human-centred design practice; the contribution lies in coupling it to episode-level diagnosis."><b>Kopplung an die Diagnose</b> Die Schleife aus Neugestaltung und Re-Evaluation ist gängige Praxis menschzentrierter Gestaltung; der Beitrag liegt in ihrer Kopplung an die Diagnose je Episode.</li>
+        <li data-ico="waage" data-en="&lt;b&gt;Limitations&lt;/b&gt; RobotUX does not claim superiority over other approaches. Small university samples, a purely simulated setting and the lack of a control condition limit the conclusions."><b>Grenzen</b> RobotUX beansprucht keine Überlegenheit gegenüber anderen Ansätzen. Kleine Stichproben aus dem Hochschulumfeld, eine reine Simulation und die fehlende Kontrollbedingung begrenzen die Aussagen.</li>
+        <li data-ico="diagramm" data-en="&lt;b&gt;Still to be shown&lt;/b&gt; Whether the approach yields more or better explanations than a standard usability test must be examined in a controlled comparison."><b>Noch zu zeigen</b> Ob der Ansatz mehr oder bessere Erklärungen liefert als ein üblicher Usability-Test, muss ein kontrollierter Vergleich zeigen.</li>
+      </ul>
+      <h3 id="outlook" data-en="Conclusion: towards transferable guidelines" data-ico="ziel">Fazit: auf dem Weg zu übertragbaren Leitlinien</h3>
+      <ul class="karten breit">
+        <li data-ico="kreislauf" data-en="&lt;b&gt;One cycle&lt;/b&gt; Each RobotUX cycle produces diagnoses that are specific to a user group, task and interface."><b>Ein Zyklus</b> Jeder RobotUX-Zyklus erzeugt Diagnosen, die für eine Nutzergruppe, eine Aufgabe und ein Interface gelten.</li>
+        <li data-ico="buch" data-en="&lt;b&gt;Many cycles&lt;/b&gt; Accumulated across studies, systems and domains, recurring diagnoses and effective changes can be condensed into transferable design and evaluation guidelines for human-centred robot interfaces."><b>Viele Zyklen</b> Über Studien, Systeme und Anwendungsfelder hinweg lassen sich wiederkehrende Diagnosen und wirksame Änderungen zu übertragbaren Gestaltungs- und Evaluationsleitlinien für menschzentrierte Roboter-Interfaces verdichten.</li>
+      </ul>
     </section>
 
     <section class="ab" id="literature">
-      <h2 data-en="References">Literatur</h2>
+      <h2 data-en="References" data-ico="buch">Literatur</h2>
       <p data-en="Selection from the paper draft; the complete list is in the manuscript.">Auswahl aus dem Paper-Entwurf; die vollständige Liste steht im Manuskript.</p>
       <ul class="quellen">
         <li><b>Apraiz, A., Mulet Alberola, J. A., Lasa, G., Mazmela, M., &amp; Nguyen, H. N. (2023).</b> Development of a new set of heuristics for the evaluation of human-robot interaction in industrial settings: Heuristics Robots Experience (HEUROBOX). <em>Frontiers in Robotics and AI</em>, 10, 1227082. <a href="https://doi.org/10.3389/frobt.2023.1227082">doi:10.3389/frobt.2023.1227082</a></li>

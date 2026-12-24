@@ -28,8 +28,8 @@
 .geraet[data-step] { cursor: pointer; }
 .geraet[data-step]:focus { outline: none; }
 .geraet.hl rect, .geraet:focus-visible rect { stroke: var(--akzent); stroke-width: 2.5; }
-.haken > li { border-radius: 4px; transition: box-shadow .2s, background-color .2s; }
-.haken > li.hl { background: var(--hauch); box-shadow: 0 0 0 .5rem var(--hauch); }
+.haken > li { transition: box-shadow .2s, background-color .2s; }
+.haken > li.hl { background: var(--hauch); box-shadow: inset 0 0 0 1.5px var(--akzent); }
 @media print { #einstieg { display: none; } }
 </style>
 </head>
@@ -47,15 +47,15 @@
         <a class="knopf" id="naechster" href="#phase-1" data-en="Start with phase 1">Mit Phase&nbsp;1 beginnen</a>
       </div>
       <dl class="fakten">
-        <div><dt data-en="For">Für</dt><dd data-en="New workstation with xArm&amp;nbsp;Lite&amp;nbsp;6">Neuer Arbeitsplatz mit xArm&nbsp;Lite&nbsp;6</dd></div>
-        <div><dt data-en="Scope">Umfang</dt><dd data-en="8 phases, 44 steps">8 Phasen, 44 Schritte</dd></div>
-        <div><dt data-en="Duration">Dauer</dt><dd data-en="About 3–&amp;#8288;4&amp;nbsp;h plus downloads">Etwa 3–&#8288;4&nbsp;h plus Downloads</dd></div>
-        <div><dt data-en="Format">Format</dt><dd data-en="Web page to tick off, DE and EN">Webseite zum Abhaken, DE&nbsp;und&nbsp;EN</dd></div>
+        <div data-ico="nutzer"><dt data-en="For">Für</dt><dd data-en="New workstation with xArm&amp;nbsp;Lite&amp;nbsp;6">Neuer Arbeitsplatz mit xArm&nbsp;Lite&nbsp;6</dd></div>
+        <div data-ico="liste"><dt data-en="Scope">Umfang</dt><dd data-en="8 phases, 44 steps">8 Phasen, 44 Schritte</dd></div>
+        <div data-ico="uhr"><dt data-en="Duration">Dauer</dt><dd data-en="About 3–&amp;#8288;4&amp;nbsp;h plus downloads">Etwa 3–&#8288;4&nbsp;h plus Downloads</dd></div>
+        <div data-ico="haken"><dt data-en="Format">Format</dt><dd data-en="Web page to tick off, DE and EN">Webseite zum Abhaken, DE&nbsp;und&nbsp;EN</dd></div>
       </dl>
     </div>
 
     <section class="ab" id="einstieg">
-      <h2 data-en="Choose your starting point">Einstieg wählen</h2>
+      <h2 data-en="Choose your starting point" data-ico="zweig">Einstieg wählen</h2>
       <p data-en="The choice hides every step that is already done on a pre-installed PC.">Die Auswahl blendet alle Schritte aus, die auf einem vorinstallierten PC schon erledigt sind.</p>
       <div class="wahl" role="group" aria-label="Einstieg" data-en-aria="Starting point">
         <button type="button" data-path-btn="pre" aria-pressed="false"><b data-en="PC is pre-installed">PC ist vorinstalliert</b><span data-en="Connect the hardware, adapt the network, acceptance test: phases&amp;nbsp;1, 2&amp;nbsp;and&amp;nbsp;6&amp;nbsp;to&amp;nbsp;8">Hardware anschließen, Netz anpassen, Abnahme: Phasen&nbsp;1, 2&nbsp;und&nbsp;6&nbsp;bis&nbsp;8</span></button>
@@ -64,12 +64,12 @@
     </section>
 
     <section class="ab" id="phasen">
-      <h2 data-en="Eight phases">Acht Phasen</h2>
+      <h2 data-en="Eight phases" data-ico="liste">Acht Phasen</h2>
       <p data-en="Tick off every step. The check marks stay in this browser.">Jeden Schritt abhaken. Die Häkchen bleiben in diesem Browser gespeichert.</p>
       <div class="teile" id="teile" data-weiter>
         <div class="tafeln">
           <section class="tafel" id="phase-1" data-for="all">
-            <h3 data-en="Check the delivery">Lieferumfang prüfen</h3>
+            <h3 data-en="Check the delivery" data-ico="formular">Lieferumfang prüfen</h3>
             <p data-art="Hardware" data-art-en="Hardware">7 Schritte, Hardware</p>
             <ol class="haken">
               <li><input type="checkbox" id="s1-1"><div class="txt"><label for="s1-1" data-en="&lt;b&gt;UFactory xArm&amp;nbsp;Lite&amp;nbsp;6&lt;/b&gt; with controller box, E&amp;#8209;STOP button and power supply"><b>UFactory xArm&nbsp;Lite&nbsp;6</b> mit Controller-Box, E&#8209;STOP-Taster und Netzteil</label></div></li>
@@ -84,7 +84,7 @@
             </ol>
           </section>
           <section class="tafel" id="phase-2" data-for="all">
-            <h3 data-en="Assembly &amp; cabling">Aufbau &amp; Verkabelung</h3>
+            <h3 data-en="Assembly &amp; cabling" data-ico="kabel">Aufbau &amp; Verkabelung</h3>
             <p data-art="Hardware" data-art-en="Hardware">5 Schritte, Hardware</p>
             <figure class="kabelplan" id="kabelplan">
               <div class="rolle" tabindex="0" role="group" aria-label="Kabelplan" data-en-aria="Cabling plan">
@@ -131,7 +131,7 @@
             </ol>
           </section>
           <section class="tafel" id="phase-3" data-for="install">
-            <h3 data-en="Ubuntu base system">Ubuntu-Grundsystem</h3>
+            <h3 data-en="Ubuntu base system" data-ico="monitor">Ubuntu-Grundsystem</h3>
             <p data-art="Software" data-art-en="Software">4 Schritte, Software</p>
             <ol class="haken">
               <li><input type="checkbox" id="s3-1"><div class="txt"><label for="s3-1" data-en="Install &lt;b&gt;Ubuntu 24.04 LTS Desktop&lt;/b&gt;, create the user, update"><b>Ubuntu 24.04 LTS Desktop</b> installieren, Benutzer anlegen, aktualisieren</label>
@@ -154,7 +154,7 @@ ping -c 3 192.168.1.xxx</pre></div></div></li>
             </ol>
           </section>
           <section class="tafel" id="phase-4" data-for="install">
-            <h3>ROS&nbsp;2 Jazzy</h3>
+            <h3 data-ico="stapel">ROS&nbsp;2 Jazzy</h3>
             <p data-art="Software" data-art-en="Software">4 Schritte, Software</p>
             <ol class="haken">
               <li><input type="checkbox" id="s4-1"><div class="txt"><label for="s4-1" data-en="UTF-8 locale, universe repository and ROS&amp;nbsp;2 package source (as on &lt;a href=&quot;https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;docs.ros.org&lt;/a&gt;)">UTF-8-Locale, Universe-Paketquelle und ROS-2-Paketquelle (wie auf <a href="https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html" target="_blank" rel="noopener">docs.ros.org</a>)</label>
@@ -178,7 +178,7 @@ sudo apt install -y python3-pyaudio portaudio19-dev python3-pyqt5.qtwebengine py
             </ol>
           </section>
           <section class="tafel" id="phase-5" data-for="install">
-            <h3 data-en="Workspace, CUDA/ZED, build">Workspace, CUDA/ZED, Build</h3>
+            <h3 data-en="Workspace, CUDA/ZED, build" data-ico="code">Workspace, CUDA/ZED, Build</h3>
             <p data-art="Software" data-art-en="Software">5 Schritte, Software</p>
             <ol class="haken">
               <li><input type="checkbox" id="s5-1"><div class="txt"><label for="s5-1" data-en="Clone the workspace (xArm driver + C++ SDK, ZED wrapper 5.6.0 and Whisper are part of the repository); the repository address comes with the delivery">Workspace klonen (xArm-Treiber + C++-SDK, ZED-Wrapper 5.6.0 und Whisper liegen im Repo); die Repo-Adresse kommt mit der Lieferung</label>
@@ -207,7 +207,7 @@ colcon build --symlink-install 2&gt;&amp;1 | tail -20</pre></div></div></li>
             </ol>
           </section>
           <section class="tafel" id="phase-6" data-for="all">
-            <h3 data-en="Environment &amp; network">Umgebung &amp; Netzwerk</h3>
+            <h3 data-en="Environment &amp; network" data-ico="netz">Umgebung &amp; Netzwerk</h3>
             <p data-art="kritisch" data-art-en="critical">6 Schritte, kritisch</p>
             <ol class="haken">
               <li data-only="install"><input type="checkbox" id="s6-1"><div class="txt"><label for="s6-1" data-en="Add this &lt;b&gt;at the very top of &lt;code&gt;~/.bashrc&lt;/code&gt;&lt;/b&gt;, before the block &lt;code&gt;case $- in&lt;/code&gt;"><b>Ganz oben in <code>~/.bashrc</code></b> eintragen, vor dem Block <code>case $- in</code></label>
@@ -251,7 +251,7 @@ python3 ~/mk_dev/dev_ws/tools/check_ports.py</pre></div></div></li>
             </ol>
           </section>
           <section class="tafel" id="phase-7" data-for="all">
-            <h3 data-en="Apps &amp; add-on modules">Apps &amp; Zusatzmodule</h3>
+            <h3 data-en="Apps &amp; add-on modules" data-ico="raster">Apps &amp; Zusatzmodule</h3>
             <p data-art="optional je Modul" data-art-en="optional per module">7 Schritte, optional je Modul</p>
             <ol class="haken">
               <li data-only="install"><input type="checkbox" id="s7-1"><div class="txt"><label for="s7-1" data-en="&lt;b&gt;UX&amp;nbsp;|&amp;nbsp;Nexus Launcher&lt;/b&gt; in the app menu (start window for all modules)"><b>UX&nbsp;|&nbsp;Nexus Launcher</b> ins App-Menü (Startfenster für alle Module)</label>
@@ -280,7 +280,7 @@ python3 ~/mk_dev/__project_claude_ops/leap.py        # Selbsttest: „ok · Leap
             </ol>
           </section>
           <section class="tafel" id="phase-8" data-for="all">
-            <h3 data-en="First start &amp; acceptance">Erster Start &amp; Abnahme</h3>
+            <h3 data-en="First start &amp; acceptance" data-ico="start">Erster Start &amp; Abnahme</h3>
             <p data-art="Prüfen" data-art-en="Check">6 Schritte, Prüfen</p>
             <ol class="haken">
               <li><input type="checkbox" id="s8-1"><div class="txt"><label for="s8-1" data-en="Start the &lt;b&gt;UX&amp;nbsp;|&amp;nbsp;Nexus Launcher&lt;/b&gt; from the app menu or in a terminal; the &lt;b&gt;RUN DEV SETUP&lt;/b&gt; window opens">Den <b>UX&nbsp;|&nbsp;Nexus Launcher</b> starten, über das App-Menü oder im Terminal; das Fenster <b>RUN DEV SETUP</b> öffnet sich</label>
@@ -309,13 +309,19 @@ python3 ~/mk_dev/__project_claude_ops/leap.py        # Selbsttest: „ok · Leap
     </section>
 
     <section class="ab" id="sicherheit">
-      <h2 data-en="Safety">Sicherheit</h2>
-      <p data-en="Check everything in &lt;b&gt;Robot&amp;nbsp;|&amp;nbsp;Digital&amp;nbsp;Twin&lt;/b&gt; first; the robot does not move there. Only then switch to &lt;b&gt;Robot&amp;nbsp;|&amp;nbsp;Hardware&lt;/b&gt;, with a clear workspace, low speed and the E&amp;#8209;STOP within reach.">Alles zuerst in <b>Robot&nbsp;|&nbsp;Digital&nbsp;Twin</b> prüfen, dort bewegt sich der Roboter nicht. Erst danach <b>Robot&nbsp;|&nbsp;Hardware</b>, mit freiem Arbeitsraum, niedrigem Tempo und dem E&#8209;STOP in Reichweite.</p>
+      <h2 data-en="Safety" data-ico="schild">Sicherheit</h2>
+      <ul class="karten breit">
+        <li data-ico="wuerfel" data-en="&lt;b&gt;First virtual&lt;/b&gt; Check everything in &lt;b&gt;Robot&amp;nbsp;|&amp;nbsp;Digital&amp;nbsp;Twin&lt;/b&gt; first; the robot does not move there."><b>Zuerst virtuell</b> Alles zuerst in <b>Robot&nbsp;|&nbsp;Digital&nbsp;Twin</b> prüfen, dort bewegt sich der Roboter nicht.</li>
+        <li data-ico="arm" data-en="&lt;b&gt;Then real&lt;/b&gt; Switch to &lt;b&gt;Robot&amp;nbsp;|&amp;nbsp;Hardware&lt;/b&gt;, with a clear workspace, low speed and the E&amp;#8209;STOP within reach."><b>Danach echt</b> <b>Robot&nbsp;|&nbsp;Hardware</b>, mit freiem Arbeitsraum, niedrigem Tempo und dem E&#8209;STOP in Reichweite.</li>
+      </ul>
     </section>
 
     <section class="ab" id="fehler">
-      <h2 data-en="If something fails">Wenn etwas fehlschlägt</h2>
-      <p data-en="The check in the UX&amp;nbsp;|&amp;nbsp;Nexus Launcher names cause and remedy per line. More in the &lt;a data-ws-href=&quot;web_ux_robot/operate_manual.html&quot;&gt;manual&lt;/a&gt; and in the frequently asked questions of the &lt;a data-ws-href=&quot;web_ux_robot/en/running.html&quot;&gt;quick start&lt;/a&gt;.">Die Prüfung im UX&nbsp;|&nbsp;Nexus Launcher nennt je Zeile Ursache und Abhilfe. Mehr steht im <a data-ws-href="web_ux_robot/operate_manual.html">Handbuch</a> und in den häufigen Fragen im <a data-ws-href="web_ux_robot/de/running.html">Schnellstart</a>.</p>
+      <h2 data-en="If something fails" data-ico="achtung">Wenn etwas fehlschlägt</h2>
+      <ul class="karten breit">
+        <li data-ico="formular" data-en="&lt;b&gt;Read the check&lt;/b&gt; The check in the UX&amp;nbsp;|&amp;nbsp;Nexus Launcher names cause and remedy per line."><b>Prüfung lesen</b> Die Prüfung im UX&nbsp;|&nbsp;Nexus Launcher nennt je Zeile Ursache und Abhilfe.</li>
+        <li data-ico="buch" data-en="&lt;b&gt;Look it up&lt;/b&gt; More in the &lt;a data-ws-href=&quot;web_ux_robot/operate_manual.html&quot;&gt;manual&lt;/a&gt; and in the frequently asked questions of the &lt;a data-ws-href=&quot;web_ux_robot/en/running.html&quot;&gt;quick start&lt;/a&gt;."><b>Nachschlagen</b> Mehr steht im <a data-ws-href="web_ux_robot/operate_manual.html">Handbuch</a> und in den häufigen Fragen im <a data-ws-href="web_ux_robot/de/running.html">Schnellstart</a>.</li>
+      </ul>
       <p data-en="Last updated 25.10.2026. The commands have not yet been run on a fresh system.">Stand 25.10.2026. Die Befehle sind noch nicht an einem frischen System durchgespielt.</p>
     </section>
   </div>

@@ -10,7 +10,7 @@
 <style>
 /* Zeichnungen der Geräte: neutral, benutzte Tasten in der Akzentfarbe */
 .bild { display: grid; gap: .5rem; }
-.bild svg { width: 100%; max-width: 30rem; height: auto; }
+.bild svg { justify-self: center; width: 100%; max-width: 30rem; height: auto; }
 .bild svg text { fill: var(--fg); font: 700 20px var(--sans); text-anchor: middle; dominant-baseline: central; }
 .bild svg .leise { font-size: 16px; font-weight: 500; }
 .bild img { width: 100%; border-radius: 4px; }
@@ -21,12 +21,16 @@
 /* Nummern auf dem Bildschirmfoto = Nummern der Liste darunter */
 .nummern { position: relative; }
 .nummern span { position: absolute; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--akzent); color: var(--auf); font: 700 var(--t1)/1 var(--sans); }
-/* Teil: Bedienung, darunter Funktionen und Sicherheit nebeneinander */
-@media print { .gruppen, .bild { break-inside: avoid; } .tafel h4 { break-after: avoid; } }
-.tafel h4 { font-size: var(--t2); }
-.tafel > h4, .gruppen { margin-top: .5rem; }
-.gruppen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 1rem 2rem; }
-.gruppen > div { display: grid; gap: .5rem; align-content: start; }
+/* Gamepad: gerendertes Bild, darüber Ringe um die benutzten Tasten; die Ringe liegen auf dem schwarzen Gerät und bleiben in beiden Farbwelten hell */
+.pad { position: relative; max-width: 40rem; }
+.bild.pad img { border-radius: 0; filter: drop-shadow(0 0 1px rgb(255 255 255 / .5)); }
+.bild.pad svg { position: absolute; inset: 0; max-width: none; height: 100%; }
+.pad .ring { fill: none; stroke: #35e0c4; stroke-width: 5; }
+.pad .ring path { stroke: var(--akzent); }
+.pad .ring .ende { fill: var(--akzent); stroke: none; }
+.bild.pad text { fill: var(--akzent); font-size: 46px; }
+.bild.pad .auf { fill: #35e0c4; }
+@media print { .bild { break-inside: avoid; } .tafel h4 { break-after: avoid; } }
 /* Breite Tabelle rollt auf schmalen Schirmen in sich, die erste Spalte bleibt stehen */
 .rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
 .rolle table { min-width: 46rem; }
@@ -59,69 +63,53 @@
         <a class="knopf" href="#sicherheit" data-en="View the safety chain">Sicherheitskette ansehen</a>
       </div>
       <dl class="fakten">
-        <div><dt data-en="For">Für</dt><dd data-en="Everyone who operates the arm">Alle, die den Arm bedienen</dd></div>
-        <div><dt data-en="Scope">Umfang</dt><dd data-en="10&amp;nbsp;control modes, 7&amp;nbsp;safeguards">10&nbsp;Steuerwege, 7&nbsp;Schutzstufen</dd></div>
-        <div><dt data-en="Needed first">Vorher nötig</dt><dd data-en="Nothing">Nichts</dd></div>
-        <div><dt>Format</dt><dd data-en="Web page, DE&amp;nbsp;and&amp;nbsp;EN">Webseite, DE&nbsp;und&nbsp;EN</dd></div>
+        <div data-ico="gruppe"><dt data-en="For">Für</dt><dd data-en="Everyone who operates the arm">Alle, die den Arm bedienen</dd></div>
+        <div data-ico="liste"><dt data-en="Scope">Umfang</dt><dd data-en="10&amp;nbsp;control modes, 7&amp;nbsp;safeguards">10&nbsp;Steuerwege, 7&nbsp;Schutzstufen</dd></div>
+        <div data-ico="haken"><dt data-en="Needed first">Vorher nötig</dt><dd data-en="Nothing">Nichts</dd></div>
+        <div data-ico="welt"><dt>Format</dt><dd data-en="Web page, DE&amp;nbsp;and&amp;nbsp;EN">Webseite, DE&nbsp;und&nbsp;EN</dd></div>
       </dl>
     </div>
 
     <section class="ab" id="geraete">
-      <h2 data-en="Input devices">Eingabegeräte</h2>
+      <h2 data-en="Input devices" data-ico="pad">Eingabegeräte</h2>
       <p data-en="Six devices control the same tool center point (TCP) of the arm. Every device is interchangeable.">Sechs Geräte steuern denselben Werkzeugpunkt (TCP) des Arms. Jedes Gerät ist austauschbar.</p>
       <div class="teile" id="geraete-teile">
         <div class="tafeln">
           <section class="tafel" id="gamepad">
-            <h3>Gamepad</h3>
-            <p data-en="Sensitive real-time motion, with tactile feedback in the hand.">Feinfühliges Verfahren in Echtzeit, mit Rückmeldung in der Hand.</p>
+            <h3 data-ico="pad">Gamepad</h3>
+            <p class="lead" data-en="Sensitive real-time motion, with tactile feedback in the hand.">Feinfühliges Verfahren in Echtzeit, mit Rückmeldung in der Hand.</p>
             <p class="klein">Xbox Elite Series 2, MoveIt Servo</p>
-            <figure class="bild">
-              <svg viewBox="6 0 508 296" role="img" aria-label="Xbox-Controller, benutzte Tasten hervorgehoben" data-en-aria="Xbox controller, buttons in use highlighted">
-                <g transform="rotate(-8 146 36)"><rect class="z an" x="108" y="8" width="76" height="32" rx="9"/><text x="146" y="25">LT</text><rect class="z an" x="98" y="44" width="96" height="26" rx="9"/><text x="146" y="58">LB</text></g>
-                <g transform="rotate(8 374 36)"><rect class="z an" x="336" y="8" width="76" height="32" rx="9"/><text x="374" y="25">RT</text><rect class="z an" x="326" y="44" width="96" height="26" rx="9"/><text x="374" y="58">RB</text></g>
-                <path class="z" d="M150 76C190 62 330 62 370 76C420 82 452 112 470 174C488 236 492 276 460 290C430 302 404 278 386 250C374 232 360 224 340 224L180 224C160 224 146 232 134 250C116 278 90 302 60 290C28 276 32 236 50 174C68 112 100 82 150 76Z"/>
-                <circle class="z" cx="150" cy="128" r="34"/><circle class="z an" cx="150" cy="128" r="22"/>
-                <path class="z an" d="M200 158h22v18h18v22h-18v18h-22v-18h-18v-22h18z"/>
-                <circle class="z" cx="318" cy="184" r="30"/><circle class="z" cx="318" cy="184" r="19"/><circle class="z" cx="260" cy="100" r="14"/>
-                <circle class="z an" cx="376" cy="98" r="16"/><text x="376" y="99">Y</text><circle class="z an" cx="345" cy="129" r="16"/><text x="345" y="130">X</text>
-                <circle class="z an" cx="407" cy="129" r="16"/><text x="407" y="130">B</text><circle class="z an" cx="376" cy="160" r="16"/><text x="376" y="161">A</text>
+            <figure class="bild pad">
+              <img src="img/control_modes/gamepad_elite2.webp" width="1090" height="765" alt="Xbox Elite Series 2 von vorn, benutzte Tasten markiert: linker Stick, Steuerkreuz, A, B, X, Y, LT, RT, LB und RB" data-en-alt="Xbox Elite Series 2 from the front, buttons in use marked: left stick, D-pad, A, B, X, Y, LT, RT, LB and RB">
+              <svg viewBox="0 0 1090 765" aria-hidden="true">
+                <g class="ring"><circle cx="224" cy="316" r="96"/><circle cx="384" cy="514" r="95"/><circle cx="861" cy="247" r="46"/><circle cx="940" cy="325" r="46"/><circle cx="858" cy="404" r="46"/><circle cx="779" cy="327" r="46"/><path d="M100 48H172M990 48H918M88 142 206 112M1002 142 884 112"/><circle class="ende" cx="176" cy="48" r="7"/><circle class="ende" cx="914" cy="48" r="7"/><circle class="ende" cx="210" cy="111" r="7"/><circle class="ende" cx="880" cy="111" r="7"/></g>
+                <text x="60" y="48">LT</text><text x="1030" y="48">RT</text><text x="46" y="146">LB</text><text x="1044" y="146">RB</text><text class="auf" x="224" y="326">L</text>
               </svg>
             </figure>
-            <h4 data-en="Controls">Bedienung</h4>
-            <table>
-              <tbody>
-                <tr><th scope="row">L-Stick</th> <td data-en="&lt;b&gt;X / Y&lt;/b&gt; jog"><b>X / Y</b> verfahren</td></tr>
-                <tr><th scope="row">LT, RT</th> <td data-en="&lt;b&gt;Z&lt;/b&gt; lift, lower"><b>Z</b> heben, senken</td></tr>
-                <tr><th scope="row">LB, RB</th> <td data-en="&lt;b&gt;Yaw&lt;/b&gt; rotate"><b>Yaw</b> drehen</td></tr>
-                <tr><th scope="row" data-en="D-pad up, down">D-Pad hoch, runter</th> <td data-en="Speed, 7&amp;nbsp;levels">Tempo, 7&nbsp;Stufen</td></tr>
-                <tr><th scope="row" data-en="D-pad left, right">D-Pad links, rechts</th> <td data-en="Linear axis">Linearachse</td></tr>
-                <tr><th scope="row">A</th> <td data-en="Gripper open/close, vacuum on/off">Greifer auf/zu, Vakuum an/aus</td></tr>
-                <tr><th scope="row">B</th> <td data-en="Gripper off">Greifer aus</td></tr>
-                <tr><th scope="row">X</th> <td data-en="Start microphone">Mikrofon starten</td></tr>
-                <tr><th scope="row">Y</th> <td data-en="Home pose">Home-Pose</td></tr>
-              </tbody>
-            </table>
-            <div class="gruppen">
-              <div>
-                <h4 data-en="Features">Funktionen</h4>
-                <ul class="punkte">
-                  <li data-en="&lt;b&gt;MoveIt Servo:&lt;/b&gt; real-time jogging"><b>MoveIt Servo:</b> Verfahren in Echtzeit</li>
-                  <li data-en="&lt;b&gt;Buttons:&lt;/b&gt; gripper, vacuum, home pose"><b>Tasten:</b> Greifer, Vakuum, Home-Pose</li>
-                  <li data-en="&lt;b&gt;Speed:&lt;/b&gt; 7&amp;nbsp;levels, plus linear axis"><b>Tempo:</b> 7&nbsp;Stufen, dazu die Linearachse</li>
-                </ul>
-              </div>
-              <div>
-                <h4 data-en="Safety">Sicherheit</h4>
-                <ul class="punkte">
-                  <li data-en="&lt;b&gt;Vibration:&lt;/b&gt; on collision risk, 0.25&amp;nbsp;s lookahead"><b>Vibration:</b> bei Kollisionsgefahr, Vorausschau 0,25&nbsp;s</li>
-                  <li data-en="&lt;b&gt;Floor guard:&lt;/b&gt; slows down 19&amp;nbsp;mm above the Z Collision Level, stops at the level"><b>Bodenschutz:</b> bremst 19&nbsp;mm über der Z-Kollisionsgrenze, stoppt an der Grenze</li>
-                </ul>
-              </div>
-            </div>
+            <h4 data-ico="arm" data-en="Move the arm">Arm bewegen</h4>
+            <ul class="karten tasten">
+              <li data-ico="kreuz" data-en="&lt;b class=&quot;taste&quot;&gt;L-Stick&lt;/b&gt; &lt;b&gt;X / Y&lt;/b&gt; jog"><b class="taste">L-Stick</b> <b>X / Y</b> verfahren</li>
+              <li data-ico="hoch" data-en="&lt;b class=&quot;taste&quot;&gt;LT, RT&lt;/b&gt; &lt;b&gt;Z&lt;/b&gt; lift, lower"><b class="taste">LT, RT</b> <b>Z</b> heben, senken</li>
+              <li data-ico="dreh" data-en="&lt;b class=&quot;taste&quot;&gt;LB, RB&lt;/b&gt; &lt;b&gt;Yaw&lt;/b&gt; rotate"><b class="taste">LB, RB</b> <b>Yaw</b> drehen</li>
+              <li data-ico="tempo" data-en="&lt;b class=&quot;taste&quot;&gt;D-pad&amp;nbsp;↑&amp;nbsp;↓&lt;/b&gt; Speed, 7&amp;nbsp;levels"><b class="taste">D&#8209;Pad&nbsp;↑&nbsp;↓</b> Tempo, 7&nbsp;Stufen</li>
+              <li data-ico="achse" data-en="&lt;b class=&quot;taste&quot;&gt;D-pad&amp;nbsp;←&amp;nbsp;→&lt;/b&gt; Linear axis"><b class="taste">D&#8209;Pad&nbsp;←&nbsp;→</b> Linearachse</li>
+              <li data-ico="haus" data-en="&lt;b class=&quot;taste&quot;&gt;Y&lt;/b&gt; Home pose"><b class="taste">Y</b> Home-Pose</li>
+            </ul>
+            <h4 data-ico="griff" data-en="Grip and speak">Greifen und Sprechen</h4>
+            <ul class="karten tasten">
+              <li data-ico="griff" data-en="&lt;b class=&quot;taste&quot;&gt;A&lt;/b&gt; Gripper open/close, vacuum on/off"><b class="taste">A</b> Greifer auf/zu, Vakuum an/aus</li>
+              <li data-ico="griffaus" data-en="&lt;b class=&quot;taste&quot;&gt;B&lt;/b&gt; Gripper off"><b class="taste">B</b> Greifer aus</li>
+              <li data-ico="mikro" data-en="&lt;b class=&quot;taste&quot;&gt;X&lt;/b&gt; Start microphone"><b class="taste">X</b> Mikrofon starten</li>
+            </ul>
+            <h4 data-ico="schild" data-en="Safety">Sicherheit</h4>
+            <ul class="karten">
+              <li data-ico="vibration" data-en="&lt;b&gt;Vibration&lt;/b&gt; On collision risk, 0.25&amp;nbsp;s lookahead"><b>Vibration</b> Bei Kollisionsgefahr, Vorausschau 0,25&nbsp;s</li>
+              <li data-ico="boden" data-en="&lt;b&gt;Floor guard&lt;/b&gt; Slows down 19&amp;nbsp;mm above the Z Collision Level, stops at the level"><b>Bodenschutz</b> Bremst 19&nbsp;mm über der Z&#8209;Kollisionsgrenze, stoppt an der Grenze</li>
+            </ul>
           </section>
           <section class="tafel" id="vr">
-            <h3>VR, Meta Quest&nbsp;3</h3>
-            <p data-en="Guide the arm by hand: the TCP follows the controller 1&amp;nbsp;:&amp;nbsp;1.">Den Arm mit der Hand führen: Der TCP folgt dem Controller 1&nbsp;:&nbsp;1.</p>
+            <h3 data-ico="vr">VR, Meta Quest&nbsp;3</h3>
+            <p class="lead" data-en="Guide the arm by hand: the TCP follows the controller 1&amp;nbsp;:&amp;nbsp;1.">Den Arm mit der Hand führen: Der TCP folgt dem Controller 1&nbsp;:&nbsp;1.</p>
             <p class="klein" data-en="WebXR in the browser, https, port 8443">WebXR im Browser, https, Port 8443</p>
             <figure class="bild">
               <svg viewBox="28 8 464 276" role="img" aria-label="Meta Quest 3 mit zwei Controllern, Grip, Trigger und Taste B hervorgehoben" data-en-aria="Meta Quest 3 with two controllers, grip, trigger and button B highlighted">
@@ -133,169 +121,130 @@
                 <text x="70" y="226">Grip</text><text x="456" y="226">Grip</text><text x="296" y="198">Trigger</text>
               </svg>
             </figure>
-            <h4 data-en="Controls">Bedienung</h4>
-            <table>
-              <tbody>
-                <tr><th scope="row">Grip</th> <td data-en="&lt;b&gt;Clutch&lt;/b&gt;, the hand guides the TCP"><b>Kupplung</b>, die Hand führt den TCP</td></tr>
-                <tr><th scope="row">Trigger</th> <td data-en="Toggle gripper, select object">Greifer schalten, Objekt wählen</td></tr>
-                <tr><th scope="row">B</th> <td data-en="Switch between Teleop Live and PLAN">Wechsel zwischen Teleop Live und PLAN</td></tr>
-                <tr><th scope="row">Sticks</th> <td data-en="Walk, fly around the robot">Gehen, um den Roboter fliegen</td></tr>
-                <tr><th scope="row">2× Grip + 2× Trigger</th> <td>E&#8209;STOP</td></tr>
-              </tbody>
-            </table>
-            <div class="gruppen">
-              <div>
-                <h4 data-en="Features">Funktionen</h4>
-                <ul class="punkte">
-                  <li data-en="&lt;b&gt;6&amp;nbsp;DoF:&lt;/b&gt; the TCP follows the controller 1&amp;nbsp;:&amp;nbsp;1"><b>6&nbsp;DoF:</b> Der TCP folgt dem Controller 1&nbsp;:&nbsp;1</li>
-                  <li data-en="&lt;b&gt;Modes:&lt;/b&gt; Teleop Live or PLAN (plan first)"><b>Modi:</b> Teleop Live oder PLAN (erst planen)</li>
-                  <li data-en="&lt;b&gt;Scene:&lt;/b&gt; walk and fly around the robot"><b>Szene:</b> um den Roboter gehen und fliegen</li>
-                </ul>
-              </div>
-              <div>
-                <h4 data-en="Safety">Sicherheit</h4>
-                <ul class="punkte">
-                  <li data-en="&lt;b&gt;Clutch:&lt;/b&gt; no movement without grip"><b>Kupplung:</b> ohne Grip keine Bewegung</li>
-                  <li data-en="&lt;b&gt;Tracking lost:&lt;/b&gt; stop after 0.3&amp;nbsp;s"><b>Tracking weg:</b> Stopp nach 0,3&nbsp;s</li>
-                  <li><b>E&#8209;STOP:</b> 2× Grip + 2× Trigger</li>
-                </ul>
-              </div>
-            </div>
+            <h4 data-ico="tasten" data-en="Controls">Bedienung</h4>
+            <ul class="karten tasten">
+              <li data-ico="hand" data-en="&lt;b class=&quot;taste&quot;&gt;Grip&lt;/b&gt; &lt;b&gt;Clutch&lt;/b&gt;, the hand guides the TCP"><b class="taste">Grip</b> <b>Kupplung</b>, die Hand führt den TCP</li>
+              <li data-ico="griff" data-en="&lt;b class=&quot;taste&quot;&gt;Trigger&lt;/b&gt; Toggle gripper, select object"><b class="taste">Trigger</b> Greifer schalten, Objekt wählen</li>
+              <li data-ico="kreislauf" data-en="&lt;b class=&quot;taste&quot;&gt;B&lt;/b&gt; Switch between Teleop Live and PLAN"><b class="taste">B</b> Wechsel zwischen Teleop Live und PLAN</li>
+              <li data-ico="route" data-en="&lt;b class=&quot;taste&quot;&gt;Sticks&lt;/b&gt; Walk, fly around the robot"><b class="taste">Sticks</b> Gehen, um den Roboter fliegen</li>
+              <li data-ico="stopp"><b class="taste">2× Grip + 2× Trigger</b> E&#8209;STOP</li>
+            </ul>
+            <h4 data-ico="zahnrad" data-en="Features">Funktionen</h4>
+            <ul class="karten drei">
+              <li data-ico="gizmo" data-en="&lt;b&gt;6&amp;nbsp;DoF&lt;/b&gt; The TCP follows the controller 1&amp;nbsp;:&amp;nbsp;1"><b>6&nbsp;DoF</b> Der TCP folgt dem Controller 1&nbsp;:&nbsp;1</li>
+              <li data-ico="raster" data-en="&lt;b&gt;Modes&lt;/b&gt; Teleop Live or PLAN (plan first)"><b>Modi</b> Teleop Live oder PLAN (erst planen)</li>
+              <li data-ico="wuerfel" data-en="&lt;b&gt;Scene&lt;/b&gt; Walk and fly around the robot"><b>Szene</b> Um den Roboter gehen und fliegen</li>
+            </ul>
+            <h4 data-ico="schild" data-en="Safety">Sicherheit</h4>
+            <ul class="karten drei">
+              <li data-ico="schloss" data-en="&lt;b&gt;Clutch&lt;/b&gt; No movement without grip"><b>Kupplung</b> Ohne Grip keine Bewegung</li>
+              <li data-ico="netz" data-en="&lt;b&gt;Tracking lost&lt;/b&gt; Stop after 0.3&amp;nbsp;s"><b>Tracking weg</b> Stopp nach 0,3&nbsp;s</li>
+              <li data-ico="stopp"><b>E&#8209;STOP</b> 2× Grip + 2× Trigger</li>
+            </ul>
           </section>
           <section class="tafel" id="blick">
-            <h3 data-en="Gaze control">Blicksteuerung</h3>
-            <p data-en="Look and hold. Buttons at the edge of the image trigger the motion.">Hinschauen und halten. Schaltflächen am Bildrand lösen die Bewegung aus.</p>
+            <h3 data-en="Gaze control" data-ico="blick">Blicksteuerung</h3>
+            <p class="lead" data-en="Look and hold. Buttons at the edge of the image trigger the motion.">Hinschauen und halten. Schaltflächen am Bildrand lösen die Bewegung aus.</p>
             <p class="klein">Tobii Pro Glasses&nbsp;3</p>
             <figure class="bild">
               <img src="img/project_docs/stage_gaze.jpg" alt="Blicksteuerung: Kamerabild mit Blick-Schaltflächen am Rand" data-en-alt="Gaze control: camera image with gaze buttons along the edge" width="1400" height="788" loading="lazy">
               <figcaption class="klein" data-en="Looking at a button for about 1&amp;nbsp;s replaces the click.">Ein Blick von etwa 1&nbsp;s auf eine Schaltfläche ersetzt den Klick.</figcaption>
             </figure>
-            <h4 data-en="Controls">Bedienung</h4>
-            <table>
-              <tbody>
-                <tr><th scope="row" data-en="Edges">Ränder</th> <td data-en="Forward, backward, left, right">Vor, zurück, links, rechts</td></tr>
-                <tr><th scope="row" data-en="Right corners">Ecken rechts</th> <td data-en="Home pose and up at the top, gripper and down at the bottom">Home-Pose und hoch oben, Greifer und runter unten</td></tr>
-                <tr><th scope="row" data-en="Left corners">Ecken links</th> <td data-en="Rotate at the top, gaze on/off at the bottom">Drehen oben, Blick an/aus unten</td></tr>
-              </tbody>
-            </table>
-            <div class="gruppen">
-              <div>
-                <h4 data-en="Features">Funktionen</h4>
-                <ul class="punkte">
-                  <li data-en="&lt;b&gt;Fixation ≈ 1&amp;nbsp;s:&lt;/b&gt; gaze replaces the click"><b>Fixation ≈ 1&nbsp;s:</b> Der Blick ersetzt den Klick</li>
-                  <li data-en="&lt;b&gt;8&amp;nbsp;motion fields:&lt;/b&gt; forward, backward, left, right, up, down, rotate"><b>8&nbsp;Bewegungsfelder:</b> vor, zurück, links, rechts, hoch, runter, drehen</li>
-                  <li data-en="&lt;b&gt;Gripper and home pose:&lt;/b&gt; triggered by gaze"><b>Greifer und Home-Pose:</b> per Blick schalten</li>
-                </ul>
-              </div>
-              <div>
-                <h4 data-en="Safety">Sicherheit</h4>
-                <ul class="punkte">
-                  <li data-en="&lt;b&gt;Speed in 3&amp;nbsp;levels:&lt;/b&gt; downward at most level&amp;nbsp;2"><b>Tempo in 3&nbsp;Stufen:</b> abwärts höchstens Stufe&nbsp;2</li>
-                  <li data-en="&lt;b&gt;Braking zone:&lt;/b&gt; gentle deceleration below Z 40&amp;nbsp;mm"><b>Bremszone:</b> ab Z 40&nbsp;mm sanft abbremsen</li>
-                  <li data-en="&lt;b&gt;Hard stop:&lt;/b&gt; at Z 33&amp;nbsp;mm"><b>Hard-Stop:</b> bei Z 33&nbsp;mm</li>
-                </ul>
-              </div>
-            </div>
+            <h4 data-ico="tasten" data-en="Controls">Bedienung</h4>
+            <ul class="karten tasten">
+              <li data-ico="kreuz" data-en="&lt;b class=&quot;taste&quot;&gt;Edges&lt;/b&gt; Forward, backward, left, right"><b class="taste">Ränder</b> Vor, zurück, links, rechts</li>
+              <li data-ico="haus" data-en="&lt;b class=&quot;taste&quot;&gt;Right corners&lt;/b&gt; Home pose and up at the top, gripper and down at the bottom"><b class="taste">Ecken rechts</b> Home-Pose und hoch oben, Greifer und runter unten</li>
+              <li data-ico="dreh" data-en="&lt;b class=&quot;taste&quot;&gt;Left corners&lt;/b&gt; Rotate at the top, gaze on/off at the bottom"><b class="taste">Ecken links</b> Drehen oben, Blick an/aus unten</li>
+            </ul>
+            <h4 data-ico="zahnrad" data-en="Features">Funktionen</h4>
+            <ul class="karten drei">
+              <li data-ico="uhr" data-en="&lt;b&gt;Fixation ≈ 1&amp;nbsp;s&lt;/b&gt; Gaze replaces the click"><b>Fixation ≈ 1&nbsp;s</b> Der Blick ersetzt den Klick</li>
+              <li data-ico="raster" data-en="&lt;b&gt;8&amp;nbsp;motion fields&lt;/b&gt; Forward, backward, left, right, up, down, rotate"><b>8&nbsp;Bewegungs&shy;felder</b> Vor, zurück, links, rechts, hoch, runter, drehen</li>
+              <li data-ico="griff" data-en="&lt;b&gt;Gripper and home pose&lt;/b&gt; Triggered by gaze"><b>Greifer und Home-Pose</b> Per Blick schalten</li>
+            </ul>
+            <h4 data-ico="schild" data-en="Safety">Sicherheit</h4>
+            <ul class="karten drei">
+              <li data-ico="tempo" data-en="&lt;b&gt;Speed in 3&amp;nbsp;levels&lt;/b&gt; Downward at most level&amp;nbsp;2"><b>Tempo in 3&nbsp;Stufen</b> Abwärts höchstens Stufe&nbsp;2</li>
+              <li data-ico="boden" data-en="&lt;b&gt;Braking zone&lt;/b&gt; Gentle deceleration below Z 40&amp;nbsp;mm"><b>Bremszone</b> Ab Z 40&nbsp;mm sanft abbremsen</li>
+              <li data-ico="stopp" data-en="&lt;b&gt;Hard stop&lt;/b&gt; At Z 33&amp;nbsp;mm"><b>Hard-Stop</b> Bei Z 33&nbsp;mm</li>
+            </ul>
           </section>
           <section class="tafel" id="sprache">
-            <h3 data-en="Voice">Sprache</h3>
-            <p data-en="Speak instead of click. Short commands trigger complete routines.">Sagen statt klicken. Kurze Befehle lösen fertige Abläufe aus.</p>
+            <h3 data-en="Voice" data-ico="mikro">Sprache</h3>
+            <p class="lead" data-en="Speak instead of click. Short commands trigger complete routines.">Sagen statt klicken. Kurze Befehle lösen fertige Abläufe aus.</p>
             <p class="klein" data-en="Whisper, German and English">Whisper, Deutsch und Englisch</p>
-            <h4 data-en="Examples">Beispiele</h4>
-            <ul class="punkte">
-              <li data-en="“Move to start position”">„Fahre zur Startposition“</li>
-              <li data-en="“Scan scene”">„Szene scannen“</li>
-              <li data-en="“faster”">„schneller“</li>
-              <li data-en="“Close gripper”">„Greifer schließen“</li>
-              <li data-en="“E&amp;#8209;STOP”">„Not-Aus“</li>
+            <h4 data-en="Examples" data-ico="chat">Beispiele</h4>
+            <ul class="karten kurz">
+              <li data-ico="haus" data-en="“Move to start position”">„Fahre zur Startposition“</li>
+              <li data-ico="kamera" data-en="“Scan scene”">„Szene scannen“</li>
+              <li data-ico="tempo" data-en="“faster”">„schneller“</li>
+              <li data-ico="griff" data-en="“Close gripper”">„Greifer schließen“</li>
+              <li data-ico="stopp" data-en="“E&amp;#8209;STOP”">„Not-Aus“</li>
             </ul>
-            <h4 data-en="Controls">Bedienung</h4>
-            <table>
-              <tbody>
-                <tr><th scope="row" data-en="Button X">Taste X</th> <td data-en="Start the microphone, or use the microphone button in the interface">Mikrofon starten, oder über den Mikrofon-Knopf in der Oberfläche</td></tr>
-                <tr><th scope="row">5&nbsp;s</th> <td data-en="Listening window, then command">Hörfenster, dann Befehl</td></tr>
-              </tbody>
-            </table>
-            <div class="gruppen">
-              <div>
-                <h4 data-en="Features">Funktionen</h4>
-                <ul class="punkte">
-                  <li data-en="&lt;b&gt;Bilingual:&lt;/b&gt; commands in German and English"><b>Zweisprachig:</b> Befehle auf Deutsch und Englisch</li>
-                  <li data-en="&lt;b&gt;Commands:&lt;/b&gt; start position, scan, target pose, speed, gripper, E&amp;#8209;STOP"><b>Befehle:</b> Startposition, Scan, Zielpose, Tempo, Greifer, E&#8209;STOP</li>
-                  <li data-en="&lt;b&gt;Recognition:&lt;/b&gt; 50–120&amp;nbsp;ms on the GPU"><b>Erkennung:</b> 50–120&nbsp;ms auf der GPU</li>
-                </ul>
-              </div>
-              <div>
-                <h4 data-en="Safety">Sicherheit</h4>
-                <ul class="punkte">
-                  <li data-en="&lt;b&gt;Listening window:&lt;/b&gt; only active for 5&amp;nbsp;s after the trigger"><b>Hörfenster:</b> erkennt nur 5&nbsp;s nach dem Auslöser</li>
-                  <li data-en="&lt;b&gt;No continuous listening:&lt;/b&gt; no audio is processed without a trigger"><b>Kein Dauerbetrieb:</b> Ohne Taste oder Knopf hört niemand mit</li>
-                </ul>
-              </div>
-            </div>
+            <h4 data-ico="tasten" data-en="Controls">Bedienung</h4>
+            <ul class="karten tasten">
+              <li data-ico="mikro" data-en="&lt;b class=&quot;taste&quot;&gt;Button X&lt;/b&gt; Start the microphone, or use the microphone button in the interface"><b class="taste">Taste X</b> Mikrofon starten, oder über den Mikrofon-Knopf in der Oberfläche</li>
+              <li data-ico="uhr" data-en="&lt;b class=&quot;taste&quot;&gt;5&amp;nbsp;s&lt;/b&gt; Listening window, then command"><b class="taste">5&nbsp;s</b> Hörfenster, dann Befehl</li>
+            </ul>
+            <h4 data-ico="zahnrad" data-en="Features">Funktionen</h4>
+            <ul class="karten drei">
+              <li data-ico="welt" data-en="&lt;b&gt;Bilingual&lt;/b&gt; Commands in German and English"><b>Zweisprachig</b> Befehle auf Deutsch und Englisch</li>
+              <li data-ico="liste" data-en="&lt;b&gt;Commands&lt;/b&gt; Start position, scan, target pose, speed, gripper, E&amp;#8209;STOP"><b>Befehle</b> Startposition, Scan, Zielpose, Tempo, Greifer, E&#8209;STOP</li>
+              <li data-ico="ki" data-en="&lt;b&gt;Recognition&lt;/b&gt; 50–120&amp;nbsp;ms on the GPU"><b>Erkennung</b> 50–120&nbsp;ms auf der GPU</li>
+            </ul>
+            <h4 data-ico="schild" data-en="Safety">Sicherheit</h4>
+            <ul class="karten">
+              <li data-ico="uhr" data-en="&lt;b&gt;Listening window&lt;/b&gt; Only active for 5&amp;nbsp;s after the trigger"><b>Hörfenster</b> Erkennt nur 5&nbsp;s nach dem Auslöser</li>
+              <li data-ico="schloss" data-en="&lt;b&gt;No continuous listening&lt;/b&gt; No audio is processed without a trigger"><b>Kein Dauerbetrieb</b> Ohne Taste oder Knopf hört niemand mit</li>
+            </ul>
           </section>
           <section class="tafel" id="tastatur">
-            <h3 data-en="Keyboard">Tastatur</h3>
-            <p data-en="Fast without a mouse. The space bar stops everywhere except in text fields.">Schnell ohne Maus. Die Leertaste stoppt überall außer in Textfeldern.</p>
+            <h3 data-en="Keyboard" data-ico="tasten">Tastatur</h3>
+            <p class="lead" data-en="Fast without a mouse. The space bar stops everywhere except in text fields.">Schnell ohne Maus. Die Leertaste stoppt überall außer in Textfeldern.</p>
             <p class="klein" data-en="Shortcuts in UX&amp;nbsp;|&amp;nbsp;Control Interface">Kürzel im UX&nbsp;|&nbsp;Control Interface</p>
-            <h4 data-en="Controls">Bedienung</h4>
-            <table>
-              <tbody>
-                <tr><th scope="row" data-en="Space">Leertaste</th> <td data-en="&lt;b&gt;E&amp;#8209;STOP&lt;/b&gt;, except while typing"><b>E&#8209;STOP</b>, außer beim Tippen</td></tr>
-                <tr><th scope="row">T, R, G</th> <td data-en="TCP gizmo: translate, rotate, on/off">TCP-Gizmo: schieben, drehen, ein/aus</td></tr>
-                <tr><th scope="row">Esc</th> <td>Reset</td></tr>
-                <tr><th scope="row" data-en="Home">Pos1</th> <td data-en="Fit Digital&amp;nbsp;Twin to view">Digital&nbsp;Twin einpassen</td></tr>
-                <tr><th scope="row">M</th> <td data-en="Sound on/off">Ton an/aus</td></tr>
-                <tr><th scope="row">Enter</th> <td data-en="Send the task in the chat">Aufgabe im Chat senden</td></tr>
-                <tr><th scope="row">Tab</th> <td data-en="Move the focus from control to control">Fokus von Bedienelement zu Bedienelement</td></tr>
-              </tbody>
-            </table>
-            <div class="gruppen">
-              <div>
-                <h4 data-en="Features">Funktionen</h4>
-                <ul class="punkte">
-                  <li data-en="&lt;b&gt;Shortcuts:&lt;/b&gt; TCP gizmo, view, sound, reset"><b>Kürzel:</b> TCP-Gizmo, Ansicht, Ton, Reset</li>
-                  <li data-en="&lt;b&gt;Chat:&lt;/b&gt; Enter sends the task"><b>Chat:</b> Enter sendet die Aufgabe</li>
-                </ul>
-              </div>
-              <div>
-                <h4 data-en="Safety">Sicherheit</h4>
-                <ul class="punkte">
-                  <li data-en="&lt;b&gt;Space bar = E&amp;#8209;STOP:&lt;/b&gt; across the entire UX&amp;nbsp;|&amp;nbsp;Control Interface"><b>Leertaste = E&#8209;STOP:</b> im ganzen UX&nbsp;|&nbsp;Control Interface</li>
-                  <li data-en="&lt;b&gt;E&amp;#8209;STOP in the viewport:&lt;/b&gt; appears as soon as the arm moves"><b>E&#8209;STOP im Viewport:</b> erscheint, sobald der Arm fährt</li>
-                </ul>
-              </div>
-            </div>
+            <h4 data-ico="stopp" data-en="Stop and reset">Stoppen und zurücksetzen</h4>
+            <ul class="karten tasten">
+              <li data-ico="stopp" data-en="&lt;b class=&quot;taste&quot;&gt;Space&lt;/b&gt; &lt;b&gt;E&amp;#8209;STOP&lt;/b&gt;, except while typing"><b class="taste">Leertaste</b> <b>E&#8209;STOP</b>, außer beim Tippen</li>
+              <li data-ico="dreh"><b class="taste">Esc</b> Reset</li>
+            </ul>
+            <h4 data-ico="wuerfel" data-en="In the Digital Twin">Im Digital Twin</h4>
+            <ul class="karten tasten">
+              <li data-ico="gizmo" data-en="&lt;b class=&quot;taste&quot;&gt;T, R, G&lt;/b&gt; TCP gizmo: translate, rotate, on/off"><b class="taste">T, R, G</b> TCP-Gizmo: schieben, drehen, ein/aus</li>
+              <li data-ico="mass" data-en="&lt;b class=&quot;taste&quot;&gt;Home&lt;/b&gt; Fit Digital&amp;nbsp;Twin to view"><b class="taste">Pos1</b> Digital&nbsp;Twin einpassen</li>
+            </ul>
+            <h4 data-ico="chat" data-en="Chat, sound and focus">Chat, Ton und Fokus</h4>
+            <ul class="karten tasten">
+              <li data-ico="chat" data-en="&lt;b class=&quot;taste&quot;&gt;Enter&lt;/b&gt; Send the task in the chat"><b class="taste">Enter</b> Aufgabe im Chat senden</li>
+              <li data-ico="ton" data-en="&lt;b class=&quot;taste&quot;&gt;M&lt;/b&gt; Sound on/off"><b class="taste">M</b> Ton an/aus</li>
+              <li data-ico="tasten" data-en="&lt;b class=&quot;taste&quot;&gt;Tab&lt;/b&gt; Move the focus from control to control"><b class="taste">Tab</b> Fokus von Bedienelement zu Bedienelement</li>
+            </ul>
+            <h4 data-ico="schild" data-en="Safety">Sicherheit</h4>
+            <ul class="karten">
+              <li data-ico="tasten" data-en="&lt;b&gt;Space bar = E&amp;#8209;STOP&lt;/b&gt; Across the entire UX&amp;nbsp;|&amp;nbsp;Control Interface"><b>Leertaste = E&#8209;STOP</b> Im ganzen UX&nbsp;|&nbsp;Control Interface</li>
+              <li data-ico="blick" data-en="&lt;b&gt;E&amp;#8209;STOP in the viewport&lt;/b&gt; Appears as soon as the arm moves"><b>E&#8209;STOP im Viewport</b> Erscheint, sobald der Arm fährt</li>
+            </ul>
           </section>
           <section class="tafel" id="touch">
-            <h3>UX&nbsp;|&nbsp;Compact Interface</h3>
-            <p data-en="Operation right at the robot, with a finger instead of a mouse.">Bedienung direkt am Roboter, mit dem Finger statt mit der Maus.</p>
+            <h3 data-ico="touch">UX&nbsp;|&nbsp;Compact Interface</h3>
+            <p class="lead" data-en="Operation right at the robot, with a finger instead of a mouse.">Bedienung direkt am Roboter, mit dem Finger statt mit der Maus.</p>
             <p class="klein" data-en="At the robot, port 8080 at &lt;code&gt;/touch&lt;/code&gt;">Am Roboter, Port 8080 unter <code>/touch</code></p>
-            <h4 data-en="Controls">Bedienung</h4>
-            <table>
-              <tbody>
-                <tr><th scope="row" data-en="Tap">Tippen</th> <td data-en="Jogging, joints, gripper, home pose">Jogging, Gelenke, Greifer, Home-Pose</td></tr>
-                <tr><th scope="row" data-en="Hold">Halten</th> <td data-en="Unlock, prevents accidental input">Entsperren gegen Fehlgriffe</td></tr>
-              </tbody>
-            </table>
-            <div class="gruppen">
-              <div>
-                <h4 data-en="Features">Funktionen</h4>
-                <ul class="punkte">
-                  <li data-en="&lt;b&gt;At the robot:&lt;/b&gt; dedicated touch display (USB and HDMI)"><b>Am Roboter:</b> eigenes Touch-Display (USB und HDMI)</li>
-                  <li data-en="&lt;b&gt;Areas:&lt;/b&gt; jogging (moving the arm by hand in small steps), joints, gripper, home pose, sequences"><b>Bereiche:</b> Jogging (Arm von Hand in kleinen Schritten fahren), Gelenke, Greifer, Home-Pose, Sequenzen</li>
-                  <li data-en="&lt;b&gt;Nothing to install:&lt;/b&gt; runs in the browser"><b>Ohne Installation:</b> läuft im Browser</li>
-                </ul>
-              </div>
-              <div>
-                <h4 data-en="Safety">Sicherheit</h4>
-                <ul class="punkte">
-                  <li data-en="&lt;b&gt;Approval:&lt;/b&gt; the robot PC authorizes control (Allow / Deny)"><b>Freigabe:</b> Der Roboter-PC erlaubt die Steuerung (Allow / Deny)</li>
-                  <li data-en="&lt;b&gt;Jogging:&lt;/b&gt; hold = move, release = stop"><b>Jogging:</b> halten = fahren, loslassen = Stopp</li>
-                  <li data-en="&lt;b&gt;Hold instead of tap:&lt;/b&gt; for high-impact actions"><b>Halten statt Tippen:</b> für folgenreiche Aktionen</li>
-                </ul>
-              </div>
-            </div>
+            <h4 data-ico="tasten" data-en="Controls">Bedienung</h4>
+            <ul class="karten tasten">
+              <li data-ico="touch" data-en="&lt;b class=&quot;taste&quot;&gt;Tap&lt;/b&gt; Jogging, joints, gripper, home pose"><b class="taste">Tippen</b> Jogging, Gelenke, Greifer, Home-Pose</li>
+              <li data-ico="schloss" data-en="&lt;b class=&quot;taste&quot;&gt;Hold&lt;/b&gt; Unlock, prevents accidental input"><b class="taste">Halten</b> Entsperren gegen Fehlgriffe</li>
+            </ul>
+            <h4 data-ico="zahnrad" data-en="Features">Funktionen</h4>
+            <ul class="karten zeilen">
+              <li data-ico="monitor" data-en="&lt;b&gt;At the robot&lt;/b&gt; Dedicated touch display (USB and HDMI)"><b>Am Roboter</b> Eigenes Touch-Display (USB und HDMI)</li>
+              <li data-ico="raster" data-en="&lt;b&gt;Areas&lt;/b&gt; Jogging (moving the arm by hand in small steps), joints, gripper, home pose, sequences"><b>Bereiche</b> Jogging (Arm von Hand in kleinen Schritten fahren), Gelenke, Greifer, Home-Pose, Sequenzen</li>
+              <li data-ico="welt" data-en="&lt;b&gt;Nothing to install&lt;/b&gt; Runs in the browser"><b>Ohne Installation</b> Läuft im Browser</li>
+            </ul>
+            <h4 data-ico="schild" data-en="Safety">Sicherheit</h4>
+            <ul class="karten drei">
+              <li data-ico="haken" data-en="&lt;b&gt;Approval&lt;/b&gt; The robot PC authorizes control (Allow / Deny)"><b>Freigabe</b> Der Roboter-PC erlaubt die Steuerung (Allow / Deny)</li>
+              <li data-ico="kreuz" data-en="&lt;b&gt;Jogging&lt;/b&gt; Hold = move, release = stop"><b>Jogging</b> Halten = fahren, loslassen = Stopp</li>
+              <li data-ico="uhr" data-en="&lt;b&gt;Hold instead of tap&lt;/b&gt; For high-impact actions"><b>Halten statt Tippen</b> Für folgenreiche Aktionen</li>
+            </ul>
           </section>
         </div>
       </div>
@@ -303,13 +252,13 @@
     </section>
 
     <section class="ab" id="wege">
-      <h2 data-en="Control modes">Steuerwege</h2>
+      <h2 data-en="Control modes" data-ico="route">Steuerwege</h2>
       <p data-en="Four more modes run as software in the browser, from precise jogging to instructions in everyday language.">Vier weitere Wege laufen als Software im Browser, vom präzisen Jogging bis zur Anweisung in Alltagssprache.</p>
       <div class="teile" id="wege-teile">
         <div class="tafeln">
           <section class="tafel" id="rcu">
-            <h3>UX&nbsp;|&nbsp;Control Interface</h3>
-            <p data-en="Jogging, target poses, gripper, sequences and AI chat in one interface.">Jogging, Zielposen, Greifer, Sequenzen und KI-Chat in einer Oberfläche.</p>
+            <h3 data-ico="ui">UX&nbsp;|&nbsp;Control Interface</h3>
+            <p class="lead" data-en="Jogging, target poses, gripper, sequences and AI chat in one interface.">Jogging, Zielposen, Greifer, Sequenzen und KI-Chat in einer Oberfläche.</p>
             <p class="klein" data-en="Mouse or touch, port 8081">Maus oder Touch, Port 8081</p>
             <figure class="bild">
               <div class="nummern" data-audit-ignore>
@@ -322,39 +271,31 @@
                 <span style="left: 81.4%; top: 63.5%" aria-hidden="true">6</span>
               </div>
             </figure>
-            <h4 data-en="Controls">Bedienung</h4>
-            <table>
-              <tbody>
-                <tr><th scope="row" data-en="Mouse or touch">Maus oder Touch</th> <td data-en="On the robot PC, laptop or tablet">Am Roboter-PC, Laptop oder Tablet</td></tr>
-                <tr><th scope="row">Jogging</th> <td data-en="Hold = move, step 1, 5 or 10&amp;nbsp;mm">Halten = fahren, Schritt 1, 5 oder 10&nbsp;mm</td></tr>
-                <tr><th scope="row" data-en="Ctrl+K">Strg+K</th> <td data-en="Command palette for every feature">Befehlspalette für jede Funktion</td></tr>
-              </tbody>
-            </table>
-            <div class="gruppen">
-              <div>
-                <h4 data-en="Numbers in the image">Nummern im Bild</h4>
-                <ol class="punkte">
-                  <li data-en="&lt;b&gt;Safety zone:&lt;/b&gt; operating mode, speed, control lock, E&amp;#8209;STOP"><b>Sicherheitszone:</b> Betriebsart, Tempo, Control-Lock, E&#8209;STOP</li>
-                  <li data-en="&lt;b&gt;Panels:&lt;/b&gt; Move, Teach Robot, Assistant (VLA-M), Vision"><b>Bereiche:</b> Move, Roboter einlernen, Assistent (VLA-M), Vision</li>
-                  <li data-en="&lt;b&gt;Digital&amp;nbsp;Twin:&lt;/b&gt; live 3D with objects"><b>Digital&nbsp;Twin:</b> Live-3D mit Objekten</li>
-                  <li data-en="&lt;b&gt;Jogging:&lt;/b&gt; hold or step"><b>Jogging:</b> Halten oder Schritt</li>
-                  <li data-en="&lt;b&gt;Target poses:&lt;/b&gt; Home, Align TCP, Scan"><b>Zielposen:</b> Home, Align TCP, Scan</li>
-                  <li data-en="&lt;b&gt;Gripper:&lt;/b&gt; Release, Suction, Off"><b>Greifer:</b> Release, Suction, Off</li>
-                </ol>
-              </div>
-              <div>
-                <h4 data-en="Safety">Sicherheit</h4>
-                <ul class="punkte">
-                  <li data-en="&lt;b&gt;Safety zone:&lt;/b&gt; E&amp;#8209;STOP, operating mode, speed and control lock always visible"><b>Sicherheitszone:</b> E&#8209;STOP, Betriebsart, Tempo und Control-Lock immer sichtbar</li>
-                  <li data-en="&lt;b&gt;Real robot hardware:&lt;/b&gt; switch only with confirmation"><b>Echte Roboter-Hardware:</b> Wechsel nur mit Bestätigung</li>
-                  <li data-en="&lt;b&gt;BUSY:&lt;/b&gt; an active motion locks all others"><b>BUSY:</b> Eine laufende Fahrt sperrt alle anderen</li>
-                </ul>
-              </div>
-            </div>
+            <h4 data-ico="tasten" data-en="Controls">Bedienung</h4>
+            <ul class="karten tasten">
+              <li data-ico="geraete" data-en="&lt;b class=&quot;taste&quot;&gt;Mouse or touch&lt;/b&gt; On the robot PC, laptop or tablet"><b class="taste">Maus oder Touch</b> Am Roboter-PC, Laptop oder Tablet</li>
+              <li data-ico="kreuz" data-en="&lt;b class=&quot;taste&quot;&gt;Jogging&lt;/b&gt; Hold = move, step 1, 5 or 10&amp;nbsp;mm"><b class="taste">Jogging</b> Halten = fahren, Schritt 1, 5 oder 10&nbsp;mm</li>
+              <li data-ico="suche" data-en="&lt;b class=&quot;taste&quot;&gt;Ctrl+K&lt;/b&gt; Command palette for every feature"><b class="taste">Strg+K</b> Befehlspalette für jede Funktion</li>
+            </ul>
+            <h4 data-ico="ui" data-en="Numbers in the image">Nummern im Bild</h4>
+            <ol class="karten mittel">
+              <li data-en="&lt;b&gt;Safety zone&lt;/b&gt; Operating mode, speed, control lock, E&amp;#8209;STOP"><b>Sicherheitszone</b> Betriebsart, Tempo, Control-Lock, E&#8209;STOP</li>
+              <li data-en="&lt;b&gt;Panels&lt;/b&gt; Move, Teach Robot, Assistant (VLA-M), Vision"><b>Bereiche</b> Move, Roboter einlernen, Assistent (VLA-M), Vision</li>
+              <li data-en="&lt;b&gt;Digital&amp;nbsp;Twin&lt;/b&gt; Live 3D with objects"><b>Digital&nbsp;Twin</b> Live-3D mit Objekten</li>
+              <li data-en="&lt;b&gt;Jogging&lt;/b&gt; Hold or step"><b>Jogging</b> Halten oder Schritt</li>
+              <li data-en="&lt;b&gt;Target poses&lt;/b&gt; Home, Align TCP, Scan"><b>Zielposen</b> Home, Align TCP, Scan</li>
+              <li data-en="&lt;b&gt;Gripper&lt;/b&gt; Release, Suction, Off"><b>Greifer</b> Release, Suction, Off</li>
+            </ol>
+            <h4 data-ico="schild" data-en="Safety">Sicherheit</h4>
+            <ul class="karten drei">
+              <li data-ico="schild" data-en="&lt;b&gt;Safety zone&lt;/b&gt; E&amp;#8209;STOP, operating mode, speed and control lock always visible"><b>Sicherheitszone</b> E&#8209;STOP, Betriebsart, Tempo und Control-Lock immer sichtbar</li>
+              <li data-ico="achtung" data-en="&lt;b&gt;Real robot hardware&lt;/b&gt; Switch only with confirmation"><b>Echte Roboter-Hardware</b> Wechsel nur mit Bestätigung</li>
+              <li data-ico="schloss" data-en="&lt;b&gt;BUSY&lt;/b&gt; An active motion locks all others"><b>BUSY</b> Eine laufende Fahrt sperrt alle anderen</li>
+            </ul>
           </section>
           <section class="tafel" id="gizmo">
-            <h3 data-en="TCP gizmo">TCP-Gizmo</h3>
-            <p data-en="Drag the target pose directly in the 3D model. On release, MoveIt plans the path.">Zielpose direkt im 3D-Modell ziehen. Beim Loslassen plant MoveIt die Bahn.</p>
+            <h3 data-en="TCP gizmo" data-ico="gizmo">TCP-Gizmo</h3>
+            <p class="lead" data-en="Drag the target pose directly in the 3D model. On release, MoveIt plans the path.">Zielpose direkt im 3D-Modell ziehen. Beim Loslassen plant MoveIt die Bahn.</p>
             <p class="klein" data-en="Handle at the tool point in the Digital&amp;nbsp;Twin">Griff am Greiferpunkt im Digital&nbsp;Twin</p>
             <figure class="bild">
               <svg viewBox="36 14 256 196" role="img" aria-label="TCP-Gizmo mit Achspfeilen X, Y, Z und Drehringen, das Ziel als gestrichelte Zielpose" data-en-aria="TCP gizmo with axis arrows X, Y, Z and rotation rings, the target as a dashed target pose">
@@ -365,72 +306,56 @@
                 <text x="182" y="42">Z</text><text x="262" y="184">X</text><text x="58" y="184">Y</text>
               </svg>
             </figure>
-            <h4 data-en="Controls">Bedienung</h4>
-            <table>
-              <tbody>
-                <tr><th scope="row">G</th> <td data-en="TCP gizmo on/off">TCP-Gizmo ein/aus</td></tr>
-                <tr><th scope="row">T, R</th> <td data-en="Translate, rotate">Schieben, drehen</td></tr>
-                <tr><th scope="row">Esc</th> <td data-en="Return to the robot TCP">Zurück zum Roboter-TCP</td></tr>
-              </tbody>
-            </table>
-            <div class="gruppen">
-              <div>
-                <h4 data-en="Features">Funktionen</h4>
-                <ul class="punkte">
-                  <li data-en="&lt;b&gt;Target pose:&lt;/b&gt; translate or rotate in the Digital&amp;nbsp;Twin"><b>Zielpose:</b> im Digital&nbsp;Twin schieben oder drehen</li>
-                  <li data-en="&lt;b&gt;MoveIt:&lt;/b&gt; plans the path on release"><b>MoveIt:</b> plant die Bahn beim Loslassen</li>
-                  <li data-en="&lt;b&gt;IK and collision:&lt;/b&gt; checked like every MoveTo motion"><b>IK und Kollision:</b> geprüft wie jede MoveTo-Fahrt</li>
-                </ul>
-              </div>
-              <div>
-                <h4 data-en="Safety">Sicherheit</h4>
-                <ul class="punkte">
-                  <li data-en="&lt;b&gt;Confirmation:&lt;/b&gt; with Auto-Move off, the path waits for Execute"><b>Bestätigung:</b> Bei Auto-Move aus wartet die Bahn auf Execute</li>
-                  <li data-en="&lt;b&gt;Path preview:&lt;/b&gt; a ghost robot shows the path in advance (optional)"><b>Bahnvorschau:</b> Ein Geisterroboter zeigt die Bahn vorher (optional)</li>
-                </ul>
-              </div>
-            </div>
+            <h4 data-ico="tasten" data-en="Controls">Bedienung</h4>
+            <ul class="karten tasten">
+              <li data-ico="gizmo" data-en="&lt;b class=&quot;taste&quot;&gt;G&lt;/b&gt; TCP gizmo on/off"><b class="taste">G</b> TCP-Gizmo ein/aus</li>
+              <li data-ico="dreh" data-en="&lt;b class=&quot;taste&quot;&gt;T, R&lt;/b&gt; Translate, rotate"><b class="taste">T, R</b> Schieben, drehen</li>
+              <li data-ico="haus" data-en="&lt;b class=&quot;taste&quot;&gt;Esc&lt;/b&gt; Return to the robot TCP"><b class="taste">Esc</b> Zurück zum Roboter-TCP</li>
+            </ul>
+            <h4 data-ico="zahnrad" data-en="Features">Funktionen</h4>
+            <ul class="karten drei">
+              <li data-ico="ziel" data-en="&lt;b&gt;Target pose&lt;/b&gt; Translate or rotate in the Digital&amp;nbsp;Twin"><b>Zielpose</b> Im Digital&nbsp;Twin schieben oder drehen</li>
+              <li data-ico="route" data-en="&lt;b&gt;MoveIt&lt;/b&gt; Plans the path on release"><b>MoveIt</b> Plant die Bahn beim Loslassen</li>
+              <li data-ico="schildok" data-en="&lt;b&gt;IK and collision&lt;/b&gt; Checked like every MoveTo motion"><b>IK und Kollision</b> Geprüft wie jede MoveTo-Fahrt</li>
+            </ul>
+            <h4 data-ico="schild" data-en="Safety">Sicherheit</h4>
+            <ul class="karten">
+              <li data-ico="haken" data-en="&lt;b&gt;Confirmation&lt;/b&gt; With Auto-Move off, the path waits for Execute"><b>Bestätigung</b> Bei Auto-Move aus wartet die Bahn auf Execute</li>
+              <li data-ico="geist" data-en="&lt;b&gt;Path preview&lt;/b&gt; A ghost robot shows the path in advance (optional)"><b>Bahnvorschau</b> Ein Geisterroboter zeigt die Bahn vorher (optional)</li>
+            </ul>
           </section>
           <section class="tafel" id="vla">
-            <h3 data-en="VLA-M chat">VLA-M-Chat</h3>
-            <p data-en="Type a task, review the plan, execute. One click on the object is enough for &lt;b&gt;Grasp&lt;/b&gt; or &lt;b&gt;Place here&lt;/b&gt;.">Aufgabe eintippen, Plan prüfen, ausführen. Ein Klick am Objekt genügt für <b>Grasp</b> oder <b>Place here</b>.</p>
+            <h3 data-en="VLA-M chat" data-ico="chat">VLA-M-Chat</h3>
+            <p class="lead" data-en="Type a task, review the plan, execute. One click on the object is enough for &lt;b&gt;Grasp&lt;/b&gt; or &lt;b&gt;Place here&lt;/b&gt;.">Aufgabe eintippen, Plan prüfen, ausführen. Ein Klick am Objekt genügt für <b>Grasp</b> oder <b>Place here</b>.</p>
             <p class="klein" data-en="AI agent (Vision-Language-Action), local or cloud">KI-Agent (Vision-Language-Action), lokal oder Cloud</p>
-            <h4 data-en="Example: “Stack the blue cube onto the cylinder”">Beispiel: „Stapel den blauen Würfel auf den Zylinder“</h4>
+            <h4 data-en="Example: “Stack the blue cube onto the cylinder”" data-ico="palette">Beispiel: „Stapel den blauen Würfel auf den Zylinder“</h4>
             <p data-en="Before any motion, the chat shows its plan (“Planned actions”):">Der Chat zeigt vor der Fahrt seinen Plan („Planned actions“):</p>
-            <ol class="punkte">
+            <ol class="karten">
               <li>Pick up the Cube</li>
               <li>Place the Cube onto the Cylinder</li>
             </ol>
-            <h4 data-en="Controls">Bedienung</h4>
-            <table>
-              <tbody>
-                <tr><th scope="row" data-en="Type">Eintippen</th> <td data-en="Task in everyday language">Aufgabe in Alltagssprache</td></tr>
-                <tr><th scope="row">Execute</th> <td data-en="Confirm the plan">Plan bestätigen</td></tr>
-                <tr><th scope="row">Abort</th> <td data-en="Stop after the current step">Nach dem laufenden Schritt stoppen</td></tr>
-              </tbody>
-            </table>
-            <div class="gruppen">
-              <div>
-                <h4 data-en="Features">Funktionen</h4>
-                <ul class="punkte">
-                  <li data-en="&lt;b&gt;AI agent:&lt;/b&gt; turns everyday language into a plan of skills"><b>KI-Agent:</b> macht aus Alltagssprache einen Plan aus Skills</li>
-                  <li data-en="&lt;b&gt;Plan review:&lt;/b&gt; simulated scene, self-correction in at most 2&amp;nbsp;rounds"><b>Planprüfung:</b> simulierte Szene, Selbstkorrektur in höchstens 2&nbsp;Runden</li>
-                  <li data-en="&lt;b&gt;One click:&lt;/b&gt; Grasp or Place here on the object"><b>Ein Klick:</b> Grasp oder Place here am Objekt</li>
-                </ul>
-              </div>
-              <div>
-                <h4 data-en="Safety">Sicherheit</h4>
-                <ul class="punkte">
-                  <li data-en="&lt;b&gt;Confirmation:&lt;/b&gt; every plan waits for Execute"><b>Bestätigung:</b> Jeder Plan wartet auf Execute</li>
-                  <li data-en="&lt;b&gt;Target poses from code:&lt;/b&gt; the model only chooses skill and object"><b>Zielposen aus dem Code:</b> Das Modell wählt nur Skill und Objekt</li>
-                  <li data-en="&lt;b&gt;Robot&amp;nbsp;|&amp;nbsp;Hardware:&lt;/b&gt; without &lt;code&gt;allow_real_motion&lt;/code&gt; plan only, no motion"><b>Robot&nbsp;|&nbsp;Hardware:</b> ohne <code>allow_real_motion</code> nur Plan, keine Fahrt</li>
-                </ul>
-              </div>
-            </div>
+            <h4 data-ico="tasten" data-en="Controls">Bedienung</h4>
+            <ul class="karten tasten">
+              <li data-ico="chat" data-en="&lt;b class=&quot;taste&quot;&gt;Type&lt;/b&gt; Task in everyday language"><b class="taste">Eintippen</b> Aufgabe in Alltagssprache</li>
+              <li data-ico="start" data-en="&lt;b class=&quot;taste&quot;&gt;Execute&lt;/b&gt; Confirm the plan"><b class="taste">Execute</b> Plan bestätigen</li>
+              <li data-ico="stopp" data-en="&lt;b class=&quot;taste&quot;&gt;Abort&lt;/b&gt; Stop after the current step"><b class="taste">Abort</b> Nach dem laufenden Schritt stoppen</li>
+            </ul>
+            <h4 data-ico="zahnrad" data-en="Features">Funktionen</h4>
+            <ul class="karten drei">
+              <li data-ico="ki" data-en="&lt;b&gt;AI agent&lt;/b&gt; Turns everyday language into a plan of skills"><b>KI-Agent</b> Macht aus Alltagssprache einen Plan aus Skills</li>
+              <li data-ico="schildok" data-en="&lt;b&gt;Plan review&lt;/b&gt; Simulated scene, self-correction in at most 2&amp;nbsp;rounds"><b>Planprüfung</b> Simulierte Szene, Selbstkorrektur in höchstens 2&nbsp;Runden</li>
+              <li data-ico="touch" data-en="&lt;b&gt;One click&lt;/b&gt; Grasp or Place here on the object"><b>Ein Klick</b> Grasp oder Place here am Objekt</li>
+            </ul>
+            <h4 data-ico="schild" data-en="Safety">Sicherheit</h4>
+            <ul class="karten drei">
+              <li data-ico="haken" data-en="&lt;b&gt;Confirmation&lt;/b&gt; Every plan waits for Execute"><b>Bestätigung</b> Jeder Plan wartet auf Execute</li>
+              <li data-ico="ziel" data-en="&lt;b&gt;Target poses from code&lt;/b&gt; The model only chooses skill and object"><b>Zielposen aus dem Code</b> Das Modell wählt nur Skill und Objekt</li>
+              <li data-ico="schloss" data-en="&lt;b&gt;Robot&amp;nbsp;|&amp;nbsp;Hardware&lt;/b&gt; Without &lt;code&gt;allow_real_motion&lt;/code&gt; plan only, no motion"><b>Robot&nbsp;|&nbsp;Hardware</b> Ohne <code>allow_real_motion</code> nur Plan, keine Fahrt</li>
+            </ul>
           </section>
           <section class="tafel" id="remote">
-            <h3 data-en="Remote control">Remote Control</h3>
-            <p data-en="Only one person controls at a time. To take over, send a request, and the robot PC decides.">Immer nur einer steuert. Wer übernehmen will, fragt an, und der Roboter-PC entscheidet.</p>
+            <h3 data-en="Remote control" data-ico="remote">Remote Control</h3>
+            <p class="lead" data-en="Only one person controls at a time. To take over, send a request, and the robot PC decides.">Immer nur einer steuert. Wer übernehmen will, fragt an, und der Roboter-PC entscheidet.</p>
             <p class="klein" data-en="Laptop, tablet, browser gamepad">Laptop, Tablet, Browser-Gamepad</p>
             <figure class="bild">
               <svg viewBox="8 18 344 200" role="img" aria-label="Der Roboter-PC vergibt die Steuerung an genau ein Gerät, die anderen sehen zu" data-en-aria="The robot PC grants control to exactly one device, the others watch">
@@ -441,32 +366,24 @@
                 <rect class="z" x="242" y="150" width="104" height="60" rx="6"/><text x="294" y="171">Touch</text><text class="leise" x="294" y="194" data-en="watches">sieht zu</text>
               </svg>
             </figure>
-            <h4 data-en="Controls">Bedienung</h4>
-            <table>
-              <tbody>
-                <tr><th scope="row">Request control</th> <td data-en="Request control">Steuerung anfragen</td></tr>
-                <tr><th scope="row">Allow, Deny</th> <td data-en="Decide on the robot PC">Am Roboter-PC entscheiden</td></tr>
-                <tr><th scope="row">Release</th> <td data-en="Release control">Steuerung abgeben</td></tr>
-              </tbody>
-            </table>
-            <div class="gruppen">
-              <div>
-                <h4 data-en="Features">Funktionen</h4>
-                <ul class="punkte">
-                  <li data-en="&lt;b&gt;Single owner:&lt;/b&gt; exactly one client controls, all others watch"><b>Ein Besitzer:</b> Genau ein Client steuert, alle anderen sehen zu</li>
-                  <li data-en="&lt;b&gt;Local network:&lt;/b&gt; laptop, tablet, Quest&amp;nbsp;3 in the browser"><b>Heimnetz:</b> Laptop, Tablet, Quest&nbsp;3 im Browser</li>
-                  <li data-en="&lt;b&gt;Remote gamepad:&lt;/b&gt; connected to your own device"><b>Remote-Gamepad:</b> am eigenen Gerät angeschlossen</li>
-                </ul>
-              </div>
-              <div>
-                <h4 data-en="Safety">Sicherheit</h4>
-                <ul class="punkte">
-                  <li data-en="&lt;b&gt;Heartbeat:&lt;/b&gt; tab closed or Wi-Fi lost = stop (real robot hardware: 0.4&amp;nbsp;s)"><b>Heartbeat:</b> Tab zu oder WLAN weg = Stopp (echte Roboter-Hardware: 0,4&nbsp;s)</li>
-                  <li data-en="&lt;b&gt;Real robot hardware:&lt;/b&gt; at most 50&amp;nbsp;% speed"><b>Echte Roboter-Hardware:</b> höchstens 50&nbsp;% Tempo</li>
-                  <li data-en="&lt;b&gt;E&amp;#8209;STOP:&lt;/b&gt; available from every client"><b>E&#8209;STOP:</b> geht von jedem Client</li>
-                </ul>
-              </div>
-            </div>
+            <h4 data-ico="tasten" data-en="Controls">Bedienung</h4>
+            <ul class="karten tasten">
+              <li data-ico="hand" data-en="&lt;b class=&quot;taste&quot;&gt;Request control&lt;/b&gt; Request control"><b class="taste">Request control</b> Steuerung anfragen</li>
+              <li data-ico="haken" data-en="&lt;b class=&quot;taste&quot;&gt;Allow, Deny&lt;/b&gt; Decide on the robot PC"><b class="taste">Allow, Deny</b> Am Roboter-PC entscheiden</li>
+              <li data-ico="laden" data-en="&lt;b class=&quot;taste&quot;&gt;Release&lt;/b&gt; Release control"><b class="taste">Release</b> Steuerung abgeben</li>
+            </ul>
+            <h4 data-ico="zahnrad" data-en="Features">Funktionen</h4>
+            <ul class="karten drei">
+              <li data-ico="nutzer" data-en="&lt;b&gt;Single owner&lt;/b&gt; Exactly one client controls, all others watch"><b>Ein Besitzer</b> Genau ein Client steuert, alle anderen sehen zu</li>
+              <li data-ico="netz" data-en="&lt;b&gt;Local network&lt;/b&gt; Laptop, tablet, Quest&amp;nbsp;3 in the browser"><b>Heimnetz</b> Laptop, Tablet, Quest&nbsp;3 im Browser</li>
+              <li data-ico="pad" data-en="&lt;b&gt;Remote gamepad&lt;/b&gt; Connected to your own device"><b>Remote-Gamepad</b> Am eigenen Gerät angeschlossen</li>
+            </ul>
+            <h4 data-ico="schild" data-en="Safety">Sicherheit</h4>
+            <ul class="karten zeilen">
+              <li data-ico="puls" data-en="&lt;b&gt;Heartbeat&lt;/b&gt; Tab closed or Wi-Fi lost = stop (real robot hardware: 0.4&amp;nbsp;s)"><b>Heartbeat</b> Tab zu oder WLAN weg = Stopp (echte Roboter-Hardware: 0,4&nbsp;s)</li>
+              <li data-ico="tempo" data-en="&lt;b&gt;Real robot hardware&lt;/b&gt; At most 50&amp;nbsp;% speed"><b>Echte Roboter-Hardware</b> Höchstens 50&nbsp;% Tempo</li>
+              <li data-ico="stopp" data-en="&lt;b&gt;E&amp;#8209;STOP&lt;/b&gt; Available from every client"><b>E&#8209;STOP</b> Geht von jedem Client</li>
+            </ul>
           </section>
         </div>
       </div>
@@ -475,7 +392,7 @@
     </section>
 
     <section class="ab" id="uebersicht">
-      <h2 data-en="Comparison of the control modes">Vergleich der Steuerwege</h2>
+      <h2 data-en="Comparison of the control modes" data-ico="waage">Vergleich der Steuerwege</h2>
       <p data-en="Eight of ten control modes compared directly. TCP gizmo and remote control are listed above under control modes.">Acht von zehn Steuerwegen im direkten Vergleich. TCP-Gizmo und Remote Control stehen oben bei den Steuerwegen.</p>
       <div class="rolle" tabindex="0" role="group" aria-label="Vergleich der Steuerwege" data-en-aria="Comparison of the control modes">
         <table>
@@ -497,91 +414,88 @@
     </section>
 
     <section class="ab" id="sicherheit">
-      <h2 data-en="Safety chain">Sicherheitskette</h2>
+      <h2 data-en="Safety chain" data-ico="schild">Sicherheitskette</h2>
       <p data-en="No input talks to the arm directly. The stages apply in this order, each control mode uses the ones relevant to it.">Keine Eingabe spricht direkt mit dem Arm. Die Stufen greifen in dieser Reihenfolge, jeder Steuerweg nutzt die für ihn relevanten.</p>
       <div class="teile" id="stufen">
         <div class="tafeln">
           <section class="tafel" id="stufe-1">
-            <h3 data-en="Control lock and heartbeat">Control-Lock und Heartbeat</h3>
-            <p data-en="Only the holder of control gets through. If the heartbeat stops, the server sends a neutral command.">Nur wer die Steuerung hat, kommt durch. Bleibt das Lebenszeichen aus, sendet der Server einen neutralen Befehl.</p>
-            <p data-en="&lt;b&gt;Applies to:&lt;/b&gt; Remote gamepad and jogging (browser, UX&amp;nbsp;|&amp;nbsp;Compact Interface, VR, Leap&amp;nbsp;Motion&amp;nbsp;2)"><b>Greift bei:</b> Remote-Gamepad und Jogging (Browser, UX&nbsp;|&nbsp;Compact Interface, VR, Leap&nbsp;Motion&nbsp;2)</p>
-            <ul class="punkte">
-              <li data-en="&lt;b&gt;Second operator:&lt;/b&gt; another client holds control. First “Request control”, then approval on the robot PC."><b>Zweiter Bediener:</b> Ein anderer Client hat die Steuerung. Erst „Request control“, dann Freigabe am Roboter-PC.</li>
-              <li data-en="&lt;b&gt;Local gamepad:&lt;/b&gt; goes directly to &lt;code&gt;/joy&lt;/code&gt; on the robot PC and is not tied to the control lock."><b>Lokales Gamepad:</b> geht am Roboter-PC direkt an <code>/joy</code> und ist nicht an den Control-Lock gebunden.</li>
-              <li data-en="&lt;b&gt;Tab closed or Wi-Fi lost:&lt;/b&gt; stop, on real robot hardware after 0.4&amp;nbsp;s."><b>Tab zu oder WLAN weg:</b> Stopp, an der echten Roboter-Hardware nach 0,4&nbsp;s.</li>
-              <li data-en="&lt;b&gt;VR signal loss:&lt;/b&gt; stop after 0.3&amp;nbsp;s."><b>VR-Signalverlust:</b> Stopp nach 0,3&nbsp;s.</li>
+            <h3 data-en="Control lock and heartbeat" data-ico="schloss">Control-Lock und Heartbeat</h3>
+            <p class="lead" data-en="Only the holder of control gets through. If the heartbeat stops, the server sends a neutral command.">Nur wer die Steuerung hat, kommt durch. Bleibt das Lebenszeichen aus, sendet der Server einen neutralen Befehl.</p>
+            <p data-ico="ziel" data-en="&lt;b&gt;Applies to:&lt;/b&gt; Remote gamepad and jogging (browser, UX&amp;nbsp;|&amp;nbsp;Compact Interface, VR, Leap&amp;nbsp;Motion&amp;nbsp;2)"><b>Greift bei:</b> Remote-Gamepad und Jogging (Browser, UX&nbsp;|&nbsp;Compact Interface, VR, Leap&nbsp;Motion&nbsp;2)</p>
+            <ul class="karten zeilen">
+              <li data-ico="nutzer" data-en="&lt;b&gt;Second operator&lt;/b&gt; Another client holds control. First “Request control”, then approval on the robot PC."><b>Zweiter Bediener</b> Ein anderer Client hat die Steuerung. Erst „Request control“, dann Freigabe am Roboter-PC.</li>
+              <li data-ico="pad" data-en="&lt;b&gt;Local gamepad&lt;/b&gt; Goes directly to &lt;code&gt;/joy&lt;/code&gt; on the robot PC and is not tied to the control lock."><b>Lokales Gamepad</b> Geht am Roboter-PC direkt an <code>/joy</code> und ist nicht an den Control-Lock gebunden.</li>
+              <li data-ico="netz" data-en="&lt;b&gt;Tab closed or Wi-Fi lost&lt;/b&gt; Stop, on real robot hardware after 0.4&amp;nbsp;s."><b>Tab zu oder WLAN weg</b> Stopp, an der echten Roboter-Hardware nach 0,4&nbsp;s.</li>
+              <li data-ico="vr" data-en="&lt;b&gt;VR signal loss&lt;/b&gt; Stop after 0.3&amp;nbsp;s."><b>VR-Signalverlust</b> Stopp nach 0,3&nbsp;s.</li>
             </ul>
           </section>
           <section class="tafel" id="stufe-2">
-            <h3 data-en="Limits per operating mode">Grenzen je Betriebsart</h3>
-            <p data-en="Robot&amp;nbsp;|&amp;nbsp;Hardware runs at lower speed and with a shorter timeout than Robot&amp;nbsp;|&amp;nbsp;Digital&amp;nbsp;Twin.">Robot&nbsp;|&nbsp;Hardware fährt mit geringerem Tempo und kürzerem Timeout als Robot&nbsp;|&nbsp;Digital&nbsp;Twin.</p>
-            <p data-en="&lt;b&gt;Applies to:&lt;/b&gt; Remote gamepad and remote devices"><b>Greift bei:</b> Remote-Gamepad und entfernte Geräte</p>
-            <ul class="punkte">
-              <li data-en="&lt;b&gt;Speed:&lt;/b&gt; with remote control on real robot hardware at most 50&amp;nbsp;%."><b>Tempo:</b> mit Remote Control an der echten Roboter-Hardware höchstens 50&nbsp;%.</li>
-              <li data-en="&lt;b&gt;Approval:&lt;/b&gt; required for Robot&amp;nbsp;|&amp;nbsp;Hardware, expires without activity."><b>Freigabe:</b> für Robot&nbsp;|&nbsp;Hardware nötig, verfällt ohne Aktivität.</li>
-              <li data-en="&lt;b&gt;Confirmation:&lt;/b&gt; before switching to real robot hardware."><b>Bestätigung:</b> vor dem Wechsel auf echte Roboter-Hardware.</li>
+            <h3 data-en="Limits per operating mode" data-ico="tempo">Grenzen je Betriebsart</h3>
+            <p class="lead" data-en="Robot&amp;nbsp;|&amp;nbsp;Hardware runs at lower speed and with a shorter timeout than Robot&amp;nbsp;|&amp;nbsp;Digital&amp;nbsp;Twin.">Robot&nbsp;|&nbsp;Hardware fährt mit geringerem Tempo und kürzerem Timeout als Robot&nbsp;|&nbsp;Digital&nbsp;Twin.</p>
+            <p data-ico="ziel" data-en="&lt;b&gt;Applies to:&lt;/b&gt; Remote gamepad and remote devices"><b>Greift bei:</b> Remote-Gamepad und entfernte Geräte</p>
+            <ul class="karten drei">
+              <li data-ico="tempo" data-en="&lt;b&gt;Speed&lt;/b&gt; With remote control on real robot hardware at most 50&amp;nbsp;%."><b>Tempo</b> Mit Remote Control an der echten Roboter-Hardware höchstens 50&nbsp;%.</li>
+              <li data-ico="haken" data-en="&lt;b&gt;Approval&lt;/b&gt; Required for Robot&amp;nbsp;|&amp;nbsp;Hardware, expires without activity."><b>Freigabe</b> Für Robot&nbsp;|&nbsp;Hardware nötig, verfällt ohne Aktivität.</li>
+              <li data-ico="achtung" data-en="&lt;b&gt;Confirmation&lt;/b&gt; Before switching to real robot hardware."><b>Bestätigung</b> Vor dem Wechsel auf echte Roboter-Hardware.</li>
             </ul>
           </section>
           <section class="tafel" id="stufe-3">
-            <h3 data-en="Collision pre-check">Kollisionsvorprüfung</h3>
-            <p data-en="Looks 0.25&amp;nbsp;s ahead, slows to 25&amp;nbsp;% speed above the table and stops at the Z Collision Level.">Schaut 0,25&nbsp;s voraus, bremst über dem Tisch auf 25&nbsp;% Tempo und stoppt an der Z-Kollisionsgrenze.</p>
-            <p data-en="&lt;b&gt;Applies to:&lt;/b&gt; Gamepad, local and remote"><b>Greift bei:</b> Gamepad, lokal und remote</p>
-            <ul class="punkte">
-              <li data-en="&lt;b&gt;Z Collision Level:&lt;/b&gt; stop of the TCP above the table, default 10&amp;nbsp;mm, adjustable."><b>Z-Kollisionsgrenze:</b> Stopp des TCP über dem Tisch, Standard 10&nbsp;mm, einstellbar.</li>
-              <li data-en="&lt;b&gt;Braking range:&lt;/b&gt; up to 19&amp;nbsp;mm above the Z Collision Level."><b>Bremsbereich:</b> bis 19&nbsp;mm über der Z-Kollisionsgrenze.</li>
+            <h3 data-en="Collision pre-check" data-ico="boden">Kollisionsvorprüfung</h3>
+            <p class="lead" data-en="Looks 0.25&amp;nbsp;s ahead, slows to 25&amp;nbsp;% speed above the table and stops at the Z Collision Level.">Schaut 0,25&nbsp;s voraus, bremst über dem Tisch auf 25&nbsp;% Tempo und stoppt an der Z&#8209;Kollisionsgrenze.</p>
+            <p data-ico="ziel" data-en="&lt;b&gt;Applies to:&lt;/b&gt; Gamepad, local and remote"><b>Greift bei:</b> Gamepad, lokal und remote</p>
+            <ul class="karten">
+              <li data-ico="boden" data-en="&lt;b&gt;Z Collision Level&lt;/b&gt; Stop of the TCP above the table, default 10&amp;nbsp;mm, adjustable."><b>Z&#8209;Kollisionsgrenze</b> Stopp des TCP über dem Tisch, Standard 10&nbsp;mm, einstellbar.</li>
+              <li data-ico="tempo" data-en="&lt;b&gt;Braking range&lt;/b&gt; Up to 19&amp;nbsp;mm above the Z Collision Level."><b>Bremsbereich</b> Bis 19&nbsp;mm über der Z&#8209;Kollisionsgrenze.</li>
             </ul>
-            <h4 data-en="Path into the table: how each control mode protects">Bahn in den Tisch: So schützt jeder Steuerweg</h4>
-            <table>
-              <thead><tr><th scope="col" data-en="Control mode">Steuerweg</th> <th scope="col" data-en="Protection">Schutz</th></tr></thead>
-              <tbody>
-                <tr><th scope="row">Gamepad</th> <td data-en="Collision pre-check: looks 0.25&amp;nbsp;s ahead and stops downward motion at the Z Collision Level.">Kollisionsvorprüfung: schaut 0,25&nbsp;s voraus und stoppt die Abwärtsfahrt an der Z-Kollisionsgrenze.</td></tr>
-                <tr><th scope="row" data-en="VR, UX&amp;nbsp;|&amp;nbsp;Control Interface, UX&amp;nbsp;|&amp;nbsp;Compact Interface, remote control">VR, UX&nbsp;|&nbsp;Control Interface, UX&nbsp;|&nbsp;Compact Interface, Remote Control</th> <td data-en="Floor guard in the watchdog: slows downward motion before the Z Collision Level. Without a current TCP position, downward motion stays locked.">Bodenschutz im Watchdog: bremst die Abwärtsfahrt vor der Z-Kollisionsgrenze. Ohne aktuelle TCP-Position bleibt abwärts gesperrt.</td></tr>
-                <tr><th scope="row" data-en="Gaze control">Blicksteuerung</th> <td data-en="Decelerates gently from Z 40&amp;nbsp;mm, hard stop at Z 33&amp;nbsp;mm. The watchdog also blocks at the Z Collision Level.">Bremst ab Z 40&nbsp;mm sanft ab, Hard-Stop bei Z 33&nbsp;mm. Der Watchdog sperrt zusätzlich an der Z-Kollisionsgrenze.</td></tr>
-                <tr><th scope="row" data-en="Voice, keyboard, TCP gizmo, VLA-M chat">Sprache, Tastatur, TCP-Gizmo, VLA-M-Chat</th> <td data-en="MoveIt plans with table and floor as obstacles. A path into the table is rejected, the arm stays still.">MoveIt plant mit Tisch und Boden als Hindernis. Eine Bahn in den Tisch wird verworfen, der Arm bleibt stehen.</td></tr>
-              </tbody>
-            </table>
+            <h4 data-en="Path into the table: how each control mode protects" data-ico="schild">Bahn in den Tisch: So schützt jeder Steuerweg</h4>
+            <ul class="karten zeilen">
+              <li data-ico="pad" data-en="&lt;b&gt;Gamepad&lt;/b&gt; Collision pre-check: looks 0.25&amp;nbsp;s ahead and stops downward motion at the Z Collision Level."><b>Gamepad</b> Kollisionsvorprüfung: schaut 0,25&nbsp;s voraus und stoppt die Abwärtsfahrt an der Z&#8209;Kollisionsgrenze.</li>
+              <li data-ico="geraete" data-en="&lt;b&gt;VR, UX&amp;nbsp;|&amp;nbsp;Control Interface, UX&amp;nbsp;|&amp;nbsp;Compact Interface, remote control&lt;/b&gt; Floor guard in the watchdog: slows downward motion before the Z Collision Level. Without a current TCP position, downward motion stays locked."><b>VR, UX&nbsp;|&nbsp;Control Interface, UX&nbsp;|&nbsp;Compact Interface, Remote Control</b> Bodenschutz im Watchdog: bremst die Abwärtsfahrt vor der Z&#8209;Kollisionsgrenze. Ohne aktuelle TCP-Position bleibt abwärts gesperrt.</li>
+              <li data-ico="blick" data-en="&lt;b&gt;Gaze control&lt;/b&gt; Decelerates gently from Z 40&amp;nbsp;mm, hard stop at Z 33&amp;nbsp;mm. The watchdog also blocks at the Z Collision Level."><b>Blicksteuerung</b> Bremst ab Z 40&nbsp;mm sanft ab, Hard-Stop bei Z 33&nbsp;mm. Der Watchdog sperrt zusätzlich an der Z&#8209;Kollisionsgrenze.</li>
+              <li data-ico="chat" data-en="&lt;b&gt;Voice, keyboard, TCP gizmo, VLA-M chat&lt;/b&gt; MoveIt plans with table and floor as obstacles. A path into the table is rejected, the arm stays still."><b>Sprache, Tastatur, TCP-Gizmo, VLA-M-Chat</b> MoveIt plant mit Tisch und Boden als Hindernis. Eine Bahn in den Tisch wird verworfen, der Arm bleibt stehen.</li>
+            </ul>
           </section>
           <section class="tafel" id="stufe-4">
-            <h3>MoveIt Servo</h3>
-            <p data-en="Slows down and stops at singularities, joint limits and collisions.">Bremst und stoppt bei Singularität, Gelenkgrenze und Kollision.</p>
-            <p data-en="&lt;b&gt;Applies to:&lt;/b&gt; Gamepad, Jogging, VR, Leap&amp;nbsp;Motion&amp;nbsp;2"><b>Greift bei:</b> Gamepad, Jogging, VR, Leap&nbsp;Motion&nbsp;2</p>
+            <h3 data-ico="arm">MoveIt Servo</h3>
+            <p class="lead" data-en="Slows down and stops at singularities, joint limits and collisions.">Bremst und stoppt bei Singularität, Gelenkgrenze und Kollision.</p>
+            <p data-ico="ziel" data-en="&lt;b&gt;Applies to:&lt;/b&gt; Gamepad, Jogging, VR, Leap&amp;nbsp;Motion&amp;nbsp;2"><b>Greift bei:</b> Gamepad, Jogging, VR, Leap&nbsp;Motion&nbsp;2</p>
             <p data-en="The status is shown in the HUD and in the RViz overlay.">Der Status steht im HUD und im RViz-Overlay.</p>
           </section>
           <section class="tafel" id="stufe-5">
-            <h3 data-en="Planning scene">Planungsszene</h3>
-            <p data-en="Floor and detected objects count as obstacles for every planned path.">Boden und erkannte Objekte gelten als Hindernisse für jede geplante Bahn.</p>
-            <p data-en="&lt;b&gt;Applies to:&lt;/b&gt; Planned target pose and VLA-M chat"><b>Greift bei:</b> Geplante Zielpose und VLA-M-Chat</p>
-            <ul class="punkte">
-              <li data-en="&lt;b&gt;Path into the table:&lt;/b&gt; is rejected, the arm stays still."><b>Bahn in den Tisch:</b> wird verworfen, der Arm bleibt stehen.</li>
-              <li data-en="&lt;b&gt;Target out of reach:&lt;/b&gt; outside the 440&amp;nbsp;mm reach, MoveIt finds no path. The arm stays still."><b>Ziel außer Reichweite:</b> Außerhalb der 440&nbsp;mm Reichweite findet MoveIt keine Bahn. Der Arm bleibt stehen.</li>
-              <li data-en="&lt;b&gt;Camera cloud:&lt;/b&gt; only with &lt;code&gt;publish_moveit_cloud&lt;/code&gt; (default: off)."><b>Kamerawolke:</b> nur mit <code>publish_moveit_cloud</code> (Standard: aus).</li>
+            <h3 data-en="Planning scene" data-ico="wuerfel">Planungsszene</h3>
+            <p class="lead" data-en="Floor and detected objects count as obstacles for every planned path.">Boden und erkannte Objekte gelten als Hindernisse für jede geplante Bahn.</p>
+            <p data-ico="ziel" data-en="&lt;b&gt;Applies to:&lt;/b&gt; Planned target pose and VLA-M chat"><b>Greift bei:</b> Geplante Zielpose und VLA-M-Chat</p>
+            <ul class="karten zeilen">
+              <li data-ico="boden" data-en="&lt;b&gt;Path into the table&lt;/b&gt; Is rejected, the arm stays still."><b>Bahn in den Tisch</b> Wird verworfen, der Arm bleibt stehen.</li>
+              <li data-ico="ziel" data-en="&lt;b&gt;Target out of reach&lt;/b&gt; Outside the 440&amp;nbsp;mm reach, MoveIt finds no path. The arm stays still."><b>Ziel außer Reichweite</b> Außerhalb der 440&nbsp;mm Reichweite findet MoveIt keine Bahn. Der Arm bleibt stehen.</li>
+              <li data-ico="kamera" data-en="&lt;b&gt;Camera cloud&lt;/b&gt; Only with &lt;code&gt;publish_moveit_cloud&lt;/code&gt; (default: off)."><b>Kamerawolke</b> Nur mit <code>publish_moveit_cloud</code> (Standard: aus).</li>
             </ul>
           </section>
           <section class="tafel" id="stufe-6">
-            <h3 data-en="Preview and confirmation">Vorschau und Bestätigung</h3>
-            <p data-en="The path first appears in the Digital&amp;nbsp;Twin or in the headset. The human confirms or discards it.">Die Bahn erscheint zuerst im Digital&nbsp;Twin oder in der Brille. Der Mensch bestätigt oder verwirft sie.</p>
-            <p data-en="&lt;b&gt;Applies to:&lt;/b&gt; Planned target pose, in the VLA-M chat only in ghost mode"><b>Greift bei:</b> Geplante Zielpose, im VLA-M-Chat nur im Ghost-Modus</p>
-            <ul class="punkte">
-              <li data-en="&lt;b&gt;TCP gizmo:&lt;/b&gt; with Auto-Move off, the path waits for Execute."><b>TCP-Gizmo:</b> Bei Auto-Move aus wartet die Bahn auf Execute.</li>
-              <li data-en="&lt;b&gt;VLA-M chat:&lt;/b&gt; every plan waits for Execute."><b>VLA-M-Chat:</b> Jeder Plan wartet auf Execute.</li>
+            <h3 data-en="Preview and confirmation" data-ico="geist">Vorschau und Bestätigung</h3>
+            <p class="lead" data-en="The path first appears in the Digital&amp;nbsp;Twin or in the headset. The human confirms or discards it.">Die Bahn erscheint zuerst im Digital&nbsp;Twin oder in der Brille. Der Mensch bestätigt oder verwirft sie.</p>
+            <p data-ico="ziel" data-en="&lt;b&gt;Applies to:&lt;/b&gt; Planned target pose, in the VLA-M chat only in ghost mode"><b>Greift bei:</b> Geplante Zielpose, im VLA-M-Chat nur im Ghost-Modus</p>
+            <ul class="karten">
+              <li data-ico="gizmo" data-en="&lt;b&gt;TCP gizmo&lt;/b&gt; With Auto-Move off, the path waits for Execute."><b>TCP-Gizmo</b> Bei Auto-Move aus wartet die Bahn auf Execute.</li>
+              <li data-ico="chat" data-en="&lt;b&gt;VLA-M chat&lt;/b&gt; Every plan waits for Execute."><b>VLA-M-Chat</b> Jeder Plan wartet auf Execute.</li>
             </ul>
           </section>
           <section class="tafel" id="stufe-7">
-            <h3>E&#8209;STOP</h3>
-            <p data-en="Stops the arm and locks it.">Stoppt den Arm und verriegelt ihn.</p>
-            <p data-en="&lt;b&gt;Applies to:&lt;/b&gt; Every control mode, always"><b>Greift bei:</b> Jeder Steuerweg, immer</p>
-            <ul class="punkte">
-              <li data-en="&lt;b&gt;Effect:&lt;/b&gt; all control modes locked, joint velocities at&amp;nbsp;0."><b>Wirkung:</b> Alle Wege gesperrt, Gelenke auf Geschwindigkeit&nbsp;0.</li>
-              <li data-en="&lt;b&gt;Resume:&lt;/b&gt; only after acknowledgement."><b>Weiter:</b> erst nach Quittieren.</li>
-              <li data-en="&lt;b&gt;VR:&lt;/b&gt; teleoperation does not start Servo while the E&amp;#8209;STOP is active."><b>VR:</b> Die Teleoperation startet Servo nicht, solange der E&#8209;STOP aktiv ist.</li>
+            <h3 data-ico="stopp">E&#8209;STOP</h3>
+            <p class="lead" data-en="Stops the arm and locks it.">Stoppt den Arm und verriegelt ihn.</p>
+            <p data-ico="ziel" data-en="&lt;b&gt;Applies to:&lt;/b&gt; Every control mode, always"><b>Greift bei:</b> Jeder Steuerweg, immer</p>
+            <ul class="karten zeilen">
+              <li data-ico="schloss" data-en="&lt;b&gt;Effect&lt;/b&gt; All control modes locked, joint velocities at&amp;nbsp;0."><b>Wirkung</b> Alle Wege gesperrt, Gelenke auf Geschwindigkeit&nbsp;0.</li>
+              <li data-ico="haken" data-en="&lt;b&gt;Resume&lt;/b&gt; Only after acknowledge&amp;shy;ment."><b>Weiter</b> Erst nach Quittieren.</li>
+              <li data-ico="vr" data-en="&lt;b&gt;VR&lt;/b&gt; Teleoperation does not start Servo while the E&amp;#8209;STOP is active."><b>VR</b> Die Teleoperation startet Servo nicht, solange der E&#8209;STOP aktiv ist.</li>
             </ul>
-            <h4 data-en="How to trigger it">So löst du ihn aus</h4>
-            <ul class="punkte">
-              <li data-en="Space bar">Leertaste</li>
-              <li data-en="Red button in the interface">Roter Knopf in der Oberfläche</li>
-              <li>UX&nbsp;|&nbsp;Compact Interface</li>
-              <li data-en="Voice: “E&amp;#8209;STOP”">Sprache: „Not-Aus“</li>
-              <li>VR: 2× Grip + 2× Trigger</li>
+            <h4 data-en="How to trigger it" data-ico="touch">So löst du ihn aus</h4>
+            <ul class="karten kurz">
+              <li data-ico="tasten" data-en="Space bar">Leertaste</li>
+              <li data-ico="stopp" data-en="Red button in the interface">Roter Knopf in der Oberfläche</li>
+              <li data-ico="touch">UX&nbsp;|&nbsp;Compact Interface</li>
+              <li data-ico="mikro" data-en="Voice: “E&amp;#8209;STOP”">Sprache: „Not-Aus“</li>
+              <li data-ico="vr">VR: 2× Grip + 2× Trigger</li>
             </ul>
           </section>
         </div>
