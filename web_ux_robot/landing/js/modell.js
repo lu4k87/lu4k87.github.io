@@ -1,6 +1,7 @@
 // Lädt die kompakten Gerätedateien (json + bin) und baut daraus ein three.js-Objekt mit benannten Teilen
 import * as THREE from 'three';
 import { machStoff, bauTiefe } from './stoffe.js';
+import { laptopTasten, laptopSchrift } from './tastatur.js';
 const speicher = new Map(), wartet = new Map(), arbeiter = [];
 let nr = 0;
 export function auftrag(url) {
@@ -23,7 +24,7 @@ export function auftrag(url) {
 export function roh(pfad) {
   if (!speicher.has(pfad)) speicher.set(pfad, auftrag(new URL(pfad + '.bin', document.baseURI).href).then((K) => {
     for (const t of K.teile) {
-      t.geo = geometrie(t);
+      t.geo = t.name === 'tasten' && /laptop/.test(pfad) ? laptopTasten() : geometrie(t);
       delete t.feld;
     }
     return K;
@@ -69,5 +70,6 @@ export async function ladeModell(pfad, opt = {}) {
     g.add(m);
     g.teile[t.name] = m;
   }
+  if (/laptop$/.test(pfad)) g.teile.tasten.add(laptopSchrift(opt.bau)); /* die kleine Fassung auf dem Ring bleibt ohne: dort unlesbar */
   return g;
 }

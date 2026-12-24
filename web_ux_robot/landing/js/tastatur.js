@@ -1,4 +1,4 @@
-// Tastatur (75 %, deutsches Layout) aus Tastenkappen: Reihen → Netze, Beschriftung als leuchtende Aufdrucke
+// Tastatur (75 %, deutsches Layout) und Laptop-Tasten aus Tastenkappen: Reihen → Netze, Beschriftung als Aufdrucke
 import * as THREE from 'three';
 import { machStoff } from './stoffe.js';
 import { rund } from './teile.js';
@@ -87,9 +87,18 @@ const REIHEN = [
     ['→']
   ],
 ];
-/** Tastenkappe: abgeschrägter Kegelstumpf mit runden Kanten und flacher Mulde */
-function kappe(b, t, h = 0.0088) {
-  const n = 7, ring = (x, y, r) => {
+/** Profil einer Kappe von unten nach oben: [Höhe, Einzug, Eckradius] */
+const HOCH = [
+  [0, 0.0007, 0.0016],
+  [0.0062, 0.00165, 0.0024],
+  [0.0079, 0.0021, 0.0026],
+  [0.0085, 0.0026, 0.0024],
+  [0.0086, 0.0033, 0.0020],
+  [0.0080, 0.0068, 0.0006]
+], FLACH = [[0, 0.0011, 0.0013], [0.0015, 0.0011, 0.0013], [0.0019, 0.0015, 0.0010]];
+/** Tastenkappe mit runden Kanten und flacher Mulde; n = Punkte je Ecke */
+function kappe(b, t, L = HOCH, n = 7) {
+  const ring = (x, y, r) => {
     const P = [];
     for (const [cx, cy, w] of [[1, -1, -Math.PI / 2], [1, 1, 0], [-1, 1, Math.PI / 2], [-1, -1, Math.PI]])
       for (let i = 0; i < n; i++) {
@@ -98,21 +107,13 @@ function kappe(b, t, h = 0.0088) {
       }
     return P;
   };
-  const L = [
-    [0, 0.0007, 0.0016],
-    [0.0062, 0.00165, 0.0024],
-    [0.0079, 0.0021, 0.0026],
-    [0.0085, 0.0026, 0.0024],
-    [0.0086, 0.0033, 0.0020],
-    [0.0080, 0.0068, 0.0006]
-  ],
-    p = [],
+  const p = [],
     ao = [],
     I = [],
     m = n * 4;
   L.forEach(([z, e, r], i) => {
     for (const [x, y] of ring(b / 2 - e, t / 2 - e, r)) {
-      p.push(x, y, z * h / 0.0088);
+      p.push(x, y, z);
       ao.push(i ? (i > 1 ? 1 : 0.82) : 0.28);
     }
     if (i) for (let k = 0; k < m; k++) {
@@ -120,7 +121,7 @@ function kappe(b, t, h = 0.0088) {
       I.push(a, c, a + m, c, c + m, a + m);
     }
   });
-  p.push(0, 0, 0.00785 * h / 0.0088);
+  p.push(0, 0, L.at(-1)[0] - 0.00015);
   ao.push(1);
   const z = p.length / 3 - 1, a = (L.length - 1) * m;
   for (let k = 0; k < m; k++) I.push(a + k, a + (k + 1) % m, z);
@@ -143,6 +144,80 @@ const netz = (T) => {
   g.computeBoundingSphere();
   return g;
 };
+/** Aufdrucke: ein Bild, je Taste ein Feld. schrift [{t, x, y}] → mach(liste) = Netz mit Feldern der halben Breite a auf Höhe z, druck(farbe) = Werkstoff */
+function aufdruck(schrift, a, z) {
+  const c = document.createElement('canvas'), Z = 96, S = 16;
+  c.width = Z * S;
+  c.height = Z * Math.ceil(schrift.length / S);
+  const x2 = c.getContext('2d', { willReadFrequently: true });
+  x2.fillStyle = '#fff';
+  x2.textAlign = 'center';
+  x2.textBaseline = 'middle';
+  schrift.forEach((s, i) => {
+    const gr = s.t.length > 3 ? 27 : s.t.length > 1 ? 34 : 50;
+    x2.font = `600 ${gr}px "Plus Jakarta Sans", "DejaVu Sans", sans-serif`;
+    x2.fillText(s.t, (i % S) * Z + Z / 2, Math.floor(i / S) * Z + Z / 2 + 2);
+  });
+  const tx = new THREE.CanvasTexture(c);
+  tx.colorSpace = THREE.SRGBColorSpace;
+  tx.anisotropy = 8;
+  return {
+    mach(liste) {
+      const p = [], uv = [], I = [];
+      for (const s of liste) {
+        const i = schrift.indexOf(s), u = (i % S) * Z, v = Math.floor(i / S) * Z, o = p.length / 3, f = (q, w) => uv.push(q / c.width, 1 - w / c.height);
+        p.push(s.x - a, s.y - a, z, s.x + a, s.y - a, z, s.x + a, s.y + a, z, s.x - a, s.y + a, z);
+        f(u, v + Z);
+        f(u + Z, v + Z);
+        f(u + Z, v);
+        f(u, v);
+        I.push(o, o + 1, o + 2, o, o + 2, o + 3);
+      }
+      const q = new THREE.BufferGeometry();
+      q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      q.setIndex(I);
+      q.computeVertexNormals();
+      return q;
+    },
+    druck: (f) => new THREE.MeshBasicMaterial({ color: f, map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
+  };
+}
+/** Flache Tasten in der Mulde des Laptops (Koordinaten von m/geraete/laptop): 15 Einheiten breit, Funktionsreihe halbhoch, Pfeile als umgekehrtes T */
+const LAPTOP = { r: 0.0179, oben: 0.0697, z: 0.0119, fn: 0.55 };
+let feld;
+function laptopFeld() {
+  if (feld) return feld;
+  const { r, oben, fn } = LAPTOP, reihen = [
+    ...REIHEN.slice(0, 4).map((x) => x.slice(0, -1)),
+    [...REIHEN[4].slice(0, -3), ['⇧', 2.75]],
+    [['Strg', 1.25], ['Fn'], ['❖'], ['Alt'], ['', 5.5], ['AltGr'], ['Strg', 1.25], ['←', 1, 'halb'], ['↑', 1, 'halb'], ['→', 1, 'halb']]
+  ];
+  feld = [];
+  let y = 0;
+  reihen.forEach((reihe, i) => {
+    let x = -7.5;
+    for (const [t, b = 1, name, hoch = 1] of reihe) {
+      const h = i ? (name === 'halb' ? 0.5 : hoch) : fn, dazu = (z, v) => feld.push({ t: z, x: (x + b / 2) * r, y: oben - (y + v + h / 2) * r, b: b * r, h: h * r });
+      if (t !== null) dazu(t, name === 'halb' && t !== '↑' ? 0.5 : 0);
+      if (t === '↑') dazu('↓', 0.5);
+      x += b;
+    }
+    y += i ? 1 : fn;
+  });
+  return feld;
+}
+export function laptopTasten() {
+  return netz(laptopFeld().map((s) => ({ k: kappe(s.b, s.h, FLACH, 4), x: s.x, y: s.y }))).translate(0, 0, LAPTOP.z);
+}
+/** Beschriftung dazu; erscheint, wenn das Gerät fast aufgebaut ist */
+export function laptopSchrift(bau) {
+  const S = laptopFeld().filter((s) => s.t), { mach, druck } = aufdruck(S, 0.0052, LAPTOP.z + 0.00195), m = new THREE.Mesh(mach(S), druck('#cdd6d8'));
+  m.userData.ohneBau = true;
+  m.renderOrder = 1;
+  m.onBeforeRender = () => { m.material.opacity = bau ? Math.max(0, bau.uBau.value * 5 - 4) : 1; };
+  return m;
+}
 /** → Gruppe mit .taste{name: {m, x, y, b, z0}} und .leuchte(name, k); z = 0 auf dem Tisch, Vorderkante bei −y */
 export function baueTastatur(bau, klein) {
   const g = new THREE.Group(), fest = [], einzeln = {}, schrift = [], B = 16 * R, T = 6.2 * R;
@@ -183,59 +258,12 @@ export function baueTastatur(bau, klein) {
     g.taste[n] = { m, x: e.x, y: e.y, b: e.b, k: 0, soll: 0 };
   }
   for (const m of [bod, wanne, alles, ...Object.values(g.taste).map((t) => t.m)]) m.castShadow = m.receiveShadow = true;
-  // Aufdrucke: ein Bild, je Taste ein Feld
-  const c = document.createElement('canvas'), Z = 96, S = 16;
-  c.width = Z * S;
-  c.height = Z * Math.ceil(schrift.length / S);
-  const x2 = c.getContext('2d', { willReadFrequently: true });
-  x2.fillStyle = '#fff';
-  x2.textAlign = 'center';
-  x2.textBaseline = 'middle';
-  const mach = (liste) => {
-    const p = [], uv = [], I = [];
-    for (const s of liste) {
-      const i = schrift.indexOf(s),
-        u = (i % S) * Z,
-        v = Math.floor(i / S) * Z,
-        a = 0.0066,
-        o = p.length / 3,
-        sx = s.b > R * 1.2 && s.name !== 'enter' ? s.x - s.b / 2 + 0.0095 : s.x,
-        sy = s.y;
-      const px = s.name && !klein ? 0 : sx, py = s.name && !klein ? 0 : sy;
-      p.push(px - a, py - a, 0.00925, px + a, py - a, 0.00925, px + a, py + a, 0.00925, px - a, py + a, 0.00925);
-      const f = (q, w) => uv.push(q / c.width, 1 - w / c.height);
-      f(u, v + Z);
-      f(u + Z, v + Z);
-      f(u + Z, v);
-      f(u, v);
-      I.push(o, o + 1, o + 2, o, o + 2, o + 3);
-    }
-    const q = new THREE.BufferGeometry();
-    q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-    q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    q.setIndex(I);
-    q.computeVertexNormals();
-    return q;
-  };
-  schrift.forEach((s, i) => {
-    const gr = s.t.length > 3 ? 27 : s.t.length > 1 ? 34 : 50;
-    x2.font = `600 ${gr}px "Plus Jakarta Sans", "DejaVu Sans", sans-serif`;
-    x2.fillText(s.t, (i % S) * Z + Z / 2, Math.floor(i / S) * Z + Z / 2 + 2);
-  });
-  const tx = new THREE.CanvasTexture(c);
-  tx.colorSpace = THREE.SRGBColorSpace;
-  tx.anisotropy = 8;
-  const druck = (f) => {
-    const m = new THREE.MeshBasicMaterial({
-      map: tx,
-      transparent: true,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -2
-    });
-    m.color.set(f);
-    return m;
-  };
+  // Aufdrucke; breite Tasten tragen ihr Zeichen links
+  const { mach, druck } = aufdruck(schrift, 0.0066, 0.00925);
+  for (const s of schrift) {
+    if (s.name) s.x = s.y = 0;
+    else if (s.b > R * 1.2) s.x += 0.0095 - s.b / 2;
+  }
   const alt = new THREE.Mesh(mach(schrift.filter((s) => !s.name)), druck('#cfe9e4'));
   alt.userData.ohneBau = true;
   alt.renderOrder = 1;

@@ -89,36 +89,36 @@ export class Auftritt {
     this.g.visible = k > 0.002;
   }
 }
-/** Kleine Geräte auf den zwölf Plätzen (ab der Übersicht sichtbar) */
+/** Oberkante der Drehteller auf dem Ring */
+const TELLER = 0.004;
+/** Kleine Geräte auf den zwölf Plätzen (ab der Übersicht sichtbar). Sie stehen mit ihrem tiefsten Punkt auf dem Teller, nur Brillen schweben: frei = Abstand */
 const LAPTOP = { an: 'glas', mass: [0.3044, 0.2012], ort: [0, -0.0030, 0.102] },
   MONITOR = { mass: [0.597, 0.336], ort: [0, -0.0034, 0.3315] };
 export const KLEIN = [
-  { n: 'monitor', mass: 0.27, z: 0.004, dreh: [0, 0, 90], schirm: { ...MONITOR, bild: 'rcu' } },
-  { n: 'pad', mass: 0.95, z: 0.052, dreh: [62, 0, 90] },
+  { n: 'monitor', mass: 0.27, dreh: [0, 0, 90], schirm: { ...MONITOR, bild: 'rcu' } },
+  { n: 'pad', mass: 0.95, dreh: [62, 0, 90] },
   {
     n: 'quest',
     mass: 0.78,
-    z: 0.075,
     dreh: [8, 0, 90],
     dazu: [1, -1].map(
       (s) => ({ n: 'touch', spiegel: s < 0, ort: [0.148 * s, -0.045, 0.004], dreh: [38, 0, -10 * s], mass: 0.94 })
     )
   },
-  { n: 'ml2', mass: 0.78, z: 0.07, dreh: [0, 0, 90] },
-  { n: 'leap', mass: 1.5, z: 0.02, dreh: [0, 0, 90] },
-  { n: 'mikro', mass: 0.62, z: 0.004, dreh: [0, 0, 90] },
-  { n: 'tobii', mass: 0.86, z: 0.07, dreh: [0, 0, 90] },
-  { n: 'monitor', mass: 0.27, z: 0.004, dreh: [0, 0, 90], schirm: { ...MONITOR, bild: 'gaze' } },
-  { n: 'laptop', mass: 0.46, z: 0.005, dreh: [0, 0, 90], schirm: { ...LAPTOP, bild: 'vla_1a' } },
+  { n: 'ml2', mass: 0.78, frei: 0.042, dreh: [0, 0, 90] },
+  { n: 'leap', mass: 1.5, dreh: [0, 0, 90] },
+  { n: 'mikro', mass: 0.62, dreh: [0, 0, 90] },
+  { n: 'tobii', mass: 0.86, frei: 0.047, dreh: [0, 0, 90] },
+  { n: 'monitor', mass: 0.27, dreh: [0, 0, 90], schirm: { ...MONITOR, bild: 'gaze' } },
+  { n: 'laptop', mass: 0.46, dreh: [0, 0, 90], schirm: { ...LAPTOP, bild: 'vla_1a' } },
   {
     n: 'panel',
     mass: 0.62,
-    z: 0.068,
     dreh: [-18, 0, 90],
     schirm: { mass: [0.217, 0.136], ort: [0, -0.0022, 0], bild: 'touch' }
   },
-  { mass: 0.42, z: 0.004, dreh: [0, 0, 90], baue: async (A, bau) => baueTastatur(bau, true) },
-  { n: 'laptop', mass: 0.40, z: 0.005, dreh: [0, 0, 90], schirm: { ...LAPTOP, bild: 'remote_a' } }
+  { mass: 0.42, dreh: [0, 0, 90], baue: async (A, bau) => baueTastatur(bau, true) },
+  { n: 'laptop', mass: 0.40, dreh: [0, 0, 90], schirm: { ...LAPTOP, bild: 'remote_a' } }
 ];
 /** Eingeschalteter Bildschirm eines kleinen Geräts: die echte Oberfläche als ruhiges Bild (freigestelltes 3D-Fenster dunkel hinterlegt) */
 async function kleinerSchirm(A, g, { mass, ort, bild, an }) {
@@ -148,7 +148,6 @@ export async function ladeKlein(A) {
       g.add(h);
     }
     g.scale.setScalar(d.mass);
-    g.position.z = d.z;
     g.rotation.set(...d.dreh.map((x) => x * rad), 'ZYX');
     THREE.Object3D.prototype.add.call(A.B.plaetze[i], g);
     const o = A.klein[i];
@@ -158,6 +157,8 @@ export async function ladeKlein(A) {
     o.k = 0;
     bau.uBau.value = 0;
     g.visible = false;
+    g.updateWorldMatrix(true, true);
+    g.position.z = TELLER + (d.frei || 0) - box.setFromObject(g, true).min.z;
     g.updateWorldMatrix(true, true);
     box.setFromObject(g);
     bau.uVon.value = box.min.z - 0.004;
