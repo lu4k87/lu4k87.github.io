@@ -2,13 +2,7 @@
 // Linien sind Flächen mit echter Breite in Metern, Etiketten halten ihre Lesegröße.
 import * as THREE from 'three';
 import { klemm, misch } from './hilfe.js';
-const FONT = '"Plus Jakarta Sans", system-ui, sans-serif', MONO = '"JetBrains Mono", ui-monospace, monospace', FA_FONT = '"UX Zeichen"',
-  ZEICHEN = { 'fa-crosshairs': '\uf05b', 'fa-circle-dot': '\uf192', 'fa-arrows-down-to-line': '\ue4b8', 'fa-wind': '\uf72e', 'fa-hand': '\uf256' },
-  glyphFor = (n) => ZEICHEN[n] || '', letterSpacing = (c, px) => { if ('letterSpacing' in c) c.letterSpacing = px + 'px'; },
-  roundRect = (c, x, y, w, h, r) => {
-    c.beginPath();
-    c.roundRect(x, y, w, h, r);
-  },
+const FONT = '"Plus Jakarta Sans", system-ui, sans-serif',
   fitText = (c, t, w) => {
     if (c.measureText(t).width <= w) return t;
     while (t.length > 1 && c.measureText(t + '…').width > w) t = t.slice(0, -1);
@@ -19,15 +13,11 @@ let maske = (m) => m;
 export const setzeMaske = (f) => { maske = f; };
 const INK = Object.freeze({
   line: 0xf8fafc, info: 0x38bdf8, ok: 0x34d399, warn: 0xfbbf24, stop: 0xef4444,
-  x: 0xf87171, y: 0x4ade80, case: 0x060b18,
+  case: 0x060b18,
 });
 // Ton -> Linienfarbe. n = normal (weiss), Farbe nur für Abweichung.
 const TONE_INK = Object.freeze({ n: INK.line, info: INK.info, ok: INK.ok, warn: INK.warn, err: INK.stop });
 const TXT = { n: '#f8fafc', info: '#7dd3fc', ok: '#6ee7b7', warn: '#fcd34d', err: '#fca5a5' };
-const EDGE = {
-  n: 'rgba(226,232,240,0.45)', info: 'rgba(56,189,248,0.95)', ok: 'rgba(52,211,153,0.95)',
-  warn: 'rgba(251,191,36,0.98)', err: 'rgba(239,68,68,0.98)',
-};
 const TAU = Math.PI * 2;
 const CASE_W = 0.006;          // Kontur: 3 mm je Seite
 const CASE_OP = 0.78;
@@ -206,29 +196,32 @@ const PX_PER_M = 1500;      // 15 px Schrift = 1 cm in der Welt bei Faktor 1
 const RES = 2;
 const NEAR_M = 0.85;        // bis hier Mindestgröße, danach wächst das Etikett mit dem Abstand
 const GROW_MAX = 3.2;
-const PAD = 16;
-const F_KEY = `600 15px ${MONO}`, F_VAL = `800 40px ${FONT}`, F_UNIT = `700 22px ${FONT}`, F_SUB = `600 18px ${FONT}`;
-const F_CHIP = `700 20px ${FONT}`;
+/** Wert, Einheit, Wort darunter */
+const F_WERT = `600 34px ${FONT}`, F_EINHEIT = `500 21px ${FONT}`, F_WORT = `500 18px ${FONT}`;
 const labels = [];
 const mctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
 
-function tw(font, text, spacing = 0) {
-  mctx.font = font; letterSpacing(mctx, spacing);
+function tw(font, text) {
+  mctx.font = font;
   return mctx.measureText(text).width;
 }
-function txt(c, text, x, y, font, color, spacing = 0, outline = false, align = 'left') {
-  c.font = font; letterSpacing(c, spacing); c.textAlign = align; c.textBaseline = 'alphabetic';
-  if (outline) {
-    c.lineJoin = 'round'; c.lineWidth = Math.max(4, parseInt(font.split(' ')[1], 10) * 0.2);
-    c.strokeStyle = 'rgba(6,11,24,0.94)'; c.strokeText(text, x, y);
-  }
+/** Warnung: Schrift mit fester dunkler Kontur, vor jedem Hintergrund zu sehen */
+function txt(c, text, x, y, font, color) {
+  c.font = font; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  c.lineJoin = 'round'; c.lineWidth = Math.max(4, parseInt(font.split(' ')[1], 10) * 0.2);
+  c.strokeStyle = 'rgba(6,11,24,0.94)'; c.strokeText(text, x, y);
   c.fillStyle = color; c.fillText(text, x, y);
 }
-// Tafel: Rand rundum gleich, bei Abweichung (dev) in der Farbe des Tons
-function plate(c, x, w, h, tone, dev) {
-  roundRect(c, x + 2, 2, w - 4, h - 4, 10);
-  c.fillStyle = 'rgba(8,14,28,0.84)'; c.fill();
-  c.lineWidth = dev ? 3 : 1.5; c.strokeStyle = dev ? EDGE[tone] : EDGE.n; c.stroke();
+let hellesBild = false;
+const TXT_HELL = { n: '#0f1b24', info: '#0369a1', ok: '#047857', warn: '#92400e', err: '#b91c1c' }, tinte = (ton = 'n') => (hellesBild ? TXT_HELL : TXT)[ton];
+/** Anzeige ohne Kasten: Nur ein weicher Schein trennt die Schrift vom Bild, dunkel auf hell oder umgekehrt */
+function sanft(c, text, x, y, font, ton, seite = 'left') {
+  c.font = font; c.textAlign = seite; c.textBaseline = 'alphabetic';
+  c.fillStyle = tinte(ton);
+  c.save();
+  c.shadowColor = hellesBild ? 'rgba(236,242,242,0.95)' : 'rgba(4,12,16,0.9)'; c.shadowBlur = 14 * RES;
+  for (let i = 0; i < 4; i++) c.fillText(text, x, y);
+  c.restore();
 }
 
 // measure() -> [Breite, Hoehe] in px; draw(ctx, w, h, data, label)
@@ -239,7 +232,7 @@ function makeLabel(measure, draw) {
   const sprite = new THREE.Sprite(maske(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false })));
   sprite.renderOrder = ORDER.label;
   sprite.frustumCulled = false;      // versetzte Etiketten (place dx) liegen neben ihrem Ankerpunkt
-  const L = { sprite, w: 1, h: 1, ax: 0.5, ay: 0, dx: 0, size: 1, data: null, free: false };
+  const L = { sprite, w: 1, h: 1, ax: 0.5, ay: 0, dx: 0, size: 1, data: null };
   // Anker im Etikett (0..1) + Versatz nach rechts im Bild in m (wächst mit dem Etikett)
   L.place = (ax, ay, dx = 0) => {
     L.ax = ax; L.ay = ay; L.dx = dx;
@@ -269,30 +262,26 @@ function makeLabel(measure, draw) {
 }
 const widest = (samples, fn) => samples.reduce((m, s) => Math.max(m, fn(s)), 0);
 
-// Kennzahl: Schlüssel (+ Icon) / grosser Wert + Einheit / Zusatzzeile.
-// samples = breiteste Inhalte [{ key, icon, value, unit, sub }] -> feste Tafelgröße.
-// set({ key, icon, value, unit, sub, tone, dev })
-function kvLabel(samples) {
-  const hasSub = samples.some((s) => s.sub);
-  const width = (s) => Math.max(tw(F_KEY, s.key, 1.5) + (s.icon ? 26 : 0),
-    tw(F_VAL, s.value) + (s.unit ? 8 + tw(F_UNIT, s.unit) : 0), s.sub ? tw(F_SUB, s.sub) : 0);
-  return makeLabel(
-    () => [widest(samples, width) + PAD * 2, PAD + 16 + 42 + (hasSub ? 26 : 0) + PAD - 2],
-    (c, w, h, d) => {
-      const tone = d.tone || 'n', icon = d.icon ? glyphFor(d.icon) : '';
-      plate(c, 0, w, h, tone, !!d.dev);
-      let x = PAD;
-      if (icon) { txt(c, icon, x, PAD + 14, `900 15px ${FA_FONT}`, TXT[tone]); x += 26; }
-      c.font = F_KEY;
-      txt(c, fitText(c, d.key, w - PAD - x), x, PAD + 13, F_KEY, TXT.n, 1.5);
-      txt(c, d.value, PAD, PAD + 52, F_VAL, TXT[tone]);
-      if (d.unit) txt(c, d.unit, PAD + tw(F_VAL, d.value) + 8, PAD + 52, F_UNIT, TXT[tone]);
-      c.font = F_SUB;
-      if (d.sub) txt(c, fitText(c, d.sub, w - PAD * 2), PAD, PAD + 76, F_SUB, TXT.n);
-    });
+// Kennzahl ohne Kasten: Wert + Einheit, darunter ein Wort, beim Greifer darunter sein Zustand mit Punkt.
+// samples = breiteste Inhalte -> feste Größe; set({ value, unit, wort, zustand, an, tone, dev })
+function wertLabel(samples) {
+  const zwei = samples.some((s) => s.zustand),
+    breit = (s) => Math.max(tw(F_WERT, s.value) + 7 + tw(F_EINHEIT, s.unit), tw(F_WORT, s.wort), s.zustand ? 20 + tw(F_WORT, s.zustand) : 0);
+  return makeLabel(() => [widest(samples, breit) + 36, zwei ? 111 : 84], (c, w, h, d) => {
+    sanft(c, d.value, 18, 42, F_WERT, d.tone);
+    sanft(c, d.unit, 25 + tw(F_WERT, d.value), 42, F_EINHEIT, d.tone);
+    sanft(c, d.wort, 18, 66, F_WORT, d.tone);
+    if (!d.zustand) return;
+    c.beginPath();
+    c.arc(24, 87, 5, 0, TAU);
+    c.lineWidth = 1.6;
+    c.fillStyle = c.strokeStyle = tinte(d.an ? 'info' : 'n');
+    d.an ? c.fill() : c.stroke();
+    sanft(c, d.zustand, 38, 93, F_WORT);
+  });
 }
 
-// Freier Text mit dunkler Kontur, ohne Tafel. samples [{ text, sub }]; set({ text, sub, tone })
+// Freier Text in der Mitte: Warnung (tone) mit fester Kontur, Hinweis leise. samples [{ text, sub }]; set({ text, sub, tone })
 function bareLabel(samples, { size = 30, weight = 800 } = {}) {
   const font = `${weight} ${size}px ${FONT}`, subSize = Math.max(17, Math.round(size * 0.6)), subFont = `600 ${subSize}px ${FONT}`;
   const hasSub = samples.some((s) => s.sub);
@@ -301,38 +290,22 @@ function bareLabel(samples, { size = 30, weight = 800 } = {}) {
       size * 1.3 + (hasSub ? subSize * 1.45 : 0) + 8],
     (c, w, h, d) => {
       if (!d.text) return;
-      c.font = font;
-      txt(c, fitText(c, d.text, w - 12), w / 2, size * 1.05 + 2, font, TXT[d.tone || 'n'], 0, true, 'center');
-      c.font = subFont;
-      if (d.sub) txt(c, fitText(c, d.sub, w - 12), w / 2, size * 1.05 + 2 + subSize * 1.4, subFont, TXT.n, 0, true, 'center');
-    });
-}
-
-// Kleine Marke: Icon + Text; die Tafel ist so breit wie der Text und liegt auf der
-// Seite des Ankers. samples [{ icon, text }]; set({ icon, text, tone, dev })
-function chipLabel(samples) {
-  const width = (s) => tw(F_CHIP, s.text) + (s.icon ? 30 : 0) + 28;
-  return makeLabel(
-    () => [widest(samples, width), 42],
-    (c, w, h, d, L) => {
-      if (!d.text) return;
-      const tone = d.tone || 'n', icon = d.icon ? glyphFor(d.icon) : '';
-      const cw = Math.min(w, Math.ceil(width(d)));
-      const x0 = L.ax > 0.75 ? w - cw : L.ax < 0.25 ? 0 : (w - cw) / 2;
-      plate(c, x0, cw, h, tone, !!d.dev);
-      let x = x0 + 14;
-      if (icon) { txt(c, icon, x, 28, `900 17px ${FA_FONT}`, TXT[tone]); x += 30; }
-      c.font = F_CHIP;
-      txt(c, fitText(c, d.text, x0 + cw - 14 - x), x, 28, F_CHIP, TXT[tone]);
+      const zeile = (t, y, f, ton) => {
+        c.font = f;
+        t = fitText(c, t, w - 12);
+        d.tone ? txt(c, t, w / 2, y, f, TXT[ton]) : sanft(c, t, w / 2, y, f, 'n', 'center');
+      };
+      zeile(d.text, size * 1.05 + 2, font, d.tone);
+      if (d.sub) zeile(d.sub, size * 1.05 + 2 + subSize * 1.4, subFont, 'n');
     });
 }
 
 // Webfonts laden, dann alle Etiketten neu vermessen und zeichnen (vorher misst
 // der Canvas mit der Ersatzschrift -> falsche Breiten).
-function whenLabelFonts(done) {
+function whenLabelFonts() {
   if (!document.fonts?.load) return;
-  Promise.all([F_KEY, F_VAL, F_UNIT, F_SUB, F_CHIP, `900 15px ${FA_FONT}`].map((f) => document.fonts.load(f).catch(() => null)))
-    .then(() => { for (const L of labels) L.layout(); done(); });
+  Promise.all([F_WERT, F_EINHEIT, F_WORT].map((f) => document.fonts.load(f).catch(() => null)))
+    .then(() => { for (const L of labels) L.layout(); });
 }
 
 // Je Bild: Etiketten auf Lesegröße halten und entzerren. boost = Faktor der Ansicht
@@ -353,12 +326,12 @@ function settle(L, camera) {
   const cx = L.ax - L.dx * PX_PER_M / L.w;
   tmpView.copy(tmpLabel).applyMatrix4(viewMat);
   const depth = -tmpView.z, e = camera.projectionMatrix.elements;
-  if (L.free || depth < 0.05 || nRects >= MAX_RECTS) { L.sprite.center.set(cx, L.ay); return; }
+  if (depth < 0.05 || nRects >= MAX_RECTS) { L.sprite.center.set(cx, L.ay); return; }
   const w = L.sprite.scale.x * e[0] / depth, h = L.sprite.scale.y * e[5] / depth;
   let x0 = tmpView.x * e[0] / depth - cx * w;
   const x1 = x0 + w;
   let y0 = tmpView.y * e[5] / depth - L.ay * h, lift = 0;
-  for (let pass = 0; pass < 4 && !L.auf; pass++) {
+  for (let pass = 0; pass < 4; pass++) {
     let moved = false;
     for (let i = 0; i < nRects; i++) {
       const k = i * 4;
@@ -369,16 +342,12 @@ function settle(L, camera) {
     }
     if (!moved) break;
   }
-  // rahmen = Platz im Brillenglas [x0, y0, x1, y1] im Bild (-1…1): Die Karte bleibt ganz darin, der Rand schneidet sie nie an; darueber = Marke, die über ihr noch Platz braucht
+  // rahmen = Platz im Brillenglas [x0, y0, x1, y1] im Bild (-1…1): Die Anzeige bleibt ganz darin, der Rand schneidet sie nie an
   let seit = 0;
   if (L.rahmen) {
-    // auf = Karte, über der diese Marke fest sitzt: Beide weichen zusammen aus, sonst springt die Marke auf die andere Seite
-    if (L.auf) { x0 = L.auf.bei[0]; y0 = L.auf.bei[1]; lift = y0 - (tmpView.y * e[5] / depth - L.ay * h); seit = x0 - (tmpView.x * e[0] / depth - cx * w); }
-    const [a, b, c, d] = L.rahmen, oben = d + e[9] - (L.darueber ? h * L.darueber.h / L.h + GAP_NDC * 1.5 : 0),
-      nx = Math.max(a + e[8], Math.min(x0, c + e[8] - w)), ny = Math.max(b + e[9], Math.min(y0, oben - h));
-    seit += nx - x0; lift += ny - y0;
+    const [a, b, c, d] = L.rahmen, nx = Math.max(a + e[8], Math.min(x0, c + e[8] - w)), ny = Math.max(b + e[9], Math.min(y0, d + e[9] - h));
+    seit = nx - x0; lift += ny - y0;
     x0 = nx; y0 = ny;
-    L.bei = [x0, y0 + h + GAP_NDC * 1.4];
   }
   L.sprite.center.set(cx - seit / w, L.ay - lift / h);
   const k = nRects++ * 4;
@@ -406,7 +375,7 @@ const TISCH = { x0: -0.082, x1: 1.118, y: 0.40 }, SURF_Z = 0.002, REICH = 0.44, 
   /** Gelenkgrenzen des Arms in rad */
   GRENZEN = [[-6.283, 6.283], [-2.618, 2.618], [-0.061, 5.236], [-6.283, 6.283], [-2.164, 2.164], [-6.283, 6.283]];
 export class MrBild {
-  constructor(basis) {
+  constructor() {
     const g = this.g = new THREE.Group(), v = this.v = {}, put = (p, x = 0, y = 0, z = SURF_Z) => {
       p.obj.position.set(x, y, z);
       g.add(p.obj);
@@ -417,53 +386,42 @@ export class MrBild {
       return l;
     };
     beginne();
-    // Arbeitsfläche: Eckwinkel der Tischplatte, Achsen X/Y, Güte der Ausrichtung
+    // Arbeitsfläche: Eckwinkel der Tischplatte, Güte der Ausrichtung
     const ecken = [], leg = 0.09, { x0, x1, y } = TISCH;
     for (const [x, sx] of [[x0, 1], [x1, -1]]) for (const [w, sy] of [[-y, 1], [y, -1]]) ecken.push(x, w, x + sx * leg, w, x, w, x, w + sy * leg);
-    put(segLines(8, INK.line, { opacity: 0.95 }).set(ecken, 0.005));
-    const pfeil = (a, b, farbe) => {
-      const w = Math.atan2(b, a), h = (s) => [a, b, a - Math.cos(w + s * 0.5) * 0.022, b - Math.sin(w + s * 0.5) * 0.022];
-      return segLines(3, farbe).set([0, 0, a, b, ...h(1), ...h(-1)], 0.004);
-    };
-    put(pfeil(0.16, 0, INK.x));
-    put(pfeil(0, 0.16, INK.y));
-    for (const [text, a, b] of [['X', 0.2, 0], ['Y', 0, 0.2]]) etikett(bareLabel([{ text }], { size: 22 }).place(0.5, 0.5).set({ text }), a, b, 0.014).free = true;
-    const gut = { icon: 'fa-crosshairs', text: 'Aligned ±4 mm' };
-    v.aus = etikett(chipLabel([gut]).set(gut), 0.47, -0.33, 0.014);
+    put(segLines(8, INK.line, { opacity: 0.45 }).set(ecken, 0.0024));
+    v.aus = etikett(wertLabel([{ value: '±4', unit: 'mm', wort: 'aligned' }]), 0.47, -0.33, 0.014);
     // Reichweite auf dem Tisch
-    put(band(AUSSEN - 0.08, AUSSEN, 0, 0.5, INK.info));
-    put(arcLine(INK.line, { opacity: 0.92 }).set(AUSSEN, 0.004));
-    put(dashRing(INNEN, 0.003, 36, 0.5, INK.line, { opacity: 0.8 }));
+    put(band(AUSSEN - 0.05, AUSSEN, 0, 0.2, INK.info));
+    put(arcLine(INK.line, { opacity: 0.5 }).set(AUSSEN, 0.002));
     v.dreh = new THREE.Group();
     v.dreh.position.z = SURF_Z;
-    v.dreh.add(segLines(1, INK.line, { opacity: 0.6 }).set([INNEN, 0, AUSSEN, 0], 0.0022).obj);
-    v.marke = arcLine(INK.info, { seg: 16 }).set(AUSSEN + 0.014, 0.012, -0.22, 0.22);
+    v.dreh.add(segLines(1, INK.line, { opacity: 0.28 }).set([INNEN, 0, AUSSEN, 0], 0.0014).obj);
+    v.marke = arcLine(INK.info, { seg: 16, opacity: 0.75 }).set(AUSSEN + 0.009, 0.004, -0.13, 0.13);
     v.dreh.add(v.marke.obj);
     g.add(v.dreh);
-    v.punkt = put(dot(0.009, INK.line));
-    v.reich = etikett(kvLabel([{ key: 'REACH USED', icon: 'fa-circle-dot', value: '100', unit: '%', sub: '440 mm left' }]));
+    v.punkt = put(dot(0.0045, INK.line));
+    v.reich = etikett(wertLabel([{ value: '100', unit: '%', wort: 'of reach used' }]));
     // Greiferspitze: Lot, Ringe, Abstand zur Grenze, Greifer
-    v.lot = rod(0.0013, INK.line, { opacity: 0.95 });
-    v.grenz = rod(0.0022, INK.warn);
+    v.lot = rod(0.0008, INK.line, { opacity: 0.6 });
+    v.grenz = rod(0.0013, INK.warn, { opacity: 0.8 });
     v.fuss = new THREE.Group();
-    v.fi = arcLine(INK.line, { seg: 32 }).set(0.012, 0.004);
-    v.fa = arcLine(INK.line, { opacity: 0.85, seg: 64 });
-    v.fs = segLines(4, INK.line, { opacity: 0.9 });
-    v.fuss.add(v.fi.obj, v.fa.obj, v.fs.obj);
-    v.gr = arcLine(INK.info, { seg: 32 }).set(0.02, 0.003);
-    v.z = kvLabel([{ key: 'TO Z LIMIT', icon: 'fa-arrows-down-to-line', value: '-888', unit: 'mm', sub: 'Nozzle Z -888 mm' }]).place(0, 0, 0.05);
-    v.griff = chipLabel([{ icon: 'fa-wind', text: 'Suction off' }]).place(0, 0, 0.05);
-    g.add(v.lot.obj, v.grenz.obj, v.fuss, v.gr.obj, v.z.sprite, v.griff.sprite);
+    v.fi = arcLine(INK.line, { seg: 32, opacity: 0.7 }).set(0.01, 0.002);
+    v.fa = arcLine(INK.line, { opacity: 0.4, seg: 64 });
+    v.fuss.add(v.fi.obj, v.fa.obj);
+    v.gr = arcLine(INK.info, { seg: 32, opacity: 0.6 }).set(0.017, 0.0016);
+    v.z = wertLabel([{ value: '-888', unit: 'mm', wort: 'above Z limit', zustand: 'Suction off' }]).place(0, 0, 0.05);
+    g.add(v.lot.obj, v.grenz.obj, v.fuss, v.gr.obj, v.z.sprite);
     // Statusring um die Basis
-    v.hb = put(band(INNEN, INNEN + 0.09, 0.75, 0, INK.line));
-    v.hr = put(arcLine(INK.line, { opacity: 0.95, cased: false, seg: 64 }).set(INNEN, 0.003));
+    v.hb = put(band(INNEN, INNEN + 0.05, 0.34, 0, INK.line));
+    v.hr = put(arcLine(INK.line, { opacity: 0.7, cased: false, seg: 64 }).set(INNEN, 0.002));
     const halt = { text: 'E-STOP', sub: 'Reset at the PC', tone: 'err' };
     v.stopp = etikett(bareLabel([halt], { size: 44 }).place(0.5, 1).set(halt), INNEN + 0.06, 0, 0.03);
     v.stopp.sprite.visible = false;
     // Abstandslinie
     put(dashRing(PROX, 0.005, 72, 0.55, INK.line, { opacity: 0.85 }));
     const frei = { text: 'Keep-out while moving', sub: '0.69 m around the base · hint only' };
-    v.frei = etikett(bareLabel([frei], { size: 24 }).set(frei), 0, 0, 0.02);
+    v.frei = etikett(bareLabel([frei], { size: 24, weight: 600 }).set(frei), 0, 0, 0.02);
     // Gelenkgrenzen: nur Gelenke kurz vor ihrer Grenze
     v.gel = GRENZEN.map(([lo, hi], i) => {
       const h = new THREE.Group(), b = arcLine(INK.line, { opacity: 0.9, seg: 64, top: true }).set(0.078, 0.004, lo, Math.min(hi, lo + TAU)), zone = (a, e) => {
@@ -480,13 +438,18 @@ export class MrBild {
     });
     this.alt = {};
     this.M = new THREE.Matrix4();
-    const f = new FontFace('UX Zeichen', `url(${basis}ui/zeichen.woff2)`);
-    f.load().then((x) => document.fonts.add(x)).catch(() => null).then(() => whenLabelFonts(() => { }));
+    whenLabelFonts();
   }
   /** p Greiferspitze (m) · M, q Gelenklagen und -winkel · lage 'idle' | 'moving' | 'estop' · gegriffen · glas 1 = Blick durch die Gläser, 0 = Brille am Auge · w Winkel der Kamera um die Basis */
-  bild({ p, M, q, lage, gegriffen, hell, glas = 0, w: kw = 0 }) {
+  bild({ p, M, q, lage, gegriffen, hell, kontur, glas = 0, w: kw = 0 }) {
     const { v, alt } = this, az = Math.atan2(p.y, p.x), frei = REICH - Math.hypot(p.x, p.y, p.z - SCHULTER), pct = Math.round(klemm(1 - frei / REICH) * 100), knapp = frei < 0.03;
-    setCasing(hell > 0.5);
+    setCasing(kontur > 0.5);
+    if (hellesBild !== hell > 0.5 || !alt.a) {
+      hellesBild = hell > 0.5;
+      alt.r = alt.z = null;
+      alt.a = v.aus.set({ value: '±4', unit: 'mm', wort: 'aligned' });
+      v.frei.set(v.frei.data);
+    }
     v.dreh.rotation.z = az;
     v.punkt.obj.position.set(p.x, p.y, SURF_Z + 0.0004);
     // durch die Gläser gesehen steht die Karte neben der Basis im linken Glas, sonst außen am Reichweiten-Ring; Marken am Rand des Tischs gehören in die volle Ansicht
@@ -498,41 +461,31 @@ export class MrBild {
       alt.r = kr;
       v.marke.mat.color.setHex(knapp ? INK.warn : INK.info);
       v.punkt.mat.color.setHex(knapp ? INK.warn : INK.line);
-      v.reich.set({ key: 'REACH USED', icon: 'fa-circle-dot', value: `${pct}`, unit: '%', sub: `${l} mm left`, tone: knapp ? 'warn' : 'n', dev: knapp });
+      v.reich.set({ value: `${pct}`, unit: '%', wort: 'of reach used', tone: knapp ? 'warn' : 'n', dev: knapp });
     }
     v.lot.span(p.x, p.y, SURF_Z, p.x, p.y, p.z);
     v.grenz.span(p.x, p.y, SURF_Z, p.x, p.y, Z_GRENZE);
     v.gr.obj.position.set(p.x, p.y, Z_GRENZE);
     v.fuss.position.set(p.x, p.y, SURF_Z + 0.001);
-    const r = 0.024 + Math.max(0, p.z) * 0.3;
+    const r = Math.min(0.036, 0.024 + Math.max(0, p.z) * 0.3);
     if (Math.abs(r - (alt.f || 0)) > 0.0005) {
       alt.f = r;
-      v.fa.set(r, 0.003);
-      const S = [];
-      for (let i = 0; i < 4; i++) {
-        const a = i * Math.PI / 2 + Math.PI / 4, c = Math.cos(a), s = Math.sin(a);
-        S.push(c * (r + 0.006), s * (r + 0.006), c * (r + 0.022), s * (r + 0.022));
-      }
-      v.fs.set(S, 0.003);
+      v.fa.set(r, 0.0014);
     }
     v.z.sprite.position.set(p.x, p.y, Math.max(0.045, p.z * 0.5));
-    v.griff.sprite.position.set(p.x, p.y, p.z + 0.01);
     const z = Math.round(p.z * 1000), tief = p.z < Z_GRENZE + 0.02;
-    if (z !== alt.z) {
+    if (z !== alt.z || gegriffen !== alt.g) {
       alt.z = z;
-      for (const x of [v.fi, v.fa, v.fs]) x.mat.color.setHex(tief ? INK.warn : INK.line);
-      v.gr.mat.color.setHex(tief ? INK.warn : INK.info);
-      v.z.set({ key: 'TO Z LIMIT', icon: 'fa-arrows-down-to-line', value: `${z - 10}`, unit: 'mm', sub: `Nozzle Z ${z} mm`, tone: tief ? 'warn' : 'n', dev: tief });
-    }
-    if (gegriffen !== alt.g) {
       alt.g = gegriffen;
-      v.griff.set({ icon: 'fa-wind', text: gegriffen ? 'Suction on' : 'Suction off', tone: gegriffen ? 'info' : 'n', dev: gegriffen });
+      for (const x of [v.fi, v.fa]) x.mat.color.setHex(tief ? INK.warn : INK.line);
+      v.gr.mat.color.setHex(tief ? INK.warn : INK.info);
+      v.z.set({ value: `${z - 10}`, unit: 'mm', wort: 'above Z limit', zustand: gegriffen ? 'Suction on' : 'Suction off', an: gegriffen, tone: tief ? 'warn' : 'n', dev: tief });
     }
     if (lage !== alt.l) {
       alt.l = lage;
       const f = TONE_INK[lage === 'estop' ? 'err' : lage === 'moving' ? 'ok' : 'n'];
       v.hb.mat.color.setHex(f);
-      v.hb.mat.opacity = lage === 'idle' ? 0.55 : 1;
+      v.hb.mat.opacity = { estop: 1, moving: 0.8 }[lage] || 0.55;
       v.hr.mat.color.setHex(f);
       v.stopp.sprite.visible = lage === 'estop';
     }
@@ -555,17 +508,15 @@ export class MrBild {
   stelle(w) {
     this.v.frei.sprite.position.set(Math.cos(w - 0.1) * (PROX - 0.05), Math.sin(w - 0.1) * (PROX - 0.05), 0.02);
   }
-  /** Platz der Karten in den Gläsern [x0, y0, x1, y1] im Bild (-1…1) */
+  /** Platz der Anzeigen im Glas [x0, y0, x1, y1] im Bild (-1…1): Reichweite links, Greifer rechts */
   rahmen(links, rechts) {
-    const { reich, z, griff } = this.v;
+    const { reich, z } = this.v;
     reich.rahmen = links;
-    z.rahmen = griff.rahmen = rechts;
-    z.darueber = griff;
-    griff.auf = z;
-    for (const L of [reich, z, griff]) L.sprite.name = 'karte';
+    z.rahmen = rechts;
+    for (const L of [reich, z]) L.sprite.name = 'karte';
   }
-  /** Faktor für groesse(), bei dem die Abstandskarte in der Entfernung d (m) genau b (m) breit ist */
-  faktor(b, d) { return b / (this.v.z.w / PX_PER_M * this.v.z.size * Math.min(GROW_MAX, Math.max(1, d / NEAR_M))); }
+  /** Faktor für groesse(), bei dem ein Schrift-px in der Entfernung d (m) genau m Meter groß ist */
+  faktor(m, d) { return m * PX_PER_M / Math.min(GROW_MAX, Math.max(1, d / NEAR_M)); }
   /** Etiketten auf Lesegröße halten und entzerren */
   groesse(K, faktor = 1) { scaleLabels(K, faktor); }
 }

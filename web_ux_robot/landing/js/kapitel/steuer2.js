@@ -350,14 +350,16 @@ export const vr = {
   },
 };
 
-// ── Mixed Reality: Einblendungen nur dort, wo das Brillenglas davor liegt ──
-/** Umriss des rechten Glases der Magic Leap 2 in mm (x ab Brillenmitte, z ab Glasmitte), wie im Gerätemodell ml2.bin: Kreis mit 22,6 mm Radius um x = 33 */
-const UMRISS = Array.from({ length: 24 }, (_, i) => [33 + 22.6 * Math.cos(i * Math.PI / 12), 22.6 * Math.sin(i * Math.PI / 12)]),
-  /** Bildfeld des Umrisses in mm · Mitte eines Glases und Tiefe y der Glasebene · Breite der Brille (m) */
-  FELD = { b: 80, h: 64 }, GLASMITTE = 33, GLASTIEF = 3, BREITE = 0.15;
-/** Abstand zum Glasrand als kleines Bild (0,5 = Rand, ±8 mm): Die Maske folgt dem echten Glas statt einem Rechteck */
+// ── Mixed Reality: Einblendungen nur dort, wo das Glas davor liegt ──
+/** Umriss des breiten Glases in mm (x ab Brillenmitte, z ab Glasmitte): ein Glas über beide Augen, unten für die Nase ausgespart. Beim Aufsetzen tritt es an die Stelle der zwei runden Gläser des Geräts (User 2026-12-24) */
+const UMRISS = ((r) => [...r, ...r.slice(1, -1).reverse().map(([x, z]) => [-x, z])])([[0, 23.4], [4.5, 23.4], [9, 23.3], [13.5, 23.3], [18, 23.2], [22.6, 23], [27.1, 22.9], [31.6, 22.6], [36.1, 22.4], [40.5, 21.6], [44.8, 20.1], [48.6, 17.8], [51.8, 14.6], [54.1, 10.8], [55.5, 6.5], [56, 2], [55.8, -2.5], [54.9, -6.9], [53.2, -11.1], [50.8, -14.9], [47.5, -18], [43.6, -20.3], [39.4, -21.8], [34.9, -22.4], [30.4, -22.4], [25.9, -21.9], [21.6, -20.6], [17.6, -18.5], [14.2, -15.5], [11.4, -12], [8.6, -8.5], [4.5, -6.8], [0, -6.2]]),
+  /** Bildfeld der rechten Hälfte in mm · Tiefe y der Glasebene · Breite der Brille (m) */
+  FELD = { b: 80, h: 64 }, GLASTIEF = 3, BREITE = 0.15,
+  /** weicher Linienzug durch den Umriss (mm) */
+  glasrand = (tiefe = 0) => new THREE.CatmullRomCurve3(UMRISS.map(([x, z]) => (tiefe ? new V(x, tiefe, z) : new V(x, z, 0))), true, 'centripetal');
+/** Abstand zum Glasrand als kleines Bild (0,5 = Rand, ±8 mm), rechte Hälfte: Die Maske folgt dem echten Glas statt einem Rechteck */
 function glasbild() {
-  const b = 160, h = 128, P = new THREE.CatmullRomCurve3(UMRISS.map(([x, z]) => new V(x, z, 0)), true, 'centripetal').getPoints(240), D = new Uint8Array(b * h);
+  const b = 160, h = 128, P = glasrand().getPoints(240), D = new Uint8Array(b * h);
   for (let j = 0; j < h; j++) for (let i = 0; i < b; i++) {
     const x = (i + 0.5) / b * FELD.b, z = (j + 0.5) / h * FELD.h - FELD.h / 2;
     let d = 1e9, drin = false;
@@ -374,15 +376,18 @@ function glasbild() {
   t.needsUpdate = true;
   return t;
 }
+/** Shader: Abstand vom Glasrand in mm an der Stelle q (mm ab Brillenmitte), innen positiv */
+const RAND = `uniform sampler2D tGlas; float zumRand(vec2 q){ vec2 u=vec2(abs(q.x)/${FELD.b}.,q.y/${FELD.h}.+.5); vec2 r=step(vec2(0.),u)*step(u,vec2(1.)); return mix(-8.,(texture2D(tGlas,u).r-.5)*16.,r.x*r.y); }`;
 const maske = {
-  uGlas: { value: [new THREE.Matrix3(), new THREE.Matrix3()] },
+  uGlas: { value: new THREE.Matrix3() },
   tGlas: { value: null },
   uAlles: { value: 0 },
   uText: { value: new THREE.Vector2(-2, -1) },
   uK: { value: 0 }
 };
-const GLAS = `uniform mat3 uGlas[2]; uniform sampler2D tGlas; uniform vec2 uText; uniform float uAlles;
-float glas(){ float k=uAlles; for(int i=0;i<2;i++){ vec3 q=uGlas[i]*vec3(gl_FragCoord.xy,1.); vec2 u=vec2((q.x/q.z+${GLASMITTE}.)/${FELD.b}.,q.y/q.z/${FELD.h}.+.5); vec2 r=step(vec2(0.),u)*step(u,vec2(1.)); k=max(k,r.x*r.y*smoothstep(.2,.7,(texture2D(tGlas,u).r-.5)*16.)); } return k*smoothstep(uText.x,uText.y,gl_FragCoord.x); }`;
+/* Einblendungen laufen zum Glasrand hin weich aus, statt hart abgeschnitten zu enden */
+const GLAS = `uniform mat3 uGlas; uniform vec2 uText; uniform float uAlles; ${RAND}
+float glas(){ vec3 q=uGlas*vec3(gl_FragCoord.xy,1.); return max(uAlles,smoothstep(.4,5.5,zumRand(q.xy/q.z)))*smoothstep(uText.x,uText.y,gl_FragCoord.x); }`;
 function maskiere(m) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, maske);
@@ -395,10 +400,40 @@ function maskiere(m) {
   return m;
 }
 
+/** nur die Front des Geräts: Bügel und Kopfband liefen neben dem Auge vorbei quer über den Text */
+const AUS = ['buegel', 'fuge', 'kopfband'];
+/** Ein Glas über beide Augen: feine Metallkante, oben leicht getönt, am Rand ein Hauch Spiegelung */
+function breitesGlas() {
+  const G = new THREE.Group(), kante = new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(0.56, 0.53, 0.52), metalness: 1, roughness: 0.3, transparent: true }),
+    rohr = new THREE.Mesh(new THREE.TubeGeometry(glasrand(GLASTIEF), 260, 0.42, 14, true).scale(1e-3, 1e-3, 1e-3), kante),
+    scheibe = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.17).rotateX(Math.PI / 2), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
+      uniforms: { tGlas: maske.tGlas, uK: { value: 0 }, uHell: { value: 0 } },
+      vertexShader: 'varying vec2 q; void main(){ q=position.xz*1000.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `varying vec2 q; uniform float uK,uHell; ${RAND}
+        void main(){ float d=zumRand(q), oben=smoothstep(-8.,24.,q.y);
+          float a=d>0.?oben*mix(.30,.13,uHell)+.12*exp(-d/3.):smoothstep(-8.,-6.,d)*exp(d/2.6)*mix(.4,.16,uHell);
+          gl_FragColor=vec4(mix(vec3(.02,.06,.07),vec3(.10,.17,.18),uHell),a*uK); }`
+    }));
+  scheibe.name = 'glas';
+  scheibe.position.y = GLASTIEF * 1e-3;
+  scheibe.renderOrder = 4;
+  G.add(rohr, scheibe);
+  G.traverse((o) => { o.userData.ohneBau = true; });
+  /** k Deckung 0–1 · hell helles Theme */
+  G.zeige = (k, hell) => {
+    G.visible = k > 0.004;
+    kante.opacity = k;
+    scheibe.material.uniforms.uK.value = k;
+    scheibe.material.uniforms.uHell.value = hell;
+  };
+  return G;
+}
+
 export const mr = {
   dicht: 0.95,
   schmal: 1.1,
-  /* von vorn über den Tisch: Basis hinter dem linken, Greifer hinter dem rechten Glas, beide Gläser ganz im Bild */
+  /* von vorn über den Tisch: Basis links, Greifer rechts im Glas, das Glas ganz im Bild */
   kamera: [
     { c: [0.48, -2.02, 0.92], t: [0.125, 0.0, 0.165], f: 27, b: 0.0, fo: 2.1 },
     { c: [0.63, -1.96, 0.88], t: [0.125, 0.0, 0.165], f: 27, b: 0.0, fo: 2.1 }
@@ -411,41 +446,39 @@ export const mr = {
     A.B.dinge.add(O);
     const m = await P.lade('ml2', { in: O });
     P.bau.uForm.value.set(0, 0.014);
-    /* nur die Front: Bügel und Kopfband liefen neben dem Auge vorbei quer über den Text */
-    for (const n of ['buegel', 'fuge', 'kopfband']) m.teile[n].visible = false;
-    /* Von innen säße die breite Stirnblende als schwarzer Balken vor dem Arm: Beim Aufsetzen bleibt davon eine Lichtkontur, fest bleiben die schmalen Glasränder mit Steg */
-    const fest = ['rahmen', 'innen', 'eckkamera', 'kameraring', 'kamera', 'blende'].map((n) => m.teile[n]),
-      kontur = schein(m.teile.rahmen.geometry, 'float f=1.-abs(dot(n,v)); a=uK*(.012+.42*pow(f,5.))*mix(1.,2.2,uHell); c=mix(uF,vec3(1.),.25*(1.-uHell));', { k: 0, ordnung: 3 });
-    for (const t of fest) t.material.transparent = true;
-    m.add(kontur);
-    /* klare Gläser: Klarlack und Umgebungsspiegelung lagen als weiße Schlieren über den Einblendungen */
-    Object.assign(m.teile.glas.material, { clearcoat: 0, envMapIntensity: 0.1, specularIntensity: 0.15, opacity: 0.07 });
+    /* Beim Aufsetzen blendet das Gerät ganz aus: Von innen säßen Stirnblende, Ringe und Nasenbügel schwer vor dem Arm */
+    const geraet = Object.values(m.teile);
+    for (const t of geraet) t.material.transparent = true;
+    /* klares Glas: Klarlack und Umgebungsspiegelung lagen als weiße Schlieren über den Einblendungen */
+    Object.assign(m.teile.glas.material, { clearcoat: 0, envMapIntensity: 0.1, specularIntensity: 0.15 });
     m.teile.glas.material.color.setRGB(0.05, 0.09, 0.1);
+    maske.tGlas.value = glasbild();
+    const glas = breitesGlas();
+    m.add(glas);
     let regler = +k.el.querySelector('[data-regler]').value / 100; /* die Brille ist entweder davor oder am Auge: dazwischen läuft das Aufsetzen als Bewegung ab, nie als Standbild */
     const weg = (r) => (r < 0.74 ? r / 0.74 * 0.67 : misch(0.96, 1, (r - 0.74) / 0.26));
     let zeigt = weg(regler);
     const ZF = { k: zeigt };
     // Einblendungen der echten Oberfläche; sichtbar nur, wo ein Glas davor liegt
-    maske.tGlas.value = glasbild();
     setzeMaske(maskiere);
-    const E = new MrBild(A.basis), QU = { p: null, M: A.arm.M, q: A.arm.q };
+    const E = new MrBild(), QU = { p: null, M: A.arm.M, q: A.arm.q };
     G.add(E.g);
     const schau = new V(), ort = new V(), re = new V(), ob = new V(), nv = new V(), p2 = new V(), o = new V(), x = new V(), y = new V(),
       bild = new THREE.Matrix4(), c4 = [0, 0, 0].map(() => new THREE.Vector4());
-    /** Glas i: Bildpunkt → Ort auf dem Glas in mm (Ebene, die das gewölbte Glas in seiner Mitte berührt) */
-    const linse = (i) => {
-      const c = i ? 1 : -1, b = A.B.b * A.B.d / 2, h = A.B.h * A.B.d / 2;
-      m.localToWorld(o.set(c * GLASMITTE, GLASTIEF, 0).multiplyScalar(1e-3));
-      m.localToWorld(x.set(c * (GLASMITTE + 1), GLASTIEF, 0).multiplyScalar(1e-3)).sub(o);
-      m.localToWorld(y.set(c * GLASMITTE, GLASTIEF, 1).multiplyScalar(1e-3)).sub(o);
+    /** Bildpunkt → Ort auf dem Glas in mm (Ebene durch die Glasmitte) */
+    const linse = () => {
+      const b = A.B.b * A.B.d / 2, h = A.B.h * A.B.d / 2;
+      m.localToWorld(o.set(0, GLASTIEF, 0).multiplyScalar(1e-3));
+      m.localToWorld(x.set(1, GLASTIEF, 0).multiplyScalar(1e-3)).sub(o);
+      m.localToWorld(y.set(0, GLASTIEF, 1).multiplyScalar(1e-3)).sub(o);
       c4[0].set(x.x, x.y, x.z, 0).applyMatrix4(bild);
       c4[1].set(y.x, y.y, y.z, 0).applyMatrix4(bild);
       c4[2].set(o.x, o.y, o.z, 1).applyMatrix4(bild);
       const Z = (f) => c4.map(f);
-      maske.uGlas.value[i].set(...Z((q) => (q.x + q.w) * b), ...Z((q) => (q.y + q.w) * h), ...Z((q) => q.w)).invert();
+      maske.uGlas.value.set(...Z((q) => (q.x + q.w) * b), ...Z((q) => (q.y + q.w) * h), ...Z((q) => q.w)).invert();
     };
-    /** Rechteck ganz im linken (0) bzw. rechten (1) Glas, wie man hindurchsieht, im Bild (-1…1) */
-    const ecken = [[19, -15], [47, -15], [47, 15], [19, 15]], platz = (i) => {
+    /** Rechteck ganz in der linken (0) bzw. rechten (1) Glashälfte, wie man hindurchsieht, im Bild (-1…1) */
+    const ecken = [[17, -11], [51, -11], [51, 12], [17, 12]], platz = (i) => {
       const [a, b, c, d] = ecken.map(([u, v]) => {
         m.localToWorld(o.set(i ? -u : u, GLASTIEF, v).multiplyScalar(1e-3)).project(A.B.K);
         return [o.x, o.y];
@@ -479,8 +512,8 @@ export const mr = {
         re.set(nv.y, -nv.x, 0).normalize();
         ob.crossVectors(re, nv);
         const voll = maske.uAlles.value = stufe(zeigt, 0.78, 0.95), auf = stufe(e, 0.15, 1), n = stufe(zeigt, 0.69, 1), vor = stufe(zeigt, 0, 0.5),
-          /* so weit weg, dass die ganze Brille mit beiden Gläsern in die freie Fläche passt */
-          passt = BREITE * K.projectionMatrix.elements[5] * A.B.h / 2 / Math.min(R.frei.w * (R.quer ? 0.94 : 0.92), R.frei.h * (R.quer ? 1.18 : 1.6)), ab1 = misch(passt, passt * 0.42, n);
+          /* so weit weg, dass die ganze Brille in die freie Fläche passt, hochkant das Glas allein: sonst würde die Schrift darin zu klein */
+          passt = (R.quer ? BREITE : 0.118) * K.projectionMatrix.elements[5] * A.B.h / 2 / Math.min(R.frei.w * (R.quer ? 0.94 : 0.92), R.frei.h * (R.quer ? 1.18 : 1.6)), ab1 = misch(passt, passt * 0.42, n);
         O.position.copy(p2.copy(ort).addScaledVector(nv, ab1).addScaledVector(ob, -(1 - auf) * 0.12 - (1 - vor) * 0.34 * passt));
         O.rotation.set(0, 0, Math.atan2(nv.y, nv.x) + Math.PI / 2);
         O.rotateX(-Math.asin(klemm(nv.z, -1, 1)) + (1 - vor) * 0.3);
@@ -490,16 +523,15 @@ export const mr = {
         P.bau.uBis.value = dp + 0.135;
         P.bau.uBau.value = stufe(e, 0.1, 0.8) * 0.56 * (1 - stufe(zeigt, 0.69, 0.84)); /* nah am Auge löst sich der Rahmen auf, bevor er unter den Text rückt */
         const klar = stufe(zeigt, 0.08, 0.38);
-        for (const t of fest) {
-          t.material.opacity = 1 - klar;
-          t.material.depthWrite = klar < 0.02;
-          t.visible = klar < 0.98;
+        for (const t of geraet) {
+          t.material.opacity = (t === m.teile.glas ? 0.07 : 1) * (1 - klar);
+          t.material.depthWrite = t !== m.teile.glas && klar < 0.02;
+          t.visible = klar < 0.98 && !AUS.includes(t.name);
         }
-        kontur.material.uniforms.uK.value = klar * stufe(e, 0.5, 1) * (1 - n);
+        glas.zeige(stufe(klar, 0.3, 1) * stufe(e, 0.5, 1) * (1 - n), A.hell);
         O.updateWorldMatrix(true, true);
         bild.multiplyMatrices(K.projectionMatrix, K.matrixWorldInverse);
-        linse(0);
-        linse(1);
+        linse();
         /* mit der Brille am Auge weitet sich der Platz der Karten vom Glas auf die ganze freie Fläche */
         const f = R.frei, ganz = [f.x / innerWidth * 2 - 1 + 0.02, 1 - (f.y + f.h) / R.Hv * 2 + 0.06, (f.x + f.w) / innerWidth * 2 - 1.02, 1 - f.y / R.Hv * 2 - 0.02], raum = (i) => platz(i).map((x, j) => misch(x, ganz[j], voll));
         E.rahmen(raum(0), raum(1));
@@ -507,13 +539,15 @@ export const mr = {
         QU.p = A.arm.spitze;
         QU.lage = F.stopp ? 'estop' : F.v > 0.01 || F.plan ? 'moving' : 'idle';
         QU.gegriffen = !!F.teil;
-        QU.hell = A.hell * voll;
+        QU.hell = A.hell;
+        QU.kontur = A.hell * voll;
         QU.glas = 1 - voll;
         QU.w = R.pose.w;
         E.bild(QU);
         E.stelle(R.pose.w);
-        /* Karten füllen denselben Anteil des Glases, egal wie groß das Fenster ist */
-        E.groesse(K, misch(E.faktor(0.027 * ort.distanceTo(schau) / passt, ort.distanceTo(schau)), R.quer ? 0.72 : 1.1, voll));
+        /* Schrift füllt denselben Anteil des Glases; in kleinen Fenstern bleibt sie bei 13 px, höchstens aber so groß, dass sie ins Glas passt */
+        const d2 = ort.distanceTo(schau), jePx = 2 * d2 / (K.projectionMatrix.elements[5] * A.B.h);
+        E.groesse(K, misch(E.faktor(klemm(0.72 * jePx, 0.000122 * d2 / passt, 0.0002 * d2 / passt), d2), R.quer ? 0.72 : 1.1, voll));
       }
     };
   },
