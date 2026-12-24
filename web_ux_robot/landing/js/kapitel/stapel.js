@@ -184,7 +184,7 @@ export const stapel = {
         seite: 'r',
         art: 'weit',
         ort: () => H.localToWorld(v.set(B / 2 + 0.022, M[r].y, HOCH)),
-        da: () => stufe(k.e, 0.8, 1) * M[r].b.uBau.value * M[r].U.uName.value
+        da: () => (A.schilder.passt(M[r].s) ? stufe(k.e, 0.8, 1) * M[r].b.uBau.value * M[r].U.uName.value : 0) // sonst läge der Name auf den Tasten
       });
     });
     const p1 = new V();

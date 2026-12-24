@@ -221,7 +221,7 @@ export const sz_standard = {
         if (P) {
           P.ruhe();
           P.schau(null);
-          P.geh(1.62, 1.86, 2.6);
+          P.geh(1.62, 1.86, -0.6); // Blick zum Tisch
         }
       },
       bild({ aktiv, dt }) {
@@ -388,16 +388,17 @@ export function kontakt(l, b, z, x = 0) {
 // ── 3 Intralogistik: Basis fährt durch die Halle, Arm gibt erst nach dem Halt frei ──
 const BL = [0.60, 0.43, 0.004]; // Grundfläche der fahrenden Basis
 const STATION = [
-  ['Shelf', 1.5, 5.35, 1.95],
-  ['Machine', 6.4, 4.9, 1.55],
-  ['Palletizing cell', 7.0, 1.6, 1.15],
-  ['Charging station', 0.35, 1.2, 0.62]
+  [['Regal', 'Shelf'], 1.5, 5.35, 1.95],
+  [['Maschine', 'Machine'], 6.4, 4.9, 1.55],
+  [['Palettierzelle', 'Palletizing cell'], 7.0, 1.6, 1.15],
+  [['Ladestation', 'Charging station'], 0.35, 1.2, 0.62]
 ];
 export const sz_amr = {
   raum: [-2.8, 4.4, -1.9, 3.3, 2.2],
   ohneKlein: true,
   kamera: [
     { c: [1.5, -1.75, 0.95], t: [0.05, 0, 0.12], f: 34, b: 0.01, hub: 0.03 },
+    { c: [-0.15, -1.92, 1.75], t: [0.2, 0.02, 0.08], f: 41, b: 0 }, // eng und hoch: hinter der Kamera steht die Hallenwand
     { c: [-2.0, -1.72, 1.28], t: [0.30, 0.05, 0.05], f: 41, b: 0 },
     { c: [-1.72, -1.70, 1.10], t: [0.36, 0, 0.07], f: 39, b: 0 },
     { c: [-1.42, -1.22, 0.86], t: [0.34, 0.02, 0.12], f: 38, b: 0.004 }
@@ -444,9 +445,9 @@ export const sz_amr = {
       H.position.set(dx * c - dy * si, dx * si + dy * c, 0);
     };
     pose(0);
-    for (const [name, x, y, z] of STATION) A.schilder.neu({
+    for (const [text, x, y, z] of STATION) A.schilder.neu({
       kap: k,
-      text: [name],
+      text,
       still: true,
       seite: 'o',
       ort: () => hv.set(x - X0, y - Y0, z - 0.2).applyMatrix4(H.matrixWorld),
@@ -508,6 +509,8 @@ export const sz_amr = {
 };
 
 // ── 4 Bau: Reihe 5 des Verlegeplans legen, dann mit gehobenem Arm zur Malwand fahren und den Schriftzug sprühen ──
+/** Stand, ab dem der Roboter zur Trennwand fährt: Dann steht die Kamera schon auf seiner Seite der Wand */
+const ZUR_WAND = 0.52;
 export const sz_bau = {
   raum: [-1.6, 5.7, -7.65, 3.65, 5.6],
   ruhe: 0.2,
@@ -516,7 +519,7 @@ export const sz_bau = {
   kamera: [
     { c: [1.42, 0.62, 0.62], t: [0.02, 0.06, 0.10], f: 34, b: 0.012, hub: 0.02 },
     { c: [1.52, 0.80, 0.80], t: [0.04, 0.10, 0.05], f: 38, b: 0.006 },
-    { c: [1.30, -0.85, 0.72], t: [0.06, 0.02, 0.10], f: 38, b: 0.004 },
+    { c: [1.08, -1.18, 0.76], t: [0.06, 0.02, 0.10], f: 38, b: 0.004 },
     { c: [0.05, -1.95, 1.05], t: [0.14, 0.05, 0.14], f: 42, b: 0 },
     { c: [-0.76, -1.10, 1.22], t: [0.36, -0.08, 0.16], f: 43, b: 0 },
     { c: [-0.40, 1.58, 0.68], t: [0.29, -0.05, 0.24], f: 38, b: 0 }
@@ -902,7 +905,7 @@ export const sz_bau = {
         hub = L0;
         n = Z0;
         s = 0;
-        if (k.u > 0.5) {
+        if (k.u > ZUR_WAND) {
           malen(1);
           weg = 1;
           const h = HALTE[STRICHE[n][0]];
@@ -922,7 +925,7 @@ export const sz_bau = {
       bild({ u, e, dt, aktiv }) {
         if (aktiv && dt) {
           const d = Math.min(dt, 0.05);
-          soll = u > 0.44 ? 1 : 0;
+          soll = u > ZUR_WAND ? 1 : 0;
           if (soll && !von) malen(1);
           if (von) {
             const r = Math.min(1, weg * 9 + 0.12, (1 - weg) * 9 + 0.12), dw = (soll ? 1 : -1) * d * r / 4.2;

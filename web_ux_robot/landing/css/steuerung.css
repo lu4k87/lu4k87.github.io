@@ -11,6 +11,10 @@ html.fuehrt .text {
 html.fuehrt .text button, html.fuehrt .text a {
   touch-action: manipulation;
 }
+/* Zwei Finger auf der Bühne: nur die Kamera zoomt, nicht die ganze Seite */
+.live .buehne {
+  touch-action: pan-y;
+}
 html.zeigt, html.zeigt main {
   cursor: pointer;
 }

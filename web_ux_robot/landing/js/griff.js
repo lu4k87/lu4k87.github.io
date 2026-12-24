@@ -202,6 +202,8 @@ export class Schilder {
       a = G.jetzt === 'l' ? x - 14 - G.w : G.jetzt === 'r' ? x + 14 : x - G.w / 2;
     return a < li ? li - a : a + G.w > re ? re - a - G.w : 0;
   }
+  /** Hat das Schild neben seinem Punkt Platz, ohne verschoben zu werden? */
+  passt(G) { return !this.versatz(G, this.A.griffe.px(G.ort()).x); }
   /** Seite des Schilds; im schmalen Layout gilt „schmal“ */
   dreh(G) {
     const s = (!this.A.regie.quer && G.schmal) || G.seite || 'r';

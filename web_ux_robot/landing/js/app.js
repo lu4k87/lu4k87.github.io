@@ -299,7 +299,7 @@ const abstandFinger = () => {
   return Math.hypot(a.x - b.x, a.y - b.y);
 };
 addEventListener('pointerdown', (e) => {
-  if (e.pointerType !== 'touch' || !A.regie) return;
+  if (e.pointerType !== 'touch' || !A.regie || (!A.regie.quer && e.clientY > A.regie.Hv)) return; // schmal: Der Text darunter gehört dem Browser
   finger.set(e.pointerId, { x: e.clientX, y: e.clientY, text: A.regie.quer ? langerText(e) : null });
   if (finger.size === 2) {
     spanne = abstandFinger();

@@ -317,10 +317,8 @@ export const sprache = {
 };
 
 const PLAETZE = [[0.315, -0.15, 0.2], [0.35, 0.045, 0.5], [0.255, 0.215, 0], [0.15, -0.29, 0.35]];
-const nahBlick = new V(0.58, -0.28, 0.26);
 export const blick = {
   zeiger: true,
-  nah: (c) => c.copy(nahBlick),
   schmal: 1.1,
   rand: 0.03,
   kamera: [
@@ -333,12 +331,10 @@ export const blick = {
   async bau(A, k) {
     const P = new Auftritt(A, 6), F = A.F, B = new Ablauf(A, { frei: true }), O = new THREE.Group();
     P.innen.add(O);
-    const m = await P.lade('tobii', { in: O });
+    await P.lade('tobii', { in: O });
     O.position.set(-0.135, 0.195, 0.285);
     O.rotation.z = 140 * rad;
     P.spanne();
-    P.g.updateMatrixWorld(true);
-    m.getWorldPosition(nahBlick);
     const bl = new Blick(A, O),
       sp = new Spurbild(A),
       G = new V(0.3, 0, 0),
