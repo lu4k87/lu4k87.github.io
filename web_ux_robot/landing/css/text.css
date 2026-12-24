@@ -1,0 +1,1706 @@
+/* Textspalte der Kapitel (tools/landing/kapitel.py): Kopf, Ring, Kennzahlen, Fakten und die Bausteine je Kapitelart.
+   Maße in cqw und rem: Alles wächst mit der Spalte. Zustände (.an, .war, .rot, .hier) setzt js/textbild.js. */
+.text:has(> .bau) {
+  container-type: inline-size;
+}
+.bau {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.15rem;
+  font-size: var(--t-daten);
+  line-height: 1.45;
+}
+.bau h3 {
+  font-size: 1.24em;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.kk {
+  display: grid;
+  gap: .5rem;
+}
+.kk h2 {
+  margin-bottom: .1rem;
+}
+.kern {
+  font-size: 1.16em;
+  font-weight: 600;
+  text-wrap: pretty;
+}
+.rest {
+  font-size: 1.04em;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.zweck, .hinw {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+}
+.zweck {
+  font-weight: 600;
+}
+.zweck .z {
+  width: 1.15em;
+  height: 1.15em;
+  padding: .1em;
+  border-radius: 50%;
+  background: var(--akzent);
+  color: var(--auf-akzent);
+  stroke-width: 3;
+}
+.hinw {
+  padding-top: .8rem;
+  border-top: 1px solid var(--linie);
+}
+.hinw .z {
+  color: var(--akzent);
+}
+
+/* ---------- Kennzahlen und Fakten ---------- */
+.zreihe {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--linie);
+}
+.zreihe.z3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 1rem;
+}
+:is(.zreihe li, .fz) {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: .75rem;
+  align-items: center;
+}
+.zreihe.z3 li {
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: .6rem;
+}
+.zreihe.z3 :is(.mini, .mini .z) {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+:is(.zreihe, .fz, .i-z, .werte-k, .zband) :is(b, div > span) {
+  display: block;
+}
+:is(.zreihe, .fz, .i-z, .werte-k) b {
+  font-size: 1.4rem;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+:is(.zreihe, .fz, .i-z, .werte-k) div > span {
+  font-size: var(--t-klein);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.ff {
+  display: grid;
+  gap: .75rem 1.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--linie);
+}
+.ff.zwei {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ff dt {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  font-weight: 700;
+}
+.ff .z {
+  margin-top: .12em;
+  color: var(--akzent);
+}
+.ff dd {
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.quer {
+  padding-top: .8rem;
+  border-top: 1px solid var(--linie);
+}
+.ff.zeilen {
+  gap: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.ff.zeilen > div {
+  display: grid;
+  grid-template-columns: 9.2rem minmax(0, 1fr);
+  gap: 1rem;
+  padding-block: .55rem;
+  border-top: 1px solid var(--linie);
+}
+
+/* ---------- Ring: Listen links und rechts, Platz je Eintrag aus --r ---------- */
+.inst {
+  --ring: min(43cqw, 17rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--ring) minmax(0, 1fr);
+  column-gap: .7rem;
+  align-items: center;
+}
+.inst.gross {
+  --ring: min(49cqw, 20.5rem);
+}
+.inst > :is(ol, ul) {
+  display: contents;
+}
+.inst li {
+  grid-row: var(--r);
+  min-width: 0;
+}
+.inst .r {
+  grid-column: 3;
+}
+.inst .l {
+  grid-column: 1;
+  text-align: right;
+}
+.i-r {
+  grid-area: 1 / 2 / -1 / 3;
+  position: relative;
+  aspect-ratio: 1;
+}
+.i-r > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.i-m {
+  position: absolute;
+  inset: 20%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+.skala-r {
+  fill: none;
+  stroke: var(--linie-stark);
+  stroke-width: 6;
+  stroke-dasharray: 3 17;
+  stroke-dashoffset: 1.5;
+}
+.skala-r.zehn {
+  stroke-width: 11;
+  stroke-dasharray: 3 97;
+}
+.ring .ri {
+  fill: color-mix(in srgb, var(--bg) 62%, transparent);
+  stroke: var(--linie);
+  stroke-width: 1.4;
+}
+.ring .seg {
+  fill: none;
+  stroke: color-mix(in srgb, var(--akzent) 38%, var(--linie));
+  stroke-width: 15;
+  transition: stroke .25s var(--aus);
+}
+.ring.breit .seg {
+  stroke-width: 26;
+}
+.ring .kn {
+  color: var(--akzent);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ring .kn circle {
+  fill: var(--bg);
+  stroke: var(--akzent);
+  stroke-width: 2;
+  transition: fill .25s var(--aus);
+}
+.ring .fuehr {
+  stroke: var(--linie-stark);
+  stroke-width: 1.4;
+}
+.ring .seg.war {
+  stroke: color-mix(in srgb, var(--akzent) 66%, var(--linie));
+}
+.ring .seg:is(.an, .hier) {
+  stroke: var(--akzent);
+}
+.ring .seg.rot {
+  stroke: var(--rot);
+}
+.ring .kn:is(.an, .hier) {
+  color: var(--auf-akzent);
+}
+.ring .kn:is(.an, .hier) circle {
+  fill: var(--akzent);
+}
+.ring .kn.rot {
+  color: #fff;
+}
+.ring .kn.rot circle {
+  fill: var(--rot-flaeche);
+  stroke: var(--rot);
+}
+@keyframes glueh {
+  0%, 60%, 100% {
+    stroke: color-mix(in srgb, var(--akzent) 38%, var(--linie));
+  }
+  15%, 35% {
+    stroke: var(--akzent);
+  }
+}
+.nenn {
+  display: grid;
+  gap: .25rem;
+  justify-items: center;
+}
+.nenn b {
+  font-size: 1.25rem;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.nenn span {
+  font-size: var(--t-klein);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.nenn.gross b {
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+/* Gerät und Digital Twin: Weg des Befehls im Ring, die Stücke leuchten nacheinander, solange der Arm fährt */
+.inst.gang {
+  grid-template-rows: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
+  row-gap: .5rem;
+}
+.i-w li > :is(b, span) {
+  display: block;
+}
+.i-w b {
+  font-size: 1.08em;
+  line-height: 1.25;
+}
+.i-w span {
+  font-size: var(--t-klein);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.i-w li:nth-child(1) {
+  grid-area: 1 / 3;
+  align-self: end;
+}
+.i-w li:nth-child(2) {
+  grid-area: 3 / 3;
+  align-self: start;
+}
+.i-w li:nth-child(3) {
+  grid-area: 3 / 1;
+  align-self: start;
+}
+.i-w li:nth-child(4) {
+  grid-area: 1 / 1;
+  align-self: end;
+}
+.n3 .i-w li:nth-child(3) {
+  grid-area: 2 / 1;
+}
+.i-z li {
+  display: grid;
+  gap: .3rem;
+}
+.i-z b {
+  font-size: clamp(1.05rem, 3.5cqw, 1.4rem);
+}
+.i-z li:nth-child(1) {
+  grid-area: 2 / 1;
+  justify-items: end;
+  text-align: right;
+}
+.i-z li:nth-child(2) {
+  grid-area: 2 / 3;
+}
+.n3 .i-z li:nth-child(1) {
+  grid-area: 3 / 1;
+  align-self: start;
+}
+.i-z .mini {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+.i-z .mini .z {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+.b-geraet.an .seg {
+  animation: glueh 2.4s linear calc(var(--i) * .5s) infinite;
+}
+.stand {
+  display: grid;
+  gap: .1rem;
+  font-size: clamp(.75rem, var(--ring) * .062, 1.05rem);
+  font-variant-numeric: tabular-nums;
+}
+.stand > b {
+  margin-bottom: .2rem;
+  font-size: 1.42em;
+  line-height: 1.2;
+}
+.stand i {
+  font-style: normal;
+}
+.bild-m {
+  display: none;
+  width: 46%;
+  height: auto;
+  color: var(--akzent);
+  stroke-width: 1.1;
+}
+.i-m .bedienung {
+  justify-content: center;
+}
+.i-m .halt:only-child {
+  width: min(26cqw, 10.6rem);
+  aspect-ratio: 1;
+  padding: 1rem;
+  border: 2px solid var(--akzent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--akzent) 12%, var(--bg));
+  font-size: 1.05rem;
+  line-height: 1.3;
+  white-space: normal;
+  text-wrap: balance;
+}
+.i-m .halt:only-child.gedrueckt {
+  background: var(--akzent);
+}
+/* Fahrtasten als Kreuz, auf und ab in der Mitte */
+.kreuz {
+  display: grid;
+  grid-template-columns: repeat(3, min(9.6cqw, 3.9rem));
+  grid-template-rows: repeat(6, min(4.6cqw, 1.86rem));
+  gap: .22rem;
+}
+.kreuz .taste {
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+  padding: 0;
+  font-size: var(--t-klein);
+  line-height: 1.15;
+}
+.kreuz .ico {
+  width: 1.2rem;
+  height: 1.2rem;
+  color: var(--akzent);
+}
+.kreuz .gedrueckt .ico {
+  color: inherit;
+}
+.kreuz [data-halt="x+"] {
+  grid-area: 1 / 2 / 3 / 3;
+}
+.kreuz [data-halt="y+"] {
+  grid-area: 3 / 1 / 5 / 2;
+}
+.kreuz [data-halt="y-"] {
+  grid-area: 3 / 3 / 5 / 4;
+}
+.kreuz [data-halt="x-"] {
+  grid-area: 5 / 2 / 7 / 3;
+}
+.kreuz [data-halt="z+"] {
+  grid-area: 3 / 2 / 4 / 3;
+}
+.kreuz [data-halt="z-"] {
+  grid-area: 4 / 2 / 5 / 3;
+}
+.kreuz [data-halt^="z"] {
+  flex-direction: row;
+  font-size: .75rem;
+}
+.kreuz [data-halt^="z"] .ico {
+  width: .8rem;
+  height: .8rem;
+}
+.kreuz :is([data-halt="x-"], [data-halt="z-"]) .ico {
+  rotate: 180deg;
+}
+.kreuz [data-halt="y+"] .ico {
+  rotate: -90deg;
+}
+.kreuz [data-halt="y-"] .ico {
+  rotate: 90deg;
+}
+/* Tasten unter dem Ring */
+.unten {
+  display: grid;
+  gap: .6rem;
+}
+.unten .bedienung {
+  width: 100%;
+}
+.s-k {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a2);
+  min-height: 2.25rem;
+}
+.s-k .taste {
+  min-height: 2.25rem;
+  padding: .1rem .7rem;
+  white-space: nowrap;
+}
+.sag {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: .4rem;
+  width: 100%;
+}
+.sag .taste {
+  justify-content: flex-start;
+  min-height: 2.5rem;
+  font-size: var(--t-klein);
+  line-height: 1.25;
+  text-align: left;
+}
+/* zwei Controller: je Hand eine Zeile, E-STOP darunter */
+.bedienung:has(> .haende) {
+  display: grid;
+  grid-template-columns: max-content repeat(3, minmax(0, 1fr));
+  gap: .4rem;
+}
+.haende, .haende + .sag {
+  display: contents;
+}
+.haende b {
+  grid-column: 1;
+  align-self: center;
+  padding-right: .4rem;
+}
+.haende b:last-child, .haende + .sag > :nth-child(even) {
+  grid-row: 2;
+}
+.haende b:first-child, .haende + .sag > :nth-child(odd) {
+  grid-row: 1;
+}
+.haende + .sag > :nth-child(7) {
+  grid-area: 3 / 1 / 4 / -1;
+}
+.paar {
+  display: flex;
+  flex: 1 1 100%;
+  gap: .4rem;
+}
+:is(.paar, .unten .bedienung) > .taste {
+  flex: 1 1 0;
+  min-height: 2.6rem;
+}
+.unten .regler {
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.stapelfeld {
+  display: grid;
+}
+.stapelfeld > * {
+  grid-area: 1 / 1;
+}
+.stapelfeld:has(.frage:not([hidden])) > .tipp, .stapelfeld > :has(> .frage[hidden]) {
+  visibility: hidden;
+}
+
+/* Gelenke: sechs Winkelanzeigen */
+.gj {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .75rem 1.25rem;
+}
+.gj li {
+  position: relative;
+}
+.gj svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.gj path {
+  fill: none;
+  stroke-width: 7;
+}
+.gj .gj-t {
+  stroke: var(--linie-stark);
+  stroke-width: 1;
+}
+.gj-b {
+  stroke: var(--linie);
+}
+.gj-w {
+  stroke: var(--akzent);
+}
+.gj p {
+  position: absolute;
+  inset: 12% 0 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+.gj b {
+  font-size: min(8cqw, 1.9rem);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Übersicht: zwölf Namen am Ring, in der Mitte die gezeigte Komponente */
+.rad12 {
+  --ring: min(45cqw, 19rem);
+  grid-template-rows: repeat(6, 1fr);
+}
+.wahl a {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 2.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.wahl .l a {
+  flex-direction: row-reverse;
+}
+.wahl .zahl {
+  color: var(--akzent);
+}
+.wahl a:is(:hover, :focus-visible, .stark) {
+  color: var(--akzent);
+}
+.wechsel {
+  display: grid;
+  width: 100%;
+}
+.wechsel > * {
+  grid-area: 1 / 1;
+  align-content: center;
+  opacity: 0;
+  transition: opacity .2s var(--aus);
+}
+.wechsel > .hier, .wechsel:not(:has(> .hier)) > .grund {
+  opacity: 1;
+}
+
+/* Sicherheitskette: sieben Prüfungen um den E-STOP */
+.rad7 {
+  --ring: min(42cqw, 18rem);
+  grid-template-rows: repeat(12, 1fr);
+  column-gap: 1rem;
+}
+.rad7 li {
+  font-size: .9375em;
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.rad7 li > :is(b, span) {
+  display: block;
+}
+.rad7 .zahl {
+  color: var(--akzent);
+}
+.kette li.rot, .rad7 li.rot .zahl {
+  color: var(--rot);
+}
+.i-m [data-tu="estop"] {
+  width: calc(var(--ring) * .58);
+  max-width: 100%;
+  aspect-ratio: 1;
+  border: .45rem solid var(--warn-schrift);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--bg);
+  font-size: clamp(1rem, var(--ring) * .083, 1.35rem);
+  white-space: nowrap;
+}
+
+/* Wahrnehmung: sieben Schritte als Leiste */
+.tore {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: .3rem;
+}
+.tore li {
+  position: relative;
+  display: grid;
+  gap: .55rem;
+  align-content: start;
+  font-size: var(--t-klein);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.tor {
+  display: grid;
+  place-items: center;
+  height: 5.2rem;
+  border: 1.5px solid var(--linie-stark);
+  border-bottom: 3px solid var(--akzent);
+  background: linear-gradient(0deg, color-mix(in srgb, var(--akzent) 20%, transparent), transparent 80%);
+  color: var(--akzent);
+  transition: background-color .2s var(--aus), color .2s var(--aus);
+}
+.tor .z {
+  width: 2rem;
+  height: 2rem;
+  color: inherit;
+}
+.tore .war .tor {
+  border-color: var(--akzent);
+}
+.tore .an .tor {
+  border-color: var(--akzent);
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+.tore .rot .tor {
+  border-color: var(--rot);
+  background: var(--rot-flaeche);
+  color: #fff;
+}
+
+/* Simulierte Person: drei Zonen um den Arm */
+.rad-z {
+  --ring: min(43cqw, 17.5rem);
+  grid-template-rows: repeat(3, 1fr);
+  column-gap: 1.1rem;
+}
+.rad-z li > * {
+  display: block;
+}
+.rad-z li > span {
+  font-size: var(--t-klein);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.tempo b {
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+.tempo li:nth-child(2) b {
+  color: var(--warn-schrift);
+}
+.tempo li:nth-child(3) b {
+  color: var(--rot);
+}
+.zonen circle {
+  stroke-width: 2;
+}
+.zonen .z3 {
+  fill: color-mix(in srgb, var(--akzent) 9%, transparent);
+  stroke: var(--akzent);
+}
+.zonen .z2 {
+  fill: color-mix(in srgb, var(--warn) 13%, var(--bg));
+  stroke: var(--warn-schrift);
+}
+.zonen .z1 {
+  fill: color-mix(in srgb, var(--rot) 20%, var(--bg));
+  stroke: var(--rot);
+}
+.zonen use {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.zonen .pers {
+  transform: translate(84px, -58px);
+}
+.zonen .pers circle {
+  fill: var(--akzent);
+}
+.zonen .pers use {
+  stroke: var(--auf-akzent);
+  stroke-width: 2;
+}
+.text.da .zonen .pers {
+  animation: nahe 9s var(--aus) infinite;
+}
+@keyframes nahe {
+  0%, 12%, 100% {
+    transform: translate(148px, -100px);
+  }
+  40%, 52% {
+    transform: translate(84px, -58px);
+  }
+  70%, 82% {
+    transform: translate(42px, -28px);
+  }
+}
+html.ruht .bau * {
+  animation-play-state: paused;
+}
+
+/* Guide: 21 Anleitungen in sechs Themen */
+.rad6 {
+  --ring: min(45cqw, 19rem);
+  grid-template-rows: repeat(3, 1fr);
+}
+.themen .taste {
+  justify-content: space-between;
+  width: 100%;
+  font-size: 1em;
+  line-height: 1.2;
+  text-align: left;
+}
+
+/* Szenen: Bildleiste zum Wechseln, große Kennzahlen */
+.film {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: .35rem;
+}
+.film li {
+  min-width: 0;
+}
+.film a {
+  display: grid;
+  gap: .35rem;
+  font-size: var(--t-klein);
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.film img {
+  width: 100%;
+  height: 5.4rem;
+  border: 1px solid var(--linie-stark);
+  border-radius: var(--radius);
+  object-fit: cover;
+  transition: border-color .16s var(--aus);
+}
+.film a:hover img {
+  border-color: var(--fg);
+}
+.film [aria-current] {
+  color: var(--akzent);
+}
+.film [aria-current] img {
+  border-color: var(--akzent);
+  outline: 1px solid var(--akzent);
+}
+.zband {
+  display: flex;
+  border-block: 1px solid var(--linie);
+}
+.zband li {
+  flex: 1;
+  padding: .9rem .75rem .9rem 1rem;
+  border-left: 1px solid var(--linie);
+}
+.zband li:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.zband b {
+  font-size: min(7.4cqw, 1.95rem);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.zband div > span {
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+/* Architektur: Stapel aus sieben Platten neben den Zeilen */
+.platten {
+  display: grid;
+  grid-template-columns: 12.5rem minmax(0, 1fr);
+  gap: 1.1rem;
+  align-items: center;
+}
+.platten > svg {
+  width: 100%;
+  max-height: 27rem;
+  overflow: visible;
+}
+.pl path {
+  fill: color-mix(in srgb, var(--akzent) 13%, var(--bg));
+  stroke: color-mix(in srgb, var(--akzent) 60%, var(--linie));
+  stroke-width: 1.6;
+  transition: fill .2s var(--aus);
+}
+.pl .kante {
+  fill: color-mix(in srgb, var(--akzent) 24%, var(--bg));
+}
+.pl.hier path {
+  fill: var(--akzent);
+}
+.pl.hier .kante {
+  fill: color-mix(in srgb, var(--akzent) 65%, var(--bg));
+}
+.schichten button {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr);
+  gap: 0 .5rem;
+  width: 100%;
+  padding: .5rem;
+  border: 0;
+  border-top: 1px solid var(--linie);
+  background: none;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+.schichten .zahl {
+  color: var(--akzent);
+}
+.schichten button > span:nth-child(2) {
+  font-weight: 700;
+}
+.schichten .mehr {
+  grid-column: 2;
+  font-size: var(--t-klein);
+  line-height: 1.4;
+}
+.schichten button:hover {
+  background: var(--hauch);
+}
+.schichten button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--akzent) 15%, transparent);
+}
+
+/* Software und Hardware: Felder wie im Periodensystem */
+.psys {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: .3rem;
+}
+.psys :is(.stapel, .stapel li, .stapel ul) {
+  display: contents;
+}
+.rolle {
+  display: grid;
+  align-content: center;
+  padding: .4rem .45rem;
+  border: 1px solid var(--akzent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--akzent) 20%, var(--bg));
+  font-size: .8125rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.stapel > li.an .rolle {
+  background: color-mix(in srgb, var(--akzent) 42%, var(--bg));
+}
+.marke-t {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .25rem;
+  min-height: 3.6rem;
+  padding: .35rem .15rem;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  background: var(--tafel);
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color .16s var(--aus), border-color .16s var(--aus), color .16s var(--aus);
+}
+.marke-t .z {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+.marke-t .name {
+  font-size: .8125rem;
+  line-height: 1.15;
+}
+.marke-t:hover {
+  border-color: var(--fg);
+  background: var(--hauch-stark);
+}
+.marke-t.lauf {
+  border-color: var(--akzent);
+  background: var(--hauch-stark);
+}
+.marke-t[aria-pressed="true"] {
+  border-color: var(--akzent);
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+.marke-t:active {
+  background: color-mix(in srgb, var(--akzent) 30%, transparent);
+}
+.wofuer {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 3.6rem;
+  padding: .4rem 1rem;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  background: var(--tafel);
+  line-height: 1.4;
+}
+.wofuer .z {
+  color: var(--akzent);
+}
+.wofuer > span:last-child {
+  text-wrap: pretty;
+}
+#hardware .psys {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#hardware .wofuer {
+  grid-column: 3 / -1;
+}
+#hardware .rolle {
+  font-size: 1.05em;
+}
+#hardware .marke-t {
+  min-height: 4.8rem;
+}
+#hardware .marke-t .z {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+#hardware .name {
+  font-size: var(--t-klein);
+}
+.fussnote {
+  font-size: var(--t-klein);
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+/* Oberflächen: großes Bild, darunter die Auswahl */
+.schau {
+  position: relative;
+  aspect-ratio: 1.6;
+  overflow: clip;
+  border: 1px solid var(--linie-stark);
+  border-radius: var(--radius-tafel);
+  background: var(--tafel);
+}
+.schau img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+  opacity: 0;
+  transition: opacity .3s var(--aus);
+}
+.schau img.hier, .schau:not(:has(> .hier)) .s0 {
+  opacity: 1;
+}
+:root:not([data-theme="light"]) .schau .hell, [data-theme="light"] .schau .dunkel {
+  display: none;
+}
+.apps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: .5rem;
+}
+.apps li {
+  grid-column: span 2;
+}
+.apps li:nth-child(n+4) {
+  grid-column: span 3;
+}
+.apps button {
+  display: grid;
+  gap: .2rem;
+  align-content: start;
+  width: 100%;
+  height: 100%;
+  min-height: 5.6rem;
+  padding: .7rem .8rem;
+  border: 1px solid var(--linie-stark);
+  border-radius: var(--radius-karte);
+  background: var(--tafel);
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .16s var(--aus), border-color .16s var(--aus);
+}
+.apps .z {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--akzent);
+}
+.apps b {
+  line-height: 1.25;
+}
+.apps button:hover {
+  border-color: var(--fg);
+}
+.apps button[aria-pressed="true"] {
+  border-color: var(--akzent);
+  background: color-mix(in srgb, var(--akzent) 14%, var(--bg));
+}
+
+/* Messen: Fragebögen als Kacheln, ein Strich je Frage */
+.tafeln {
+  display: grid;
+  gap: .5rem;
+}
+.tafeln ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+}
+.tafeln li {
+  padding: .65rem .95rem;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius-tafel);
+  background: var(--tafel);
+}
+.tafeln i {
+  display: flex;
+  gap: 3px;
+  margin-top: .6rem;
+}
+.tafeln u {
+  flex: 0 1 1.6rem;
+  height: .55rem;
+  background: var(--akzent);
+}
+.felder h3 {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.felder .z {
+  color: var(--akzent);
+}
+.tafeln .werte-k {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.werte-k li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .3rem;
+  align-items: start;
+}
+.werte-k div {
+  display: contents;
+}
+.werte-k b {
+  grid-area: 1 / 1;
+}
+.werte-k div > span {
+  grid-area: 2 / 1 / 3 / 3;
+}
+.werte-k :is(.mini, .mini .z) {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+/* Schluss: die Frage im Kreis des UX-Prozesses */
+.rad-e {
+  --ring: min(58cqw, 22.5rem);
+  grid-template-rows: repeat(3, 1fr);
+  column-gap: .5rem;
+}
+.rad-e .i-m {
+  inset: 23%;
+}
+.prozess li {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.prozess li > * {
+  display: block;
+}
+.prozess .zahl {
+  color: var(--akzent);
+}
+.frage-m {
+  font-size: calc(var(--ring) * .0445); /* wächst mit dem Ring: Der Text bleibt immer innerhalb */
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.ring.lauf .seg {
+  animation: glueh 9s linear calc(var(--i) * 1.5s - 9s) infinite;
+}
+.kont {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1.5rem;
+  padding-top: .85rem;
+  border-top: 1px solid var(--linie);
+}
+.kont .taste {
+  flex: none;
+}
+.seiten {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  column-gap: 1rem;
+  border-bottom: 1px solid var(--linie);
+}
+.seiten a {
+  display: flex;
+  align-items: center;
+  min-height: 2.6rem;
+  border-top: 1px solid var(--linie);
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.seiten a:hover {
+  color: var(--akzent);
+}
+
+/* ---------- Vorstellung: sechs Stationen der Kamerafahrt ---------- */
+.b-kreis {
+  gap: 1.6rem;
+}
+.b-kreis .kk h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+.stationen {
+  display: grid;
+}
+.stationen article {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+.js:not(.ohne3d) .stationen article {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 1.2rem;
+  transition: opacity .45s var(--aus), translate .6s var(--aus), visibility 0s .45s;
+}
+.js:not(.ohne3d) .stationen article.da {
+  visibility: visible;
+  opacity: 1;
+  translate: none;
+  transition-delay: .12s, .12s, 0s;
+}
+.st-n {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  color: var(--akzent);
+  font-size: 1.15em;
+  font-weight: 700;
+}
+.st-n .z {
+  width: 1.7rem;
+  height: 1.7rem;
+}
+.stationen h3 {
+  font-size: clamp(2rem, 7.6cqw, 3.4rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+.stationen .rest {
+  font-size: 1.16em;
+}
+.st-w {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.st-w b {
+  font-size: 3rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.st-w span {
+  max-width: 17rem;
+  font-size: 1.05em;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.st-band {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: .35rem;
+}
+.st-band button {
+  display: grid;
+  gap: .4rem;
+  justify-items: start;
+  align-content: start;
+  width: 100%;
+  height: 100%;
+  padding: .7rem 0;
+  border: 0;
+  border-top: 3px solid var(--linie-stark);
+  background: none;
+  font-size: var(--t-klein);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .2s var(--aus), color .2s var(--aus);
+}
+.st-band .z {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.st-band button:hover {
+  border-color: var(--fg);
+}
+.st-band .war {
+  border-color: color-mix(in srgb, var(--akzent) 55%, var(--linie));
+}
+.st-band [aria-pressed="true"] {
+  border-color: var(--akzent);
+  color: var(--akzent);
+}
+
+/* ohne 3D: Ring mit dem Zeichen des Geräts statt Tasten und Live-Stand, alle Stationen untereinander */
+html:not(.js) .bild-m, .ohne3d .bild-m {
+  display: block;
+}
+html:not(.js) .bild-m.rot, .ohne3d .bild-m.rot {
+  color: var(--rot);
+}
+html:not(.js) .stationen, .ohne3d .stationen {
+  gap: 2rem;
+}
+html:not(.js) #kreis .ersatz, .ohne3d #kreis .ersatz {
+  position: sticky;
+  top: calc(var(--kopf) + 1rem);
+  align-self: start;
+}
+
+/* Text unter der Bühne: Die Vorstellung bleibt stehen, bis alle sechs Stationen vorbei sind */
+@media not all and (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  @media not all and (min-width: 640px) and (max-height: 559px) and (min-aspect-ratio: 1/1) {
+    .live #kreis > .halt {
+      height: 320svh;
+    }
+    .live #kreis .text { /* haftet, solange der Abschnitt läuft */
+      position: sticky;
+      top: calc(var(--sicht) + 1rem);
+    }
+  }
+}
+@media (max-width: 599px) {
+  .live {
+    #kreis .halt {
+      padding-block: .5rem;
+    }
+    .b-kreis, .b-kreis > *, .b-kreis article {
+      gap: clamp(.55rem, 1.9svh - .35rem, 1rem);
+    }
+    .b-kreis .kk h2 {
+      font-size: clamp(.95rem, 4.3vw, 1.2rem);
+      white-space: nowrap;
+    }
+    .st-n, .stationen .rest, .st-w span {
+      font-size: 1em;
+      line-height: 1.4;
+    }
+    .st-n .z {
+      width: 1.35rem;
+      height: 1.35rem;
+    }
+    .stationen h3 {
+      font-size: clamp(1.45rem, 6.6vw, 1.75rem);
+    }
+    .st-w b {
+      font-size: 1.9rem;
+    }
+    .st-band button { /* nur das Zeichen, der Name steht darüber */
+      justify-items: center;
+      min-height: 2.75rem;
+      padding: .55rem 0;
+    }
+    .st-band button > :not(.z) {
+      position: absolute;
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+    .st-band {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+}
+/* breit, aber niedrig (Laptop): alles rückt zusammen */
+@media (min-width: 900px) and (max-height: 1000px) {
+  .bau {
+    gap: .8rem;
+  }
+  .kk {
+    gap: .35rem;
+  }
+  .rest {
+    font-size: 1em;
+  }
+  .inst {
+    --ring: min(39cqw, 14.5rem);
+  }
+  .inst.gross {
+    --ring: min(47cqw, 17.5rem);
+  }
+  .rad-e {
+    --ring: min(56cqw, 21rem);
+  }
+  .ff {
+    gap: .45rem 1.25rem;
+    padding-top: .7rem;
+  }
+  .ff dd {
+    line-height: 1.32;
+  }
+  .ff.zeilen > div {
+    padding-block: .35rem;
+  }
+  .zreihe {
+    padding-top: .7rem;
+  }
+  .tafeln li {
+    padding: .5rem .8rem;
+  }
+  .marke-t, .wofuer {
+    min-height: 3rem;
+    padding-block: .2rem;
+  }
+  #hardware .marke-t {
+    min-height: 4rem;
+  }
+  .schichten button {
+    padding-block: .35rem;
+  }
+  .schau {
+    aspect-ratio: 2.4;
+  }
+  .apps button {
+    min-height: 0;
+    padding: .5rem .7rem;
+  }
+}
+/* sehr niedrig (kleines Notebook-Fenster): Kennzahl neben ihrem Zeichen, Fakten in einer Zeile mit ihrem Namen */
+@media (min-width: 900px) and (max-height: 800px) {
+  .bau {
+    gap: .55rem;
+  }
+  .kk {
+    gap: .2rem;
+  }
+  .kern, .rest {
+    line-height: 1.4;
+  }
+  .inst {
+    --ring: min(35cqw, 12.5rem);
+  }
+  .inst.gross {
+    --ring: min(43cqw, 15.5rem);
+  }
+  .inst.gang {
+    row-gap: .3rem;
+  }
+  .i-z li {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: .45rem;
+    align-items: center;
+  }
+  .i-z li:nth-child(1) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .i-z li > div, .i-z div > b {
+    display: contents;
+  }
+  .i-z div > span {
+    grid-column: 1 / -1;
+  }
+  .i-z .mini, .i-z .mini .z {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+  .kreuz {
+    grid-template-columns: repeat(3, min(8.2cqw, 3rem));
+    grid-template-rows: repeat(6, min(3.9cqw, 1.42rem));
+  }
+  .stand > b {
+    margin-bottom: 0;
+  }
+  .rad-e {
+    --ring: min(54cqw, 18.5rem);
+  }
+  .rad12 {
+    --ring: min(45cqw, 16.5rem);
+  }
+  .unten {
+    gap: .4rem;
+  }
+  .s-k {
+    min-height: 0;
+  }
+  .sag, .bedienung:has(> .haende) {
+    gap: .3rem;
+  }
+  .sag .taste {
+    min-height: 2.1rem;
+    padding-block: .2rem;
+  }
+  .ff {
+    gap: .3rem 1.25rem;
+    padding-top: .5rem;
+  }
+  .ff.zwei :is(dt, dd) {
+    display: inline;
+  }
+  .ff.zwei dt .z {
+    display: inline-block;
+    margin: 0 .35rem 0 0;
+    vertical-align: -.18em;
+  }
+  .ff.zwei dt::after {
+    content: " ";
+  }
+}
+@media (min-width: 900px) and (max-height: 700px) {
+  .skala:not(:has(~ .doku)) {
+    display: none;
+  }
+  .marke-t, #hardware .marke-t {
+    min-height: 2.5rem;
+  }
+  .schichten button:not([aria-pressed="true"]) .mehr {
+    display: none;
+  }
+}
+/* schmale Spalte im breiten Fenster (Tablet quer) */
+@media (min-width: 600px) {
+  @container (max-width: 30rem) {
+    .zreihe b {
+      font-size: 1.15rem;
+    }
+    .zreihe .mini {
+      display: none;
+    }
+    .zreihe.zreihe li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .rad12 .nenn:not(.gross) {
+      font-size: calc(var(--ring) * .07);
+    }
+    .rad12 .nenn:not(.gross) b {
+      font-size: 1em;
+    }
+    .rad12 .nenn:not(.gross) span {
+      display: none;
+    }
+    .kreuz {
+      grid-template-columns: repeat(3, calc(var(--ring) * .19));
+      grid-template-rows: repeat(6, calc(var(--ring) * .088));
+      gap: .15rem;
+    }
+    .kreuz .taste span {
+      position: absolute;
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+    .inst.rad-e {
+      --ring: min(40cqw, 11rem);
+      grid-template-rows: repeat(3, 1fr) auto;
+      row-gap: .5rem;
+    }
+    .rad-e .i-r {
+      display: contents;
+    }
+    .rad-e .i-r > svg {
+      grid-area: 1 / 2 / 4 / 3;
+      height: auto;
+    }
+    .rad-e .i-m { /* zu eng für den Kreis: Die Frage steht darunter */
+      position: static;
+      grid-area: 4 / 1 / 5 / -1;
+    }
+    .frage-m {
+      font-size: 1.16em;
+    }
+  }
+}
+@container (max-width: 34rem) {
+  .film, .st-band {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: .7rem;
+  }
+  .film img {
+    height: 3.4rem;
+  }
+  .tore {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: .7rem;
+  }
+}
+@container (max-width: 30rem) {
+  .i-z li:nth-child(n) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .i-z .mini {
+    display: none;
+  }
+  .themen .taste {
+    padding-inline: .5rem;
+    font-size: .8125rem;
+  }
+  .psys {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .marke-t .name, #hardware .name {
+    font-size: .75rem;
+    letter-spacing: -.02em;
+  }
+  .wahl {
+    font-size: .8125rem;
+  }
+  .nenn.gross span {
+    font-size: .75rem;
+  }
+  .platten {
+    grid-template-columns: 5rem minmax(0, 1fr);
+    gap: .7rem;
+  }
+  .schichten button {
+    grid-template-columns: 2.7rem minmax(0, 1fr);
+  }
+}
+/* schmal: Ring oben, darunter die Einträge in Lesereihenfolge */
+@media (max-width: 599px) {
+  .inst, .inst.gross, .inst.rad-e {
+    --ring: min(100cqw, 20rem);
+  }
+  .inst, .inst.gang {
+    grid-template: none / repeat(2, minmax(0, 1fr));
+    gap: .9rem 1.2rem;
+    align-items: start;
+  }
+  .inst > :is(ol, ul) > li:nth-child(n) {
+    grid-area: auto;
+    align-self: start;
+    justify-items: start;
+    text-align: left;
+  }
+  .inst .i-r {
+    grid-area: 1 / 1 / 2 / 3;
+    width: var(--ring);
+    margin-inline: auto;
+  }
+  .inst .fuehr {
+    display: none;
+  }
+  .wahl .l a {
+    flex-direction: row;
+  }
+  .i-m .halt:only-child {
+    width: 9rem;
+  }
+  .skala:has(.nachlesen) .striche {
+    display: none;
+  }
+  .kreuz {
+    grid-template-columns: repeat(3, 3.7rem);
+    grid-template-rows: repeat(6, 1.7rem);
+  }
+  .kreuz .ico {
+    display: none;
+  }
+  .tafeln .werte-k .mini {
+    display: none;
+  }
+  .bedienung:has(> .haende) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .haende b:nth-child(n), .haende + .sag > :nth-child(n) {
+    grid-area: auto;
+  }
+  .haende + .sag > :nth-child(7) {
+    grid-column: 1 / -1;
+  }
+  .ff.zwei, .zreihe, .zreihe.z3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ff.zeilen > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .15rem;
+  }
+  .tore {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: .8rem;
+  }
+  .film, .st-band {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: .8rem;
+  }
+  .platten {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .platten > svg {
+    max-height: 14rem;
+  }
+  .psys, #hardware .psys {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .wofuer, #hardware .wofuer {
+    grid-column: 1 / -1;
+    padding-inline: .7rem;
+  }
+  .wofuer > span {
+    flex: 1;
+    min-width: 0;
+  }
+  .tore li {
+    font-size: .8125rem;
+    letter-spacing: -.015em;
+  }
+  .tafeln .werte-k, .tafeln .felder {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .werte-k li {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    align-items: center;
+  }
+  .werte-k div > span {
+    grid-area: 1 / 2;
+  }
+  .boegen li {
+    padding-inline: .75rem;
+  }
+  .apps li:nth-child(n) {
+    grid-column: 1 / -1;
+  }
+  .apps button {
+    min-height: 0;
+  }
+  .seiten {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .seiten a {
+    min-height: 2.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stationen article {
+    translate: none !important;
+  }
+}

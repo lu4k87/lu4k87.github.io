@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Installation · UX Robot</title>
-<meta name="description" content="Which devices and programs you need and how to set them up.">
+<title>Installation &amp; Requirements · UX Robot</title>
+<meta name="description" content="">
 <link rel="alternate" hreflang="de" href="../de/installation.html">
 <link rel="stylesheet" href="../css/linie.css">
 <script src="../js/linie.js" data-seite="installation"></script>
@@ -66,13 +66,14 @@ summary:hover { background: var(--hauch); }
 <main id="inhalt" class="wrap blatt">
 <div class="bahn-s"></div>
 <div class="mitte">
-<div class="anfang"><div class="titel"><h1>Installation</h1>
-<p class="satz">Which devices and programs you need and how to set them up.</p><a class="knopf" href="#system-requirements">See the requirements</a></div><dl class="fakten"><div><dt>For</dt><dd>Everyone who maintains the robot PC</dd></div><div><dt>Scope</dt><dd>System, ROS 2 packages, Python</dd></div><div><dt>Needed first</dt><dd>Ubuntu 24.04</dd></div><div><dt>Format</dt><dd>Web page, DE and EN</dd></div></dl></div>
-<span class="anker" id="installation"></span><span class="anker" id="top"></span><span class="anker" id="-installation--requirements"></span><div class="vorspann"><div class="hinweis"><p class=hn>Tip</p><p><strong>New workstation?</strong> The <a href="../operate_setup_guide.html">setup guide</a> (DE/EN, linked from the project docs – footer button <strong>Project docs</strong> in the <span class="nw">UX | Nexus</span> Launcher, formerly Nexus Webapp) walks through all steps as a checklist – hardware, Ubuntu, ROS 2, workspace, network, acceptance – optionally for a pre-installed PC.</p>
+<div class="anfang"><div class="titel"><h1>Installation &amp; Requirements</h1>
+<p class="satz"></p></div></div>
+<span class="anker" id="-installation--requirements"></span><span class="anker" id="top"></span><div class="vorspann"><div class="hinweis"><p class=hn>Tip</p><p><strong>New workstation?</strong> The <a href="../operate_setup_guide.html">setup guide</a> (DE/EN, linked from the project docs – footer button <strong>Project docs</strong> in the <span class="nw">UX | Nexus</span> Launcher, formerly Nexus Webapp) walks through all steps as a checklist – hardware, Ubuntu, ROS 2, workspace, network, acceptance – optionally for a pre-installed PC.</p>
 </div>
 </div>
-<section class="ab" id="system-requirements"><span class="anker" id="6--dependencies--requirements"></span><h2>System requirements</h2>
-<p>Ubuntu 24.04, an NVIDIA graphics card with at least 16 GB and two network ports. These versions work together:</p>
+<section class="ab" id="system-requirements"><span class="anker" id="6--dependencies--requirements"></span><h2>System Requirements</h2>
+<details>
+<summary><span><b>Show table</b> · 11 components · OS · ROS 2 · MoveIt 2 · Python · ZED SDK · CUDA</span></summary><div class="zu">
 <div class="rolle" tabindex="0" style="--spalten:2"><table>
 <thead>
 <tr>
@@ -127,7 +128,92 @@ summary:hover { background: var(--hauch); }
 </tr>
 </tbody>
 </table></div>
-<span class="anker" id="61-️-hardware-bill-of-materials-bom--physical-wiring"></span><span class="anker" id="bill-of-materials-bom"></span><h3 id="devices">Devices</h3>
+</div></details>
+</section>
+<section class="ab" id="️-critical-system-configurations-troubleshooting"><h2>Critical System Configurations (Troubleshooting)</h2>
+<div class="hinweis"><p class=hn>Warning</p><p><strong>1. <code>.bashrc</code> Configuration (CUDA &amp; <span class="nw">UX | Nexus</span> Launcher Compatibility)</strong>
+When launching the ZED camera (which requires CUDA) via the <span class="nw">UX | Nexus</span> Launcher, the backend spawns terminals as a <em>non-interactive shell</em>. As a result, Ubuntu aborts the loading of your <code>~/.bashrc</code> very early. To prevent the ZED SDK from falling back to CPU rendering (which causes massive stuttering!), you <strong>must</strong> place all CUDA and ROS environment variables at the <strong>very top</strong> of your <code>~/.bashrc</code> (before the <code>case $- in *i*) ;; *) return;; esac</code> block!). Example of a correct <code>.bashrc</code> header:</p>
+<div class="cmd"><pre><code>source ~/mk_dev/dev_ws/tools/ros_env.sh # ROS 2 Jazzy + ~/venv
+source ~/mk_dev/dev_ws/install/setup.bash
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export PATH=/usr/local/cuda/bin${PATH:+:${PATH}}
+export LD_LIBRARY_PATH=/usr/local/cuda/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}
+export ROS_LOCALHOST_ONLY=0 # Set to 0 for distributed network, 1 for local only
+</code></pre></div>
+<p><strong>2. Display Server: X11 vs. Wayland (RViz2 Performance)</strong>
+Ubuntu 24.04 defaults to the Wayland display server. In combination with NVIDIA GPUs and RViz2 (Ogre3D engine), this often leads to catastrophic framerates and heavily stuttering 3D point clouds.
+Check your system in the terminal: <code>echo $XDG_SESSION_TYPE</code>
+If the output is <code>wayland</code>, log out of your Ubuntu session, click the gear icon in the bottom right corner, and select <strong>Ubuntu on Xorg (X11)</strong> before logging back in.
+<strong>To make this permanent:</strong> Edit <code>sudo nano /etc/gdm3/custom.conf</code> and uncomment <code>WaylandEnable=false</code> under the <code>[daemon]</code> section, then reboot.</p>
+</div>
+</section>
+<section class="ab" id="base-system-core-prerequisite"><h2>Base System (Core Prerequisite)</h2>
+<p>The absolute core prerequisite for this workspace is the official UFactory ROS 2 package. Because this repository acts as an extension, all dependencies of the main repository must be met:</p>
+<ul class="punkte">
+<li><strong>Repository:</strong> <a href="https://github.com/xArm-Developer/xarm_ros2/tree/jazzy">UFactory xarm_ros2 (Jazzy)</a></li>
+<li>All official UFactory installation steps and drivers (e.g., xArm-C++-API) must be fully functional in the background.</li>
+</ul>
+</section>
+<section class="ab" id="core-ros-2-packages"><h2>Core ROS 2 Packages</h2>
+<details>
+<summary><span><b>Show Core ROS 2 Packages</b></span></summary><div class="zu">
+<div class="cmd"><pre><code># Build Tools &amp; Audio (Required for PyAudio &amp; Whisper microphone)
+sudo apt update &amp;&amp; sudo apt install -y python3-pip python3-pyaudio portaudio19-dev
+
+# Whisper "small" model download (multilingual EN/DE, required for voice commands;
+# otherwise downloaded automatically on the first start)
+mkdir -p ~/.cache/whisper.cpp &amp;&amp; wget --show-progress -O ~/.cache/whisper.cpp/ggml-small.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin
+
+# MoveIt 2 &amp; Servo
+sudo apt install ros-jazzy-moveit ros-jazzy-moveit-servo
+
+# Joystick driver
+sudo apt install ros-jazzy-joy ros-jazzy-teleop-twist-joy
+
+# rosbridge (Web UIs) &amp; CV
+sudo apt install ros-jazzy-rosbridge-server ros-jazzy-rosbridge-suite ros-jazzy-cv-bridge
+
+# TF2 &amp; visualization
+sudo apt install ros-jazzy-tf2-ros ros-jazzy-rviz2
+
+# RViz 2D Overlay Plugins
+sudo apt install ros-jazzy-rviz-2d-overlay-plugins ros-jazzy-rviz-2d-overlay-msgs
+
+# Default RMW of all launchers
+sudo apt install ros-jazzy-rmw-cyclonedds-cpp
+
+# web_video_server: install by hand (same name as the source package → rosdep skips it)
+sudo apt install ros-jazzy-web-video-server
+
+# Web UI &amp; Gaze Control Dependencies (WebKit 4.1 for the UX | Nexus Launcher window)
+sudo apt install python3-pyqt5.qtwebengine python3-opencv python3-av gir1.2-webkit2-4.1
+</code></pre></div>
+</div></details>
+</section>
+<section class="ab" id="python-dependencies"><h2>Python Dependencies</h2>
+<details>
+<summary><span><b>Show Python Dependencies</b></span></summary><div class="zu">
+<p>Ubuntu 24.04 blocks <code>pip</code> into the system Python (PEP 668) → all Python packages go into <code>~/venv</code>. <code>tools/ros_env.sh</code> sources ROS 2 Jazzy and puts the venv into <code>PYTHONPATH</code>, so ROS nodes and launchers see it. PyAudio and PyQt5 come from apt (see above).</p>
+<div class="cmd"><pre><code># venv with access to the system packages (rclpy, cv_bridge stay visible)
+python3 -m venv --system-site-packages ~/venv
+touch ~/venv/COLCON_IGNORE # colcon ignores the venv
+cd ~/mk_dev/dev_ws
+
+# torch + torchvision with CUDA wheels
+~/venv/bin/pip install -c tools/venv_requirements.txt \
+    --index-url https://download.pytorch.org/whl/cu130 --extra-index-url https://pypi.org/simple torch torchvision
+
+# YOLO, UX | Nexus Launcher backend, gamepad, screen capture, LLM client
+~/venv/bin/pip install -c tools/venv_requirements.txt ultralytics flask pygame anthropic av mss \
+    websocket-client websockets "setuptools&lt;80"
+</code></pre></div>
+<p><em>CRITICAL:</em> <code>tools/venv_requirements.txt</code> pins <code>numpy&lt;2</code> (ROS 2 Jazzy <code>cv_bridge</code> is built against numpy 1.26) and <code>opencv-python&lt;4.12</code> (newer versions need numpy 2).</p>
+</div></details>
+</section>
+<section class="ab" id="61-️-hardware-bill-of-materials-bom--physical-wiring"><h2>Hardware Bill of Materials (BOM) &amp; Physical Wiring</h2>
+<h3 id="bill-of-materials-bom">Bill of Materials (BOM)</h3>
+<details>
+<summary><span><b>Show table</b> · 9 components · robot · gripper · sensors · input devices · PC · network</span></summary><div class="zu">
 <div class="rolle" tabindex="0" style="--spalten:4"><table>
 <thead>
 <tr>
@@ -194,117 +280,13 @@ summary:hover { background: var(--hauch); }
 </tr>
 </tbody>
 </table></div>
-<span class="anker" id="physical-wiring--network-topology"></span><h3 id="wiring-and-network">Wiring and network</h3>
+</div></details>
+<h3 id="physical-wiring--network-topology">Physical Wiring &amp; Network Topology</h3>
 <p><img loading="lazy" src="../img/diagrams/hardware_network.svg" width="100%" alt="Physical wiring and network topology"></p>
 <p><em>Physical wiring and network topology · source: <code>tools/make_diagrams.py</code></em></p>
 <p class="spalten"><strong>Firewall (robot PC):</strong> rosbridge (9090/9091) has no access control of its own → <code>tools/firewall_setup.sh</code> lets in only the home network and the /24 networks from <code>config/network.yaml</code> (ufw). Without options it only shows the plan; <code>--apply</code> sets the rules (sudo), <code>--net &lt;cidr&gt; --apply</code> allows another network, <code>--status</code>, <code>--undo</code>.</p>
 </section>
-<section class="ab" id="critical-settings"><span class="anker" id="️-critical-system-configurations-troubleshooting"></span><h2>Critical settings</h2>
-<p>Environment in <code>.bashrc</code> and Xorg instead of Wayland, otherwise the ZED Mini and RViz2 stutter.</p>
-<h3 id="environment-at-the-top-of-bashrc">Environment at the top of .bashrc</h3>
-<p class="spalten">When launching the ZED camera (which requires CUDA) via the <span class="nw">UX | Nexus</span> Launcher, the backend spawns terminals as a <em>non-interactive shell</em>. As a result, Ubuntu aborts the loading of your <code>~/.bashrc</code> very early. To prevent the ZED SDK from falling back to CPU rendering (which causes massive stuttering!), you <strong>must</strong> place all CUDA and ROS environment variables at the <strong>very top</strong> of your <code>~/.bashrc</code> (before the <code>case $- in *i*) ;; *) return;; esac</code> block!). Example of a correct <code>.bashrc</code> header:</p>
-<div class="cmd"><pre><code>source ~/mk_dev/dev_ws/tools/ros_env.sh # ROS 2 Jazzy + ~/venv
-source ~/mk_dev/dev_ws/install/setup.bash
-export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
-export PATH=/usr/local/cuda/bin${PATH:+:${PATH}}
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}
-export ROS_LOCALHOST_ONLY=0 # Set to 0 for distributed network, 1 for local only
-</code></pre></div>
-<h3 id="xorg-instead-of-wayland">Xorg instead of Wayland</h3>
-<p class="spalten">Ubuntu 24.04 defaults to the Wayland display server. In combination with NVIDIA GPUs and RViz2 (Ogre3D engine), this often leads to catastrophic framerates and heavily stuttering 3D point clouds.
-Check your system in the terminal: <code>echo $XDG_SESSION_TYPE</code>
-If the output is <code>wayland</code>, log out of your Ubuntu session, click the gear icon in the bottom right corner, and select <strong>Ubuntu on Xorg (X11)</strong> before logging back in.
-<strong>To make this permanent:</strong> Edit <code>sudo nano /etc/gdm3/custom.conf</code> and uncomment <code>WaylandEnable=false</code> under the <code>[daemon]</code> section, then reboot.</p>
-</section>
-<section class="ab" id="ros-2-packages"><h2>ROS 2 packages</h2>
-<p>MoveIt 2 with Servo, gamepad driver, rosbridge and RViz overlays.</p>
-<span class="anker" id="base-system-core-prerequisite"></span><h3 id="base-system">Base system</h3>
-<p>The absolute core prerequisite for this workspace is the official UFactory ROS 2 package. Because this repository acts as an extension, all dependencies of the main repository must be met:</p>
-<ul class="punkte">
-<li><strong>Repository:</strong> <a href="https://github.com/xArm-Developer/xarm_ros2/tree/jazzy">UFactory xarm_ros2 (Jazzy)</a></li>
-<li>All official UFactory installation steps and drivers (e.g., xArm-C++-API) must be fully functional in the background.</li>
-</ul>
-<span class="anker" id="core-ros-2-packages"></span><h3 id="core-packages">Core packages</h3>
-<div class="cmd"><pre><code># Build Tools &amp; Audio (Required for PyAudio &amp; Whisper microphone)
-sudo apt update &amp;&amp; sudo apt install -y python3-pip python3-pyaudio portaudio19-dev
-
-# Whisper "small" model download (multilingual EN/DE, required for voice commands;
-# otherwise downloaded automatically on the first start)
-mkdir -p ~/.cache/whisper.cpp &amp;&amp; wget --show-progress -O ~/.cache/whisper.cpp/ggml-small.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin
-
-# MoveIt 2 &amp; Servo
-sudo apt install ros-jazzy-moveit ros-jazzy-moveit-servo
-
-# Joystick driver
-sudo apt install ros-jazzy-joy ros-jazzy-teleop-twist-joy
-
-# rosbridge (Web UIs) &amp; CV
-sudo apt install ros-jazzy-rosbridge-server ros-jazzy-rosbridge-suite ros-jazzy-cv-bridge
-
-# TF2 &amp; visualization
-sudo apt install ros-jazzy-tf2-ros ros-jazzy-rviz2
-
-# RViz 2D Overlay Plugins
-sudo apt install ros-jazzy-rviz-2d-overlay-plugins ros-jazzy-rviz-2d-overlay-msgs
-
-# Default RMW of all launchers
-sudo apt install ros-jazzy-rmw-cyclonedds-cpp
-
-# web_video_server: install by hand (same name as the source package → rosdep skips it)
-sudo apt install ros-jazzy-web-video-server
-
-# Web UI &amp; Gaze Control Dependencies (WebKit 4.1 for the UX | Nexus Launcher window)
-sudo apt install python3-pyqt5.qtwebengine python3-opencv python3-av gir1.2-webkit2-4.1
-</code></pre></div>
-</section>
-<section class="ab" id="python-packages"><span class="anker" id="python-dependencies"></span><h2>Python packages</h2>
-<p class="spalten">Ubuntu 24.04 blocks <code>pip</code> into the system Python (PEP 668) → all Python packages go into <code>~/venv</code>. <code>tools/ros_env.sh</code> sources ROS 2 Jazzy and puts the venv into <code>PYTHONPATH</code>, so ROS nodes and launchers see it. PyAudio and PyQt5 come from apt (see above).</p>
-<div class="cmd"><pre><code># venv with access to the system packages (rclpy, cv_bridge stay visible)
-python3 -m venv --system-site-packages ~/venv
-touch ~/venv/COLCON_IGNORE # colcon ignores the venv
-cd ~/mk_dev/dev_ws
-
-# torch + torchvision with CUDA wheels
-~/venv/bin/pip install -c tools/venv_requirements.txt \
-    --index-url https://download.pytorch.org/whl/cu130 --extra-index-url https://pypi.org/simple torch torchvision
-
-# YOLO, UX | Nexus Launcher backend, gamepad, screen capture, LLM client
-~/venv/bin/pip install -c tools/venv_requirements.txt ultralytics flask pygame anthropic av mss \
-    websocket-client websockets "setuptools&lt;80"
-</code></pre></div>
-<p><em>CRITICAL:</em> <code>tools/venv_requirements.txt</code> pins <code>numpy&lt;2</code> (ROS 2 Jazzy <code>cv_bridge</code> is built against numpy 1.26) and <code>opencv-python&lt;4.12</code> (newer versions need numpy 2).</p>
-</section>
-<section class="ab" id="camera-and-eye-tracking-glasses"><h2>Camera and eye-tracking glasses</h2>
-<p>The ZED Mini provides depth and point cloud, the Tobii Pro Glasses 3 the gaze.</p>
-<span class="anker" id="zed-sdk--camera-setup-zed-mini"></span><h3 id="zed-mini">ZED Mini</h3>
-<p>The ZED Mini camera requires the official ZED SDK and a matching CUDA version. Installation on Ubuntu 24.04 with ROS 2 Jazzy:</p>
-<ol class="punkte">
-<li><strong>NVIDIA driver + CUDA 13</strong>: driver <code>nvidia-open</code> and <code>cuda-toolkit-13-5</code> from the NVIDIA package source for Ubuntu 24.04 (<code>ubuntu2404</code>). Then put the CUDA paths at the <strong>top</strong> of <code>~/.bashrc</code> (see <a href="#critical-settings">Critical settings</a>).</li>
-<li><strong>Install ZED SDK</strong>: ZED SDK <strong>5.6</strong> for Ubuntu 24, variant <strong><code>cu13</code></strong> (CUDA 13), from the official Stereolabs installer (<a href="https://www.stereolabs.com/developers/release">stereolabs.com/developers/release</a>). There is no helper script in the repo; follow the Stereolabs instructions. The installer also sets up the udev rule and the <code>zed</code> group.
-<ul class="punkte">
-<li><em>Important:</em> install the Python API <code>pyzed</code> from the installer into <code>~/venv</code> (same version as the SDK). It pulls in numpy 2 → afterwards <code>~/venv/bin/pip uninstall -y numpy</code> (numpy 1.26 from the system stays visible).</li>
-</ul>
-</li>
-<li><strong>ROS Dependencies</strong>: Install the required point cloud transport package:<div class="cmd"><pre><code>sudo apt install ros-jazzy-point-cloud-transport
-sudo apt install ros-jazzy-octomap-server
-</code></pre></div>
-</li>
-<li><strong>ZED SDK Source Code [CRITICAL]</strong>: The ROS 2 Wrapper source code must precisely match the installed SDK version to avoid compilation errors. This repository already includes the matching source code permanently embedded: <code>zed-ros2-wrapper</code> and <code>zed-ros2-interfaces</code> both declare version <code>5.6.0</code> in their <code>package.xml</code> and target ZED SDK <code>5.6</code>. You do <strong>not</strong> need to clone or check out any ZED repositories manually.</li>
-<li><strong>Build the Wrapper</strong>:<div class="cmd"><pre><code>cd ~/mk_dev/dev_ws
-rm -rf build/zed_* install/zed_* # Clean old artifacts first!
-source tools/ros_env.sh
-colcon build --packages-select zed_interfaces zed_components zed_wrapper robot_vision_cameras_bringup --symlink-install
-</code></pre></div>
-</li>
-<li><strong>Execution Workflow &amp; RViz Integration</strong>:
-<ul class="punkte">
-<li>First, launch the robot base (e.g., <strong>Fake Arm</strong> or <strong>Real Arm</strong>) via the <span class="nw">UX | Nexus</span> Launcher. This automatically opens <strong>RViz</strong> with the pre-configured layout (<code>servo.rviz</code>).</li>
-<li>Next, launch <strong>Robot Vision Bringup (ZED M / IP Cam, YOLO3D, Collision, Grasp)</strong> (card in the DEV SETUP popup) (or in a terminal: <code>ros2 launch robot_vision_cameras_bringup robot_vision_cameras_bringup.launch.py</code>, add <code>ip_cams:=true</code> for the IP cameras). This executes the <code>robot_vision_cameras_bringup</code> package, which simultaneously initializes the ZED wrapper, broadcasts the static TF (aligning the camera to the robot's <code>link_base</code>), and publishes the dynamically generated 3D tripod visualization.</li>
-<li>The live Point Cloud (<code>PointCloud2</code>) and the camera axes will instantly and automatically appear in the already running RViz instance without any manual configuration.</li>
-</ul>
-</li>
-</ol>
-<span class="anker" id="tobii-pro-glasses-3-setup--calibration"></span><h3 id="tobii-pro-glasses-3">Tobii Pro Glasses 3</h3>
+<section class="ab" id="tobii-pro-glasses-3-setup--calibration"><h2>Tobii Pro Glasses 3 Setup &amp; Calibration</h2>
 <p class="spalten"><strong>Network:</strong> Depending on how the glasses are connected they have a different IP: <strong>Ethernet (LAN) <code>192.168.100.xxx</code></strong>, <strong>Wi-Fi <code>192.168.75.xxx</code></strong>. Both are set in <code>config/network.yaml</code> (<code>tobii.wlan_ip</code>, <code>tobii.lan_ip</code>); <code>tobii.connection</code> selects which one is used: <code>auto</code> (default) takes the address whose /24 network is present on an interface of this PC, otherwise Wi-Fi; <code>wlan</code>/<code>lan</code> force one. The Gaze UI (<code>gaze_ui</code>, <code>gaze_ui_zedm</code>), <code>gaze_grasp_routine_tobii_glasses</code> (parameter <code>tobii_ip</code>, default from the same lookup), the <span class="nw">UX | Control</span> Interface (formerly Robot Control UI) header, the <span class="nw">UX | Compact</span> Interface (formerly Touch Panel) and the <span class="nw">UX | Nexus</span> Launcher all read it via <code>net_get('tobii.ip')</code>.</p>
 <p>To correctly calibrate the Tobii Pro Glasses 3 setup (using the glasses, the calibration card, and the 4 ArUco markers on the UI), two separate steps must be performed:</p>
 <ol class="punkte">
@@ -328,8 +310,42 @@ colcon build --packages-select zed_interfaces zed_components zed_wrapper robot_v
 </li>
 </ol>
 </section>
-<section class="ab" id="build-the-workspace"><span class="anker" id="setup--build"></span><h2>Build the workspace</h2>
-<p>Install the dependencies, build and load the environment.</p>
+<section class="ab" id="zed-sdk--camera-setup-zed-mini"><h2>ZED SDK &amp; Camera Setup (ZED Mini)</h2>
+<p>The ZED Mini camera requires the official ZED SDK and a matching CUDA version. Installation on Ubuntu 24.04 with ROS 2 Jazzy:</p>
+<ol class="punkte">
+<li><strong>NVIDIA driver + CUDA 13</strong>: driver <code>nvidia-open</code> and <code>cuda-toolkit-13-5</code> from the NVIDIA package source for Ubuntu 24.04 (<code>ubuntu2404</code>). Then put the CUDA paths at the <strong>top</strong> of <code>~/.bashrc</code> (see <strong>⚠️ Critical System Configurations</strong> above).</li>
+<li><strong>Install ZED SDK</strong>: ZED SDK <strong>5.6</strong> for Ubuntu 24, variant <strong><code>cu13</code></strong> (CUDA 13), from the official Stereolabs installer (<a href="https://www.stereolabs.com/developers/release">stereolabs.com/developers/release</a>). There is no helper script in the repo; follow the Stereolabs instructions. The installer also sets up the udev rule and the <code>zed</code> group.</li>
+</ol>
+<ul class="punkte">
+<li><em>Important:</em> install the Python API <code>pyzed</code> from the installer into <code>~/venv</code> (same version as the SDK). It pulls in numpy 2 → afterwards <code>~/venv/bin/pip uninstall -y numpy</code> (numpy 1.26 from the system stays visible).</li>
+</ul>
+<ol start="3" class="punkte">
+<li><strong>ROS Dependencies</strong>: Install the required point cloud transport package:</li>
+</ol>
+<div class="cmd"><pre><code>sudo apt install ros-jazzy-point-cloud-transport
+sudo apt install ros-jazzy-octomap-server
+</code></pre></div>
+<ol start="4" class="punkte">
+<li><strong>ZED SDK Source Code [CRITICAL]</strong>: The ROS 2 Wrapper source code must precisely match the installed SDK version to avoid compilation errors. This repository already includes the matching source code permanently embedded: <code>zed-ros2-wrapper</code> and <code>zed-ros2-interfaces</code> both declare version <code>5.6.0</code> in their <code>package.xml</code> and target ZED SDK <code>5.6</code>. You do <strong>not</strong> need to clone or check out any ZED repositories manually.</li>
+<li><strong>Build the Wrapper</strong>:</li>
+</ol>
+<div class="cmd"><pre><code>cd ~/mk_dev/dev_ws
+rm -rf build/zed_* install/zed_* # Clean old artifacts first!
+source tools/ros_env.sh
+colcon build --packages-select zed_interfaces zed_components zed_wrapper robot_vision_cameras_bringup --symlink-install
+</code></pre></div>
+<ol start="6" class="punkte">
+<li><strong>Execution Workflow &amp; RViz Integration</strong>:</li>
+</ol>
+<ul class="punkte">
+<li>First, launch the robot base (e.g., <strong>Fake Arm</strong> or <strong>Real Arm</strong>) via the <span class="nw">UX | Nexus</span> Launcher. This automatically opens <strong>RViz</strong> with the pre-configured layout (<code>servo.rviz</code>).</li>
+<li>Next, launch <strong>Robot Vision Bringup (ZED M / IP Cam, YOLO3D, Collision, Grasp)</strong> (card in the DEV SETUP popup) (or in a terminal: <code>ros2 launch robot_vision_cameras_bringup robot_vision_cameras_bringup.launch.py</code>, add <code>ip_cams:=true</code> for the IP cameras). This executes the <code>robot_vision_cameras_bringup</code> package, which simultaneously initializes the ZED wrapper, broadcasts the static TF (aligning the camera to the robot's <code>link_base</code>), and publishes the dynamically generated 3D tripod visualization.</li>
+<li>The live Point Cloud (<code>PointCloud2</code>) and the camera axes will instantly and automatically appear in the already running RViz instance without any manual configuration.</li>
+</ul>
+</section>
+<section class="ab" id="setup--build"><h2>Setup &amp; Build</h2>
+<details>
+<summary><span><b>Show Setup & Build</b></span></summary><div class="zu">
 <div class="cmd"><pre><code># Clone and initialize
 git clone &lt;repo-url&gt; ~/mk_dev/dev_ws
 cd ~/mk_dev/dev_ws
@@ -347,7 +363,9 @@ colcon build --symlink-install
 # Source the workspace
 source install/setup.bash
 </code></pre></div>
-<span class="anker" id="several-computers-laptop-lab-pc-home-pc"></span><h3 id="several-computers">Several computers</h3>
+</div></details>
+</section>
+<section class="ab" id="several-computers-laptop-lab-pc-home-pc"><h2>Several Computers (Laptop, Lab PC, Home PC)</h2>
 <p>GitHub is the only source; each computer has its own clone in <code>~/mk_dev/dev_ws</code> (Ubuntu 24.04 + ROS 2 Jazzy, own SSH key at GitHub).</p>
 <div class="rolle" tabindex="0" style="--spalten:3"><table>
 <thead>
@@ -361,7 +379,7 @@ source install/setup.bash
 <tr>
 <td>Once after <code>git clone</code></td>
 <td><code>tools/ws_sync.sh --setup</code></td>
-<td>Claude memory from <code>.claude/memory/</code> (sets <code>autoMemoryDirectory</code> in <code>.claude/settings.local.json</code>, old path <code>~/.claude/projects/&lt;ws&gt;/memory</code> becomes a symlink), <code>~/.claude/settings.json</code> from <code>~/mk_dev/ai_dev_workflow_global/config/user-settings.json</code> via <code>~/mk_dev/ai_dev_workflow_global/bin/sync.sh</code> (global hooks, Superpowers plugin; missing values are added, differing ones overwritten with a backup <code>settings.json.bak-*</code>, booleans only added; model and effort stay your choice), Git hooks (<code>tools/install_hooks.sh</code>, remove with <code>--remove</code>): pre-commit checks, pre-push publishes the project pages to <code>~/mk_dev/lu4k87.github.io</code> and pushes there, post-merge/post-rewrite pull that checkout along; clones <code>~/mk_dev/lu4k87.github.io</code> if missing, reports a missing/outdated Blender (→ <code>tools/install_blender.sh</code>)</td>
+<td>Claude memory from <code>.claude/memory/</code> (sets <code>autoMemoryDirectory</code> in <code>.claude/settings.local.json</code>, old path <code>~/.claude/projects/&lt;ws&gt;/memory</code> becomes a symlink), <code>~/.claude/settings.json</code> from <code>~/ai_dev_workflow_global/config/user-settings.json</code> via <code>~/ai_dev_workflow_global/bin/sync.sh</code> (global hooks, Superpowers plugin; missing values are added, differing ones overwritten with a backup <code>settings.json.bak-*</code>, booleans only added; model and effort stay your choice), Git hooks (<code>tools/install_hooks.sh</code>, remove with <code>--remove</code>): pre-commit checks, pre-push publishes the project pages to <code>~/lu4k87.github.io</code> and pushes there, post-merge/post-rewrite pull that checkout along; clones <code>~/lu4k87.github.io</code> if missing, reports a missing/outdated Blender (→ <code>tools/install_blender.sh</code>)</td>
 </tr>
 <tr>
 <td>Every start on a computer</td>
@@ -376,7 +394,7 @@ source install/setup.bash
 <tr>
 <td>Check only</td>
 <td><code>tools/ws_sync.sh --check</code></td>
-<td>read-only (<code>tools/ws_setup_check.py</code>): lists what is missing on this computer with the fix command – memory path, <code>~/.claude/settings.json</code> vs. template, global links, <code>~/mk_dev/lu4k87.github.io</code>, Git hooks, <code>origin</code> URL, ROS 2 Jazzy, <code>install/</code>, apt leftovers, Codex trust; exit code 1 if something is missing</td>
+<td>read-only (<code>tools/ws_setup_check.py</code>): lists what is missing on this computer with the fix command – memory path, <code>~/.claude/settings.json</code> vs. template, global links, <code>~/lu4k87.github.io</code>, Git hooks, <code>origin</code> URL, ROS 2 Jazzy, <code>install/</code>, apt leftovers, Codex trust; exit code 1 if something is missing</td>
 </tr>
 <tr>
 <td>Before switching computers</td>
@@ -386,14 +404,14 @@ source install/setup.bash
 </tbody>
 </table></div>
 <ul class="paare">
-<li><div><strong>Shared via Git:</strong></div><div> <code>AGENTS.md</code>, <code>.claude/</code> (skills, agents, hooks, mod <code>ros-safety-status</code> in <code>.claude/mods/</code>, memory; template <code>user-settings.json</code> lives in <code>~/mk_dev/ai_dev_workflow_global/config/</code>), card definitions in <code>ros2_nexus/launcher_config.json</code>.</div></li>
+<li><div><strong>Shared via Git:</strong></div><div> <code>AGENTS.md</code>, <code>.claude/</code> (skills, agents, hooks, mod <code>ros-safety-status</code> in <code>.claude/mods/</code>, memory; template <code>user-settings.json</code> lives in <code>~/ai_dev_workflow_global/config/</code>), card definitions in <code>ros2_nexus/launcher_config.json</code>.</div></li>
 <li><div><strong>Per computer, not in Git:</strong></div><div> <code>build/</code>, <code>install/</code>, <code>log/</code>, <code>~/.config/ros2_nexus/</code> (Nexus selections <code>launcher_state.json</code>, backups, settings), <code>.claude/settings.local.json</code>, Claude chat history (<code>claude --resume</code>), Ollama models, ZED SDK, <code>isaacsim/</code>.</div></li>
-<li><div><strong>Blender + MCP server:</strong></div><div> <code>tools/install_blender.sh</code> installs/updates the pinned version without sudo (<code>--check</code> shows installed, pinned and newest version); details: skill <code>~/mk_dev/ai_dev_workflow_global/skills/blender</code>.</div></li>
+<li><div><strong>Blender + MCP server:</strong></div><div> <code>tools/install_blender.sh</code> installs/updates the pinned version without sudo (<code>--check</code> shows installed, pinned and newest version); details: skill <code>~/ai_dev_workflow_global/skills/blender</code>.</div></li>
 <li><div><strong>Claude Code:</strong></div><div> a new chat warns when <code>origin</code> is ahead (hook <code>session_overview.py</code>) → run <code>tools/ws_sync.sh</code> first.</div></li>
 <li><div><strong>Away from the lab:</strong></div><div> robot, cameras and Tobii (<code>config/network.yaml</code>) are unreachable → <span class="nw">Robot | Digital</span> Twin only; <span class="nw">Robot | Hardware</span> only on site with someone at the E-STOP.</div></li>
 </ul>
 </section>
-<nav class="folge" aria-label="More pages"><a href="concept.html">Previous: Concept &amp; Architecture</a><a href="../readme-en.html">Overview</a><a href="running.html">Next: Quick start</a></nav>
+<nav class="folge" aria-label="More pages"><a href="concept.html">Previous: Concept &amp; Architecture</a><a href="../readme-en.html">Overview</a><a href="running.html">Next: Running the System</a></nav>
 
 </div>
 <aside class="neben"></aside>

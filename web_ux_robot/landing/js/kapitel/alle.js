@@ -1,4 +1,5 @@
 import * as grund from './grund.js';
+import { kreis } from './kreis.js';
 import { ui, pad } from './steuer1.js';
 import * as steuer2 from './steuer2.js';
 import * as steuer3 from './steuer3.js';
@@ -12,6 +13,7 @@ import { stapel } from './stapel.js';
 import { messen, hardware, ende } from './technik2.js';
 export const KAPITEL = {
   ...grund,
+  kreis,
   ui,
   pad,
   ...steuer2,

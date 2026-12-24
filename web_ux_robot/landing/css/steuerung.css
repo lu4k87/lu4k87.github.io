@@ -209,31 +209,3 @@ html.zeigt.nah, html.zeigt.nah main {
   opacity: calc(var(--dicht, 0) * .97);
   transition: opacity .5s ease-out;
 }
-
-/* breit, aber sehr niedrig (z. B. 1366 × 768): das längste Kapitel rückt zusammen */
-@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (max-height: 800px) {
-  .live .kap[id="stapel"] .text > * + * {
-    margin-top: .45rem;
-  }
-  .live .kap[id="stapel"] h2 {
-    font-size: 1.8rem;
-  }
-  .live .kap[id="stapel"] .stapel > li {
-    padding-block: .1rem;
-  }
-  .live .kap[id="stapel"] .stapel {
-    column-gap: var(--a1);
-  }
-  .live .kap[id="stapel"] .stapel ul {
-    gap: .2rem;
-  }
-  .live .kap[id="stapel"] .marke-t {
-    min-height: 1.4rem;
-    padding-inline: .25rem;
-  }
-}
-
-/* Hinweise zu Mausrad und Tasten rechts gelten nur, wo die Seite Kapitel für Kapitel läuft; schmal wird gescrollt */
-html:not(.fuehrt) .tipp .breit {
-  display: none;
-}
