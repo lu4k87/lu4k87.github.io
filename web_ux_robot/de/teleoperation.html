@@ -10,10 +10,8 @@
 <script src="../js/linie.js" data-name="Betriebsmodi &amp; Gamepad-Teleoperation" data-aussage="Den Arm mit Gamepad oder Hand steuern, geschützt vor Kollisionen." data-gruppe="1"></script>
 <style>
 .mitte h2 code, .mitte h3 code, .bahn code, .leiste code, .weiter code { font: inherit; }
-.mitte h1, .mitte h2, .mitte h3, .mitte h4 { overflow-wrap: break-word; hyphens: manual; }
-.mitte h3 { padding-top: .75rem; }
-.tafel > h3:first-child { padding-top: 0; }
-.mitte h4 { padding-top: .5rem; font-size: var(--t2); line-height: 1.3; }
+.mitte { overflow-wrap: break-word; }
+.mitte h1, .mitte h2, .mitte h3, .mitte h4 { hyphens: manual; }
 .anker { position: absolute; }
 .nw { white-space: nowrap; }
 .vorspann { display: grid; gap: 1rem; padding-top: 2.5rem; }
@@ -24,11 +22,12 @@
 .punkte li { min-width: 0; }
 .mitte p a, .mitte li a, .mitte td a { overflow-wrap: anywhere; }
 .punkte li > .punkte, .punkte li > * + * { margin-top: .35rem; }
-/* lange Listen mit fettem Stichwort: Stichwort links, Text rechts */
-.paare { display: grid; list-style: none; padding: 0; border-bottom: 1px solid var(--linie); }
-.paare > li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: .25rem 2rem; padding-block: .85rem; border-top: 1px solid var(--linie); }
-.paare > li > * { min-width: 0; margin: 0 !important; }
-.tafel .paare > li { grid-template-columns: minmax(0, 1fr); }
+.karten > li > .wort { margin-bottom: .25rem; }
+.karten > li > .wort ~ div > * + * { margin-top: .6rem; }
+.karten > li .spalten { columns: 2 21em; }
+.karten.zeilen .punkte { max-width: 44rem; }
+.spalten > p { break-inside: avoid; }
+.spalten > p + p, .punkte p + p { margin-top: .6rem; }
 pre.fluss { white-space: pre-wrap; }
 .rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
 .rolle table { min-width: calc(var(--spalten) * 8.5rem); }
@@ -47,13 +46,18 @@ summary:hover { background: var(--hauch); }
 .zu > * { min-width: 0; }
 .mitte img { border-radius: var(--r); }
 .mitte p > img:only-child { margin-block: .25rem; }
+.mitte p:has(> img ~ img) { display: flex; flex-wrap: wrap; gap: .75rem; }
+.mitte p > img:not(:only-child) { flex: 1 1 18rem; min-width: 0; }
 .folge { display: flex; flex-wrap: wrap; gap: .75rem 2rem; justify-content: space-between; padding-block: 1.75rem; border-top: 1px solid var(--linie); }
 .folge a { font-weight: 600; }
 /* viele Abschnitte oder Teile: die Liste bleibt ganz erreichbar */
 .bahn, .teile > .leiste ol { max-height: calc(100vh - var(--kopf) - 3rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
 @media (max-width: 860px) {
   .teile > .leiste ol { max-height: none; }
-  .paare > li { grid-template-columns: minmax(0, 1fr); }
+  .karten.zeilen > li { padding-inline-start: 1.25rem; }
+  .karten.zeilen > li::before { position: static; margin-bottom: .7rem; }
+  .punkte .punkte, .karten .punkte { padding-inline-start: 1em; }
+  .punkte .nw, h1 .nw, h2 .nw, h3 .nw { white-space: normal; }
   .mitte h1, .mitte h2, .mitte h3, .mitte h4 { hyphens: auto; }
   .mitte img[width$="%"] { width: 100%; }
 }
@@ -67,14 +71,13 @@ summary:hover { background: var(--hauch); }
 <div class="bahn-s"></div>
 <div class="mitte">
 <div class="anfang"><div class="titel"><h1>Betriebsmodi &amp; Gamepad-Teleoperation</h1>
-<p class="satz">Den Arm mit Gamepad oder Hand steuern, geschützt vor Kollisionen.</p></div><dl class="fakten"><div><dt>Für</dt><dd>Alle, die den Arm von Hand steuern</dd></div><div><dt>Umfang</dt><dd>Betriebsarten, Gamepad, Leap Motion 2</dd></div><div><dt>Vorher nötig</dt><dd><a href="running.html">Schnellstart</a></dd></div><div><dt>Format</dt><dd>Webseite, DE und EN</dd></div></dl></div>
-<span class="anker" id="-betriebsmodi--gamepad-teleoperation"></span><span class="anker" id="top"></span><section class="ab" id="31-betriebsmodi-robot--digital-twin-vs-robot--hardware-hardware-interfaces"><h2><span>Betriebsmodi: <span class="nw">Robot | Digital</span> Twin vs. <span class="nw">Robot | Hardware</span> (Hardware Interfaces)</span></h2>
-<p class="spalten">Die Plattform unterscheidet strikt zwischen zwei Betriebsmodi für den Roboterarm. Diese Unterscheidung bezieht sich <strong>ausschließlich auf das <code>ros2_control</code> Hardware Interface</strong> und ist unabhängig von der Sensorik (wie Kamera oder YOLO, welche in beiden Modi live laufen können):</p>
-<p class="spalten"><span class="art">Modus Robot | Digital Twin</span><br>
+<p class="satz">Den Arm mit Gamepad oder Hand steuern, geschützt vor Kollisionen.</p></div><dl class="fakten"><div data-ico="gruppe"><dt>Für</dt><dd>Alle, die den Arm von Hand steuern</dd></div><div data-ico="liste"><dt>Umfang</dt><dd>Betriebsarten, Gamepad, Leap Motion 2</dd></div><div data-ico="haken"><dt>Vorher nötig</dt><dd><a href="running.html">Schnellstart</a></dd></div><div data-ico="welt"><dt>Format</dt><dd>Webseite, DE und EN</dd></div></dl></div>
+<span class="anker" id="-betriebsmodi--gamepad-teleoperation"></span><span class="anker" id="top"></span><section class="ab" id="31-betriebsmodi-robot--digital-twin-vs-robot--hardware-hardware-interfaces"><h2 data-ico="zweig"><span>Betriebsmodi: <span class="nw">Robot | Digital</span> Twin vs. <span class="nw">Robot | Hardware</span> (Hardware Interfaces)</span></h2>
+<div class="spalten"><p>Die Plattform unterscheidet strikt zwischen zwei Betriebsmodi für den Roboterarm.</p><p>Diese Unterscheidung bezieht sich <strong>ausschließlich auf das <code>ros2_control</code> Hardware Interface</strong> und ist unabhängig von der Sensorik (wie Kamera oder YOLO, welche in beiden Modi live laufen können):</p></div><p><span class="art">Modus Robot | Digital Twin</span><br>
 Der Roboter läuft über das <code>mock_components/GenericSystem</code> (bzw. FakeSystem) Hardware Interface innerhalb von <code>ros2_control</code>. Es gibt keine physische Controller-Verbindung. Befehle an den <code>/lite6_traj_controller</code> oder <code>/servo_server</code> werden rein virtuell in RViz2 gerendert, indem die Joint States gespiegelt werden. Proprietäre UFactory API-Calls (wie Mode/State-Switches) laufen in diesem Modus absichtlich ins Leere oder werden softwareseitig ge-bypassed.</p>
-<p class="spalten"><span class="art">Modus Robot | Hardware</span><br>
+<p><span class="art">Modus Robot | Hardware</span><br>
 Das <code>ros2_control</code> Framework bindet das echte <code>xarm_api</code> Hardware Interface ein, welches via TCP/IP direkt mit dem physischen Controller des xArm Lite 6 kommuniziert. In diesem Modus greifen Hardware-Limits, physische Sicherheits-Stopps und die exklusive Umschaltung der proprietären xArm Hardware-Modi (z. B. Mode 0 für Pose-Steuerung vs. Mode 1 für Servo/Jogging) über die UFactory API.</p>
-<div class="hinweis"><p class=hn>Hinweis</p><p><strong>Virtuelle Linearachse (Nur Simulation):</strong> Im Modus (<span class="nw">Robot | Digital</span> Twin) kann der Roboter auf einer simulierten Linearachse bewegt werden, ohne die MoveIt-Planungsgruppe (<code>lite6</code>) zu beeinflussen.</p>
+<div class="hinweis"><p class=hn>Hinweis</p><p><strong>Virtuelle Linearachse (Nur Simulation):</strong> Im Modus (<span class="nw">Robot | Digital</span> Twin) kann der Roboter auf einer simulierten Linearachse bewegt werden, ohne die MoveIt-Planungs­gruppe (<code>lite6</code>) zu beeinflussen.</p>
 <ul class="punkte">
 <li><strong>Aktivierung:</strong> Mit <code>attach_to:=linear_axis_link</code> startet der Launch (<span class="nw">Robot | Digital</span> Twin, <code>lite6_moveit_servo_fake.launch.py</code>) den Node <code>fake_linear_axis</code> selbst. <strong>RUN DEV SETUP (<span class="nw">Robot | Digital</span> Twin)</strong> übergibt dieses Argument; bei manuellem Start muss es an den Launch-Befehl angehängt werden.</li>
 <li><strong>Steuerung:</strong> Der GUI-Schieberegler im Web UI (Port 8081) oder das Gamepad-D-Pad (Links/Rechts) steuert die horizontale Verschiebung durch Publizieren auf <code>/linear_axis_cmd</code>. Der Headless-Node <code>fake_linear_axis</code> (<code>ros2 run fake_linear_axis fake_linear_axis</code>) wandelt dies in dynamisches TF und visuelle Schienen-Marker um.</li>
@@ -82,7 +85,7 @@ Das <code>ros2_control</code> Framework bindet das echte <code>xarm_api</code> H
 <li><strong>URDF Modifikation:</strong> Um Fehler beim Parsen von dynamischen <code>attach_to</code>-Argumenten zu vermeiden, wurde <code>xarm_description/urdf/xarm_device_macro.xacro</code> angepasst. Die Bedingung für <code>create_attach_link</code> generiert nun einen Root-Link für <em>jeden</em> übergebenen String und nicht mehr exklusiv nur für <code>"world"</code>.</li>
 </ul>
 </div>
-<h3 id="311--simulation-robot--digital-twin-vs-real-hardware-robot--hardware-matrix"><span>Simulation (<span class="nw">Robot | Digital</span> Twin) vs. Real-Hardware (<span class="nw">Robot | Hardware</span>) Matrix</span></h3>
+<h3 id="311--simulation-robot--digital-twin-vs-real-hardware-robot--hardware-matrix" data-ico="wuerfel"><span>Simulation (<span class="nw">Robot | Digital</span> Twin) vs. Real-Hardware (<span class="nw">Robot | Hardware</span>) Matrix</span></h3>
 <p>Die folgende Übersicht zeigt auf einen Blick, welche Projektmodule in reiner Software-Simulation auf einem Standard-PC evaluiert werden können und welche Funktionen physische Hardware-Geräte voraussetzen:</p>
 <details>
 <summary><span><b>Tabelle anzeigen</b> · 17 Subsysteme · <span class="nw">Robot | Digital</span> Twin vs. <span class="nw">Robot | Hardware</span> · benötigte Hardware</span></summary><div class="zu">
@@ -98,62 +101,62 @@ Das <code>ros2_control</code> Framework bindet das echte <code>xarm_api</code> H
 <tbody>
 <tr>
 <td><strong><span class="nw">UX | Control</span> Interface (Port 8081)</strong></td>
-<td style="text-align:center">✅ Funktionsfähig (RViz-Spiegelung)</td>
-<td style="text-align:center">✅ Funktionsfähig (Hardware-Bewegung)</td>
+<td style="text-align:center">✅ Funktions­fähig (RViz-Spiegelung)</td>
+<td style="text-align:center">✅ Funktions­fähig (Hardware-Bewegung)</td>
 <td>Host-PC &amp; Webbrowser</td>
 </tr>
 <tr>
 <td><strong>Physics-Sandbox (virtuelles Greifen)</strong></td>
-<td style="text-align:center">✅ Funktionsfähig</td>
+<td style="text-align:center">✅ Funktions­fähig</td>
 <td style="text-align:center">➖ Nur Simulation</td>
 <td>Host-PC</td>
 </tr>
 <tr>
 <td><strong>Remote Control (Client / Server)</strong></td>
-<td style="text-align:center">✅ Funktionsfähig</td>
-<td style="text-align:center">✅ Funktionsfähig (strengere Grenzen)</td>
+<td style="text-align:center">✅ Funktions­fähig</td>
+<td style="text-align:center">✅ Funktions­fähig (strengere Grenzen)</td>
 <td>Laptop, Tablet oder Quest 3 im Heimnetz</td>
 </tr>
 <tr>
 <td><strong><span class="nw">UX | Compact</span> Interface (<code>/touch</code>)</strong></td>
-<td style="text-align:center">✅ Funktionsfähig</td>
-<td style="text-align:center">✅ Funktionsfähig</td>
+<td style="text-align:center">✅ Funktions­fähig</td>
+<td style="text-align:center">✅ Funktions­fähig</td>
 <td>Zusätzliches Touch-Display (USB + HDMI)</td>
 </tr>
 <tr>
 <td><strong><span class="nw">UX | Monitoring</span> (Port 8083)</strong></td>
-<td style="text-align:center">✅ Funktionsfähig</td>
-<td style="text-align:center">✅ Funktionsfähig</td>
+<td style="text-align:center">✅ Funktions­fähig</td>
+<td style="text-align:center">✅ Funktions­fähig</td>
 <td>Host-PC &amp; Webbrowser</td>
 </tr>
 <tr>
 <td><strong>MoveIt 2 Kartesische Pfadplanung &amp; IK</strong></td>
-<td style="text-align:center">✅ Funktionsfähig</td>
-<td style="text-align:center">✅ Funktionsfähig</td>
+<td style="text-align:center">✅ Funktions­fähig</td>
+<td style="text-align:center">✅ Funktions­fähig</td>
 <td>Host-PC</td>
 </tr>
 <tr>
 <td><strong>Virtuelle Linearachse (Schiene)</strong></td>
-<td style="text-align:center">✅ Funktionsfähig</td>
+<td style="text-align:center">✅ Funktions­fähig</td>
 <td style="text-align:center">➖ Nur Simulation</td>
 <td>Host-PC</td>
 </tr>
 <tr>
 <td><strong>Gamepad-Teleoperation (MoveIt Servo)</strong></td>
-<td style="text-align:center">✅ Funktionsfähig</td>
-<td style="text-align:center">✅ Funktionsfähig</td>
+<td style="text-align:center">✅ Funktions­fähig</td>
+<td style="text-align:center">✅ Funktions­fähig</td>
 <td>Xbox One / Series Controller</td>
 </tr>
 <tr>
-<td><strong>Prädiktiver harter Kollisionsschutz</strong></td>
-<td style="text-align:center">✅ Funktionsfähig</td>
-<td style="text-align:center">✅ Funktionsfähig</td>
+<td><strong>Prädiktiver harter Kollisions­schutz</strong></td>
+<td style="text-align:center">✅ Funktions­fähig</td>
+<td style="text-align:center">✅ Funktions­fähig</td>
 <td>Host-PC</td>
 </tr>
 <tr>
 <td><strong>Akustische Sprachinteraktion (Whisper AI)</strong></td>
-<td style="text-align:center">✅ Funktionsfähig</td>
-<td style="text-align:center">✅ Funktionsfähig</td>
+<td style="text-align:center">✅ Funktions­fähig</td>
+<td style="text-align:center">✅ Funktions­fähig</td>
 <td>Standard USB- / Laptop-Mikrofon</td>
 </tr>
 <tr>
@@ -165,31 +168,31 @@ Das <code>ros2_control</code> Framework bindet das echte <code>xarm_api</code> H
 <tr>
 <td><strong>3D YOLO Objekterkennung &amp; Clustering</strong></td>
 <td style="text-align:center">❌ <em>(oder per Rosbag-Replay)</em></td>
-<td style="text-align:center">✅ Funktionsfähig</td>
+<td style="text-align:center">✅ Funktions­fähig</td>
 <td>Stereolabs ZED Mini (USB 3.0)</td>
 </tr>
 <tr>
-<td><strong>Dynamische MoveIt-Kollisionsobjekte</strong></td>
+<td><strong>Dynamische MoveIt-Kollisions­objekte</strong></td>
 <td style="text-align:center">❌ <em>(oder per Rosbag-Replay)</em></td>
-<td style="text-align:center">✅ Funktionsfähig</td>
+<td style="text-align:center">✅ Funktions­fähig</td>
 <td>Stereolabs ZED Mini (USB 3.0)</td>
 </tr>
 <tr>
 <td><strong>Autonome 3D-Greifroutine</strong></td>
 <td style="text-align:center">❌ <em>(Benötigt 3D-Kamera)</em></td>
-<td style="text-align:center">✅ Funktionsfähig</td>
+<td style="text-align:center">✅ Funktions­fähig</td>
 <td>xArm Lite 6 &amp; ZED Mini</td>
 </tr>
 <tr>
 <td><strong>Tobii-Blicksteuerung</strong></td>
 <td style="text-align:center">❌ <em>(Benötigt Brille)</em></td>
-<td style="text-align:center">✅ Funktionsfähig</td>
+<td style="text-align:center">✅ Funktions­fähig</td>
 <td>Tobii Pro Glasses 3 (WLAN / LAN)</td>
 </tr>
 <tr>
 <td><strong>Meta Quest 3 WebXR Teleoperation</strong></td>
 <td style="text-align:center">❌ <em>(Benötigt VR-Headset)</em></td>
-<td style="text-align:center">✅ Funktionsfähig</td>
+<td style="text-align:center">✅ Funktions­fähig</td>
 <td>Meta Quest 3 (WLAN, Port 8443)</td>
 </tr>
 <tr>
@@ -202,12 +205,12 @@ Das <code>ros2_control</code> Framework bindet das echte <code>xarm_api</code> H
 </table></div>
 </div></details>
 </section>
-<section class="ab" id="32-funktion-gamepad-teleoperation--harter-kollisionsschutz"><h2>Gamepad Teleoperation &amp; Harter Kollisionsschutz</h2>
-<p><em>Dieses Subsystem steuert das manuelle Jogging des Roboters per Xbox-Controller und verhindert aktiv, dass der Roboter durch Bedienfehler mit der Arbeitsfläche kollidiert.</em></p>
+<section class="ab" id="32-funktion-gamepad-teleoperation--harter-kollisionsschutz"><h2 data-ico="schild">Gamepad Teleoperation &amp; Harter Kollisions­schutz</h2>
+<p><em>Dieses Subsystem steuert das manuelle Jogging des Roboters per Xbox-Controller und verhindert aktiv, dass der Roboter durch Bedienfehler mit der Arbeits­fläche kollidiert.</em></p>
 <div class="teile" id="gamepad-teleoperation-amp-harter-kollisionsschutz-teile" data-weiter><div class="tafeln">
-<section class="tafel" id="-xarm_joystick_inputcpp--srcthird_partyxarm_ros2xarm_moveit_servosrcxarm_joystick_inputcpp"><h3><span><code>xarm<wbr>_joystick<wbr>_input.cpp</code></span></h3>
+<section class="tafel" id="-xarm_joystick_inputcpp--srcthird_partyxarm_ros2xarm_moveit_servosrcxarm_joystick_inputcpp"><h3 data-ico="pad"><span><code>xarm<wbr>_joystick<wbr>_input.cpp</code></span></h3>
 <p class="klein pfad"><span class="art">Node</span><span><code>/src/third_party/xarm_ros2/xarm_moveit_servo/src/xarm_joystick_input.cpp</code></span></p>
-<p><strong>Zweck &amp; Aufgabe:</strong> Übersetzt die bereinigten Gamepad-Signale (Analog-Sticks &amp; Trigger) in kartesische Geschwindigkeitsbefehle (<code>TwistStamped</code>) für MoveIt Servo. Wendet exponentielles Smoothing an und steuert alle Button-Mappings.</p>
+<p><strong>Zweck &amp; Aufgabe:</strong> Übersetzt die bereinigten Gamepad-Signale (Analog-Sticks &amp; Trigger) in kartesische Geschwindigkeits­befehle (<code>TwistStamped</code>) für MoveIt Servo. Wendet exponentielles Smoothing an und steuert alle Button-Mappings.</p>
 <details>
 <summary><span><b>Details anzeigen</b> · Run Command · Subscribes · Publishes · TF2 · Services · Action Client</span></summary><div class="zu">
 <p>💻 <strong>Run Command:</strong></p>
@@ -248,7 +251,7 @@ ros2 launch xarm_moveit_servo lite6_moveit_servo_fake.launch.py add_vacuum_gripp
 <tr>
 <td style="text-align:left"><strong>D-Pad</strong> (↕️)</td>
 <td style="text-align:left"><strong>Speed Control</strong></td>
-<td style="text-align:left"><em>Schaltet 7 Geschwindigkeitsstufen durch</em></td>
+<td style="text-align:left"><em>Schaltet 7 Geschwindigkeits­stufen durch</em></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>D-Pad</strong> (↔️)</td>
@@ -305,7 +308,7 @@ ros2 launch xarm_moveit_servo lite6_moveit_servo_fake.launch.py add_vacuum_gripp
 <tr>
 <td><strong><code>/ui/robot_control/set_speed_index</code></strong></td>
 <td><code>std_msgs/Int32</code></td>
-<td><em>Empfängt Anpassungen der Geschwindigkeitsstufe.</em></td>
+<td><em>Empfängt Anpassungen der Geschwindigkeits­stufe.</em></td>
 </tr>
 <tr>
 <td><strong><code>/ui/gripper_cmd</code></strong></td>
@@ -337,7 +340,7 @@ ros2 launch xarm_moveit_servo lite6_moveit_servo_fake.launch.py add_vacuum_gripp
 <tr>
 <td><strong><code>/ui/robot_control/current_speed</code></strong></td>
 <td><code>std_msgs/Float32</code></td>
-<td><em>Publiziert den aktuellen Geschwindigkeitsfaktor für das UI.</em></td>
+<td><em>Publiziert den aktuellen Geschwindigkeits­faktor für das UI.</em></td>
 </tr>
 <tr>
 <td><strong><code>/ui/joy_button_presses</code></strong></td>
@@ -452,9 +455,10 @@ ros2 launch xarm_moveit_servo lite6_moveit_servo_fake.launch.py add_vacuum_gripp
 </table></div>
 </div></details>
 </section>
-<section class="tafel" id="-teleop_pre_collision_checkerpy-teleop_pre_collision_checker--srccontrolteleop_pre_collision_checkerteleop_pre_collision_checkerteleop_pre_collision_checkerpy"><h3><span><code>teleop<wbr>_pre<wbr>_collision<wbr>_checker.py</code> (<code>teleop<wbr>_pre<wbr>_collision<wbr>_checker</code>)</span></h3>
+<section class="tafel" id="-teleop_pre_collision_checkerpy-teleop_pre_collision_checker--srccontrolteleop_pre_collision_checkerteleop_pre_collision_checkerteleop_pre_collision_checkerpy"><h3 data-ico="formular"><span><code>teleop<wbr>_pre<wbr>_collision<wbr>_checker.py</code> (<code>teleop<wbr>_pre<wbr>_collision<wbr>_checker</code>)</span></h3>
 <p class="klein pfad"><span class="art">Node</span><span><code>/src/control/teleop_pre_collision_checker/teleop_pre_collision_checker/teleop_pre_collision_checker.py</code></span></p>
-<p class="spalten"><strong>Zweck &amp; Aufgabe:</strong> Sitzt als Wächter <em>vor</em> der Bewegungsübersetzung. Begrenzt das Abwärtstempo so, dass der Weg in 0,5 s nicht unter die Tischbarriere (<code>Z_LIMIT</code> = Z Collision Level, Standard 10 mm) reicht; schnellere Abwärtsbefehle werden gedrosselt (rechter Trigger zurückgenommen). Bei z ≤ <code>Z_LIMIT</code> oder wenn weniger als 10 mm/s erlaubt wären (z &lt; <code>Z_LIMIT</code> + 2,5 mm), sperrt er abwärts ganz, meldet das auf <code>/ui/collision_msg</code> und löst das Rumble-Feedback (Vibration) des Gamepads aus.</p>
+<ul class="karten zeilen"><li data-ico="ziel"><div class="wort"><strong>Zweck &amp; Aufgabe</strong></div><div class="spalten"><p>Sitzt als Wächter <em>vor</em> der Bewegungs­übersetzung.</p><p>Begrenzt das Abwärtstempo so, dass der Weg in 0,5 s nicht unter die Tischbarriere (<code>Z_LIMIT</code> = Z Collision Level, Standard 10 mm) reicht; schnellere Abwärtsbefehle werden gedrosselt (rechter Trigger zurückgenommen).</p><p>Bei z ≤ <code>Z_LIMIT</code> oder wenn weniger als 10 mm/s erlaubt wären (z &lt; <code>Z_LIMIT</code> + 2,5 mm), sperrt er abwärts ganz, meldet das auf <code>/ui/collision_msg</code> und löst das Rumble-Feedback (Vibration) des Gamepads aus.</p></div></li>
+</ul>
 <details>
 <summary><span><b>Details anzeigen</b> · Run Command · Subscribes · Publishes · Parameters</span></summary><div class="zu">
 <p>💻 <strong>Run Command:</strong></p>
@@ -488,12 +492,12 @@ ros2 launch xarm_moveit_servo lite6_moveit_servo_fake.launch.py add_vacuum_gripp
 <tr>
 <td><strong><code>/ui/robot_control/current_speed</code></strong></td>
 <td><code>std_msgs/Float32</code></td>
-<td><em>Liest den aktuellen Geschwindigkeitsfaktor zur dynamischen Dämpfungsberechnung; ein Wert außerhalb der Tempostufen (nicht endlich, unter 0,1 oder über 1) zählt als höchste Stufe (0,7).</em></td>
+<td><em>Liest den aktuellen Geschwindigkeits­faktor zur dynamischen Dämpfungs­berechnung; ein Wert außerhalb der Tempostufen (nicht endlich, unter 0,1 oder über 1) zählt als höchste Stufe (0,7).</em></td>
 </tr>
 <tr>
 <td><strong><code>/ui/moveit_collision_ground_enabled</code></strong></td>
 <td><code>std_msgs/Bool</code> (latched)</td>
-<td><em>Folgt dem Boden-Kollisionsschalter der <span class="nw">UX | Control</span> Interface: Ist er AUS, wird die Abwärtsbewegung nicht mehr gesperrt. Ohne Nachricht (Node läuft nicht) bleibt die Sperre aktiv.</em></td>
+<td><em>Folgt dem Boden-Kollisions­schalter der <span class="nw">UX | Control</span> Interface: Ist er AUS, wird die Abwärtsbewegung nicht mehr gesperrt. Ohne Nachricht (Node läuft nicht) bleibt die Sperre aktiv.</em></td>
 </tr>
 <tr>
 <td><strong><code>/ui/ground_collision_level</code></strong></td>
@@ -564,7 +568,7 @@ ros2 launch xarm_moveit_servo lite6_moveit_servo_fake.launch.py add_vacuum_gripp
 <tr>
 <td><code>LOOKAHEAD_TIME</code></td>
 <td><code>0.25</code></td>
-<td><em>Prädiktionshorizont (Sekunden) für die Geschwindigkeits-Vorausschau.</em></td>
+<td><em>Prädiktions­horizont (Sekunden) für die Geschwindigkeits-Vorausschau.</em></td>
 </tr>
 <tr>
 <td><code>Z_LIMIT</code></td>
@@ -579,7 +583,7 @@ ros2 launch xarm_moveit_servo lite6_moveit_servo_fake.launch.py add_vacuum_gripp
 <tr>
 <td><code>CAUTION_ZONE_SPEED</code></td>
 <td><code>0.25</code></td>
-<td><em>Maximal erlaubter Geschwindigkeitsfaktor nach unten innerhalb der Caution Zone.</em></td>
+<td><em>Maximal erlaubter Geschwindigkeits­faktor nach unten innerhalb der Caution Zone.</em></td>
 </tr>
 <tr>
 <td><code>MAX_LINEAR_VELOCITY_MM_S</code></td>
@@ -589,12 +593,12 @@ ros2 launch xarm_moveit_servo lite6_moveit_servo_fake.launch.py add_vacuum_gripp
 <tr>
 <td><code>MIN_DOWN_SPEED_MM_S</code></td>
 <td><code>10.0</code></td>
-<td><em>Mindesttempo abwärts (mm/s); erlaubt die Vorausschau weniger, wird abwärts ganz gesperrt (Kollisionsmeldung).</em></td>
+<td><em>Mindesttempo abwärts (mm/s); erlaubt die Vorausschau weniger, wird abwärts ganz gesperrt (Kollisions­meldung).</em></td>
 </tr>
 <tr>
 <td><code>ACCELERATION_FACTOR</code></td>
 <td><code>0.9</code></td>
-<td><em>Dämpfungsfaktor für die vorausberechnete Geschwindigkeit.</em></td>
+<td><em>Dämpfungs­faktor für die vorausberechnete Geschwindigkeit.</em></td>
 </tr>
 <tr>
 <td><code>DOWN_TRIGGER_AXIS</code></td>
@@ -615,9 +619,10 @@ ros2 launch xarm_moveit_servo lite6_moveit_servo_fake.launch.py add_vacuum_gripp
 </table></div>
 </div></details>
 </section>
-<section class="tafel" id="-laser_pointer_nodepy-tcp_laser_pointer--srcscenetcp_laser_pointertcp_laser_pointerlaser_pointer_nodepy"><h3><span><code>laser<wbr>_pointer<wbr>_node.py</code> (<code>tcp<wbr>_laser<wbr>_pointer</code>)</span></h3>
+<section class="tafel" id="-laser_pointer_nodepy-tcp_laser_pointer--srcscenetcp_laser_pointertcp_laser_pointerlaser_pointer_nodepy"><h3 data-ico="code"><span><code>laser<wbr>_pointer<wbr>_node.py</code> (<code>tcp<wbr>_laser<wbr>_pointer</code>)</span></h3>
 <p class="klein pfad"><span class="art">Node</span><span><code>/src/scene/tcp_laser_pointer/tcp_laser_pointer/laser_pointer_node.py</code></span></p>
-<p class="spalten"><strong>Zweck &amp; Aufgabe:</strong> Überwacht kontinuierlich via TF2 mit 10 Hz die reale kartesische Z-Höhe des Tool Center Points (<code>link_tcp</code>) relativ zur Roboterbasis (<code>link_base</code>). Sobald der TCP eine Höhe von $50\text{ mm}$ ($0.05\text{ m}$) oder weniger erreicht, schaltet der Node den am Greifer montierten Laserpointer über den digitalen Tool-Ausgang (TGPIO Digital Out 0) automatisch EIN. Übersteigt die Höhe die Schwelle, schaltet er den Laserpointer sofort wieder AUS.</p>
+<ul class="karten zeilen"><li data-ico="ziel"><div class="wort"><strong>Zweck &amp; Aufgabe</strong></div><div class="spalten"><p>Überwacht kontinuierlich via TF2 mit 10 Hz die reale kartesische Z-Höhe des Tool Center Points (<code>link_tcp</code>) relativ zur Roboterbasis (<code>link_base</code>).</p><p>Sobald der TCP eine Höhe von 50 mm (0.05 m) oder weniger erreicht, schaltet der Node den am Greifer montierten Laserpointer über den digitalen Tool-Ausgang (TGPIO Digital Out 0) automatisch EIN. Übersteigt die Höhe die Schwelle, schaltet er den Laserpointer sofort wieder AUS.</p></div></li>
+</ul>
 <details>
 <summary><span><b>Details anzeigen</b> · Run Command · TF2 · Services</span></summary><div class="zu">
 <p>💻 <strong>Run Command:</strong></p>
@@ -657,9 +662,9 @@ ros2 launch xarm_moveit_servo lite6_moveit_servo_fake.launch.py add_vacuum_gripp
 </table></div>
 </div></details>
 </section>
-<section class="tafel" id="-_robot_moveit_servo_fakelaunchpy--_robot_moveit_servo_realmovelaunchpy-xarm_moveit_servo--srcthird_partyxarm_ros2xarm_moveit_servolaunch"><h3><span><code>_robot<wbr>_moveit<wbr>_servo<wbr>_fake<wbr>.launch.py</code> / <code>_robot<wbr>_moveit<wbr>_servo<wbr>_realmove<wbr>.launch.py</code> (<code>xarm<wbr>_moveit<wbr>_servo</code>)</span></h3>
+<section class="tafel" id="-_robot_moveit_servo_fakelaunchpy--_robot_moveit_servo_realmovelaunchpy-xarm_moveit_servo--srcthird_partyxarm_ros2xarm_moveit_servolaunch"><h3 data-ico="start"><span><code>_robot<wbr>_moveit<wbr>_servo<wbr>_fake<wbr>.launch.py</code> / <code>_robot<wbr>_moveit<wbr>_servo<wbr>_realmove<wbr>.launch.py</code> (<code>xarm<wbr>_moveit<wbr>_servo</code>)</span></h3>
 <p class="klein pfad"><span class="art">Node</span><span><code>/src/third_party/xarm_ros2/xarm_moveit_servo/launch</code></span></p>
-<p><strong>Zweck &amp; Aufgabe:</strong> Die Echtzeit-Bewegungs-Engine von MoveIt. Prüft jeden Befehl gegen die Planungsszene (YOLO-Kollisionsobjekte, Boden) und bremst bzw. stoppt den Arm, bevor er mit Objekten kollidiert.</p>
+<p><strong>Zweck &amp; Aufgabe:</strong> Die Echtzeit-Bewegungs-Engine von MoveIt. Prüft jeden Befehl gegen die Planungs­szene (YOLO-Kollisions­objekte, Boden) und bremst bzw. stoppt den Arm, bevor er mit Objekten kollidiert.</p>
 <details>
 <summary><span><b>Details anzeigen</b> · Subscribes · Publishes · Parameters</span></summary><div class="zu">
 <p><span class="art">Subscribes</span></p>
@@ -675,12 +680,12 @@ ros2 launch xarm_moveit_servo lite6_moveit_servo_fake.launch.py add_vacuum_gripp
 <tr>
 <td><strong><code>/servo_server/delta_twist_cmds</code></strong></td>
 <td><code>geometry_msgs/TwistStamped</code></td>
-<td><em>Liest die kartesischen Geschwindigkeitsbefehle.</em></td>
+<td><em>Liest die kartesischen Geschwindigkeits­befehle.</em></td>
 </tr>
 <tr>
 <td><strong><code>/planning_scene</code></strong></td>
 <td><code>moveit_msgs/PlanningScene</code></td>
-<td><em>Liest die aktuelle 3D-Kollisionsszene zur Hindernisvermeidung ein.</em></td>
+<td><em>Liest die aktuelle 3D-Kollisions­szene zur Hindernisvermeidung ein.</em></td>
 </tr>
 </tbody>
 </table></div>
@@ -714,7 +719,7 @@ ros2 launch xarm_moveit_servo lite6_moveit_servo_fake.launch.py add_vacuum_gripp
 <tr>
 <td><code>check_collisions</code> / <code>collision_check_rate</code></td>
 <td><code>true</code> / <code>10.0</code></td>
-<td><em>Kollisionsprüfung des ganzen Roboterkörpers mit 10 Hz.</em></td>
+<td><em>Kollisions­prüfung des ganzen Roboterkörpers mit 10 Hz.</em></td>
 </tr>
 <tr>
 <td><code>self_collision_proximity_threshold</code> / <code>scene_collision_proximity_threshold</code></td>
@@ -729,7 +734,7 @@ ros2 launch xarm_moveit_servo lite6_moveit_servo_fake.launch.py add_vacuum_gripp
 <tr>
 <td><code>collision_distance_safety_factor</code></td>
 <td><code>0.5</code></td>
-<td><em>Sicherheitsfaktor des Stop-Distance-Modus.</em></td>
+<td><em>Sicherheits­faktor des Stop-Distance-Modus.</em></td>
 </tr>
 </tbody>
 </table></div>
@@ -737,11 +742,12 @@ ros2 launch xarm_moveit_servo lite6_moveit_servo_fake.launch.py add_vacuum_gripp
 </section>
 </div></div>
 </section>
-<section class="ab" id="33-funktion-leap-motion-2-handsteuerung"><h2>Leap-Motion-2-Handsteuerung</h2>
+<section class="ab" id="33-funktion-leap-motion-2-handsteuerung"><h2 data-ico="hand">Leap-Motion-2-Handsteuerung</h2>
 <p class="spalten"><em>Eine Leap Motion 2 am Roboter-PC erkennt eine Hand von unten: Daumen und Zeigefinger zusammenführen (kneifen) kuppelt die Hand an den TCP, der TCP folgt der Hand, Hand öffnen hält an. Bedienung im Viewport des <span class="nw">UX | Control</span> Interface; nur Verschieben, keine Drehung.</em></p>
-<h3 id="-leap_hand_teleop_nodepy-leap_hand_teleop--srcinput_devicesleap_hand_teleopleap_hand_teleopleap_hand_teleop_nodepy"><span><code>leap<wbr>_hand<wbr>_teleop<wbr>_node.py</code> (<code>leap<wbr>_hand<wbr>_teleop</code>)</span></h3>
+<h3 id="-leap_hand_teleop_nodepy-leap_hand_teleop--srcinput_devicesleap_hand_teleopleap_hand_teleopleap_hand_teleop_nodepy" data-ico="hand"><span><code>leap<wbr>_hand<wbr>_teleop<wbr>_node.py</code> (<code>leap<wbr>_hand<wbr>_teleop</code>)</span></h3>
 <p class="klein pfad"><span class="art">Node</span><span><code>/src/input_devices/leap_hand_teleop/leap_hand_teleop/leap_hand_teleop_node.py</code></span></p>
-<p class="spalten"><strong>Zweck &amp; Aufgabe:</strong> Macht aus der kneifenden Hand eine kartesische Geschwindigkeit: TCP-Soll = TCP-Position beim Kuppeln + Handweg / Skala (1:1, 1:2, 1:4), nachgeführt von einem P-Regler (Totband 1,5 mm, höchstens 300 mm je Achse und Griff). Kein eigener Bewegungsweg: wie der VR-Node sendet er <code>/remote/twist</code> an das Twist-Gate von <code>remote_control_watchdog</code> (Control-Lock, Heartbeat, E-STOP, Bodenbremse) → MoveIt Servo. Die Handdaten liefert <code>leap.py</code> aus <code>~/mk_dev/__project_claude_ops</code> (eigenes Repo neben dev_ws) (per Pfad geladen). Quelle der Wahrheit: README des Pakets; Ultraleap-Software einrichten: <code>~/mk_dev/__project_claude_ops/README.md</code>, Abschnitt <em>Gestensteuerung (Leap Motion 2 oder Webcam)</em> › <em>Leap Motion 2 einrichten</em>.</p>
+<ul class="karten zeilen"><li data-ico="ziel"><div class="wort"><strong>Zweck &amp; Aufgabe</strong></div><div class="spalten"><p>Macht aus der kneifenden Hand eine kartesische Geschwindigkeit: TCP-Soll = TCP-Position beim Kuppeln + Handweg / Skala (1:1, 1:2, 1:4), nachgeführt von einem P-Regler (Totband 1,5 mm, höchstens 300 mm je Achse und Griff).</p><p>Kein eigener Bewegungsweg: wie der VR-Node sendet er <code>/remote/twist</code> an das Twist-Gate von <code>remote_control_watchdog</code> (Control-Lock, Heartbeat, E-STOP, Bodenbremse) → MoveIt Servo.</p><p>Die Handdaten liefert <code>leap.py</code> aus <code>~/mk_dev/__project_claude_ops</code> (eigenes Repo neben dev_ws) (per Pfad geladen).</p><p>Quelle der Wahrheit: README des Pakets; Ultraleap-Software einrichten: <code>~/mk_dev/__project_claude_ops/README.md</code>, Abschnitt <em>Gestensteuerung (Leap Motion 2 oder Webcam)</em> › <em>Leap Motion 2 einrichten</em>.</p></div></li>
+</ul>
 <pre class="fluss"><code>Leap Motion 2 ──▶ leap_hand_teleop_node ──▶ /remote/twist ──▶ remote_control_watchdog ──▶ /servo_server/delta_twist_cmds ──▶ MoveIt Servo
 </code></pre>
 <p><strong>Bedienung (<span class="nw">UX | Control</span> Interface, Viewport):</strong></p>
@@ -786,14 +792,13 @@ ros2 launch xarm_moveit_servo lite6_moveit_servo_fake.launch.py add_vacuum_gripp
 </tr>
 </tbody>
 </table></div>
-<ul class="paare">
-<li><div><strong>Tempo:</strong></div><div> Tempo-Override im Header (7 Stufen, <strong>Stufe 6 (120 % = 240 mm/s) auch an <span class="nw">Robot | Hardware</span> (nur xArm Lite 6) nach Bestätigung in der UI, Stufe 7 (140 %) nur im <span class="nw">Robot | Digital</span> Twin</strong> – <code>xarm_joystick_input</code> begrenzt auf <code>hardware_max_speed_index</code> (Standard 4 = Stufe 5; der Realmove-Launch setzt 5 = Stufe 6 für die Lite 6), das Gamepad-D-Pad hebt außerhalb des Twins nur bis Stufe 5, Stufe 6 gilt dort nur, solange der TCP mehr als 50 mm über der Z Collision Level und mehr als 50 mm über jedem bekannten Kollisionsobjekt in der Nähe ist (Grundriss + 150 mm, MoveIt Planning Scene; der Watchdog prüft mit 20 Hz und meldet <code>/remote/overspeed_clear</code> an den Servo-Node) und bei offenem/ausgeschaltetem Greifer (zu, Vakuum an oder unbekannt: ein gehaltenes Teil hängt unter dem TCP und steht in keiner Szene) – sonst, ohne frische TCP-Pose oder ohne Planning Scene fährt Stufe 6 mit dem Tempo von Stufe 5 (langsamer, nie blockiert); unbekannte Dinge auf dem Tisch und die Octomap sind nicht erfasst, Stufe 6 braucht dort eine Freigabe der UI auf <code>/ui/robot_control/speed_confirm</code> (15 s gültig, von einem Anheben verbraucht), die der Node selbst prüft, und außerhalb des Twins ist der Betrag der linearen Geschwindigkeit auf die Stufe begrenzt (diagonal nicht schneller als eine Achse); außer der Launch-Parameter <code>allow_overspeed_levels</code> (nur in den Fake-Launches gesetzt) und ein frischer Modus <code>fake</code> aus <code>/remote/control_state</code> erlauben alle 7, der Watchdog jeden Jog-Twist (auch den des Servers) außerhalb des <span class="nw">Robot | Digital</span> Twin auf 0,6; Faktor 0,1–0,7 auf <code>/ui/robot_control/current_speed</code>, Anzeige 20–140 %, × 400 mm/s → 40 / 80 / 100 / 100 / 100 / 100 / 100 mm/s), ohne Stufe 40 mm/s, nie über <code>max_speed_mm_s</code> (100 mm/s). Außer in der Betriebsart <span class="nw">Robot | Digital</span> Twin (auch Modus unbekannt) zusätzlich × <code>real_max_speed</code> des Watchdogs (Standard 0,5) – halbes Tempo wie bei entfernten Clients.</div></li>
-<li><div><strong>Geisterhand:</strong></div><div> Layers-Panel › <strong>Leap hand</strong> (<em>Ghost at the TCP</em>; deutsch <em>Leap-Hand</em>, <em>Geisterhand am TCP</em>) zeigt die erkannte Hand am TCP im Digital Twin – nur Anzeige, nur bei eingeschalteter Leap-Handsteuerung.</div></li>
-<li><div><strong>Nur eine Hand:</strong></div><div> Kneifen ist keine Zustimmtaste – jede kneifende Hand über der Leap bewegt den Roboter. Eine zweite Hand über der Leap hält immer an (Chip <strong>Keine Hand</strong>). In <span class="nw">Robot | Hardware</span> nur die eigene Hand über der Leap.</div></li>
+<ul class="karten zeilen">
+<li data-ico="tempo"><div class="wort"><strong>Tempo</strong></div><div><div class="spalten"><p>Tempo-Override im Header (7 Stufen, <strong>Stufe 6 (120 % = 240 mm/s) auch an <span class="nw">Robot | Hardware</span> (nur xArm Lite 6) nach Bestätigung in der UI, Stufe 7 (140 %) nur im <span class="nw">Robot | Digital</span> Twin</strong> – <code>xarm_joystick_input</code> begrenzt auf <code>hardware_max_speed_index</code> (Standard 4 = Stufe 5; der Realmove-Launch setzt 5 = Stufe 6 für die Lite 6), das Gamepad-D-Pad hebt außerhalb des Twins nur bis Stufe 5, Stufe 6 gilt dort nur, solange der TCP mehr als 50 mm über der Z Collision Level und mehr als 50 mm über jedem bekannten Kollisions­objekt in der Nähe ist (Grundriss + 150 mm, MoveIt Planning Scene; der Watchdog prüft mit 20 Hz und meldet <code>/remote/overspeed_clear</code> an den Servo-Node) und bei offenem/ausgeschaltetem Greifer (zu, Vakuum an oder unbekannt: ein gehaltenes Teil hängt unter dem TCP und steht in keiner Szene) – sonst, ohne frische TCP-Pose oder ohne Planning Scene fährt Stufe 6 mit dem Tempo von Stufe 5 (langsamer, nie blockiert); unbekannte Dinge auf dem Tisch und die Octomap sind nicht erfasst, Stufe 6 braucht dort eine Freigabe der UI auf <code>/ui/robot_control/speed_confirm</code> (15 s gültig, von einem Anheben verbraucht), die der Node selbst prüft, und außerhalb des Twins ist der Betrag der linearen Geschwindigkeit auf die Stufe begrenzt (diagonal nicht schneller als eine Achse); außer der Launch-Parameter <code>allow_overspeed_levels</code> (nur in den Fake-Launches gesetzt) und ein frischer Modus <code>fake</code> aus <code>/remote/control_state</code> erlauben alle 7, der Watchdog jeden Jog-Twist (auch den des Servers) außerhalb des <span class="nw">Robot | Digital</span> Twin auf 0,6; Faktor 0,1–0,7 auf <code>/ui/robot_control/current_speed</code>, Anzeige 20–140 %, × 400 mm/s → 40 / 80 / 100 / 100 / 100 / 100 / 100 mm/s), ohne Stufe 40 mm/s, nie über <code>max_speed_mm_s</code> (100 mm/s).</p><p>Außer in der Betriebsart <span class="nw">Robot | Digital</span> Twin (auch Modus unbekannt) zusätzlich × <code>real_max_speed</code> des Watchdogs (Standard 0,5) – halbes Tempo wie bei entfernten Clients.</p></div></div></li>
+<li data-ico="ui"><div class="wort"><strong>Geisterhand</strong></div><div>Layers-Panel › <strong>Leap hand</strong> (<em>Ghost at the TCP</em>; deutsch <em>Leap-Hand</em>, <em>Geisterhand am TCP</em>) zeigt die erkannte Hand am TCP im Digital Twin – nur Anzeige, nur bei eingeschalteter Leap-Handsteuerung.</div></li>
+<li data-ico="hand"><div class="wort"><strong>Nur eine Hand</strong></div><div>Kneifen ist keine Zustimmtaste – jede kneifende Hand über der Leap bewegt den Roboter. Eine zweite Hand über der Leap hält immer an (Chip <strong>Keine Hand</strong>). In <span class="nw">Robot | Hardware</span> nur die eigene Hand über der Leap.</div></li>
 </ul>
-<h4 id="freie-gesten-modus-free-deutsch-frei-im-leap-fenster"><span>Freie Gesten (Modus <strong>Free</strong>, deutsch <em>Frei</em>, im LEAP-Fenster)</span></h4>
-<p class="spalten"><em>Der zweite Modus neben „TCP folgt Hand“: die Hand ist nur ein Zeiger im 3D-Viewport – der Roboter folgt ihr nie.</em> Umschalten mit den zwei Knöpfen <strong>TCP | Free</strong> (deutsch <em>TCP | Frei</em>) oben im LEAP-Fenster (pro Browser gemerkt). In Free bekommt der Node dauernd „aus“ (<code>/leap/config</code> <code>on:false</code>), es kuppelt also nichts; Klicks gehen nur auf die Greifpunkte der virtuellen Objekte und auf die Knöpfe des Objekt-Menüs.</p>
-<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<h4 id="freie-gesten-modus-free-deutsch-frei-im-leap-fenster" data-ico="hand"><span>Freie Gesten (Modus <strong>Free</strong>, deutsch <em>Frei</em>, im LEAP-Fenster)</span></h4>
+<div class="spalten"><p><em>Der zweite Modus neben „TCP folgt Hand“: die Hand ist nur ein Zeiger im 3D-Viewport – der Roboter folgt ihr nie.</em> Umschalten mit den zwei Knöpfen <strong>TCP | Free</strong> (deutsch <em>TCP | Frei</em>) oben im LEAP-Fenster (pro Browser gemerkt).</p><p>In Free bekommt der Node dauernd „aus“ (<code>/leap/config</code> <code>on:false</code>), es kuppelt also nichts; Klicks gehen nur auf die Greifpunkte der virtuellen Objekte und auf die Knöpfe des Objekt-Menüs.</p></div><div class="rolle" tabindex="0" style="--spalten:3"><table>
 <thead>
 <tr>
 <th>Was</th>
@@ -834,12 +839,10 @@ ros2 launch xarm_moveit_servo lite6_moveit_servo_fake.launch.py add_vacuum_gripp
 </tr>
 </tbody>
 </table></div>
-<p class="spalten">Die <strong>Haltung entscheidet</strong> (über ~130 ms geprüft, der Zeiger kippt nie von allein): Zeigefinger raus, übrige eingerollt = Zeiger/Klick wie bisher · offene Hand mit gespreizten Fingern = drehen · flache Hand, Finger zusammen = schieben. Empfindlichkeit je Nutzer bei <em>Ansicht drehen</em> (auch die Zwei-Hände-Drehung) / <em>Ansicht schieben</em> (Remote › Gestures, im Profil gespeichert, 0 = Geste aus); ältere Profile laufen mit den Standardwerten weiter. Fühlt sich eine Richtung falsch an: ein Vorzeichen in <code>viewFrame</code> (<code>gesture_free.js</code>).</p>
-<p class="spalten"><span class="nw">Robot | Hardware</span>: Einschalten fragt mit dem 1-s-Halten-Dialog (<em>Freie Gesten für den echten Roboter einschalten?</em>), der Wechsel von Free zurück zu TCP fragt erneut. Die Hand klickt nur Info-, Bearbeiten- und Einstell-Knöpfe des Objekt-Menüs und nie schneller als 2 s – alles andere (<strong>Von oben anfahren</strong>, <strong>Greifen</strong> …) bleibt der Maus. Klicks und Zoom pausieren (der Punkt bleibt), solange der Node nicht „aus“ bestätigt – z. B. weil ein anderer Browser den TCP gekuppelt oder die Leap-Steuerung an hat – und während der Kalibrierung. Mit Befehlen verknüpfte Handhaltungen (Remote › Gestures) ruhen in Free und während der Kalibrierung – außer <em>Geplante Bewegung stoppen</em>, das bleibt verfügbar.</p>
-<p class="spalten"><strong>Seite Remote › Gestures:</strong> oben die Live-Ansicht der Hand von oben mit ihrem Stand, darunter die Tabelle <em>Geste · Befehl · Schwelle · Jetzt</em> für Kneifen, Spreizung und Höhe – die Befehle folgen dem Modus (TCP: der Roboter folgt der Hand, solange du kneifst; Free: Zoomen mit beiden Händen, Ansicht drehen). Der Satz im Fuß sagt, ob dieser Browser den Roboter der Hand folgen lässt. Ist die Leap-Steuerung in einem anderen Browser an, steht dort stattdessen eine gelbe Warnung (auch in der Zeile <em>Gestures</em> von Remote Control): Kneifen bewegt dann den Roboter. Daneben <strong>Einschalten / Ausschalten</strong> und <strong>Kalibrieren</strong>.</p>
-<p class="spalten"><strong>Kalibrierung je Nutzer</strong> (Fuß › <strong>Kalibrieren</strong>, <em>Auf deine Hand abstimmen</em>): 10 kurze Schritte mit der Live-Ansicht (der Rahmen ist die 3D-Ansicht) – Fingerspitze ganz links / rechts / nah / weit, offene Hand, Kneifen, beide Hände zusammen, beide Hände auseinander, Drehen, Neigen. Jeder Schritt wird übernommen, wenn die Hand ~1,2 s ruht. Das Ergebnis setzt Reichweite des Zeigers, Kneif-Schwellen und Zoom-Stärke; der Zeiger im Viewport nutzt die neuen Werte sofort. <em>Profil speichern</em> (Zeile <em>Profil</em>, öffnet sich am Ende von selbst) speichert es unter einem Namen im Browser (bis 12 Profile, <strong>Exportieren / Importieren</strong> als JSON, eingebaute Werte = Standard), <em>Klick nach</em> stellt die Haltezeit ein (0,8–5 s; in <span class="nw">Robot | Hardware</span> mindestens 2 s). Während der Kalibrierung pausieren Klicks und Zoom, der Node bleibt „aus“. Braucht den neu gestarteten Node <code>leap_hand_teleop</code> (sendet <code>hands</code>) – sonst weist das LEAP-Fenster darauf hin. Test: <code>python3 tools/test_gesture_free.py</code>.</p>
-<p class="spalten"><strong>Gesten-Befehle</strong> (Fenster <strong>Remote Teleop</strong> › <strong>Gestures</strong> (deutsch <em>Remote-Teleop</em> › <em>Gesten</em>), Quelle = Leap Motion): eigene Handhaltungen lösen Befehle aus. Kneifen (Kuppeln) und Hand öffnen (Loslassen) bleiben fest im Leap-Node und sind nicht belegbar.</p>
-<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<div class="spalten"><p>Die <strong>Haltung entscheidet</strong> (über ~130 ms geprüft, der Zeiger kippt nie von allein): Zeigefinger raus, übrige eingerollt = Zeiger/Klick wie bisher · offene Hand mit gespreizten Fingern = drehen · flache Hand, Finger zusammen = schieben.</p><p>Empfindlichkeit je Nutzer bei <em>Ansicht drehen</em> (auch die Zwei-Hände-Drehung) / <em>Ansicht schieben</em> (Remote › Gestures, im Profil gespeichert, 0 = Geste aus); ältere Profile laufen mit den Standardwerten weiter.</p><p>Fühlt sich eine Richtung falsch an: ein Vorzeichen in <code>viewFrame</code> (<code>gesture_free.js</code>).</p></div><div class="spalten"><p><span class="nw">Robot | Hardware</span>: Einschalten fragt mit dem 1-s-Halten-Dialog (<em>Freie Gesten für den echten Roboter einschalten?</em>), der Wechsel von Free zurück zu TCP fragt erneut.</p><p>Die Hand klickt nur Info-, Bearbeiten- und Einstell-Knöpfe des Objekt-Menüs und nie schneller als 2 s – alles andere (<strong>Von oben anfahren</strong>, <strong>Greifen</strong> …) bleibt der Maus.</p><p>Klicks und Zoom pausieren (der Punkt bleibt), solange der Node nicht „aus“ bestätigt – z.</p><p>B. weil ein anderer Browser den TCP gekuppelt oder die Leap-Steuerung an hat – und während der Kalibrierung.</p><p>Mit Befehlen verknüpfte Handhaltungen (Remote › Gestures) ruhen in Free und während der Kalibrierung – außer <em>Geplante Bewegung stoppen</em>, das bleibt verfügbar.</p></div><ul class="karten zeilen"><li data-ico="hand"><div class="wort"><strong>Seite Remote › Gestures</strong></div><div class="spalten"><p>Oben die Live-Ansicht der Hand von oben mit ihrem Stand, darunter die Tabelle <em>Geste · Befehl · Schwelle · Jetzt</em> für Kneifen, Spreizung und Höhe – die Befehle folgen dem Modus (TCP: der Roboter folgt der Hand, solange du kneifst; Free: Zoomen mit beiden Händen, Ansicht drehen).</p><p>Der Satz im Fuß sagt, ob dieser Browser den Roboter der Hand folgen lässt.</p><p>Ist die Leap-Steuerung in einem anderen Browser an, steht dort stattdessen eine gelbe Warnung (auch in der Zeile <em>Gestures</em> von Remote Control): Kneifen bewegt dann den Roboter.</p><p>Daneben <strong>Einschalten / Ausschalten</strong> und <strong>Kalibrieren</strong>.</p></div></li>
+<li data-ico="hand"><div class="wort"><strong>Kalibrierung je Nutzer</strong></div><div class="spalten"><p>(Fuß › <strong>Kalibrieren</strong>, <em>Auf deine Hand abstimmen</em>): 10 kurze Schritte mit der Live-Ansicht (der Rahmen ist die 3D-Ansicht) – Fingerspitze ganz links / rechts / nah / weit, offene Hand, Kneifen, beide Hände zusammen, beide Hände auseinander, Drehen, Neigen.</p><p>Jeder Schritt wird übernommen, wenn die Hand ~1,2 s ruht.</p><p>Das Ergebnis setzt Reichweite des Zeigers, Kneif-Schwellen und Zoom-Stärke; der Zeiger im Viewport nutzt die neuen Werte sofort. <em>Profil speichern</em> (Zeile <em>Profil</em>, öffnet sich am Ende von selbst) speichert es unter einem Namen im Browser (bis 12 Profile, <strong>Exportieren / Importieren</strong> als JSON, eingebaute Werte = Standard), <em>Klick nach</em> stellt die Haltezeit ein (0,8–5 s; in <span class="nw">Robot | Hardware</span> mindestens 2 s).</p><p>Während der Kalibrierung pausieren Klicks und Zoom, der Node bleibt „aus“.</p><p>Braucht den neu gestarteten Node <code>leap_hand_teleop</code> (sendet <code>hands</code>) – sonst weist das LEAP-Fenster darauf hin. Test: <code>python3 tools/test_gesture_free.py</code>.</p></div></li>
+</ul>
+<div class="spalten"><p><strong>Gesten-Befehle</strong> (Fenster <strong>Remote Teleop</strong> › <strong>Gestures</strong> (deutsch <em>Remote-Teleop</em> › <em>Gesten</em>), Quelle = Leap Motion): eigene Handhaltungen lösen Befehle aus.</p><p>Kneifen (Kuppeln) und Hand öffnen (Loslassen) bleiben fest im Leap-Node und sind nicht belegbar.</p></div><div class="rolle" tabindex="0" style="--spalten:3"><table>
 <thead>
 <tr>
 <th>Schritt</th>
@@ -870,12 +873,11 @@ ros2 launch xarm_moveit_servo lite6_moveit_servo_fake.launch.py add_vacuum_gripp
 </tr>
 </tbody>
 </table></div>
-<ul class="paare">
-<li><div><strong>Faust und Kneifen:</strong></div><div> die Leap liest manche Handhaltungen (oft die Faust) als Kneifen (≥ 85 %). Eine Faust (Mittel-, Ring- und kleiner Finger eingerollt oder Greif-Stärke der Leap ≥ 50 %) kuppelt der Node nie, andere als Kneifen gelesene Handhaltungen aber schon – dann folgt der TCP der Hand und der Befehl würde nicht auslösen; so eine Geste steht als <em>Als Kneifen gelesen – nicht scharf</em>, die Seite warnt. Aufnehmen mit der Leap geht nur bei ausgeschalteten Gesten (der Node kann dann nicht kuppeln); beim Kuppeln wird die Aufnahme abgewiesen. Andere Handhaltung wählen.</div></li>
-<li><div><strong>Greifer öffnen:</strong></div><div> in der Betriebsart <span class="nw">Robot | Hardware</span> (auch Modus unbekannt) braucht die Geste, solange der Greifer evtl. ein Objekt hält (Zustand nicht offen/aus), ein zweites Zeigen innerhalb von 5 s – wie bei der Sprachsteuerung.</div></li>
+<ul class="karten zeilen">
+<li data-ico="hand"><div class="wort"><strong>Faust und Kneifen</strong></div><div><div class="spalten"><p>Die Leap liest manche Handhaltungen (oft die Faust) als Kneifen (≥ 85 %).</p><p>Eine Faust (Mittel-, Ring- und kleiner Finger eingerollt oder Greif-Stärke der Leap ≥ 50 %) kuppelt der Node nie, andere als Kneifen gelesene Handhaltungen aber schon – dann folgt der TCP der Hand und der Befehl würde nicht auslösen; so eine Geste steht als <em>Als Kneifen gelesen – nicht scharf</em>, die Seite warnt.</p><p>Aufnehmen mit der Leap geht nur bei ausgeschalteten Gesten (der Node kann dann nicht kuppeln); beim Kuppeln wird die Aufnahme abgewiesen. Andere Handhaltung wählen.</p></div></div></li>
+<li data-ico="griff"><div class="wort"><strong>Greifer öffnen</strong></div><div>In der Betriebsart <span class="nw">Robot | Hardware</span> (auch Modus unbekannt) braucht die Geste, solange der Greifer evtl. ein Objekt hält (Zustand nicht offen/aus), ein zweites Zeigen innerhalb von 5 s – wie bei der Sprachsteuerung.</div></li>
 </ul>
-<p class="spalten"><strong>Totmann und Sperren</strong> (jedes Ereignis = Null-Twist und entkuppelt; neu kuppeln erst nach sichtbar geöffneter Hand nach dem Ereignis und neuem Kneifen, begonnen höchstens 2 s nach der letzten offenen Hand (0,15 s gehalten) – ein über das Ereignis gehaltenes Kneifen fährt nie von selbst an, eine während einer Sperre gezeigte offene Hand zählt nicht; eine neue Hand öffnet ebenfalls zuerst. <strong>Faust:</strong> Mittel-, Ring- und kleiner Finger eingerollt oder Greif-Stärke der Leap ≥ 0,5 (fängt die locker geschlossene Faust) zählen nie als Kneifen, auch wenn die Leap eines meldet – gekuppelt hält eine Faust an wie eine offene Hand):</p>
-<div class="rolle" tabindex="0" style="--spalten:2"><table>
+<div class="spalten"><p><strong>Totmann und Sperren</strong> (jedes Ereignis = Null-Twist und entkuppelt; neu kuppeln erst nach sichtbar geöffneter Hand nach dem Ereignis und neuem Kneifen, begonnen höchstens 2 s nach der letzten offenen Hand (0,15 s gehalten) – ein über das Ereignis gehaltenes Kneifen fährt nie von selbst an, eine während einer Sperre gezeigte offene Hand zählt nicht; eine neue Hand öffnet ebenfalls zuerst. </p><p><strong>Faust:</strong> Mittel-, Ring- und kleiner Finger eingerollt oder Greif-Stärke der Leap ≥ 0,5 (fängt die locker geschlossene Faust) zählen nie als Kneifen, auch wenn die Leap eines meldet – gekuppelt hält eine Faust an wie eine offene Hand):</p></div><div class="rolle" tabindex="0" style="--spalten:2"><table>
 <thead>
 <tr>
 <th>Ereignis</th>
@@ -917,8 +919,7 @@ ros2 launch xarm_moveit_servo lite6_moveit_servo_fake.launch.py add_vacuum_gripp
 </tr>
 </tbody>
 </table></div>
-<p class="spalten">Ereignisse ohne anhaltende Sperre (Hand geöffnet, andere Hand, anderer Browser) zeigen ihren Text nur kurz; danach steht der Chip auf <strong>Bereit</strong> – bei weiter geschlossener Hand mit <em>Erst Hand öffnen, dann erneut zusammenführen</em>. <em>Ungültige Werte von der Leap Motion – angehalten</em> erscheint nur, wenn die berechnete Geschwindigkeit nicht endlich ist (z. B. NaN aus tf).</p>
-<details>
+<div class="spalten"><p>Ereignisse ohne anhaltende Sperre (Hand geöffnet, andere Hand, anderer Browser) zeigen ihren Text nur kurz; danach steht der Chip auf <strong>Bereit</strong> – bei weiter geschlossener Hand mit <em>Erst Hand öffnen, dann erneut zusammenführen</em>. <em>Ungültige Werte von der Leap Motion – angehalten</em> erscheint nur, wenn die berechnete Geschwindigkeit nicht endlich ist (z.</p><p>B. NaN aus tf).</p></div><details>
 <summary><span><b>Details anzeigen</b> · Run Command · Subscribes · Publishes · Parameters</span></summary><div class="zu">
 <p>💻 <strong>Run Command:</strong></p>
 <div class="cmd"><pre><code># mit dem UX | Control Interface (nur Roboter-PC, nie auf Clients):
@@ -1040,19 +1041,16 @@ ros2 launch leap_hand_teleop leap_hand_teleop.launch.py source:=replay
 </table></div>
 </div></details>
 </section>
-<section class="ab" id="5--gamepad-steuerung--technische-tiefenanalyse"><h2>Gamepad-Steuerung — Technische Tiefenanalyse</h2>
-<p>Dieser Abschnitt liefert eine vollständige technische Referenz für die zweistufige Gamepad-Pipeline, die eine kollisionssichere Echtzeit-Teleoperation des xArm Lite 6 mit dem Xbox One Elite Series 2 Controller ermöglicht.</p>
-<h3 id="51-pipeline-architektur">Pipeline-Architektur</h3>
-<p>Das Gamepad-Signal durchläuft zwei Stufen, bevor es den MoveIt Servo Server erreicht. Dieses Zwei-Node-Design trennt <strong>Sicherheitsdurchsetzung</strong> (Python) von <strong>Bewegungsübersetzung</strong> (C++):</p>
+<section class="ab" id="5--gamepad-steuerung--technische-tiefenanalyse"><h2 data-ico="diagramm">Gamepad-Steuerung — Technische Tiefenanalyse</h2>
+<p>Dieser Abschnitt liefert eine vollständige technische Referenz für die zweistufige Gamepad-Pipeline, die eine kollisions­sichere Echtzeit-Teleoperation des xArm Lite 6 mit dem Xbox One Elite Series 2 Controller ermöglicht.</p>
+<h3 id="51-pipeline-architektur" data-ico="stapel">Pipeline-Architektur</h3>
+<p>Das Gamepad-Signal durchläuft zwei Stufen, bevor es den MoveIt Servo Server erreicht. Dieses Zwei-Node-Design trennt <strong>Sicherheits­durchsetzung</strong> (Python) von <strong>Bewegungs­übersetzung</strong> (C++):</p>
 <p><img loading="lazy" src="../img/diagrams/gamepad_pipeline.svg" width="100%" alt="Gamepad-Teleoperations-Pipeline"></p>
 <p><em>Gamepad-Teleoperations-Pipeline · Quelle: <code>tools/make_diagrams.py</code></em></p>
-<h3 id="52-teleop_pre_collision_checkerpy--kollisionswächter-python-node"><span><code>teleop_pre_collision_checker.py</code> — Kollisionswächter (Python Node)</span></h3>
+<h3 id="52-teleop_pre_collision_checkerpy--kollisionswächter-python-node" data-ico="formular"><span><code>teleop_pre_collision_checker.py</code> — Kollisions­wächter (Python Node)</span></h3>
 <p><strong>Datei:</strong> <code>src/control/teleop_pre_collision_checker/teleop_pre_collision_checker/teleop_pre_collision_checker.py</code></p>
-<p class="spalten">Dieser Node fungiert als transparenter <strong>Sicherheits-Proxy</strong> zwischen dem rohen Joystick-Treiber und dem Motion-Controller. Er ist <strong>zu 100% Hardware-unabhängig</strong> (funktioniert identisch im Modus (<span class="nw">Robot | Hardware</span>) und Modus (<span class="nw">Robot | Digital</span> Twin)). Er abonniert kontinuierlich die Live-Z-Höhe von <code>/ui/eef_position</code> und prüft bei jedem eingehenden <code>/joy</code>-Signal prädiktiv, ob sich der Roboter dem Tisch nähert. Würde ein Limit unterschritten, wird das Signal blockiert. Er liefert zudem <strong>haptisches Feedback</strong> (Gamepad-Vibration), wenn sich der Roboter dem Tisch nähert oder über MoveIt Servo ein dynamisches 3D-Hindernis (YOLO Bounding Box) erkannt wird.
-<br></p>
-<h4 id="521-prädiktiver-kollisions-algorithmus">Prädiktiver Kollisions-Algorithmus</h4>
-<p class="spalten">Der Node prüft nicht einfach die aktuelle Z-Position — er <strong>begrenzt das Abwärtstempo</strong> so, dass der Weg in den nächsten <code>LOOKAHEAD_TIME</code> Sekunden nicht unter <code>Z_LIMIT</code> reicht. Erst bei z ≤ <code>Z_LIMIT</code> oder wenn weniger als <code>MIN_DOWN_SPEED_MM_S</code> erlaubt wäre, sperrt er abwärts ganz:</p>
-<pre tabindex="0"><code>trigger_intensity = clamp(axes[LT] - axes[RT], 0, 1) # wie xarm_joystick_input: halb gedrückt = volles Tempo
+<div class="spalten"><p>Dieser Node fungiert als transparenter <strong>Sicherheits-Proxy</strong> zwischen dem rohen Joystick-Treiber und dem Motion-Controller.</p><p>Er ist <strong>zu 100% Hardware-unabhängig</strong> (funktioniert identisch im Modus (<span class="nw">Robot | Hardware</span>) und Modus (<span class="nw">Robot | Digital</span> Twin)).</p><p>Er abonniert kontinuierlich die Live-Z-Höhe von <code>/ui/eef_position</code> und prüft bei jedem eingehenden <code>/joy</code>-Signal prädiktiv, ob sich der Roboter dem Tisch nähert.</p><p>Würde ein Limit unterschritten, wird das Signal blockiert.</p><p>Er liefert zudem <strong>haptisches Feedback</strong> (Gamepad-Vibration), wenn sich der Roboter dem Tisch nähert oder über MoveIt Servo ein dynamisches 3D-Hindernis (YOLO Bounding Box) erkannt wird. <br></p></div><h4 id="521-prädiktiver-kollisions-algorithmus" data-ico="boden">Prädiktiver Kollisions-Algorithmus</h4>
+<div class="spalten"><p>Der Node prüft nicht einfach die aktuelle Z-Position — er <strong>begrenzt das Abwärtstempo</strong> so, dass der Weg in den nächsten <code>LOOKAHEAD_TIME</code> Sekunden nicht unter <code>Z_LIMIT</code> reicht.</p><p>Erst bei z ≤ <code>Z_LIMIT</code> oder wenn weniger als <code>MIN_DOWN_SPEED_MM_S</code> erlaubt wäre, sperrt er abwärts ganz:</p></div><pre tabindex="0"><code>trigger_intensity = clamp(axes[LT] - axes[RT], 0, 1) # wie xarm_joystick_input: halb gedrückt = volles Tempo
 if ground_enabled and current_z &lt; CAUTION_ZONE_START: # Vorsichtszone: wirklich langsamer
  trigger_intensity = min(trigger_intensity, CAUTION_ZONE_SPEED / speed_factor)
  axes[RT] = axes[LT] - trigger_intensity # zurückgenommener Trigger geht weiter
@@ -1103,12 +1101,12 @@ if ground_enabled and moving_down:
 <tr>
 <td><code>MIN_DOWN_SPEED_MM_S</code></td>
 <td><code><span class=nw>10.0 mm/s</span></code></td>
-<td><em>Langsamer erlaubt → abwärts ganz gesperrt (Kollisionsmeldung)</em></td>
+<td><em>Langsamer erlaubt → abwärts ganz gesperrt (Kollisions­meldung)</em></td>
 </tr>
 <tr>
 <td><code>ACCELERATION_FACTOR</code> (α)</td>
 <td><code>0.9</code></td>
-<td><em>Dämpfungsfaktor</em></td>
+<td><em>Dämpfungs­faktor</em></td>
 </tr>
 <tr>
 <td><code>DOWN_TRIGGER_AXIS</code></td>
@@ -1128,19 +1126,19 @@ if ground_enabled and moving_down:
 </tbody>
 </table></div>
 </div></details>
-<h4 id="522-zwei-stufen-sicherheitsmodell">Zwei-Stufen-Sicherheitsmodell</h4>
+<h4 id="522-zwei-stufen-sicherheitsmodell" data-ico="schild">Zwei-Stufen-Sicherheits­modell</h4>
 <pre tabindex="0"><code>Z &gt; Z_LIMIT + 19 mm → Volle Geschwindigkeit, keine Einschränkungen
 Z_LIMIT + 19 mm ≥ Z &gt; Z_LIMIT → ⚠️ VORSICHTSZONE: Geschwindigkeit auf 25% begrenzt
 Z ≤ Z_LIMIT → 🛑 HARD STOP: Abwärtsachse genullt + Rumble
 </code></pre>
-<h3 id="53-xarm_joystick_inputcpp--motion-controller-c-node"><span><code>xarm_joystick_input.cpp</code> — Motion Controller (C++ Node)</span></h3>
+<h3 id="53-xarm_joystick_inputcpp--motion-controller-c-node" data-ico="pad"><span><code>xarm_joystick_input.cpp</code> — Motion Controller (C++ Node)</span></h3>
 <p><strong>Datei:</strong> <code>src/third_party/xarm_ros2/xarm_moveit_servo/src/xarm_joystick_input.cpp</code>
 <strong>Klasse:</strong> <code>xarm_moveit_servo::JoyToServoPub</code>
 <strong>Registriert als:</strong> ROS 2 Component (<code>RCLCPP_COMPONENTS_REGISTER_NODE</code>)</p>
-<p>Dieser Node empfängt das bereits bereinigte Signal <code>/joy_check</code> und übersetzt es in <code>geometry_msgs/TwistStamped</code>-Nachrichten für den MoveIt Servo Server — für eine flüssige kartesische Geschwindigkeitssteuerung in Echtzeit.</p>
-<h4 id="531-vollständiges-controller-button-mapping">Vollständiges Controller Button-Mapping</h4>
+<p>Dieser Node empfängt das bereits bereinigte Signal <code>/joy_check</code> und übersetzt es in <code>geometry_msgs/TwistStamped</code>-Nachrichten für den MoveIt Servo Server — für eine flüssige kartesische Geschwindigkeits­steuerung in Echtzeit.</p>
+<h4 id="531-vollständiges-controller-button-mapping" data-ico="touch">Vollständiges Controller Button-Mapping</h4>
 <details>
-<summary><span><b>Tabelle anzeigen</b> · 16 Eingaben · Sticks · Trigger · Bumper · D-Pad · Tasten · Geschwindigkeitsstufen</span></summary><div class="zu">
+<summary><span><b>Tabelle anzeigen</b> · 16 Eingaben · Sticks · Trigger · Bumper · D-Pad · Tasten · Geschwindigkeits­stufen</span></summary><div class="zu">
 <div class="rolle" tabindex="0" style="--spalten:4"><table>
 <thead>
 <tr>
@@ -1249,7 +1247,7 @@ Z ≤ Z_LIMIT → 🛑 HARD STOP: Abwärtsachse genullt + Rumble
 </tr>
 </tbody>
 </table></div>
-<p><strong>Geschwindigkeitsstufen (D-Pad):</strong></p>
+<p><strong>Geschwindigkeits­stufen (D-Pad):</strong></p>
 <div class="rolle" tabindex="0" style="--spalten:4"><table>
 <thead>
 <tr>
@@ -1282,7 +1280,7 @@ Z ≤ Z_LIMIT → 🛑 HARD STOP: Abwärtsachse genullt + Rumble
 <td>4</td>
 <td><code>0.4</code></td>
 <td>80 %</td>
-<td><em>Schnell — Weitstreckenfahrt</em></td>
+<td><em>Schnell — Weits­treckenfahrt</em></td>
 </tr>
 <tr>
 <td>5</td>
@@ -1305,7 +1303,7 @@ Z ≤ Z_LIMIT → 🛑 HARD STOP: Abwärtsachse genullt + Rumble
 </tbody>
 </table></div>
 </div></details>
-<h4 id="532-signal-fluss--exponentielle-glättung">Signal-Fluss &amp; Exponentielle Glättung</h4>
+<h4 id="532-signal-fluss--exponentielle-glättung" data-ico="diagramm">Signal-Fluss &amp; Exponentielle Glättung</h4>
 <p>Alle kontinuierlichen Achsen laufen durch einen <strong>exponentiellen Tiefpassfilter</strong>, damit Rauschen am Stick keine ruckartigen, sprunghaften Bewegungen auslöst:</p>
 <pre tabindex="0"><code>// In jedem Callback-Zyklus:
 smoothed_value += (target_value - smoothed_value) × smoothing_factor
@@ -1324,7 +1322,7 @@ smoothed_twist_.linear.x += (target_twist.linear.x - smoothed_twist_.linear.x) �
  ├─ Exp. Smoothing: smoothed += (target - smoothed) × 0.5
  └─ /servo_server/delta_twist_cmds (TwistStamped)
 </code></pre>
-<h4 id="533-whisper-ai-integration-x-button">Whisper AI Integration (X-Button)</h4>
+<h4 id="533-whisper-ai-integration-x-button" data-ico="mikro">Whisper AI Integration (X-Button)</h4>
 <p>Die X-Taste bindet <strong>OpenAI Whisper</strong> über einen ROS 2 <strong>Action Client</strong> (<code>rclcpp_action</code>) ein — keinen einfachen Service. Dadurch ist die Sprachaufnahme nicht blockierend, abbrechbar und läuft in Echtzeit:</p>
 <pre tabindex="0"><code>X drücken → async_send_goal (max_duration = 5s)
  ├─ Goal akzeptiert → is_whisper_listening_ = true
@@ -1334,7 +1332,7 @@ smoothed_twist_.linear.x += (target_twist.linear.x - smoothed_twist_.linear.x) �
  └─ Timeout → async_cancel_goal() → UI: "❌ AUS (Timeout)"
 </code></pre>
 <p>Status-Feedback an <code>/ui/joy_button_presses</code> nach jeder Zustandsänderung.</p>
-<h4 id="534-topics--services-referenz">Topics &amp; Services Referenz</h4>
+<h4 id="534-topics--services-referenz" data-ico="zweig">Topics &amp; Services Referenz</h4>
 <details>
 <summary><span><b>Tabelle anzeigen</b> · 27 Einträge · Subscribers · Publishers · Service Clients · Action Client</span></summary><div class="zu">
 <div class="rolle" tabindex="0" style="--spalten:4"><table>
@@ -1357,7 +1355,7 @@ smoothed_twist_.linear.x += (target_twist.linear.x - smoothed_twist_.linear.x) �
 <td><strong>Subscriber</strong></td>
 <td><code>/ui/robot_control/set_speed_index</code></td>
 <td><code>std_msgs/Int32</code></td>
-<td><em>Geschwindigkeitsstufe aus <span class="nw">UX | Control</span> Interface / RViz-Panel</em></td>
+<td><em>Geschwindigkeits­stufe aus <span class="nw">UX | Control</span> Interface / RViz-Panel</em></td>
 </tr>
 <tr>
 <td><strong>Publisher</strong></td>
@@ -1369,7 +1367,7 @@ smoothed_twist_.linear.x += (target_twist.linear.x - smoothed_twist_.linear.x) �
 <td><strong>Publisher</strong></td>
 <td><code>/servo_server/delta_twist_cmds</code></td>
 <td><code>geometry_msgs/TwistStamped</code></td>
-<td><em>Kartesischer Geschwindigkeitsbefehl</em></td>
+<td><em>Kartesischer Geschwindigkeits­befehl</em></td>
 </tr>
 <tr>
 <td><strong>Publisher</strong></td>
@@ -1381,7 +1379,7 @@ smoothed_twist_.linear.x += (target_twist.linear.x - smoothed_twist_.linear.x) �
 <td><strong>Publisher</strong></td>
 <td><code>/ui/robot_control/current_speed</code></td>
 <td><code>std_msgs/Float32</code></td>
-<td><em>Geschwindigkeitsfaktor (Latched QoS)</em></td>
+<td><em>Geschwindigkeits­faktor (Latched QoS)</em></td>
 </tr>
 <tr>
 <td><strong>Publisher</strong></td>
@@ -1489,7 +1487,7 @@ smoothed_twist_.linear.x += (target_twist.linear.x - smoothed_twist_.linear.x) �
 <td><strong>Subscriber</strong></td>
 <td><code>/remote/control_state</code></td>
 <td><code>std_msgs/String</code> (JSON, latched)</td>
-<td><em>Modus vom Watchdog (<code>fake</code> = <span class="nw">Robot | Digital</span> Twin); Sicherheitsgrenze für Stufe 6/7</em></td>
+<td><em>Modus vom Watchdog (<code>fake</code> = <span class="nw">Robot | Digital</span> Twin); Sicherheits­grenze für Stufe 6/7</em></td>
 </tr>
 <tr>
 <td><strong>Subscriber</strong></td>

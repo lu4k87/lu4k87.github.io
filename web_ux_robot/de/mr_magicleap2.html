@@ -10,10 +10,8 @@
 <script src="../js/linie.js" data-name="MR-Brille (Magic Leap 2)" data-aussage="Den echten Roboter durch die Magic Leap 2 sehen, mit Einblendungen am Arm." data-gruppe="3"></script>
 <style>
 .mitte h2 code, .mitte h3 code, .bahn code, .leiste code, .weiter code { font: inherit; }
-.mitte h1, .mitte h2, .mitte h3, .mitte h4 { overflow-wrap: break-word; hyphens: manual; }
-.mitte h3 { padding-top: .75rem; }
-.tafel > h3:first-child { padding-top: 0; }
-.mitte h4 { padding-top: .5rem; font-size: var(--t2); line-height: 1.3; }
+.mitte { overflow-wrap: break-word; }
+.mitte h1, .mitte h2, .mitte h3, .mitte h4 { hyphens: manual; }
 .anker { position: absolute; }
 .nw { white-space: nowrap; }
 .vorspann { display: grid; gap: 1rem; padding-top: 2.5rem; }
@@ -24,11 +22,12 @@
 .punkte li { min-width: 0; }
 .mitte p a, .mitte li a, .mitte td a { overflow-wrap: anywhere; }
 .punkte li > .punkte, .punkte li > * + * { margin-top: .35rem; }
-/* lange Listen mit fettem Stichwort: Stichwort links, Text rechts */
-.paare { display: grid; list-style: none; padding: 0; border-bottom: 1px solid var(--linie); }
-.paare > li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: .25rem 2rem; padding-block: .85rem; border-top: 1px solid var(--linie); }
-.paare > li > * { min-width: 0; margin: 0 !important; }
-.tafel .paare > li { grid-template-columns: minmax(0, 1fr); }
+.karten > li > .wort { margin-bottom: .25rem; }
+.karten > li > .wort ~ div > * + * { margin-top: .6rem; }
+.karten > li .spalten { columns: 2 21em; }
+.karten.zeilen .punkte { max-width: 44rem; }
+.spalten > p { break-inside: avoid; }
+.spalten > p + p, .punkte p + p { margin-top: .6rem; }
 pre.fluss { white-space: pre-wrap; }
 .rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
 .rolle table { min-width: calc(var(--spalten) * 8.5rem); }
@@ -47,13 +46,18 @@ summary:hover { background: var(--hauch); }
 .zu > * { min-width: 0; }
 .mitte img { border-radius: var(--r); }
 .mitte p > img:only-child { margin-block: .25rem; }
+.mitte p:has(> img ~ img) { display: flex; flex-wrap: wrap; gap: .75rem; }
+.mitte p > img:not(:only-child) { flex: 1 1 18rem; min-width: 0; }
 .folge { display: flex; flex-wrap: wrap; gap: .75rem 2rem; justify-content: space-between; padding-block: 1.75rem; border-top: 1px solid var(--linie); }
 .folge a { font-weight: 600; }
 /* viele Abschnitte oder Teile: die Liste bleibt ganz erreichbar */
 .bahn, .teile > .leiste ol { max-height: calc(100vh - var(--kopf) - 3rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
 @media (max-width: 860px) {
   .teile > .leiste ol { max-height: none; }
-  .paare > li { grid-template-columns: minmax(0, 1fr); }
+  .karten.zeilen > li { padding-inline-start: 1.25rem; }
+  .karten.zeilen > li::before { position: static; margin-bottom: .7rem; }
+  .punkte .punkte, .karten .punkte { padding-inline-start: 1em; }
+  .punkte .nw, h1 .nw, h2 .nw, h3 .nw { white-space: normal; }
   .mitte h1, .mitte h2, .mitte h3, .mitte h4 { hyphens: auto; }
   .mitte img[width$="%"] { width: 100%; }
 }
@@ -67,24 +71,23 @@ summary:hover { background: var(--hauch); }
 <div class="bahn-s"></div>
 <div class="mitte">
 <div class="anfang"><div class="titel"><h1>MR-Brille (Magic Leap 2)</h1>
-<p class="satz">Den echten Roboter durch die Magic Leap 2 sehen, mit Einblendungen am Arm.</p></div><dl class="fakten"><div><dt>Für</dt><dd>Alle, die den Roboter mit der MR-Brille ansehen</dd></div><div><dt>Umfang</dt><dd>Starten, Ausrichten, Ebenen, E-STOP</dd></div><div><dt>Stand</dt><dd>Vorbereitet, noch nicht mit der Brille getestet</dd></div><div><dt>Format</dt><dd>Webseite, DE und EN</dd></div></dl></div>
-<span class="anker" id="-mr-brille-magic-leap-2"></span><span class="anker" id="top"></span><section class="ab" id="35b-funktion-mr-ansicht-des-echten-roboters"><h2>MR-Ansicht des echten Roboters</h2>
+<p class="satz">Den echten Roboter durch die Magic Leap 2 sehen, mit Einblendungen am Arm.</p></div><dl class="fakten"><div data-ico="gruppe"><dt>Für</dt><dd>Alle, die den Roboter mit der MR-Brille ansehen</dd></div><div data-ico="liste"><dt>Umfang</dt><dd>Starten, Ausrichten, Ebenen, E-STOP</dd></div><div data-ico="kalender"><dt>Stand</dt><dd>Vorbereitet, noch nicht mit der Brille getestet</dd></div><div data-ico="welt"><dt>Format</dt><dd>Webseite, DE und EN</dd></div></dl></div>
+<span class="anker" id="-mr-brille-magic-leap-2"></span><span class="anker" id="top"></span><section class="ab" id="35b-funktion-mr-ansicht-des-echten-roboters"><h2 data-ico="vr">MR-Ansicht des echten Roboters</h2>
 <p><em>Die Magic Leap 2 zeigt den echten xArm Lite 6 durch das Glas, mit Einblendungen am Arm und auf dem Tisch. Nur Anzeige – aus der Brille bewegt sich nichts; einzige Aktion mit Wirkung ist der E-STOP (Leiste unter der Blickachse und Tafel).</em></p>
 <div class="hinweis"><p><strong>Stand (2026-10-25):</strong> vorbereitet, noch nicht mit der Magic Leap 2 getestet. Desktop-Vorschau, Node und Ausrichtungs-Rechnung sind getestet.</p>
 </div>
 </section>
-<section class="ab" id="starten"><h2>Starten</h2>
-<ol class="punkte">
-<li><span class="nw">UX | Nexus</span> Launcher → Karte <strong>MR Headset (Magic Leap 2)</strong> → <code>ros2 launch mr_magicleap2 mr_magicleap2.launch.py</code> (HTTPS 8443 + rosbridge WSS 9091 + <code>mr_headset_bridge</code>, ohne den VR-Teleop-Node). Sind 8443/9091 schon belegt (VR Quest 3 Teleop läuft), startet der Launch nur die Bridge und die Brille nutzt den laufenden Server; nichts wird beendet. Reihenfolge: erst VR Quest 3 Teleop, dann MR – der VR-Launch macht Port 8443 für sich frei.</li>
+<section class="ab" id="starten"><h2 data-ico="start">Starten</h2>
+<ol class="punkte symbole lang">
+<li><div><p><span class="nw">UX | Nexus</span> Launcher → Karte <strong>MR Headset (Magic Leap 2)</strong> → <code>ros2 launch mr_magicleap2 mr_magicleap2.launch.py</code> (HTTPS 8443 + rosbridge WSS 9091 + <code>mr_headset_bridge</code>, ohne den VR-Teleop-Node).</p><p>Sind 8443/9091 schon belegt (VR Quest 3 Teleop läuft), startet der Launch nur die Bridge und die Brille nutzt den laufenden Server; nichts wird beendet.</p><p>Reihenfolge: erst VR Quest 3 Teleop, dann MR – der VR-Launch macht Port 8443 für sich frei.</p></div></li>
 <li>Browser der Magic Leap 2 (gleiches Netz wie der Roboter-PC) → <code>https://&lt;PC-IP&gt;:8443/</code>, Zertifikat annehmen, einmal auch <code>https://&lt;PC-IP&gt;:9091/</code>, neu laden. Abkürzung: QR-Symbol neben dem Adressfeld des Magic-Leap-Browsers.</li>
 <li>Viewport-Leiste → Knopf <strong>MR</strong> (Brillen-Symbol, neben VR) oder XR-Menü → <strong>MR Headset (Magic Leap 2)</strong>. Immersive Sitzung erlauben.</li>
 <li><strong>End MR</strong> auf der Tafel, erneut <strong>MR</strong> oder die Menü-Taste am Controller (System) beendet die Sitzung. Bumper oder <strong>Panel here</strong> holt die Tafel vor den Blick.</li>
 </ol>
 <p>Ohne AR-Brille (Desktop-Browser) zeigt derselbe Knopf die MR-Ebenen als <strong>Vorschau</strong> im 3D-Viewport. Derselbe Knopf groß: Bereichs-Leiste → <strong>Remote Teleop</strong> → Seite <strong>MR headset</strong>.</p>
 </section>
-<section class="ab" id="ausrichten-erstes-mal-nach-verschieben-des-tischs"><h2>Ausrichten (erstes Mal, nach Verschieben des Tischs)</h2>
-<p class="spalten">Noch nicht ausgerichtet → die Tafel öffnet mit <strong>Align to the robot</strong> (Knopf <strong>Align now</strong>); nach Verschieben des Tischs <strong>Re-align</strong> drücken. Spitze des Controllers (oder Zeigefingerspitze, Hand-Tracking) an jeden Punkt halten, Trigger drücken (oder kneifen):</p>
-<div class="rolle" tabindex="0" style="--spalten:2"><table>
+<section class="ab" id="ausrichten-erstes-mal-nach-verschieben-des-tischs"><h2 data-ico="boden">Ausrichten (erstes Mal, nach Verschieben des Tischs)</h2>
+<div class="spalten"><p>Noch nicht ausgerichtet → die Tafel öffnet mit <strong>Align to the robot</strong> (Knopf <strong>Align now</strong>); nach Verschieben des Tischs <strong>Re-align</strong> drücken.</p><p>Spitze des Controllers (oder Zeigefingerspitze, Hand-Tracking) an jeden Punkt halten, Trigger drücken (oder kneifen):</p></div><div class="rolle" tabindex="0" style="--spalten:2"><table>
 <thead>
 <tr>
 <th>Punkt</th>
@@ -110,14 +113,14 @@ summary:hover { background: var(--hauch); }
 </tr>
 </tbody>
 </table></div>
-<ul class="punkte">
-<li>Ab 2 Punkten (mindestens 15 cm auseinander) zeigt die Tafel die Güte: <code>±mm</code> (grün ≤ 10 mm, gelb ≤ 25 mm, darüber rot → neu messen) und den größten Fehler.</li>
-<li><strong>Use alignment</strong> speichert im Browser (<code>localStorage rcu.mr.calib</code>) und über <code>/mr/calibration_set</code> in <code>~/.ros/mr_magicleap2/calibration.json</code>; der Node schickt sie latched auf <code>/mr/calibration</code> zurück.</li>
-<li>Feinschritte: X/Y/Z ±5 mm, Drehen ±0,5°. <strong>Virtual arm</strong> einschalten = Twin-Arm mit dem echten vergleichen.</li>
-<li>Der echte Tisch muss dem Twin-Tisch entsprechen (1,20 × 0,80 m, schmale Kante bündig mit dem Roboterfuß); sonst nur Saugdüsen-Punkte nehmen.</li>
+<ul class="punkte symbole lang">
+<li data-ico="ziel">Ab 2 Punkten (mindestens 15 cm auseinander) zeigt die Tafel die Güte: <code>±mm</code> (grün ≤ 10 mm, gelb ≤ 25 mm, darüber rot → neu messen) und den größten Fehler.</li>
+<li data-ico="laden"><strong>Use alignment</strong> speichert im Browser (<code>localStorage rcu.mr.calib</code>) und über <code>/mr/calibration_set</code> in <code>~/.ros/mr_magicleap2/calibration.json</code>; der Node schickt sie latched auf <code>/mr/calibration</code> zurück.</li>
+<li data-ico="code">Feinschritte: X/Y/Z ±5 mm, Drehen ±0,5°. <strong>Virtual arm</strong> einschalten = Twin-Arm mit dem echten vergleichen.</li>
+<li data-ico="boden">Der echte Tisch muss dem Twin-Tisch entsprechen (1,20 × 0,80 m, schmale Kante bündig mit dem Roboterfuß); sonst nur Saugdüsen-Punkte nehmen.</li>
 </ul>
 </section>
-<section class="ab" id="was-die-brille-zeigt"><h2>Was die Brille zeigt</h2>
+<section class="ab" id="was-die-brille-zeigt"><h2 data-ico="vr">Was die Brille zeigt</h2>
 <div class="rolle" tabindex="0" style="--spalten:3"><table>
 <thead>
 <tr>
@@ -144,7 +147,7 @@ summary:hover { background: var(--hauch); }
 </tr>
 <tr>
 <td>Status ring</td>
-<td>Leuchtring um die Basis: weiß steht, grün fährt oder Ablauf läuft, gelb <code>OFFLINE</code> / <code>NO TELEMETRY</code>, rot <code>E-STOP</code> (auch <code>NOT CONFIRMED</code> / <code>NOT SENT</code>); Text mit Hinweis nur bei Störung. Modus und Tempo stehen in der Sicherheitsleiste</td>
+<td>Leuchtring um die Basis: weiß steht, grün fährt oder Ablauf läuft, gelb <code>OFFLINE</code> / <code>NO TELEMETRY</code>, rot <code>E-STOP</code> (auch <code>NOT CONFIRMED</code> / <code>NOT SENT</code>); Text mit Hinweis nur bei Störung. Modus und Tempo stehen in der Sicherheits­leiste</td>
 <td>Zustand direkt am Arm, ohne Dauertext</td>
 </tr>
 <tr>
@@ -159,10 +162,9 @@ summary:hover { background: var(--hauch); }
 </tr>
 </tbody>
 </table></div>
-<p class="spalten">Ebenfalls sichtbar, weil in derselben Szene: Pfad-Vorschau, Ghost, virtuelle Objekte des Mixed-Reality-Modus (N49). Virtueller Tisch, Raster und Laborraum sind aus. Sicherheitsleiste unter der Blickachse (folgt dem Kopf): rotes <strong>E-STOP</strong>-Feld (zielen + Trigger), <span class="nw">Robot | Hardware</span> / <span class="nw">Robot | Digital</span> Twin, Zustand, Tempo, Steuerungs-Lock, Ausrichtung (<code>PC ALIGN?</code> = vom Roboter-PC übernommen, mit <strong>Virtual arm</strong> vergleichen).</p>
-<p><strong>Rückmeldung E-STOP:</strong> keine rosbridge-Verbindung → <code>E-STOP NOT SENT</code>; keine Quittung des Nodes innerhalb 1,5 s → <code>E-STOP NOT CONFIRMED</code> – dann den Hardware-Not-Aus drücken.</p>
+<div class="spalten"><p>Ebenfalls sichtbar, weil in derselben Szene: Pfad-Vorschau, Ghost, virtuelle Objekte des Mixed-Reality-Modus (N49). Virtueller Tisch, Raster und Laborraum sind aus.</p><p>Sicherheits­leiste unter der Blickachse (folgt dem Kopf): rotes <strong>E-STOP</strong>-Feld (zielen + Trigger), <span class="nw">Robot | Hardware</span> / <span class="nw">Robot | Digital</span> Twin, Zustand, Tempo, Steuerungs-Lock, Ausrichtung (<code>PC ALIGN?</code> = vom Roboter-PC übernommen, mit <strong>Virtual arm</strong> vergleichen).</p></div><p><strong>Rückmeldung E-STOP:</strong> keine rosbridge-Verbindung → <code>E-STOP NOT SENT</code>; keine Quittung des Nodes innerhalb 1,5 s → <code>E-STOP NOT CONFIRMED</code> – dann den Hardware-Not-Aus drücken.</p>
 </section>
-<section class="ab" id="desktop-seite-remote-teleop--mr-headset"><h2>Desktop: Seite Remote Teleop › MR headset</h2>
+<section class="ab" id="desktop-seite-remote-teleop--mr-headset"><h2 data-ico="remote">Desktop: Seite Remote Teleop › MR headset</h2>
 <p>Bereichs-Leiste → <strong>Remote Teleop</strong> → Seite <strong>MR headset</strong> (Brillen-Symbol, neben <strong>VR headset</strong>). Nur Anzeige, kein Knopf dort bewegt den Roboter.</p>
 <div class="rolle" tabindex="0" style="--spalten:2"><table>
 <thead>
@@ -196,11 +198,12 @@ summary:hover { background: var(--hauch); }
 </table></div>
 <p class="spalten">Die Seite <strong>VR headset</strong> listet fünf Funktionen, je mit Stand und einem Knopf: <strong>Meta Quest 3</strong> (VR-Teleoperation), <strong>Passthrough AR</strong>, <strong>MR headset (Magic Leap 2)</strong>, <strong>VR mirror window</strong> und <strong>Mixed Reality Mode</strong> (nur mit <span class="nw">Robot | Hardware</span>); der große Knopf <strong>Enter VR</strong> steht unten.</p>
 </section>
-<section class="ab" id="desktop-wer-die-brille-trägt"><h2>Desktop: wer die Brille trägt</h2>
+<section class="ab" id="desktop-wer-die-brille-trägt"><h2 data-ico="vr">Desktop: wer die Brille trägt</h2>
 <p>Ebene <strong>Headset user</strong> im 3D-Viewport: Kopfring, Blickrichtung, Standpunkt auf Tischhöhe und Karte <code>HEADSET USER … m</code> (Abstand zur Linie von <strong>Distance hint</strong>, gelb bei Warnung) aus <code>/mr/operator</code> (nur ausgerichtet und nicht älter als 3 s).</p>
-<p class="spalten"><strong>Darstellung aller Ebenen:</strong> Linien haben echte Breite (2–5 mm) und im Viewport eine dunkle Kontur (in der durchsichtigen Brille aus, Schwarz wäre unsichtbar); Etiketten halten ihre Lesegröße (wachsen ab 0,85 m mit dem Abstand, in der Brille 1,4-fach) und rücken nach oben, statt einander zu verdecken – Warnungen bekommen zuerst ihren Platz. Weiß = normal, Blau = Info, Grün = fährt, Gelb = Warnung, Rot = Stopp.</p>
+<ul class="karten zeilen"><li data-ico="vr"><div class="wort"><strong>Darstellung aller Ebenen</strong></div><div class="spalten"><p>Linien haben echte Breite (2–5 mm) und im Viewport eine dunkle Kontur (in der durchsichtigen Brille aus, Schwarz wäre unsichtbar); Etiketten halten ihre Lesegröße (wachsen ab 0,85 m mit dem Abstand, in der Brille 1,4-fach) und rücken nach oben, statt einander zu verdecken – Warnungen bekommen zuerst ihren Platz.</p><p>Weiß = normal, Blau = Info, Grün = fährt, Gelb = Warnung, Rot = Stopp.</p></div></li>
+</ul>
 </section>
-<section class="ab" id="ros-2"><h2>ROS 2</h2>
+<section class="ab" id="ros-2"><h2 data-ico="stapel">ROS 2</h2>
 <div class="rolle" tabindex="0" style="--spalten:3"><table>
 <thead>
 <tr>
@@ -237,15 +240,15 @@ summary:hover { background: var(--hauch); }
 </tr>
 </tbody>
 </table></div>
-<p class="spalten">Parameter des Nodes <code>mr_headset_bridge</code>: <code>reach_m</code> 0,44, <code>margin_m</code> 0,25, <code>stale_s</code> 1,5, <code>publish_tf</code> true, <code>calib_file</code> (<code>~/.ros/mr_magicleap2/calibration.json</code>), <code>base_frame</code> <code>link_base</code>, <code>head_frame</code> <code>mr_headset</code>. Launch-Argumente: <code>https</code> (true), <code>reach_m</code>, <code>margin_m</code>. Die Zone ist ein Hinweis (Log, Desktop), <strong>kein</strong> Sicherheitssignal.</p>
+<p class="spalten">Parameter des Nodes <code>mr_headset_bridge</code>: <code>reach_m</code> 0,44, <code>margin_m</code> 0,25, <code>stale_s</code> 1,5, <code>publish_tf</code> true, <code>calib_file</code> (<code>~/.ros/mr_magicleap2/calibration.json</code>), <code>base_frame</code> <code>link_base</code>, <code>head_frame</code> <code>mr_headset</code>. Launch-Argumente: <code>https</code> (true), <code>reach_m</code>, <code>margin_m</code>. Die Zone ist ein Hinweis (Log, Desktop), <strong>kein</strong> Sicherheits­signal.</p>
 </section>
-<section class="ab" id="dateien"><h2>Dateien</h2>
-<ul class="punkte">
-<li><code>js/twin/mr_session.js</code> – Sitzung, Tafel, Sicherheitsleiste, Ausrichtung</li>
-<li><code>js/twin/mr_layers.js</code> – Ebenen (auch Desktop-Vorschau), Schalter je Ansicht Brille / PC; Zeichen-Baukasten <code>mr_draw.js</code>, Rechenlogik der Anzeigen <code>mr_metrics.js</code> (Test <code>test/test_mr_metrics.py</code>)</li>
-<li><code>js/mr_page.js</code> – Seite Remote Teleop › MR headset</li>
-<li><code>js/twin/mr_calib.js</code> – 4-DoF-Ausgleich (Test <code>test/test_mr_calib.py</code>)</li>
-<li><code>src/input_devices/mr_magicleap2/</code> – Node <code>mr_headset_bridge</code>, Launch <code>mr_magicleap2.launch.py</code>, Tests <code>test/test_core.py</code></li>
+<section class="ab" id="dateien"><h2 data-ico="datei">Dateien</h2>
+<ul class="punkte symbole lang">
+<li data-ico="code"><code>js/twin/mr_session.js</code> – Sitzung, Tafel, Sicherheits­leiste, Ausrichtung</li>
+<li data-ico="code"><code>js/twin/mr_layers.js</code> – Ebenen (auch Desktop-Vorschau), Schalter je Ansicht Brille / PC; Zeichen-Baukasten <code>mr_draw.js</code>, Rechenlogik der Anzeigen <code>mr_metrics.js</code> (Test <code>test/test_mr_metrics.py</code>)</li>
+<li data-ico="code"><code>js/mr_page.js</code> – Seite Remote Teleop › MR headset</li>
+<li data-ico="code"><code>js/twin/mr_calib.js</code> – 4-DoF-Ausgleich (Test <code>test/test_mr_calib.py</code>)</li>
+<li data-ico="code"><code>src/input_devices/mr_magicleap2/</code> – Node <code>mr_headset_bridge</code>, Launch <code>mr_magicleap2.launch.py</code>, Tests <code>test/test_core.py</code></li>
 </ul>
 </section>
 <nav class="folge" aria-label="Weitere Seiten"><a href="vr_quest3.html">Zurück: VR-Teleoperation</a><a href="../readme-de.html">Übersicht</a><a href="robot_control_ui.html">Weiter: UX | Control Interface &amp; Motion-Backend</a></nav>

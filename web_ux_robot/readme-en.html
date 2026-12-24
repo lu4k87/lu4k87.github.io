@@ -10,10 +10,8 @@
 <script src="js/linie.js" data-name="Overview" data-aussage="The human leads. The AI assists. Assistive robotics platform for the xArm Lite 6, built on ROS 2 Jazzy." data-gruppe="0"></script>
 <style>
 .mitte h2 code, .mitte h3 code, .bahn code, .leiste code, .weiter code { font: inherit; }
-.mitte h1, .mitte h2, .mitte h3, .mitte h4 { overflow-wrap: break-word; hyphens: manual; }
-.mitte h3 { padding-top: .75rem; }
-.tafel > h3:first-child { padding-top: 0; }
-.mitte h4 { padding-top: .5rem; font-size: var(--t2); line-height: 1.3; }
+.mitte { overflow-wrap: break-word; }
+.mitte h1, .mitte h2, .mitte h3, .mitte h4 { hyphens: manual; }
 .anker { position: absolute; }
 .nw { white-space: nowrap; }
 .vorspann { display: grid; gap: 1rem; padding-top: 2.5rem; }
@@ -24,11 +22,12 @@
 .punkte li { min-width: 0; }
 .mitte p a, .mitte li a, .mitte td a { overflow-wrap: anywhere; }
 .punkte li > .punkte, .punkte li > * + * { margin-top: .35rem; }
-/* lange Listen mit fettem Stichwort: Stichwort links, Text rechts */
-.paare { display: grid; list-style: none; padding: 0; border-bottom: 1px solid var(--linie); }
-.paare > li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: .25rem 2rem; padding-block: .85rem; border-top: 1px solid var(--linie); }
-.paare > li > * { min-width: 0; margin: 0 !important; }
-.tafel .paare > li { grid-template-columns: minmax(0, 1fr); }
+.karten > li > .wort { margin-bottom: .25rem; }
+.karten > li > .wort ~ div > * + * { margin-top: .6rem; }
+.karten > li .spalten { columns: 2 21em; }
+.karten.zeilen .punkte { max-width: 44rem; }
+.spalten > p { break-inside: avoid; }
+.spalten > p + p, .punkte p + p { margin-top: .6rem; }
 pre.fluss { white-space: pre-wrap; }
 .rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
 .rolle table { min-width: calc(var(--spalten) * 8.5rem); }
@@ -47,13 +46,18 @@ summary:hover { background: var(--hauch); }
 .zu > * { min-width: 0; }
 .mitte img { border-radius: var(--r); }
 .mitte p > img:only-child { margin-block: .25rem; }
+.mitte p:has(> img ~ img) { display: flex; flex-wrap: wrap; gap: .75rem; }
+.mitte p > img:not(:only-child) { flex: 1 1 18rem; min-width: 0; }
 .folge { display: flex; flex-wrap: wrap; gap: .75rem 2rem; justify-content: space-between; padding-block: 1.75rem; border-top: 1px solid var(--linie); }
 .folge a { font-weight: 600; }
 /* viele Abschnitte oder Teile: die Liste bleibt ganz erreichbar */
 .bahn, .teile > .leiste ol { max-height: calc(100vh - var(--kopf) - 3rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
 @media (max-width: 860px) {
   .teile > .leiste ol { max-height: none; }
-  .paare > li { grid-template-columns: minmax(0, 1fr); }
+  .karten.zeilen > li { padding-inline-start: 1.25rem; }
+  .karten.zeilen > li::before { position: static; margin-bottom: .7rem; }
+  .punkte .punkte, .karten .punkte { padding-inline-start: 1em; }
+  .punkte .nw, h1 .nw, h2 .nw, h3 .nw { white-space: normal; }
   .mitte h1, .mitte h2, .mitte h3, .mitte h4 { hyphens: auto; }
   .mitte img[width$="%"] { width: 100%; }
 }
@@ -89,14 +93,13 @@ summary:hover { background: var(--hauch); }
 <a href="https://lu4k87.github.io/web_ux_robot/operate_manual.html">View the public manual</a> · locally via the <strong>Project docs</strong> icon (layer symbol) in the footer of the start popup of the <span class="nw">UX | Nexus</span> Launcher (formerly Nexus Webapp) → <em>Manual</em>; directly: <code>http://localhost:8080/manuals/operate_manual.html</code>.
 <strong>🛠️ Setup guide (DE/EN):</strong> <a href="operate_setup_guide.html"><code>docs/operate_setup_guide.html</code></a> – set up the workstation, from the box to acceptance, for a pre-installed PC or from bare Ubuntu 24.04 (linked from the project docs, <span class="nw">UX | Nexus</span> Launcher footer button <strong>Project docs</strong>).</p>
 </div>
-<p class="spalten">A research and evaluation platform for <strong>multimodal teleoperation</strong> of the UFactory xArm Lite 6. Gaze control, voice commands, gamepad, VR and web UIs – combined with assistive automation – lower the barrier to robot control. The platform follows the <em>shared control</em> paradigm (Industry 5.0): the human stays in the loop while the system plans collision-free motion in the background. The system proposes, the human decides (human-in-the-loop). At its centre is a live <strong>Digital Twin</strong>: every motion is shown in 3D before the real arm moves.</p>
-<p>
+<div class="spalten"><p>A research and evaluation platform for <strong>multimodal teleoperation</strong> of the UFactory xArm Lite 6. Gaze control, voice commands, gamepad, VR and web UIs – combined with assistive automation – lower the barrier to robot control.</p><p>The platform follows the <em>shared control</em> paradigm (Industry 5.0): the human stays in the loop while the system plans collision-free motion in the background.</p><p>The system proposes, the human decides (human-in-the-loop). At its centre is a live <strong>Digital Twin</strong>: every motion is shown in 3D before the real arm moves.</p></div><p>
   <img loading="lazy" src="imgs/robotsystem.jpg" width="90%" alt="xArm Lite 6 workspace in action">
 </p>
 <div class="hinweis"><p class=hn>Important</p><p>This is an <strong>extension workspace</strong> on top of the official <a href="https://github.com/xArm-Developer/xarm_ros2/tree/jazzy">xarm_ros2 repository (branch <code>jazzy</code>)</a> by UFactory. Its structure and system dependencies are the mandatory baseline.</p>
 </div>
 </div>
-<section class="ab" id="-highlights"><h2>Highlights</h2>
+<section class="ab" id="-highlights"><h2 data-ico="gruppe">Highlights</h2>
 <div class="rolle" tabindex="0" style="--spalten:3"><table>
 <thead>
 <tr>
@@ -164,7 +167,7 @@ summary:hover { background: var(--hauch); }
 </p>
 <p class="spalten"><em>Top: <strong><span class="nw">UX | Control</span> Interface</strong> (formerly Robot Control UI) (area Move / Jog: header with E-STOP, area bar, Digital Twin viewport, Cartesian jogging) and <strong><span class="nw">UX | Nexus</span> Launcher</strong> (start popup RUN DEV SETUP, <span class="nw">Robot | Digital</span> Twin). Bottom: <strong>VLA-M</strong> with a plan of four steps waiting for <em>Execute</em>, <strong><span class="nw">UX | Compact</span> Interface</strong> (formerly Touch Panel) (view Move) and <strong><span class="nw">UX | Monitoring</span></strong> (formerly Monitoring Dashboard) (overview). All in <span class="nw">Robot | Digital</span> Twin mode – more screenshots next to each function in <code>docs/en/</code>.</em></p>
 </section>
-<section class="ab" id="-built-on"><h2>Built on</h2>
+<section class="ab" id="-built-on"><h2 data-ico="stapel">Built on</h2>
 <div class="rolle" tabindex="0" style="--spalten:2"><table>
 <thead>
 <tr>
@@ -226,7 +229,7 @@ summary:hover { background: var(--hauch); }
 </tbody>
 </table></div>
 </section>
-<section class="ab" id="-quick-start-simulation-no-hardware"><h2>Quick start (simulation, no hardware)</h2>
+<section class="ab" id="-quick-start-simulation-no-hardware"><h2 data-ico="start">Quick start (simulation, no hardware)</h2>
 <div class="cmd"><pre><code>cd ~/mk_dev/dev_ws
 source tools/ros_env.sh                  # ROS 2 Jazzy + ~/venv
 colcon build --symlink-install
@@ -272,7 +275,7 @@ source install/setup.bash
 </table></div>
 <p>All ports: <a href="en/running.html#network-and-ports">Network and ports</a>.</p>
 </section>
-<section class="ab" id="-documentation"><h2>Documentation</h2>
+<section class="ab" id="-documentation"><h2 data-ico="buch">Documentation</h2>
 <div class="rolle" tabindex="0" style="--spalten:2"><table>
 <thead>
 <tr>
@@ -340,7 +343,7 @@ source install/setup.bash
 </tbody>
 </table></div>
 </section>
-<section class="ab" id="️-repository-at-a-glance"><h2>Repository at a glance</h2>
+<section class="ab" id="️-repository-at-a-glance"><h2 data-ico="datei">Repository at a glance</h2>
 <div class="rolle" tabindex="0" style="--spalten:2"><table>
 <thead>
 <tr>
@@ -384,16 +387,15 @@ source install/setup.bash
 </tbody>
 </table></div>
 </section>
-<section class="ab" id="-status"><h2>Status</h2>
-<ul class="punkte">
-<li><strong>Ready:</strong> gamepad, VR and web teleoperation, MoveIt planning with preview, 3D vision and grasping (ZED Mini), voice and gaze control, <span class="nw">UX | Nexus</span> Launcher, remote control in the home network, blackbox recorder (last 60 s as rosbag2 on E-STOP/collision).</li>
-<li><strong>In progress:</strong> VLA-M chat (AI agent, tested in the robot simulation with the Physics-Sandbox; demos are recorded, model training planned), Physics-Sandbox.</li>
-<li><strong>Open decisions:</strong> TODOS.md (German).</li>
+<section class="ab" id="-status"><h2 data-ico="puls">Status</h2>
+<ul class="karten zeilen">
+<li data-ico="pad"><div class="wort"><strong>Ready</strong></div><div>Gamepad, VR and web teleoperation, MoveIt planning with preview, 3D vision and grasping (ZED Mini), voice and gaze control, <span class="nw">UX | Nexus</span> Launcher, remote control in the home network, blackbox recorder (last 60 s as rosbag2 on E-STOP/collision).</div></li>
+<li data-ico="ki"><div class="wort"><strong>In progress</strong></div><div>VLA-M chat (AI agent, tested in the robot simulation with the Physics-Sandbox; demos are recorded, model training planned), Physics-Sandbox.</div></li>
+<li data-ico="zweig"><div class="wort"><strong>Open decisions</strong></div><div>TODOS.md (German).</div></li>
 </ul>
 </section>
-<section class="ab" id="️-license"><h2>License</h2>
-<p class="spalten">The project code is currently private. Publication of the own packages, <span class="nw">UX | Nexus</span> Launcher, <span class="nw">UX | Compact</span> Interface and tools under the Apache License 2.0 is planned. Vendored code (<code>xarm_ros2</code>, <code>zed-ros2-*</code>, <code>ros2_whisper</code>, <code>web_video_server</code>, libraries under <code>lib/</code> and <code>vendor/</code>) keeps its own license.</p>
-</section>
+<section class="ab" id="️-license"><h2 data-ico="buch">License</h2>
+<div class="spalten"><p>The project code is currently private. Publication of the own packages, <span class="nw">UX | Nexus</span> Launcher, <span class="nw">UX | Compact</span> Interface and tools under the Apache License 2.0 is planned.</p><p>Vendored code (<code>xarm_ros2</code>, <code>zed-ros2-*</code>, <code>ros2_whisper</code>, <code>web_video_server</code>, libraries under <code>lib/</code> and <code>vendor/</code>) keeps its own license.</p></div></section>
 
 </div>
 <aside class="neben"></aside>

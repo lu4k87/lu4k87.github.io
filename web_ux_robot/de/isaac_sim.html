@@ -10,10 +10,8 @@
 <script src="../js/linie.js" data-name="Digital Twin in NVIDIA Isaac Sim" data-aussage="Der Digital Twin in NVIDIA Isaac Sim folgt dem Roboter in Echtzeit." data-gruppe="1"></script>
 <style>
 .mitte h2 code, .mitte h3 code, .bahn code, .leiste code, .weiter code { font: inherit; }
-.mitte h1, .mitte h2, .mitte h3, .mitte h4 { overflow-wrap: break-word; hyphens: manual; }
-.mitte h3 { padding-top: .75rem; }
-.tafel > h3:first-child { padding-top: 0; }
-.mitte h4 { padding-top: .5rem; font-size: var(--t2); line-height: 1.3; }
+.mitte { overflow-wrap: break-word; }
+.mitte h1, .mitte h2, .mitte h3, .mitte h4 { hyphens: manual; }
 .anker { position: absolute; }
 .nw { white-space: nowrap; }
 .vorspann { display: grid; gap: 1rem; padding-top: 2.5rem; }
@@ -24,11 +22,12 @@
 .punkte li { min-width: 0; }
 .mitte p a, .mitte li a, .mitte td a { overflow-wrap: anywhere; }
 .punkte li > .punkte, .punkte li > * + * { margin-top: .35rem; }
-/* lange Listen mit fettem Stichwort: Stichwort links, Text rechts */
-.paare { display: grid; list-style: none; padding: 0; border-bottom: 1px solid var(--linie); }
-.paare > li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: .25rem 2rem; padding-block: .85rem; border-top: 1px solid var(--linie); }
-.paare > li > * { min-width: 0; margin: 0 !important; }
-.tafel .paare > li { grid-template-columns: minmax(0, 1fr); }
+.karten > li > .wort { margin-bottom: .25rem; }
+.karten > li > .wort ~ div > * + * { margin-top: .6rem; }
+.karten > li .spalten { columns: 2 21em; }
+.karten.zeilen .punkte { max-width: 44rem; }
+.spalten > p { break-inside: avoid; }
+.spalten > p + p, .punkte p + p { margin-top: .6rem; }
 pre.fluss { white-space: pre-wrap; }
 .rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
 .rolle table { min-width: calc(var(--spalten) * 8.5rem); }
@@ -47,13 +46,18 @@ summary:hover { background: var(--hauch); }
 .zu > * { min-width: 0; }
 .mitte img { border-radius: var(--r); }
 .mitte p > img:only-child { margin-block: .25rem; }
+.mitte p:has(> img ~ img) { display: flex; flex-wrap: wrap; gap: .75rem; }
+.mitte p > img:not(:only-child) { flex: 1 1 18rem; min-width: 0; }
 .folge { display: flex; flex-wrap: wrap; gap: .75rem 2rem; justify-content: space-between; padding-block: 1.75rem; border-top: 1px solid var(--linie); }
 .folge a { font-weight: 600; }
 /* viele Abschnitte oder Teile: die Liste bleibt ganz erreichbar */
 .bahn, .teile > .leiste ol { max-height: calc(100vh - var(--kopf) - 3rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
 @media (max-width: 860px) {
   .teile > .leiste ol { max-height: none; }
-  .paare > li { grid-template-columns: minmax(0, 1fr); }
+  .karten.zeilen > li { padding-inline-start: 1.25rem; }
+  .karten.zeilen > li::before { position: static; margin-bottom: .7rem; }
+  .punkte .punkte, .karten .punkte { padding-inline-start: 1em; }
+  .punkte .nw, h1 .nw, h2 .nw, h3 .nw { white-space: normal; }
   .mitte h1, .mitte h2, .mitte h3, .mitte h4 { hyphens: auto; }
   .mitte img[width$="%"] { width: 100%; }
 }
@@ -67,13 +71,14 @@ summary:hover { background: var(--hauch); }
 <div class="bahn-s"></div>
 <div class="mitte">
 <div class="anfang"><div class="titel"><h1>Digital Twin in NVIDIA Isaac Sim</h1>
-<p class="satz">Der Digital Twin in NVIDIA Isaac Sim folgt dem Roboter in Echtzeit.</p></div><dl class="fakten"><div><dt>Für</dt><dd>Alle, die den Digital Twin in Isaac Sim ansehen</dd></div><div><dt>Umfang</dt><dd>Start-Skript, Digital Twin im Shadow Mode</dd></div><div><dt>Vorher nötig</dt><dd>Isaac Sim, lokal auf dem PC</dd></div><div><dt>Format</dt><dd>Webseite, DE und EN</dd></div></dl></div>
-<span class="anker" id="-digital-twin-in-nvidia-isaac-sim"></span><span class="anker" id="top"></span><section class="ab" id="37-funktion-digital-twin--simulation-nvidia-isaac-sim"><h2>Digital Twin &amp; Simulation (NVIDIA Isaac Sim)</h2>
+<p class="satz">Der Digital Twin in NVIDIA Isaac Sim folgt dem Roboter in Echtzeit.</p></div><dl class="fakten"><div data-ico="gruppe"><dt>Für</dt><dd>Alle, die den Digital Twin in Isaac Sim ansehen</dd></div><div data-ico="liste"><dt>Umfang</dt><dd>Start-Skript, Digital Twin im Shadow Mode</dd></div><div data-ico="haken"><dt>Vorher nötig</dt><dd>Isaac Sim, lokal auf dem PC</dd></div><div data-ico="welt"><dt>Format</dt><dd>Webseite, DE und EN</dd></div></dl></div>
+<span class="anker" id="-digital-twin-in-nvidia-isaac-sim"></span><span class="anker" id="top"></span><section class="ab" id="37-funktion-digital-twin--simulation-nvidia-isaac-sim"><h2 data-ico="wuerfel">Digital Twin &amp; Simulation (NVIDIA Isaac Sim)</h2>
 <p><em>Physischer und virtueller Arbeitsraum werden durch NVIDIA Isaac Sim als passiver, hochauflösender Digital Twin nahtlos synchronisiert.</em></p>
 </section>
-<section class="ab" id="-start_isaac_simsh--isaacsimstart_isaac_simsh-lokal-je-pc-nicht-im-git"><h2><span><code>start<wbr>_isaac<wbr>_sim.sh</code></span></h2>
+<section class="ab" id="-start_isaac_simsh--isaacsimstart_isaac_simsh-lokal-je-pc-nicht-im-git"><h2 data-ico="start"><span><code>start<wbr>_isaac<wbr>_sim.sh</code></span></h2>
 <p class="klein pfad"><span class="art">Bash Script</span><span><code>isaacsim/start_isaac_sim.sh</code> (lokal je PC, nicht im Git)</span></p>
-<p class="spalten"><strong>Zweck &amp; Aufgabe:</strong> Integriert eine lokal kompilierte NVIDIA Isaac Sim Umgebung (Startskript <code>isaacsim/start_isaac_sim.sh</code>). Anstatt aktiv Physik zu berechnen oder mit Hardware-Controllern zu konkurrieren, läuft Isaac Sim im <strong>Shadow Mode</strong>. Es abonniert das <code>/joint_states</code> Topic und überträgt die physischen (oder simulierten) Roboterbewegungen in Echtzeit auf ein extrem detailliertes USD-Asset.</p>
+<ul class="karten zeilen"><li data-ico="ziel"><div class="wort"><strong>Zweck &amp; Aufgabe</strong></div><div class="spalten"><p>Integriert eine lokal kompilierte NVIDIA Isaac Sim Umgebung (Startskript <code>isaacsim/start_isaac_sim.sh</code>).</p><p>Anstatt aktiv Physik zu berechnen oder mit Hardware-Controllern zu konkurrieren, läuft Isaac Sim im <strong>Shadow Mode</strong>. Es abonniert das <code>/joint_states</code> Topic und überträgt die physischen (oder simulierten) Roboterbewegungen in Echtzeit auf ein extrem detailliertes USD-Asset.</p></div></li>
+</ul>
 <details>
 <summary><span><b>Details anzeigen</b></span></summary><div class="zu">
 <p></p>
