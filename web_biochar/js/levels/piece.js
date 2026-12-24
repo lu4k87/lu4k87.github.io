@@ -665,7 +665,8 @@ export function create(ctx) {
   sx.fillStyle = grad;
   sx.fillRect(0, 0, 128, 128);
   const shadowTex = texture(sc, true);
-  const ground = makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex }, groundTex);
+  const KEY0 = new THREE.Vector3(5, 7, 6);   // Ruhelage des Hauptlichts
+  const ground = makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex, keyPos: KEY0 }, groundTex);
   const hAt = ground.heightAt;
   const blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const blobs = [];
@@ -737,7 +738,7 @@ export function create(ctx) {
   const RIM = 1.5;   // × look.rim (Zahnrad „Kantenlicht“, Standard 1,5; 31.10.2026 gesenkt, Spiegelung war zu stark)
   const rim = new THREE.DirectionalLight(0xe8edf4, RIM * look.rim);
   const fill = new THREE.HemisphereLight(0x8090a0, 0x050505, 0.35);
-  const KEY0 = new THREE.Vector3(5, 7, 6), RIM0 = new THREE.Vector3(-7, 3, -6), Y = new THREE.Vector3(0, 1, 0);
+  const RIM0 = new THREE.Vector3(-7, 3, -6), Y = new THREE.Vector3(0, 1, 0);
   const moveLights = (t) => {
     key.position.copy(KEY0).applyAxisAngle(Y, 0.32 * Math.sin(t * 0.083));
     rim.position.copy(RIM0).applyAxisAngle(Y, 0.5 * Math.sin(t * 0.061 + 1.2));

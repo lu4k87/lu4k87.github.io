@@ -5,7 +5,7 @@
 // legt ihn fest, sonst je Ladung neu (steht in der Konsole). Texturen rechnet ein Worker (ground_tex.js), bis dahin
 // trägt der Boden seine Grundfarbe; dann blenden Bodentextur und Blätter in 1,2 s ein (reduced-motion: sofort).
 import * as THREE from 'three';
-import { mulberry32, lerp, smoothstep } from '../util.js';
+import { mulberry32, lerp, smoothstep, tubeShade, SHADE_REACH } from '../util.js';
 import { pnoise, paintAll, TILE } from './ground_tex.js';
 import { settings } from '../settings.js';
 
@@ -42,7 +42,7 @@ export function groundTextures(px) {
   return { seed, ready, cancel() { cancelled = true; if (worker) worker.terminate(); } };
 }
 
-export function makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex }, tex) {
+export function makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex, keyPos }, tex) {
   const { seed } = tex;
   const rand = mulberry32(seed);
   const S = seed % 997;
@@ -160,6 +160,7 @@ export function makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex }, te
   // Ort im Ring rmin … rmax, nahe am Stück dichter
   const ringPos = (rmin, rmax) => { const a = rand() * 6.28, r = lerp(rmin, rmax, Math.pow(rand(), 1.5)); return [Math.cos(a) * r * 1.15, Math.sin(a) * r]; };
   const blobs = [], leafBlobs = [];   // Kontaktschatten; die der Blätter blenden mit ihnen ein
+  const bands = { pos: [], col: [], idx: [] };   // Kontaktschatten der Ästchen: je Ast ein Band (shadeBand)
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), qy = new THREE.Quaternion(), s3 = new THREE.Vector3(), e3 = new THREE.Euler(), nv = new THREE.Vector3();
 
   // Ästchen (Buche, mit Flechten): verjüngte Röhren, teils mit Seitenzweig; liegen auf der mittleren Höhe ihres Wegs
@@ -169,6 +170,28 @@ export function makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex }, te
   // der Länge nach aufschneidet (sieht offen aus), teils in der Luft
   const wp = new THREE.Vector3();
   const layOn = (tw, toWorld) => tw.drape((c, r) => { toWorld(wp.copy(c)); return floorY + heightAt(wp.x, wp.z) + r * 0.85 - wp.y; });
+  // ein Band je Ast statt vieler Flecken entlang der Achse: Flecken überlagern sich zu einem tiefschwarzen Saum
+  const shadeBand = (tw, len, toWorld) => {
+    const { pos, col, idx } = bands, M = 14, n = Math.ceil(len / 0.12), L = tw.curve.getLength();
+    const rows = [], kl = Math.hypot(keyPos.x, keyPos.z);
+    for (let i = 0; i <= n; i++) rows.push([i / n, 0]);
+    for (const e of [0.4, 0.9, 1.6, 2.6, SHADE_REACH]) { rows.unshift([0, -e]); rows.push([1, e]); }   // über die Enden hinaus (× Radius)
+    const base = pos.length / 3, p = new THREE.Vector3(), t0 = new THREE.Vector3();
+    rows.forEach(([t, out], i) => {
+      const r = tw.rad(t);
+      toWorld(p.copy(tw.curve.getPointAt(t)));
+      toWorld(t0.copy(tw.curve.getPointAt(t)).add(tw.curve.getTangentAt(t))).sub(p).setY(0).normalize();
+      const s0 = t * L + out * r, s1 = L - s0, last = Math.abs(out) === SHADE_REACH;
+      const lean = (t0.z * keyPos.x - t0.x * keyPos.z) / kl;   // Querrichtung (−t0.z, t0.x) gegen das Hauptlicht
+      for (let j = 0; j <= M; j++) {
+        const u = (2 * j) / M - 1, d = Math.sign(u) * Math.pow(Math.abs(u), 1.5) * SHADE_REACH * r;   // zur Achse hin dichter
+        const x = p.x + t0.x * out * r - t0.z * d, z = p.z + t0.z * out * r + t0.x * d;
+        pos.push(x, floorY + heightAt(x, z) - 0.006, z);
+        col.push(0, 0, 0, last ? 0 : tubeShade(d, r, s0, s1, lean));
+        if (i && j) { const a = base + i * (M + 1) + j; idx.push(a, a - M - 1, a - 1, a - 1, a - M - 1, a - M - 2); }
+      }
+    });
+  };
   for (let placed = 0, tries = 0; placed < 14 && tries < 600; tries++) {
     const len = 2.5 + rand() * 6.5, r0 = 0.05 + Math.pow(rand(), 1.5) * 0.16;
     const [x, z] = ringPos(2.6, 24);
@@ -180,6 +203,7 @@ export function makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex }, te
     const samp = tubeSamples(tw.curve, tw.rad, len, (p) => p.applyMatrix4(mesh.matrix), 0.06);
     if (!samp.every(([sx, sz, sr]) => freeAt(sx, sz, sr))) { tw.geo.dispose(); continue; }
     layOn(tw, (p) => p.applyMatrix4(mesh.matrix));
+    shadeBand(tw, len, (p) => p.applyMatrix4(mesh.matrix));
     mesh.castShadow = mesh.receiveShadow = true;
     if (rand() < 0.55) {                                   // Seitenzweig, kurz; nur wo er frei liegt
       const t = 0.3 + rand() * 0.4, p0 = tw.curve.getPointAt(t), tan = tw.curve.getTangentAt(t), bl = len * (0.15 + rand() * 0.25);
@@ -194,12 +218,13 @@ export function makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex }, te
         .filter(([sx, sz]) => !samp.some(([mx, mz, mr]) => Math.hypot(sx - mx, sz - mz) < mr));
       if (bs.every(([sx, sz, sr]) => freeAt(sx, sz, sr))) {
         layOn(b, (p) => p.applyMatrix4(br.matrix).applyMatrix4(mesh.matrix));
+        shadeBand(b, bl, (p) => p.applyMatrix4(br.matrix).applyMatrix4(mesh.matrix));
         br.castShadow = br.receiveShadow = true;
         mesh.add(br);
         samp.push(...bs);
       } else b.geo.dispose();
     }
-    for (const [sx, sz, sr] of samp) { occupy(sx, sz, sr); blobs.push([sx, sz, sr * 4.5]); }
+    for (const sp of samp) occupy(...sp);
     group.add(mesh);
     placed++;
   }
@@ -305,6 +330,13 @@ export function makeGround({ scene, floorY, W, D, crumbGeometry, shadowTex }, te
     return mesh;
   };
   blobMesh(blobs);
+  {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(bands.pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(bands.col, 4));
+    g.setIndex(bands.idx);
+    group.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })));
+  }
   const leafShadow = blobMesh(leafBlobs).material;
   leafShadow.opacity = 0;
 

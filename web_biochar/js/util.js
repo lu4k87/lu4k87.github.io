@@ -91,3 +91,15 @@ export function fbm3(x, y, z, octaves = 4) {
   }
   return sum / norm;
 }
+
+// Kontaktschatten einer liegenden Röhre (Radius r): verdeckter Himmelsanteil am Boden im Abstand d von der Achse,
+// r²/(r²+d²) = 0,5 an der Flanke, bei SHADE_REACH · r auf 0 gezogen; s0/s1 = Strecke bis zu den beiden Enden
+// (negativ = dahinter), dort halb so dunkel und weich auslaufend; lean (−1 … 1) = wie weit +d vom Hauptlicht abgewandt
+// liegt: Schattenseite kräftiger, Lichtseite schwächer
+export const SHADE_REACH = 4;
+export const tubeShade = (d, r, s0, s1, lean = 0) => {
+  const q2 = r * r + d * d, edge = 1 / (1 + SHADE_REACH * SHADE_REACH);
+  const side = Math.max(0, (r * r / q2 - edge) / (1 - edge));
+  const ends = Math.max(0, 0.5 * (s0 / Math.sqrt(s0 * s0 + q2) + s1 / Math.sqrt(s1 * s1 + q2)));
+  return Math.min(1, side * ends * (1 + 0.8 * lean * d / Math.sqrt(q2)));
+};
