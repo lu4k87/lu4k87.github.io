@@ -8,6 +8,7 @@ import { farbe, uni } from '../buehne.js';
 import { V, sicht, sichtfeld, schein, Worte, Marke, Blick, Spurbild, NAMEN } from './helfer.js';
 import { klemm, nach, stufe, misch, rad, RUHIG, T, istEn, sprachlich } from '../hilfe.js';
 import { ton } from '../ton.js';
+import { fach } from '../reiter.js';
 
 /** Datei des Befehls (de_…, en_…) · Ansage der Oberfläche danach */
 const KLANG = { s_start: ['start', 'antwort_start'], s_scan: ['scan', 'antwort_scan'], s_zu: ['zu'], s_schnell: ['schnell'], s_aus: ['aus'] };
@@ -361,6 +362,7 @@ export const blick = {
       eigen = !!(n && e);
       frage.hidden = !n;
       frage.classList.toggle('eigen', eigen);
+      if (eigen) fach(k.el, 0);
       k.frage = frage;
       k.hol = eigen ? frage : null;
       if (n) wort.textContent = NAMEN[n];

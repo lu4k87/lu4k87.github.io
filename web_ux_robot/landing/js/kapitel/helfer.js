@@ -12,8 +12,6 @@ export async function hand(A, o = {}) {
   h.zeige = (k) => {
     h.visible = k > 0.01;
     h.stoff.uniforms.uDeck.value = k;
-    h.linien.material.opacity = 0.5 * k;
-    h.gelenke.material.opacity = 0.95 * k;
   };
   h.traverse((x) => {
     x.userData.ohneBau = true;
@@ -363,7 +361,6 @@ export class Finger {
     } else this.p.lerp(ziel, 1 - Math.exp(-dt * 11));
     this.H.position.copy(this.p).sub(this.v).addScaledVector(this.n, d);
     this.H.updateWorldMatrix(true, true);
-    this.H.gelenkeNeu();
   }
   nah(ziel) { return this.p.distanceTo(ziel); }
 }

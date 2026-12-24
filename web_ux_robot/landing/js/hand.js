@@ -1,4 +1,4 @@
-// Durchscheinende Hand mit Skelett: eine rechte Hand, links = gespiegelt
+// Durchscheinende Hand: eine rechte Hand, links = gespiegelt
 import * as THREE from 'three';
 import { roh } from './modell.js';
 import { tiefe } from './stoffe.js';
@@ -87,29 +87,12 @@ export async function ladeHand(basis, { links = false, stoff } = {}) {
   tief.renderOrder = 4;
   haut.renderOrder = 5;
   const AD = new THREE.Vector3(...K.achse), w = Float32Array.from(P.offen.w);
-  // Leuchtgelenke + Knochenlinien
-  const pkt = new THREE.InstancedMesh(
-    new THREE.SphereGeometry(0.0021, 10, 8),
-    new THREE.MeshBasicMaterial({ color: '#eafffb', transparent: true, depthTest: false }),
-    20
-  ),
-    lin = new THREE.LineSegments(
-      new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(20 * 6), 3)),
-      new THREE.LineBasicMaterial({ color: '#9ffbef', transparent: true, opacity: 0.55, depthTest: false })
-    );
-  pkt.renderOrder = 7;
-  lin.renderOrder = 6;
-  pkt.frustumCulled = lin.frustumCulled = false;
-  inn.add(pkt, lin);
   g.add(inn);
-  const M = new THREE.Matrix4(), I = new THREE.Matrix4(), v = new THREE.Vector3(), e = new THREE.Vector3();
   g.winkel = w;
   g.knochen = kn;
   g.spitze = spitze;
   g.stoff = m;
   g.posen = P;
-  g.gelenke = pkt;
-  g.linien = lin;
   g.stelle = (x) => {
     w.set(x);
     kn[1].quaternion.setFromAxisAngle(Z, x[2] * rad).multiply(q1.setFromAxisAngle(Y, x[1] * rad)).multiply(
@@ -127,24 +110,6 @@ export async function ladeHand(basis, { links = false, stoff } = {}) {
   g.pose = (a, b, t) => {
     const A = P[a].w, B = P[b || a].w, u = t || 0;
     g.stelle(A.map((x, i) => x + (B[i] - x) * u));
-  };
-  const alle = [...kn.slice(1), ...Object.values(spitze)], el = alle.map((b) => b.parent); // Linien Eltern -> Gelenk
-  g.gelenkeNeu = () => {
-    inn.updateMatrixWorld(true);
-    I.copy(inn.matrixWorld).invert();
-    const p = lin.geometry.attributes.position;
-    alle.forEach((b, i) => {
-      v.setFromMatrixPosition(b.matrixWorld).applyMatrix4(I);
-      if (i < 20) {
-        M.makeTranslation(v.x, v.y, v.z);
-        pkt.setMatrixAt(i, M);
-      }
-      e.setFromMatrixPosition(el[i].matrixWorld).applyMatrix4(I);
-      p.setXYZ(i * 2, e.x, e.y, e.z);
-      p.setXYZ(i * 2 + 1, v.x, v.y, v.z);
-    });
-    p.needsUpdate = true;
-    pkt.instanceMatrix.needsUpdate = true;
   };
   g.stelle(w);
   return g;

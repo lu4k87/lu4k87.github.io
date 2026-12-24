@@ -463,7 +463,6 @@ export const kette = {
             ? 0
             : Math.sin(t * 1.3) * 0.004 * (1 - druck));
           H.updateWorldMatrix(true, true);
-          H.gelenkeNeu();
         }
       }
     };

@@ -200,12 +200,12 @@ html.zeigt, html.zeigt main {
   transition: opacity .5s ease-out;
 }
 
-/* breit, aber sehr niedrig (z. B. 1366 × 768): die zwei längsten Kapitel rücken zusammen */
+/* breit, aber sehr niedrig (z. B. 1366 × 768): das längste Kapitel rückt zusammen */
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) and (max-height: 800px) {
-  .live .kap:is([id="stapel"], [id="vla"]) .text > * + * {
+  .live .kap[id="stapel"] .text > * + * {
     margin-top: .45rem;
   }
-  .live .kap:is([id="stapel"], [id="vla"]) h2 {
+  .live .kap[id="stapel"] h2 {
     font-size: 1.8rem;
   }
   .live .kap[id="stapel"] .stapel > li {

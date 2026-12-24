@@ -424,6 +424,7 @@ html:not(.ohne3d) .ersatz[data-src] {
 .satz {
   text-wrap: pretty;
   max-width: 62ch;
+  line-height: 1.65;
 }
 .skala {
   display: flex;
@@ -455,13 +456,13 @@ html:not(.ohne3d) .ersatz[data-src] {
 .daten {
   border-bottom: 1px solid var(--linie);
   font-size: var(--t-daten);
-  line-height: 1.4;
+  line-height: 1.55;
 }
 .daten > div {
   display: grid;
   grid-template-columns: 7.2rem minmax(0, 1fr);
   gap: var(--a4);
-  padding-block: .5rem;
+  padding-block: .6rem;
   border-top: 1px solid var(--linie);
 }
 .daten dt {
@@ -533,7 +534,7 @@ html:not(.ohne3d) .ersatz[data-src] {
   align-items: flex-start;
   gap: var(--a2);
   font-size: var(--t-daten);
-  line-height: 1.4;
+  line-height: 1.55;
 }
 .tipp .ico {
   color: var(--akzent);
@@ -1696,16 +1697,8 @@ html.dreht, html.dreht * {
   padding-top: var(--a3);
   border-top: 1px solid var(--linie);
 }
-.wegkopf {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 var(--a4);
-  font-size: var(--t-daten);
-  font-weight: 700;
-  line-height: 1.4;
-}
 .nachlesen {
+  font-size: var(--t-daten);
   font-weight: 600;
   text-decoration: underline 1px var(--linie-stark);
   text-underline-offset: .3em;
@@ -1713,51 +1706,113 @@ html.dreht, html.dreht * {
 .nachlesen:hover {
   text-decoration-color: currentColor;
 }
+/* Zwei Reiter unter dem Einleitungstext (js/reiter.js). Beide Fächer teilen sich eine Fläche: Beim Wechsel verschiebt sich nichts */
+.reiter {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--a1);
+  padding: var(--a1);
+  border-radius: var(--radius-karte);
+  background: var(--hauch-stark);
+}
+html:not(.js) .reiter {
+  display: none;
+}
+.text > .reiter, .reiter + .faecher {
+  margin-top: 1.25rem;
+}
+.reiter button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--a2);
+  min-height: 2.75rem;
+  padding: .25rem var(--a2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  font-size: var(--t-daten);
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.reiter button:hover {
+  background: var(--hauch-stark);
+}
+.reiter button[aria-selected="true"] {
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+.faecher {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.fach {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1.25rem;
+}
+.fach[hidden] {
+  visibility: hidden;
+}
+html:not(.js) .fach {
+  grid-area: auto;
+  visibility: visible;
+  margin-bottom: var(--a5);
+}
+.fach > .zahlen {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--linie);
+}
+/* Befehlsweg: je Station eine Zeile, Pfeil im Zwischenraum */
 .weg-k {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  column-gap: 1.75rem;
-  font-size: var(--t-klein);
-  line-height: 1.35;
+  grid-template-columns: 1.5rem max-content minmax(0, 1fr);
+  column-gap: var(--a4);
+  row-gap: 1.35rem;
+  font-size: var(--t-daten);
+  line-height: 1.55;
 }
 .weg-k li {
   position: relative;
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: .4rem;
-  align-content: start;
+  grid-template-columns: 1.5rem 9.5rem minmax(0, 1fr);
+  grid-template-columns: subgrid;
+  align-items: start;
 }
 .weg-k .z {
+  width: 1.5rem;
+  height: 1.5rem;
   color: var(--akzent);
-  margin-top: .05em;
 }
 .weg-k b + span {
-  grid-column: 1 / -1;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 :is(.daten, .kette) + .mehr-k {
   padding-top: 0;
   border-top: 0;
 }
-/* Pfeil im Zwischenraum: Linie mit Spitze, läuft beim Betreten des Kapitels einmal durch */
 .weg-k li + li::before {
   content: "";
   position: absolute;
-  left: -1.35rem;
-  top: .35em;
-  width: .55em;
-  height: .55em;
+  left: .75rem;
+  top: -.8rem;
+  width: .42rem;
+  height: .42rem;
   border: solid var(--fg);
   border-width: 1.5px 1.5px 0 0;
-  rotate: 45deg;
+  translate: -50% -50%;
+  rotate: 135deg;
 }
 .zahlen {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--a3) var(--a4);
   font-size: var(--t-klein);
-  line-height: 1.3;
+  line-height: 1.45;
 }
 .zahlen.z2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1974,13 +2029,7 @@ html.ruht .uhr-k circle + circle {
     min-height: 2.75rem;
   }
   .weg-k {
-    grid-auto-flow: row;
-    row-gap: 1.5rem;
-  }
-  .weg-k li + li::before {
-    left: .3rem;
-    top: -1.1rem;
-    rotate: 135deg;
+    grid-template-columns: 1.5rem minmax(0, 1fr);
   }
   .weg-k b + span {
     grid-column: 2;
@@ -2020,6 +2069,9 @@ html.ruht .uhr-k circle + circle {
   }
   .live .kap[id="stapel"] .wofuer {
     min-height: 1.4em;
+  }
+  .live .kap[id="stapel"] .satz {
+    line-height: 1.55;
   }
 }
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) and (max-height: 800px) {

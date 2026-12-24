@@ -373,8 +373,6 @@ export const pad = {
         w[6] += trig.r * 9;
         w[7] += trig.r * 12;
         R.stelle(w);
-        L.gelenkeNeu();
-        R.gelenkeNeu();
         rumpel = Math.max(0, rumpel - dt * 3);
         const s = RUHIG ? 0 : rumpel;
         P.innen.position.set(

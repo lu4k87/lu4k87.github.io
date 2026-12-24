@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Auftritt, PLATZ } from '../auftritt.js';
 import { Ablauf } from '../ablauf.js';
 import { Faden, kreis } from '../faden.js';
-import { anGeraet, ladePosen } from '../hand.js';
+import { anGeraet, handStoff, ladePosen } from '../hand.js';
 import { farbe, uni, PAL } from '../buehne.js';
 import { V, hand, schein } from './helfer.js';
 import { klemm, nach, stufe, misch, rad, RUHIG, T as Tx } from '../hilfe.js';
@@ -207,7 +207,6 @@ export const vr = {
         w[10] += kupp * 5;
         w[11] += kupp * 6;
         H.stelle(w);
-        H.gelenkeNeu();
         T.platte.getWorldPosition(wp);
         nahVR.copy(wp);
         sp[0].bild(wp, da * 0.9, bewegt);
@@ -432,7 +431,8 @@ export const geste = {
       F = A.F,
       B = new Ablauf(A, { orte: NAH }),
       O = await ladePosen(A.basis),
-      [m, H] = await Promise.all([P.lade('leap', { mass: 1.35, ort: [0, 0, 0.004], dreh: [0, 0, 55 * rad] }), hand(A)]);
+      haut = handStoff({ grund: 0.5, farbe: '#97efdd', rand: '#d8fff6' }), /* hell und dicht: Die Hand steht im leuchtenden Erfassungsraum */
+      [m, H] = await Promise.all([P.lade('leap', { mass: 1.35, ort: [0, 0, 0.004], dreh: [0, 0, 55 * rad] }), hand(A, { stoff: haut })]);
     void O;
     P.innen.add(H);
     P.spanne();
@@ -530,7 +530,6 @@ export const geste = {
         H.position.z = klemm(H.position.z - 0.02, 0.12, 0.34);
         H.rotation.set(-6 * rad, 6 * rad, 55 * rad, 'ZYX');
         H.updateWorldMatrix(true, true);
-        H.gelenkeNeu();
         H.spitze.z.getWorldPosition(wp);
         nahGeste.copy(wp).setZ(wp.z * 0.7);
         sp[0].bild(wp, da * 0.9, an);
