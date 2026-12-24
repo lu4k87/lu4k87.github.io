@@ -2,7 +2,7 @@
 // Ebene 1 = Arm und Teile (wie twin.js) · 3 = nur im Fenster · 4 = Oberfläche im Fenster, unverfälscht in Bildschirmauflösung darüber
 import * as THREE from 'three';
 import { welten } from './kapitel/szenen.js';
-import { klemm, misch, nach, stufe, sprachlich, RUHIG, KNOPF } from './hilfe.js';
+import { klemm, misch, feder, stufe, sprachlich, RUHIG, KNOPF } from './hilfe.js';
 
 const LUFT = 24;
 /** alle Kinder zusätzlich (nur = ausschließlich) auf eine Ebene legen */
@@ -179,8 +179,9 @@ class Fenster {
         f.g = 0;
         continue;
       }
-      f.g = RUHIG ? +f.gross : nach(f.g, +f.gross, 12, dt || 0.016);
-      if (Math.abs(f.g - f.gross) < 0.002) f.g = +f.gross;
+      if (RUHIG) f.g = +f.gross;
+      else feder(f, 'g', +f.gross, 0.24, dt || 0.016);
+      if (Math.abs(f.g - f.gross) < 0.002 && Math.abs(f.gV || 0) < 0.02) f.g = +f.gross;
       const a = f.klein, b = f.weit, r = f.r;
       for (const n of ['x', 'y', 'w', 'h']) r[n] = Math.round(misch(a[n], b[n], f.g));
       const s = f.el.style, st = `translate(${r.x}px,${r.y + (RUHIG ? 0 : Math.round((1 - da) * 14))}px)`;
@@ -227,13 +228,16 @@ class Fenster {
     const fein = B.guete > 2 ? 1 : 0.7, W = Math.min(2200, Math.round(f.px.w * d * fein)), H = Math.round(W * f.px.h / f.px.w);
     if (!f.rt) f.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
     else if ((f.g === 0 || f.g === 1) && Math.abs(f.rt.width - W) > 2) f.rt.setSize(W, H);
+    /* langsame Rechner: jedes zweite Bild, dann aber Blick, Anzeigen und Szene gemeinsam: Anzeigen auf neuem Blick über altem Bild zitterten */
+    f.n = (f.n || 0) + 1;
+    f.offen = (f.offen || 0) + dt;
+    if ((B.guete < 3 || this.A.feinheit < 1) && f.n % 2 && f.fertig) return;
+    dt = f.offen;
+    f.offen = 0;
     f.K.aspect = f.px.w / f.px.h;
     f.kamera(f.K, dt, this.zeit);
     f.K.updateProjectionMatrix();
     f.K.updateMatrixWorld();
-    // langsame Rechner: jedes zweite Bild
-    f.n = (f.n || 0) + 1;
-    if ((B.guete < 3 || this.A.feinheit < 1) && f.n % 2 && f.fertig) return;
     f.vor?.(dt);
     R.setRenderTarget(f.rt);
     R.clear();

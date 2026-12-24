@@ -409,7 +409,7 @@ export const blick = {
     const s2 = A.schilder.neu({
       kap: k,
       text: ['zwei Augenkameras je Auge', 'two eye cameras per eye'],
-      ort: () => O.localToWorld(h.set(0.045, 0, -0.017)),
+      ort: () => O.localToWorld(h.set(0.0372, 0.005, -0.0134)),
       seite: 'r',
       still: true,
       da: () => 1 - stufe(k.u, 0.2, 0.35)

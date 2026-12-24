@@ -714,6 +714,7 @@ function schritt(dt, zeichne = true) {
   A.armDa = RUHIG ? 1 : Math.min(1, A.armDa + dt / 1.7);
   A.armBau.uBau.value = A.armDa * (A.armWeg ? 0 : 1);
   A.arm.visible = !A.armWeg;
+  R.kamera(dt); /* vor den Kapiteln: Was an der Kamera hängt (MR-Brille, Schallringe), stünde sonst ein Bild zurück und zitterte bei jeder Bewegung */
   for (const k of kap) {
     const sicht = k.e > 0.001 || k.sah;
     if (k.o?.bild && sicht) try {
@@ -799,7 +800,6 @@ function schritt(dt, zeichne = true) {
   const wg = (R.g / R.ende).toFixed(4);
   if (wg !== wegWert) wegBalken.style.setProperty('--weg', wegWert = wg);
   werte(dt);
-  R.kamera(dt);
   leuchte();
   A.griffe.bild();
   A.schilder.bild();

@@ -1,7 +1,7 @@
 // Einblendungen der MR-Brille: Zeichenbausteine und Ebenen aus der echten Oberfläche (twin/mr_draw.js, mr_layers.js), hier vor dem Arm der Seite.
 // Linien sind Flächen mit echter Breite in Metern, Etiketten halten ihre Lesegröße.
 import * as THREE from 'three';
-import { klemm } from './hilfe.js';
+import { klemm, misch } from './hilfe.js';
 const FONT = '"Plus Jakarta Sans", system-ui, sans-serif', MONO = '"JetBrains Mono", ui-monospace, monospace', FA_FONT = '"UX Zeichen"',
   ZEICHEN = { 'fa-crosshairs': '\uf05b', 'fa-circle-dot': '\uf192', 'fa-arrows-down-to-line': '\ue4b8', 'fa-wind': '\uf72e', 'fa-hand': '\uf256' },
   glyphFor = (n) => ZEICHEN[n] || '', letterSpacing = (c, px) => { if ('letterSpacing' in c) c.letterSpacing = px + 'px'; },
@@ -355,9 +355,10 @@ function settle(L, camera) {
   const depth = -tmpView.z, e = camera.projectionMatrix.elements;
   if (L.free || depth < 0.05 || nRects >= MAX_RECTS) { L.sprite.center.set(cx, L.ay); return; }
   const w = L.sprite.scale.x * e[0] / depth, h = L.sprite.scale.y * e[5] / depth;
-  const x0 = tmpView.x * e[0] / depth - cx * w, x1 = x0 + w;
+  let x0 = tmpView.x * e[0] / depth - cx * w;
+  const x1 = x0 + w;
   let y0 = tmpView.y * e[5] / depth - L.ay * h, lift = 0;
-  for (let pass = 0; pass < 4; pass++) {
+  for (let pass = 0; pass < 4 && !L.auf; pass++) {
     let moved = false;
     for (let i = 0; i < nRects; i++) {
       const k = i * 4;
@@ -368,9 +369,20 @@ function settle(L, camera) {
     }
     if (!moved) break;
   }
-  L.sprite.center.set(cx, L.ay - lift / h);
+  // rahmen = Platz im Brillenglas [x0, y0, x1, y1] im Bild (-1…1): Die Karte bleibt ganz darin, der Rand schneidet sie nie an; darueber = Marke, die über ihr noch Platz braucht
+  let seit = 0;
+  if (L.rahmen) {
+    // auf = Karte, über der diese Marke fest sitzt: Beide weichen zusammen aus, sonst springt die Marke auf die andere Seite
+    if (L.auf) { x0 = L.auf.bei[0]; y0 = L.auf.bei[1]; lift = y0 - (tmpView.y * e[5] / depth - L.ay * h); seit = x0 - (tmpView.x * e[0] / depth - cx * w); }
+    const [a, b, c, d] = L.rahmen, oben = d + e[9] - (L.darueber ? h * L.darueber.h / L.h + GAP_NDC * 1.5 : 0),
+      nx = Math.max(a + e[8], Math.min(x0, c + e[8] - w)), ny = Math.max(b + e[9], Math.min(y0, oben - h));
+    seit += nx - x0; lift += ny - y0;
+    x0 = nx; y0 = ny;
+    L.bei = [x0, y0 + h + GAP_NDC * 1.4];
+  }
+  L.sprite.center.set(cx - seit / w, L.ay - lift / h);
   const k = nRects++ * 4;
-  rects[k] = x0; rects[k + 1] = y0; rects[k + 2] = x1; rects[k + 3] = y0 + h;
+  rects[k] = x0; rects[k + 1] = y0; rects[k + 2] = x0 + w; rects[k + 3] = y0 + h;
 }
 function scaleLabels(camera, boost = 1) {
   tmpCam.setFromMatrixPosition(camera.matrixWorld);
@@ -379,7 +391,7 @@ function scaleLabels(camera, boost = 1) {
   for (let pass = 0; pass < 2; pass++) {
     for (let i = 0; i < labels.length; i++) {
       const L = labels[i];
-      if ((pass === 0) !== !!(L.data && L.data.dev) || !shown(L.sprite)) continue;
+      if ((pass === 0) !== !!(L.rahmen || (L.data && L.data.dev)) || !shown(L.sprite)) continue;
       const dist = L.sprite.getWorldPosition(tmpLabel).distanceTo(tmpCam);
       const k = boost * L.size * Math.min(GROW_MAX, Math.max(1, dist / NEAR_M));
       L.sprite.scale.set(L.w / PX_PER_M * k, L.h / PX_PER_M * k, 1);
@@ -417,7 +429,7 @@ export class MrBild {
     put(pfeil(0, 0.16, INK.y));
     for (const [text, a, b] of [['X', 0.2, 0], ['Y', 0, 0.2]]) etikett(bareLabel([{ text }], { size: 22 }).place(0.5, 0.5).set({ text }), a, b, 0.014).free = true;
     const gut = { icon: 'fa-crosshairs', text: 'Aligned ±4 mm' };
-    v.aus = etikett(chipLabel([gut]).set(gut), 0.62, -0.42, 0.014);
+    v.aus = etikett(chipLabel([gut]).set(gut), 0.47, -0.33, 0.014);
     // Reichweite auf dem Tisch
     put(band(AUSSEN - 0.08, AUSSEN, 0, 0.5, INK.info));
     put(arcLine(INK.line, { opacity: 0.92 }).set(AUSSEN, 0.004));
@@ -440,7 +452,7 @@ export class MrBild {
     v.fuss.add(v.fi.obj, v.fa.obj, v.fs.obj);
     v.gr = arcLine(INK.info, { seg: 32 }).set(0.02, 0.003);
     v.z = kvLabel([{ key: 'TO Z LIMIT', icon: 'fa-arrows-down-to-line', value: '-888', unit: 'mm', sub: 'Nozzle Z -888 mm' }]).place(0, 0, 0.05);
-    v.griff = chipLabel([{ icon: 'fa-wind', text: 'Suction off' }]).place(1, 0, -0.06);
+    v.griff = chipLabel([{ icon: 'fa-wind', text: 'Suction off' }]).place(0, 0, 0.05);
     g.add(v.lot.obj, v.grenz.obj, v.fuss, v.gr.obj, v.z.sprite, v.griff.sprite);
     // Statusring um die Basis
     v.hb = put(band(INNEN, INNEN + 0.09, 0.75, 0, INK.line));
@@ -471,15 +483,16 @@ export class MrBild {
     const f = new FontFace('UX Zeichen', `url(${basis}ui/zeichen.woff2)`);
     f.load().then((x) => document.fonts.add(x)).catch(() => null).then(() => whenLabelFonts(() => { }));
   }
-  /** p Greiferspitze (m) · M, q Gelenklagen und -winkel · lage 'idle' | 'moving' | 'estop' · gegriffen · glas 1 = Blick durch das Glas, 0 = Brille am Auge */
-  bild({ p, M, q, lage, gegriffen, hell, glas = 0 }) {
+  /** p Greiferspitze (m) · M, q Gelenklagen und -winkel · lage 'idle' | 'moving' | 'estop' · gegriffen · glas 1 = Blick durch die Gläser, 0 = Brille am Auge · w Winkel der Kamera um die Basis */
+  bild({ p, M, q, lage, gegriffen, hell, glas = 0, w: kw = 0 }) {
     const { v, alt } = this, az = Math.atan2(p.y, p.x), frei = REICH - Math.hypot(p.x, p.y, p.z - SCHULTER), pct = Math.round(klemm(1 - frei / REICH) * 100), knapp = frei < 0.03;
     setCasing(hell > 0.5);
     v.dreh.rotation.z = az;
     v.punkt.obj.position.set(p.x, p.y, SURF_Z + 0.0004);
-    // durch das Glas gesehen rückt das Etikett nach innen, sonst schneidet der Rahmen es an
-    const wr = az - 0.55 + 0.2 * glas, rr = AUSSEN + 0.06 - 0.10 * glas;
-    v.reich.sprite.position.set(Math.cos(wr) * rr, Math.sin(wr) * rr, 0.022);
+    // durch die Gläser gesehen steht die Karte neben der Basis im linken Glas, sonst außen am Reichweiten-Ring; Marken am Rand des Tischs gehören in die volle Ansicht
+    const wr = az - 0.55, rr = AUSSEN + 0.06, cw = Math.cos(kw), sw = Math.sin(kw);
+    v.reich.sprite.position.set(misch(Math.cos(wr) * rr, sw * 0.24 + cw * 0.12, glas), misch(Math.sin(wr) * rr, -cw * 0.24 + sw * 0.12, glas), misch(0.022, 0.1, glas));
+    v.aus.sprite.visible = v.frei.sprite.visible = glas < 0.5;
     const l = Math.max(0, Math.round(frei * 1000)), kr = pct + '|' + l;
     if (kr !== alt.r) {
       alt.r = kr;
@@ -540,8 +553,19 @@ export class MrBild {
   }
   /** Ort der Beschriftungen, die zum Betrachter zeigen (w = Winkel der Kamera um die Basis) */
   stelle(w) {
-    this.v.frei.sprite.position.set(Math.cos(w - 0.42) * (PROX + 0.05), Math.sin(w - 0.42) * (PROX + 0.05), 0.02);
+    this.v.frei.sprite.position.set(Math.cos(w - 0.1) * (PROX - 0.05), Math.sin(w - 0.1) * (PROX - 0.05), 0.02);
   }
+  /** Platz der Karten in den Gläsern [x0, y0, x1, y1] im Bild (-1…1) */
+  rahmen(links, rechts) {
+    const { reich, z, griff } = this.v;
+    reich.rahmen = links;
+    z.rahmen = griff.rahmen = rechts;
+    z.darueber = griff;
+    griff.auf = z;
+    for (const L of [reich, z, griff]) L.sprite.name = 'karte';
+  }
+  /** Faktor für groesse(), bei dem die Abstandskarte in der Entfernung d (m) genau b (m) breit ist */
+  faktor(b, d) { return b / (this.v.z.w / PX_PER_M * this.v.z.size * Math.min(GROW_MAX, Math.max(1, d / NEAR_M))); }
   /** Etiketten auf Lesegröße halten und entzerren */
   groesse(K, faktor = 1) { scaleLabels(K, faktor); }
 }

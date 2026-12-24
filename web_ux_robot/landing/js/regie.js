@@ -112,10 +112,11 @@ export class Regie {
     this.aktiv = -1;
     this.mx = this.my = 0;
     this.dreh = this.neig = this.dSoll = this.nSoll = this.schwung = 0;
+    this.dFolge = this.nFolge = this.zugK = 0; // Zwischenstufe der Drehung und 0…1 = Hand an der Kamera: beides nimmt Anfassen und Loslassen den Ruck
     this.vSoll = new V(); // vom Nutzer verschoben: Kamera samt Blickpunkt (m, Welt); versatz folgt vSoll
     this.versatz = new V();
     this.lage = null;
-    this.zZeit = 0.22;
+    this.zZeit = 0.26;
     this.zoomAuf(0); // zoom, zSoll: Verhältnis zum Abstand der Kapitelansicht, logarithmisch: < 0 näher, > 0 weiter weg
     this.weiter = null;
     this.nahK = 0; // 0 = Ansicht des Kapitels, 1 = gerade vor der Fläche aus vorFlaeche()
@@ -125,7 +126,7 @@ export class Regie {
   }
   /** Maße in Bildschirmhöhen; breit = haftender Text neben der Bühne, schmal = Text läuft unter der festen Bühne durch */
   messen() {
-    const w = this.weiter, stand = w && this.kap[0].L ? klemm((w.ziel - this.anf(w.i)) / (this.end(w.i) - this.anf(w.i))) : 0;
+    const w = this.weiter, alt = this.kap[0].L ? this.kap.map((k) => k.s) : null, stand = w && this.kap[0].L ? klemm((w.ziel - this.anf(w.i)) / (this.end(w.i) - this.anf(w.i))) : 0;
     const E = this.kap.map((k) => k.el),
       quer = this.quer = getComputedStyle(E[0]).getPropertyValue('--lage').trim() !== 'hoch',
       n = E.length,
@@ -161,7 +162,8 @@ export class Regie {
     this.frei = quer
       ? { x: li, y: kopf * 0.4, w: b - li - lb, h: H - kopf * 0.4 }
       : { x: 0, y: kopf * 0.8, w: b, h: this.Hv - kopf * 0.8 };
-    if (w) Object.assign(w, { ziel: this.anf(w.i) + (this.end(w.i) - this.anf(w.i)) * stand, t: 1 });
+    /* gleiche Maße (z. B. nur andere Bildfeinheit): eine laufende Fahrt nicht abschneiden */
+    if (w && !alt?.every((s, i) => Math.abs(s - this.kap[i].s) < 1e-4)) Object.assign(w, { ziel: this.anf(w.i) + (this.end(w.i) - this.anf(w.i)) * stand, t: 1 });
     this.spalten();
   }
   /** Breit: Wie weit ragt ein Text über das Fenster hinaus? */
@@ -288,7 +290,7 @@ export class Regie {
   }
   /** Mausrad mit Umschalttaste, Tasten, zwei Finger: d > 0 = weiter weg; eng = dicht am Finger bleiben */
   zoome(d, eng = false) {
-    this.zZeit = eng ? 0.1 : 0.22;
+    this.zZeit = eng ? 0.1 : 0.26;
     const k = this.kap[this.akt];
     this.zoomU ??= k.u;
     const [a, b] = this.grenzen(k);
@@ -351,11 +353,13 @@ export class Regie {
   /** Drehung (auf dem kürzesten Weg) und Versatz des Nutzers zurücknehmen */
   gerade(sofort) {
     const U = Math.PI * 2;
-    this.dreh -= Math.round(this.dreh / U) * U;
+    const n = Math.round(this.dreh / U) * U;
+    this.dreh -= n;
+    this.dFolge -= n;
     this.dSoll = this.nSoll = this.schwung = 0;
     this.vSoll.set(0, 0, 0);
     if (!sofort) return;
-    this.dreh = this.neig = this.drehV = this.neigV = 0;
+    this.dreh = this.neig = this.drehV = this.neigV = this.dFolge = this.nFolge = 0;
     Object.assign(this.versatz, { x: 0, y: 0, z: 0, xV: 0, yV: 0, zV: 0 });
   }
   /** Rechte Maustaste: Kamera um dx, dy Pixel verschieben; was so weit weg ist wie der Blickpunkt, bleibt unter dem Zeiger */
@@ -387,7 +391,7 @@ export class Regie {
     if (!S.lengthSq() && O.lengthSq() < 1e-8) return P;
     this.halteNah(P, S);
     if (RUHIG) O.copy(S);
-    else for (const a of ['x', 'y', 'z']) feder(O, a, S[a], this.zieht ? 0.08 : 0.26, dt);
+    else for (const a of ['x', 'y', 'z']) feder(O, a, S[a], misch(0.32, 0.11, this.zugK), dt);
     this.halteNah(P, O);
     return { ...P, t: [P.t[0] + O.x, P.t[1] + O.y, P.t[2] + O.z] };
   }
@@ -482,6 +486,7 @@ export class Regie {
       const n = Math.round(this.dSoll / U) * U;
       this.dSoll -= n;
       this.dreh -= n;
+      this.dFolge -= n;
       this.schwung = 0;
       this.frei360 = false;
     }
@@ -580,66 +585,58 @@ export class Regie {
     const f = 1 + s * 0.9 * ab / Math.max(0.4, P.r);
     return { ...P, t: [P.t[0] * (1 - 0.5 * s), P.t[1] * (1 - 0.5 * s), P.t[2]], r: P.r * f, z: P.z * f, fo: P.fo * f };
   }
-  /** Drehung an den Wänden der Szene begrenzen; k.raum = [x0, x1, y0, y1, z1] in den Koordinaten von k.raumIn (bewegte Halle) oder der Welt */
-  imRaum(P) {
-    const k = this.kap[this.akt], b = k?.raum;
-    if (!b || !k.o || (Math.abs(this.dreh) < 1e-3 && Math.abs(this.neig) < 1e-3)) return;
-    const q = this.rq ||= new V(), ort = (d, n) => {
-      this.ort(P, d, n, q);
-      return k.raumIn ? k.raumIn.worldToLocal(q) : q;
-    };
-    ort(0, 0);
-    const x0 = Math.min(b[0], q.x - 0.01),
-      x1 = Math.max(b[1], q.x + 0.01),
-      y0 = Math.min(b[2], q.y - 0.01),
-      y1 = Math.max(b[3], q.y + 0.01),
-      z1 = Math.max(b[4], q.z + 0.01),
-      frei = (d, n) => {
-        ort(d, n);
-        return q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1 && q.z < z1;
-      };
-    const anteilFrei = (f) => {
-      if (f(1)) return 1;
-      let a = 0, z = 1;
-      for (let i = 0; i < 9; i++) {
-        const m = (a + z) / 2;
-        if (f(m)) a = m;
-        else z = m;
-      }
-      return a;
-    };
-    const n = anteilFrei((x) => frei(0, this.neig * x));
-    if (n < 1) this.neig = this.nSoll = this.neig * n;
-    const d = anteilFrei((x) => frei(this.dreh * x, this.neig));
-    if (d < 1) this.dreh = this.dSoll = this.dreh * d;
+  /** Steht die Kamera in den Wänden der Szene? k.raum = [x0, x1, y0, y1, z1] in den Koordinaten von k.raumIn (bewegte Halle) oder der Welt; luft = Abstand davor (m); bei = Standort, der auf jeden Fall gilt */
+  drinnen(P, d, n, luft = 0, bei) {
+    const k = this.kap[this.akt], b = k.raum, q = this.ort(P, d, n, this.rq ||= new V()), e = 0.01;
+    if (k.raumIn) k.raumIn.worldToLocal(q);
+    const u = (i, v) => (bei ? Math.min(b[i] + luft, v - e) : b[i] + luft), o = (i, v) => (bei ? Math.max(b[i] - luft, v + e) : b[i] - luft);
+    return q.x > u(0, bei?.x) && q.x < o(1, bei?.x) && q.y > u(2, bei?.y) && q.y < o(3, bei?.y) && q.z < o(4, bei?.z);
   }
-  /** Rausfahren endet vor den Wänden der Szene; der Anschlag wandert mit */
-  vorWand(P) {
-    const k = this.kap[this.akt], b = k?.raum;
-    if (!b || !k.o || this.zoom <= 0.01) {
-      if (k) k.wand = null;
-      return P;
-    }
-    const q = this.rq ||= new V(), M = (f) => ({ ...P, r: P.r * f, z: P.z * f, fo: P.fo * f }), drin = (f) => {
-      this.ort(M(f), this.dreh, this.neig, q);
-      if (k.raumIn) k.raumIn.worldToLocal(q);
-      return q.x > b[0] && q.x < b[1] && q.y > b[2] && q.y < b[3] && q.z < b[4];
-    };
-    if (drin(1)) {
-      if (k.wand != null && drin(1.15)) k.wand = null;
-      return P;
-    }
-    const klein = Math.exp(-this.zoom); // Ansicht ohne Zoom
-    if (!drin(klein)) return M(klein);
-    let a = klein, z = 1;
-    for (let i = 0; i < 10; i++) {
+  /** Größter Anteil 0…1, bei dem f noch gilt */
+  bis(f) {
+    if (f(1)) return 1;
+    let a = 0, z = 1;
+    for (let i = 0; i < 20; i++) {
       const m = (a + z) / 2;
-      if (drin(m)) a = m;
+      if (f(m)) a = m;
       else z = m;
     }
-    k.wand = this.zoom + Math.log(a);
-    this.zoomAuf(k.wand);
-    return M(a);
+    return a;
+  }
+  /** Drehung an den Wänden begrenzen. Begrenzt wird das Ziel: Die Kamera rollt vor der Wand aus, statt anzustoßen; ist = auch die Drehung selbst (nur noch Absicherung) */
+  imRaum(P, ist) {
+    const k = this.kap[this.akt];
+    if (!Array.isArray(k?.raum) || !k.o) return;
+    const frei = this.ort(P, 0, 0, this.rb ||= new V()), teil = (D, N, luft) => {
+      const n = this.bis((x) => this.drinnen(P, 0, N * x, luft, frei));
+      return [this.bis((x) => this.drinnen(P, D * x, N * n, luft, frei)), n];
+    };
+    if (k.raumIn) k.raumIn.worldToLocal(frei);
+    if (!ist) {
+      if (Math.abs(this.dSoll) + Math.abs(this.nSoll) < 1e-3) return;
+      const [d, n] = teil(this.dSoll, this.nSoll, 0.04);
+      this.dSoll *= d;
+      this.nSoll *= n;
+    } else if (Math.abs(this.dreh) + Math.abs(this.neig) > 1e-3) {
+      const [d, n] = teil(this.dreh, this.neig, 0);
+      this.dreh *= d;
+      this.neig *= n;
+    }
+  }
+  /** Rausfahren endet vor den Wänden: Begrenzt wird das Ziel des Zooms, gerechnet an der ungefilterten Ansicht. An der gefilterten schaukelte sich die Kamera an der Wand auf */
+  zoomImRaum() {
+    const k = this.kap[this.akt];
+    if (k) k.wand = null;
+    if (!Array.isArray(k?.raum) || !k.o || this.start || this.zSoll <= 0.01) return;
+    const a = this.bis((x) => this.drinnen(this.gezoomt(k, k.u, this.zSoll * x), this.dreh, this.neig, 0.04));
+    if (a < 1) k.wand = this.zSoll = this.zSoll * a;
+  }
+  /** Absicherung für die Zeit, in der die Kamera ihrem Ziel noch nachläuft */
+  vorWand(P) {
+    const k = this.kap[this.akt];
+    if (!Array.isArray(k?.raum) || !k.o || this.zoom <= 0.01) return P;
+    const M = (f) => ({ ...P, r: P.r * f, z: P.z * f, fo: P.fo * f }), klein = Math.exp(-this.zoom), f = this.bis((x) => this.drinnen(M(misch(klein, 1, x)), this.dreh, this.neig));
+    return f < 1 ? M(misch(klein, 1, f)) : P;
   }
   kamera(dt) {
     const K = this.kap, g = this.g, B = this.A.B, cam = B.K;
@@ -677,8 +674,14 @@ export class Regie {
     const m = this.A.maus, ruhig = RUHIG ? 0 : 1;
     feder(this, 'mx', m.x * ruhig, 0.75, dt);
     feder(this, 'my', m.y * ruhig, 0.75, dt);
-    feder(this, 'dreh', this.dSoll, this.zieht ? 0.14 : 0.26, dt);
-    feder(this, 'neig', this.nSoll, this.zieht ? 0.14 : 0.26, dt);
+    this.imRaum(P);
+    this.zugK = nach(this.zugK, +!!this.zieht, 7, dt);
+    const zeit = misch(0.34, 0.17, this.zugK);
+    this.dFolge = nach(this.dFolge, this.dSoll, 24, dt); // ungleichmäßige Mausereignisse verschleifen
+    this.nFolge = nach(this.nFolge, this.nSoll, 24, dt);
+    feder(this, 'dreh', this.dFolge, zeit, dt);
+    feder(this, 'neig', this.nFolge, zeit, dt);
+    this.zoomImRaum();
     if (RUHIG) this.zoom = this.zSoll;
     else {
       this.zFolge = nach(this.zFolge, this.zSoll, this.zZeit < 0.2 ? 50 : 16, dt); // Rasten des Mausrads verschleifen
@@ -686,7 +689,7 @@ export class Regie {
     }
     if (Math.abs(this.zSoll - this.zoom) < 1e-4 && Math.abs(this.zoomV) < 1e-3) this.zoom = this.zSoll;
     P = this.mitFlaeche(this.vorWand(this.herum(P)), dt);
-    this.imRaum(P);
+    this.imRaum(P, true);
     P = this.verschoben(P, dt);
     this.ort(P, this.dreh, this.neig, cam.position);
     this.auge = cam.position;
@@ -707,7 +710,7 @@ export class Regie {
     const sch = this.quer ? this.abstand(cam, W) : 0;
     if (this.schub == null || RUHIG) this.schub = sch;
     else feder(this, 'schub', sch, 0.4, dt);
-    if (this.schub > 0.5) cam.setViewOffset(W, H, W / 2 - mx - this.schub, H / 2 - my, W, H);
+    if (this.schub > 0.01) cam.setViewOffset(W, H, W / 2 - mx - this.schub, H / 2 - my, W, H);
     B.nach.blende = P.b;
     B.nach.fokus = P.fo;
     /* Tempo der Kamera merken: ein Kapitelwechsel mitten in der Bewegung nimmt es mit */
