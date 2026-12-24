@@ -1,7 +1,6 @@
 // Gemeinsames der Steuerungskapitel: Hände, Richtungen aus Sicht des Betrachters, Achspfeil am Greifer
 import * as THREE from 'three';
 import { ladeHand } from '../hand.js';
-import { tiefe } from '../stoffe.js';
 import { Faden, kreis } from '../faden.js';
 import { farbe, uni } from '../buehne.js';
 import { klemm, nach, stufe, T, beiSprache } from '../hilfe.js';
@@ -216,55 +215,33 @@ export class Marke {
     }
   }
 }
-/** Blick-Brille mit zwei Augen, die ein Ziel ansehen, und je einem Sehstrahl */
+/** Sehstrahlen der Blick-Brille: je Auge eine Linie zum Ziel, die Augen selbst bleiben unsichtbar */
 export class Blick {
   constructor(A, m) {
-    this.A = A;
     this.m = m;
-    this.augen = [-1, 1].map((s) => {
-      const g = new THREE.SphereGeometry(0.0118, 48, 32),
-        o = schein(
-          g,
-          `vec3 o=normalize(p); float w=acos(clamp(-o.y,-1.,1.)),f=pow(1.-abs(dot(n,v)),2.2),x=atan(o.z,o.x); c=mix(uF*.35,uF*1.25,f); a=.12+.7*f; float iris=smoothstep(.52,.49,w),pup=smoothstep(.215,.195,w),st=.5+.5*sin(x*34.+sin(x*7.)*3.); c=mix(c,uF*(.30+.85*st*smoothstep(.2,.42,w)),iris); a=mix(a,.96,iris); c+=uF*smoothstep(.028,.0,abs(w-.50))*.9; c=mix(c,vec3(.001),pup); a=mix(a,1.,pup); float k=smoothstep(.016,.0,abs(w-.262)); c=mix(c,vec3(1.),k*.9); for(int i=0;i<4;i++){ float q=float(i)*1.5708+.785; vec3 l=normalize(vec3(cos(q)*.26,-1.,sin(q)*.26)); float d=length(o-l); c=mix(c,vec3(1.2),smoothstep(.05,.02,d)); }`,
-          { ordnung: 4, seite: THREE.FrontSide }
-        );
-      o.position.set(s * 0.0315, 0.027, 0.001);
-      const tief = new THREE.Mesh(g, tiefe(o.material.uniforms.uK));
-      tief.scale.setScalar(0.985);
-      tief.renderOrder = 3;
-      tief.userData.ohneBau = true;
-      o.add(tief);
-      m.add(o);
-      return o;
-    });
-    this.str = [0, 1].map(() => {
+    this.str = [-1, 1].map((s) => {
       const f = new Faden(2, { farbe: farbe('akzent'), breite: 1.8, schweif: 0.09, grundk: 0.42 });
+      f.auge = new V(s * 0.0315, 0.027, 0.001);
       A.B.S.add(f);
       return f;
     });
     this.a = new V();
     this.b = new V();
-    this.q = new THREE.Quaternion();
     this.d = new V();
-    this.V0 = new V(0, -1, 0);
   }
   /** Ziel in Weltkoordinaten ansehen */
   bild(ziel, k, t) {
-    this.augen.forEach((o, i) => {
-      this.m.worldToLocal(this.a.copy(ziel));
-      this.d.copy(this.a).sub(o.position).normalize();
-      o.quaternion.setFromUnitVectors(this.V0, this.d);
-      o.material.uniforms.uK.value = k;
-      o.visible = k > 0.01;
-      const f = this.str[i];
+    for (const f of this.str) {
       f.visible = k > 0.02;
-      if (!f.visible) return;
-      this.b.copy(o.position).addScaledVector(this.d, 0.036);
+      if (!f.visible) continue;
+      this.m.worldToLocal(this.a.copy(ziel));
+      this.d.copy(this.a).sub(f.auge).normalize();
+      this.b.copy(f.auge).addScaledVector(this.d, 0.036);
       this.m.localToWorld(this.b);
       f.setze([this.b.clone(), ziel.clone()]);
       f.U.uK.value = k * 0.85;
       f.U.uKopf.value = (t * 0.9 % 1.25) * f.laenge;
-    });
+    }
   }
 }
 /** Blickspur: letzte Fixationen als Kreise, verbunden durch Sprünge */
