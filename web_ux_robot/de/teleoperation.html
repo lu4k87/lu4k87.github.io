@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Betriebsmodi &amp; Gamepad-Teleoperation · UX Robot</title>
-<meta name="description" content="">
+<meta name="description" content="Den Arm mit Gamepad oder Hand steuern, geschützt vor Kollisionen.">
 <link rel="alternate" hreflang="en" href="../en/teleoperation.html">
 <link rel="stylesheet" href="../css/linie.css">
-<script src="../js/linie.js" data-name="Betriebsmodi &amp; Gamepad-Teleoperation" data-aussage="" data-gruppe="1"></script>
+<script src="../js/linie.js" data-name="Betriebsmodi &amp; Gamepad-Teleoperation" data-aussage="Den Arm mit Gamepad oder Hand steuern, geschützt vor Kollisionen." data-gruppe="1"></script>
 <style>
 .mitte h2 code, .mitte h3 code, .bahn code, .leiste code, .weiter code { font: inherit; }
 .mitte h1, .mitte h2, .mitte h3, .mitte h4 { overflow-wrap: break-word; hyphens: manual; }
@@ -67,7 +67,7 @@ summary:hover { background: var(--hauch); }
 <div class="bahn-s"></div>
 <div class="mitte">
 <div class="anfang"><div class="titel"><h1>Betriebsmodi &amp; Gamepad-Teleoperation</h1>
-<p class="satz"></p></div></div>
+<p class="satz">Den Arm mit Gamepad oder Hand steuern, geschützt vor Kollisionen.</p></div><dl class="fakten"><div><dt>Für</dt><dd>Alle, die den Arm von Hand steuern</dd></div><div><dt>Umfang</dt><dd>Betriebsarten, Gamepad, Leap Motion 2</dd></div><div><dt>Vorher nötig</dt><dd><a href="running.html">Schnellstart</a></dd></div><div><dt>Format</dt><dd>Webseite, DE und EN</dd></div></dl></div>
 <span class="anker" id="-betriebsmodi--gamepad-teleoperation"></span><span class="anker" id="top"></span><section class="ab" id="31-betriebsmodi-robot--digital-twin-vs-robot--hardware-hardware-interfaces"><h2><span>Betriebsmodi: <span class="nw">Robot | Digital</span> Twin vs. <span class="nw">Robot | Hardware</span> (Hardware Interfaces)</span></h2>
 <p class="spalten">Die Plattform unterscheidet strikt zwischen zwei Betriebsmodi für den Roboterarm. Diese Unterscheidung bezieht sich <strong>ausschließlich auf das <code>ros2_control</code> Hardware Interface</strong> und ist unabhängig von der Sensorik (wie Kamera oder YOLO, welche in beiden Modi live laufen können):</p>
 <p class="spalten"><span class="art">Modus Robot | Digital Twin</span><br>
@@ -741,7 +741,7 @@ ros2 launch xarm_moveit_servo lite6_moveit_servo_fake.launch.py add_vacuum_gripp
 <p class="spalten"><em>Eine Leap Motion 2 am Roboter-PC erkennt eine Hand von unten: Daumen und Zeigefinger zusammenführen (kneifen) kuppelt die Hand an den TCP, der TCP folgt der Hand, Hand öffnen hält an. Bedienung im Viewport des <span class="nw">UX | Control</span> Interface; nur Verschieben, keine Drehung.</em></p>
 <h3 id="-leap_hand_teleop_nodepy-leap_hand_teleop--srcinput_devicesleap_hand_teleopleap_hand_teleopleap_hand_teleop_nodepy"><span><code>leap<wbr>_hand<wbr>_teleop<wbr>_node.py</code> (<code>leap<wbr>_hand<wbr>_teleop</code>)</span></h3>
 <p class="klein pfad"><span class="art">Node</span><span><code>/src/input_devices/leap_hand_teleop/leap_hand_teleop/leap_hand_teleop_node.py</code></span></p>
-<p class="spalten"><strong>Zweck &amp; Aufgabe:</strong> Macht aus der kneifenden Hand eine kartesische Geschwindigkeit: TCP-Soll = TCP-Position beim Kuppeln + Handweg / Skala (1:1, 1:2, 1:4), nachgeführt von einem P-Regler (Totband 1,5 mm, höchstens 300 mm je Achse und Griff). Kein eigener Bewegungsweg: wie der VR-Node sendet er <code>/remote/twist</code> an das Twist-Gate von <code>remote_control_watchdog</code> (Control-Lock, Heartbeat, E-STOP, Bodenbremse) → MoveIt Servo. Die Handdaten liefert <code>leap.py</code> aus <code>~/__project_claude_ops</code> (eigenes Repo neben dev_ws) (per Pfad geladen). Quelle der Wahrheit: README des Pakets; Ultraleap-Software einrichten: <code>~/__project_claude_ops/README.md</code>, Abschnitt <em>Gestensteuerung (Leap Motion 2 oder Webcam)</em> › <em>Leap Motion 2 einrichten</em>.</p>
+<p class="spalten"><strong>Zweck &amp; Aufgabe:</strong> Macht aus der kneifenden Hand eine kartesische Geschwindigkeit: TCP-Soll = TCP-Position beim Kuppeln + Handweg / Skala (1:1, 1:2, 1:4), nachgeführt von einem P-Regler (Totband 1,5 mm, höchstens 300 mm je Achse und Griff). Kein eigener Bewegungsweg: wie der VR-Node sendet er <code>/remote/twist</code> an das Twist-Gate von <code>remote_control_watchdog</code> (Control-Lock, Heartbeat, E-STOP, Bodenbremse) → MoveIt Servo. Die Handdaten liefert <code>leap.py</code> aus <code>~/mk_dev/__project_claude_ops</code> (eigenes Repo neben dev_ws) (per Pfad geladen). Quelle der Wahrheit: README des Pakets; Ultraleap-Software einrichten: <code>~/mk_dev/__project_claude_ops/README.md</code>, Abschnitt <em>Gestensteuerung (Leap Motion 2 oder Webcam)</em> › <em>Leap Motion 2 einrichten</em>.</p>
 <pre class="fluss"><code>Leap Motion 2 ──▶ leap_hand_teleop_node ──▶ /remote/twist ──▶ remote_control_watchdog ──▶ /servo_server/delta_twist_cmds ──▶ MoveIt Servo
 </code></pre>
 <p><strong>Bedienung (<span class="nw">UX | Control</span> Interface, Viewport):</strong></p>
@@ -1513,7 +1513,7 @@ smoothed_twist_.linear.x += (target_twist.linear.x - smoothed_twist_.linear.x) �
 </table></div>
 </div></details>
 </section>
-<nav class="folge" aria-label="Weitere Seiten"><a href="running.html">Zurück: System starten &amp; betreiben</a><a href="../readme-de.html">Übersicht</a><a href="vision_grasping.html">Weiter: 3D-Vision &amp; autonomes Greifen</a></nav>
+<nav class="folge" aria-label="Weitere Seiten"><a href="running.html">Zurück: Schnellstart</a><a href="../readme-de.html">Übersicht</a><a href="vision_grasping.html">Weiter: 3D-Vision &amp; autonomes Greifen</a></nav>
 
 </div>
 <aside class="neben"></aside>

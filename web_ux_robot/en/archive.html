@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Archive &amp; Deprecated Concepts · UX Robot</title>
-<meta name="description" content="">
+<meta name="description" content="Which concepts were replaced and why.">
 <link rel="alternate" hreflang="de" href="../de/archive.html">
 <link rel="stylesheet" href="../css/linie.css">
-<script src="../js/linie.js" data-name="Archive &amp; Deprecated Concepts" data-aussage="" data-gruppe="1"></script>
+<script src="../js/linie.js" data-name="Archive &amp; Deprecated Concepts" data-aussage="Which concepts were replaced and why." data-gruppe="1"></script>
 <style>
 .mitte h2 code, .mitte h3 code, .bahn code, .leiste code, .weiter code { font: inherit; }
 .mitte h1, .mitte h2, .mitte h3, .mitte h4 { overflow-wrap: break-word; hyphens: manual; }
@@ -67,7 +67,7 @@ summary:hover { background: var(--hauch); }
 <div class="bahn-s"></div>
 <div class="mitte">
 <div class="anfang"><div class="titel"><h1>Archive &amp; Deprecated Concepts</h1>
-<p class="satz"></p></div></div>
+<p class="satz">Which concepts were replaced and why.</p></div><dl class="fakten"><div><dt>For</dt><dd>Everyone who wants to understand past decisions</dd></div><div><dt>Scope</dt><dd>Replaced components and reasons</dd></div><div><dt>Needed first</dt><dd>Nothing</dd></div><div><dt>Format</dt><dd>Web page, DE and EN</dd></div></dl></div>
 <span class="anker" id="️-archive--deprecated-concepts"></span><span class="anker" id="top"></span><section class="ab" id="10-️-archive--architectural-decisions--deprecated-concepts"><h2>Archive / Architectural Decisions &amp; Deprecated Concepts</h2>
 <p>This section documents legacy components and the architectural reasoning behind their deprecation. Understanding <em>why</em> certain concepts were replaced provides context for the current system design.</p>
 </section>
@@ -91,7 +91,7 @@ summary:hover { background: var(--hauch); }
 </ul>
 </section>
 <section class="ab" id="104-aruco-marker-system-deprecated"><h2>ArUco Marker System [DEPRECATED]</h2>
-<div class="hinweis"><p><em>[Deprecated]</em> Markers placed in the robot's workspace served as references for homography matrices to derive 3D world coordinates for objects on the workspace surface (Z = 90 mm). This is now mostly replaced by native 3D TF frames from the ZED camera, but remains in use for mapping the Tobii Eye-Tracker gaze coordinates to the 2D plane and on the 2D camera path (<code>zed_m:=false ip_cams:=true</code>, <code>yolo_3d_bbox_for_ip_cam.py</code>: ArUco 6D pose + homography, see 10.2).</p>
+<div class="hinweis"><p><em>[Deprecated]</em> Markers placed in the robot's workspace served as references for homography matrices to derive 3D world coordinates for objects on the workspace surface (Z = 90 mm). This is now mostly replaced by native 3D TF frames from the ZED camera, but remains in use for mapping the Tobii Eye-Tracker gaze coordinates to the 2D plane and on the 2D camera path (<code>zed_m:=false ip_cams:=true</code>, <code>yolo_3d_bbox_for_ip_cam.py</code>: ArUco 6D pose + homography, see <a href="#102-2d-raspberry-pi-cameras-vs-3d-stereo-vision-deprecated">2D cameras vs. 3D stereo vision</a>).</p>
 </div>
 </section>
 <nav class="folge" aria-label="More pages"><a href="repository_structure.html">Previous: Repository Structure</a><a href="../readme-en.html">Overview</a></nav>

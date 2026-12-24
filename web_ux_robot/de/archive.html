@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Archiv &amp; verworfene Konzepte · UX Robot</title>
-<meta name="description" content="">
+<meta name="description" content="Welche Konzepte abgelöst wurden und warum.">
 <link rel="alternate" hreflang="en" href="../en/archive.html">
 <link rel="stylesheet" href="../css/linie.css">
-<script src="../js/linie.js" data-name="Archiv &amp; verworfene Konzepte" data-aussage="" data-gruppe="1"></script>
+<script src="../js/linie.js" data-name="Archiv &amp; verworfene Konzepte" data-aussage="Welche Konzepte abgelöst wurden und warum." data-gruppe="1"></script>
 <style>
 .mitte h2 code, .mitte h3 code, .bahn code, .leiste code, .weiter code { font: inherit; }
 .mitte h1, .mitte h2, .mitte h3, .mitte h4 { overflow-wrap: break-word; hyphens: manual; }
@@ -67,7 +67,7 @@ summary:hover { background: var(--hauch); }
 <div class="bahn-s"></div>
 <div class="mitte">
 <div class="anfang"><div class="titel"><h1>Archiv &amp; verworfene Konzepte</h1>
-<p class="satz"></p></div></div>
+<p class="satz">Welche Konzepte abgelöst wurden und warum.</p></div><dl class="fakten"><div><dt>Für</dt><dd>Alle, die Entscheidungen nachvollziehen wollen</dd></div><div><dt>Umfang</dt><dd>Abgelöste Komponenten und Gründe</dd></div><div><dt>Vorher nötig</dt><dd>Nichts</dd></div><div><dt>Format</dt><dd>Webseite, DE und EN</dd></div></dl></div>
 <span class="anker" id="️-archiv--verworfene-konzepte"></span><span class="anker" id="top"></span><section class="ab" id="10-️-archiv--architektur-entscheidungen--veraltete-konzepte"><h2>Archiv / Architektur-Entscheidungen &amp; Veraltete Konzepte</h2>
 <p>Dieser Abschnitt dokumentiert Legacy-Komponenten und die architektonischen Gründe für deren Ablösung. Zu verstehen, <em>warum</em> bestimmte Konzepte ersetzt wurden, hilft beim Nachvollziehen des aktuellen Systemdesigns.</p>
 </section>
@@ -91,7 +91,7 @@ summary:hover { background: var(--hauch); }
 </ul>
 </section>
 <section class="ab" id="104-aruco-marker-system-veraltet"><h2>ArUco Marker System [VERALTET]</h2>
-<div class="hinweis"><p><em>[Veraltet]</em> Im Arbeitsbereich des Roboters platzierte Marker dienten als Referenz für Homographie-Matrizen zur Ableitung von 3D-Weltkoordinaten für Objekte auf der Arbeitsfläche (Z = 90 mm). Dies wird heute größtenteils durch native 3D-TF-Frames der ZED-Kamera abgelöst, wird aber weiterhin genutzt, um die Blickkoordinaten des Tobii Eye-Trackers auf die 2D-Ebene zu mappen, und im 2D-Kameraweg (<code>zed_m:=false ip_cams:=true</code>, <code>yolo_3d_bbox_for_ip_cam.py</code>: ArUco-6D-Pose + Homographie, siehe 10.2).</p>
+<div class="hinweis"><p><em>[Veraltet]</em> Im Arbeitsbereich des Roboters platzierte Marker dienten als Referenz für Homographie-Matrizen zur Ableitung von 3D-Weltkoordinaten für Objekte auf der Arbeitsfläche (Z = 90 mm). Dies wird heute größtenteils durch native 3D-TF-Frames der ZED-Kamera abgelöst, wird aber weiterhin genutzt, um die Blickkoordinaten des Tobii Eye-Trackers auf die 2D-Ebene zu mappen, und im 2D-Kameraweg (<code>zed_m:=false ip_cams:=true</code>, <code>yolo_3d_bbox_for_ip_cam.py</code>: ArUco-6D-Pose + Homographie, siehe <a href="#102-2d-raspberry-pi-kameras-vs-3d-stereo-vision-veraltet">2D-Kameras vs. 3D Stereo Vision</a>).</p>
 </div>
 </section>
 <nav class="folge" aria-label="Weitere Seiten"><a href="repository_structure.html">Zurück: Repository-Struktur</a><a href="../readme-de.html">Übersicht</a></nav>
