@@ -1,4 +1,4 @@
-/* Bedienung breit: Mausrad zoomt, Tasten über und unter der Kapitelleiste blättern (app.js, regie.js) */
+/* Bedienung breit: Mausrad und die Tasten über und unter der Kapitelleiste blättern (app.js, rolle.js, regie.js) */
 html.fuehrt {
   overflow: hidden;
 }
@@ -16,7 +16,6 @@ html.zeigt, html.zeigt main {
 }
 
 .blatt {
-  --an: 0;
   position: relative;
   justify-self: end;
   display: grid;
@@ -49,18 +48,6 @@ html.zeigt, html.zeigt main {
   border-radius: inherit;
   overflow: hidden;
 }
-/* Füllung steigt in Pfeilrichtung, je näher der Zoom am Anschlag ist */
-.leiste .blatt > i::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--akzent);
-  transform: scaleY(var(--an));
-  transform-origin: 50% 0;
-}
-.leiste .blatt.zurueck > i::before {
-  transform-origin: 50% 100%;
-}
 .blatt svg {
   position: relative;
   width: 1.5rem;
@@ -80,28 +67,6 @@ html.zeigt, html.zeigt main {
 }
 .blatt:hover {
   background: color-mix(in srgb, var(--fg) 16%, var(--bg));
-}
-.blatt.leuchtet {
-  color: var(--auf-akzent);
-}
-.blatt::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: 0 0 1.6rem .3rem color-mix(in srgb, var(--akzent) 62%, transparent);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .25s var(--aus);
-}
-.blatt.leuchtet::after {
-  opacity: 1;
-  animation: blatt-puls 1.5s ease-in-out infinite;
-}
-@keyframes blatt-puls {
-  50% {
-    opacity: .4;
-  }
 }
 .blatt:focus-visible {
   outline: 2px solid var(--akzent);
@@ -137,7 +102,7 @@ html.zeigt, html.zeigt main {
 .blatt .ziel b {
   font-weight: 700;
 }
-.blatt:is(:hover, :focus-visible, .leuchtet):not(:disabled) .ziel {
+.blatt:is(:hover, :focus-visible):not(:disabled) .ziel {
   opacity: 1;
   translate: 0 -50%;
 }
@@ -161,10 +126,7 @@ html.zeigt, html.zeigt main {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .blatt.leuchtet::after {
-    animation: none;
-  }
-  .blatt svg, .blatt .ziel, .blatt::after {
+  .blatt svg, .blatt .ziel {
     transition: none;
   }
 }

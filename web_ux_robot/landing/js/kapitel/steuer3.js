@@ -334,7 +334,6 @@ export const blick = {
     const P = new Auftritt(A, 6), F = A.F, B = new Ablauf(A, { frei: true }), O = new THREE.Group();
     P.innen.add(O);
     const m = await P.lade('tobii', { in: O });
-    for (const n in m.teile) if (n.startsWith('einheit')) m.teile[n].position.set(0.10, 0.11, -0.272);
     O.position.set(-0.135, 0.195, 0.285);
     O.rotation.z = 140 * rad;
     P.spanne();
@@ -613,7 +612,6 @@ export const gazeui = {
       mo.add(q);
     });
     const m = await P.lade('tobii', { in: O });
-    for (const n in m.teile) if (n.startsWith('einheit')) m.teile[n].visible = false;
     O.scale.setScalar(0.72);
     O.position.set(0.28, 0.12, 0.155);
     P.innen.add(O);

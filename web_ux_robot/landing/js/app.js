@@ -5,6 +5,7 @@ import { ladeArm, armStoffe, ik } from './arm.js';
 import { Fuehrung, HEIM } from './fuehrung.js';
 import { baueTeile, bauU } from './teile.js';
 import { Regie, RASTE } from './regie.js';
+import { Rolle } from './rolle.js';
 import { Griffe, Schilder } from './griff.js';
 import { ladeKlein, winkelFuer } from './auftritt.js';
 import { Fluss } from './fluss.js';
@@ -259,13 +260,14 @@ addEventListener('keydown', (e) => {
   A.schmutz = true;
 });
 
-// ── Zoomen: Mausrad, zwei Finger, Pfeil hoch/runter, + und − · Kapitel wechseln: Tasten an der Leiste, Bild auf/ab ──
+// ── Kapitel wechseln: Mausrad, Tasten an der Leiste, Bild auf/ab · Zoomen: Mausrad mit Umschalttaste, zwei Finger, Pfeil hoch/runter, + und − ──
 const zoome = (d, eng) => {
   A.regie.zoome(d, eng);
   A.schmutz = true;
   if (!A.pause) A.beruehrt();
 };
-/** Text, der höher ist als das Fenster und unter dem Zeiger liegt */
+const rolle = new Rolle();
+/** Text, der höher ist als das Fenster und unter dem Finger liegt */
 const langerText = (e) => {
   const k = kap[A.regie.akt];
   return k.ueber > 0 && e.target.closest?.('.text') === k.text ? k : null;
@@ -275,12 +277,19 @@ addEventListener('wheel', (e) => {
   if (!R || !W.classList.contains('live') || e.ctrlKey || e.target.closest?.('dialog')) return;
   if (!R.quer && e.clientY > R.Hv) return; /* schmal: Text unter der Bühne scrollt normal */
   e.preventDefault();
-  const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1), k = R.quer && langerText(e);
-  if (k) {
+  /* Mit Umschalttaste melden Browser das Rad als waagrecht */
+  const dy = (e.shiftKey && !e.deltaY ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1);
+  if (!R.quer || e.shiftKey) {
+    zoome(klemm(dy / 100, -3, 3) * RASTE);
+    return;
+  }
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  const k = kap[R.akt], tu = rolle.dazu(dy, e.timeStamp, R.unterwegs(), (d) => k.ueber > 0 && (d > 0 ? (k.schub || 0) < k.ueber - 1 : k.schub > 1));
+  if (tu === 'text') {
     k.schub = klemm((k.schub || 0) + dy, 0, k.ueber);
     k.hol = null;
     A.schmutz = true;
-  } else zoome(klemm(dy / 100, -3, 3) * RASTE);
+  } else if (tu) blaettern(tu);
 }, { passive: false });
 /* Zwei Finger: Abstand = Zoom. Ein Finger auf einem zu hohen Text schiebt ihn */
 const finger = new Map();
@@ -363,7 +372,7 @@ const zeigeAktiv = (i) => {
   W.dataset.kapitel = kap[i].id;
   benenne(i);
 };
-// Tasten vor/zurück über und unter der Kapitelleiste: füllen sich, je näher der Zoom am Anschlag ist (nah → weiter, fern → zurück)
+// Tasten vor/zurück über und unter der Kapitelleiste
 const blatt = [-1, 1].map((d) => {
   const b = document.createElement('button');
   b.type = 'button';
@@ -372,7 +381,7 @@ const blatt = [-1, 1].map((d) => {
     <i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${d < 0 ? 'M5 15l7-7 7 7' : 'M5 9l7 7 7-7'}"/></svg></i>`;
   b.addEventListener('click', () => blaettern(d));
   $('.leiste')[d < 0 ? 'prepend' : 'append'](b);
-  return { b, d, an: -1 };
+  return { b, d };
 });
 const benenne = (i) => {
   for (const { b, d } of blatt) {
@@ -390,13 +399,6 @@ const leuchte = () => {
   /* ganz nah ragt das Gerät hinter den Text: Schleier dichter */
   const n = A.regie.quer ? Math.round(Math.max(klemm(-A.regie.zoom / 0.5), A.regie.kap[A.akt]?.dicht ?? 0) * 50) / 50 : 0;
   if (n !== dicht) schleier.style.setProperty('--dicht', dicht = n);
-  for (const t of blatt) {
-    const x = Math.round((t.d < 0 ? A.regie.fern : A.regie.nah) * 50) / 50;
-    if (x === t.an) continue;
-    t.an = x;
-    t.b.style.setProperty('--an', x);
-    t.b.classList.toggle('leuchtet', x > 0.8 && !t.b.disabled);
-  }
 };
 zeigeAktiv(0);
 

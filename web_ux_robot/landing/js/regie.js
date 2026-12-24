@@ -1,5 +1,5 @@
 // Regie: Stand je Kapitel, weiche Kamerafahrt, Drehen und Zoomen durch den Nutzer.
-// Breit führt die Zeit durch ein Kapitel (fahre), das Mausrad zoomt nur. Schmal führt das Scrollen, weil der Text unter der Bühne läuft.
+// Breit führt die Zeit durch ein Kapitel (fahre), das Mausrad wechselt das Kapitel (app.js, rolle.js). Schmal führt das Scrollen, weil der Text unter der Bühne läuft.
 // Rechenmaß g = Weg in Bildschirmhöhen; die Seite scrollt breit unsichtbar mit, damit Text, Sprungmarken und Tastaturfokus stimmen.
 import * as THREE from 'three';
 import { klemm, anteil, sanft, stufe, misch, nach, feder, rad, winkelnah, RUHIG } from './hilfe.js';
@@ -113,7 +113,6 @@ export class Regie {
     this.lage = null;
     this.zZeit = 0.22;
     this.zoomAuf(0); // zoom, zSoll: Verhältnis zum Abstand der Kapitelansicht, logarithmisch: < 0 näher, > 0 weiter weg
-    this.nah = this.fern = 0; // 0…1: wie dicht am Anschlag
     this.weiter = null;
     for (const k of kap) k.poses = (k.kamera || []).map((o) => lage({ s: k.schmal, ...o }));
     this.messen();
@@ -199,7 +198,10 @@ export class Regie {
   end(i) { return this.kap[i].s + this.kap[i].xb - 0.004; }
   /** Breit: zu Kapitel i fahren und es abspielen. weich = sichtbare Fahrt (Nachbarn), sonst Schnitt */
   fahre(i, weich = true) {
-    const g = this.weiter?.ziel ?? this.g, steht = RUHIG || this.A.pause, zurueck = weich && i < this.akt;
+    const g = this.weiter?.ziel ?? this.g, steht = RUHIG || this.A.pause, zurueck = weich && (i < this.akt || g > this.end(i)), /* auch beim Umkehren mitten in der Fahrt */
+      d = Math.sign(i - (this.weiter?.i ?? this.akt)), n = this.kap[i];
+    if (d) n.schub = 0; // ein zu hoher Text beginnt oben
+    if (d && !(n.te > 0.01)) n.lauf = 0;
     this.start = steht || !weich ? null : this.abflug(this.poseVon(this.kap[i], zurueck ? 1 : 0));
     this.zoomAuf(0);
     this.zoomU = null;
@@ -214,8 +216,10 @@ export class Regie {
     const nach = zurueck ? this.end(i) : this.anf(i);
     if (!weich) this.g = nach - (i ? 0.16 : 0);
     const von = weich ? g : this.g;
-    this.weiter = { i, von, nach, ziel: von, t: 0, dauer: this.start ? this.start.dauer * 0.8 : 0.7, spiel: 0 };
+    this.weiter = { i, von, nach, ziel: von, t: 0, dauer: this.start ? this.start.dauer * 0.8 : 0.7, spiel: 0, d };
   }
+  /** Läuft gerade eine Kapitelfahrt? 1 = vorwärts, -1 = rückwärts, 0 = steht (das letzte Ausrollen zählt schon als Stehen) */
+  unterwegs() { return this.weiter && !this.weiter.fertig && this.weiter.t < 0.85 ? this.weiter.d || 0 : 0; }
   /** Losfahren, wo die Kamera gerade steht, samt Drehung des Nutzers und dem Tempo, das sie noch hat; die Dauer richtet sich nach dem Weg bis Z */
   abflug(Z) {
     const Q = this.pose;
@@ -275,15 +279,13 @@ export class Regie {
     this.zoom = this.zSoll = this.zFolge = z;
     this.zoomV = 0;
   }
-  /** Mausrad, Tasten, zwei Finger: d > 0 = weiter weg; eng = dicht am Finger bleiben */
+  /** Mausrad mit Umschalttaste, Tasten, zwei Finger: d > 0 = weiter weg; eng = dicht am Finger bleiben */
   zoome(d, eng = false) {
     this.zZeit = eng ? 0.1 : 0.22;
     const k = this.kap[this.akt];
     this.zoomU ??= k.u;
     const [a, b] = this.grenzen(k);
     this.zSoll = klemm(this.zSoll + d, a, b);
-    this.nahSoll = this.zSoll <= a + 0.02;
-    this.fernSoll = this.zSoll >= b - 0.02;
   }
   /** Ansicht des Kapitels wiederherstellen */
   heim() {
@@ -541,17 +543,7 @@ export class Regie {
     }
     k.wand = this.zoom + Math.log(a);
     this.zoomAuf(k.wand);
-    this.fernSoll = true;
     return M(a);
-  }
-  /** Nähe zum Anschlag für die Tasten vor/zurück: 0 = frei, 1 = Anschlag */
-  anschlag(dt) {
-    const k = this.kap[this.akt];
-    if (!this.zSoll) this.nahSoll = this.fernSoll = false;
-    const [a, b] = this.zSoll ? this.grenzen(k) : [-1, 1], n = this.zSoll < 0 ? klemm(1 - (this.zoom - a) / 0.45) : 0,
-      f = this.zSoll > 0 ? klemm(1 - (b - this.zoom) / 0.45) : 0;
-    this.nah = nach(this.nah, this.nahSoll ? Math.max(n, 0.6) : n * 0.55, 10, dt);
-    this.fern = nach(this.fern, this.fernSoll ? Math.max(f, 0.6) : f * 0.55, 10, dt);
   }
   kamera(dt) {
     const K = this.kap, g = this.g, B = this.A.B, cam = B.K;
@@ -635,6 +627,5 @@ export class Regie {
     const T = this.tempo;
     this.rollt = !!T && Math.abs(T.r) + Math.abs(T.w) + Math.abs(T.z) + Math.abs(T.t[0]) + Math.abs(T.t[1]) + Math.abs(T.t[2]) > 4e-3; // „Bewegung anhalten“ zeichnet so lange weiter
     this.alt = this.pose = P;
-    this.anschlag(dt);
   }
 }
