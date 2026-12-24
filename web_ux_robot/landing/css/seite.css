@@ -2275,3 +2275,28 @@ html.ruht .uhr-k circle + circle {
     padding-block: .4rem;
   }
 }
+/* breit: Texte in der Spalte links rund 10 % kleiner als Kopfzeile und Menü; Handy und Hochformat behalten ihre Größe */
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
+  .live .text {
+    --t-h1: clamp(2.2rem, 4.1vw, 4.15rem);
+    --t-h2: clamp(1.6rem, 2.8vw, 2.7rem);
+    --t-h3: 1.25rem;
+    --t-satz: clamp(1rem, .93rem + .18vw, 1.1875rem);
+    --t-daten: clamp(.9375rem, .86rem + .1vw, 1rem);
+    --t-klein: .875rem;
+    font-size: var(--t-satz);
+  }
+  .live .strecke h3 {
+    font-size: 1.15rem;
+  }
+  .live .zahlen b {
+    font-size: 1.1875rem;
+  }
+}
+@media (min-width: 900px) and (min-height: 560px) and (max-height: 800px) and (min-aspect-ratio: 1/1) {
+  .live .text {
+    --t-h2: clamp(1.55rem, 1.1rem + 1.05vw, 2.25rem);
+    --t-satz: 1rem;
+    --t-daten: .9375rem;
+  }
+}

@@ -92,6 +92,7 @@ export async function ladeHand(basis, { links = false, stoff } = {}) {
   g.knochen = kn;
   g.spitze = spitze;
   g.stoff = m;
+  g.haut = haut;
   g.posen = P;
   g.stelle = (x) => {
     w.set(x);

@@ -2,6 +2,8 @@
 // Flächen (m/ui/vr_*, leap_*) sind Aufnahmen der echten Oberfläche; laufende Werte setzt die Seite an denselben Stellen ein.
 import * as THREE from 'three';
 import { fenster, ebene } from './fenster.js';
+import { handStoff } from './hand.js';
+import { tiefe } from './stoffe.js';
 import { klemm, misch, nach, stufe, winkelnah, rad, RUHIG } from './hilfe.js';
 const V = THREE.Vector3, GR = 180 / Math.PI, MONO = '"JetBrains Mono", ui-monospace, monospace', SANS = '"Plus Jakarta Sans", system-ui, sans-serif';
 const lade = (A, n) => new THREE.TextureLoader().loadAsync(A.basis + (A.handy ? 'ui/klein/' : 'ui/') + n + '.webp').then((t) => {
@@ -170,67 +172,41 @@ export async function vrFenster(A, kap, { dreh, hand, griffAn }) {
 // ── Gesten: UX | Control Interface mit Fenster LEAP und Geisterhand am Greifer ──
 const KNOCHEN = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
   [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
-const finger = ([a, b]) => a > 0 && b === a + 1, KOERPER = [...KNOCHEN.filter(finger), ...KNOCHEN.filter((b) => !finger(b)), [0, 9], [0, 13], [1, 5]],
-  DICK = [0.010, 0.009, 0.0092, 0.0086, 0.0074], dicke = ([a, b]) => (finger([a, b]) ? DICK[(a - 1) >> 2] * (1 - 0.08 * ((a - 1) % 4)) : 0.013),
-  GELENK = Array.from({ length: 21 }, (_, j) => Math.max(...KOERPER.filter(([a, b]) => a === j || b === j).map(dicke)));
-/** Geisterhand im Look „Glass“ der Oberfläche (twin/leap_ghost.js) */
+/** Drehung um den Kneifpunkt: Die Fenster-Kamera sieht Daumen und Zeigefinger von der Seite statt am Unterarm entlang */
+const SEITLICH = 70 * rad;
+/** Geisterhand im Look „Glass“ der Oberfläche: dieselbe Hand wie auf der Bühne (gleiches Skelett), hellblaues Glas mit hellen Gelenk-Perlen darin */
 class Geist {
-  constructor() {
+  constructor(H) {
     this.g = new THREE.Group();
     this.J = Array.from({ length: 21 }, () => new V());
-    const M = THREE.MeshPhysicalMaterial, vorn = this.vorn = new M({ color: 0x9ad8f5, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.1, transparent: true, opacity: 0.42, depthWrite: false }),
-      hint = new M({ color: 0x0284c7, roughness: 0.3, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.BackSide }),
-      zyl = new THREE.CylinderGeometry(1, 1, 1, 18, 1, true), kug = new THREE.SphereGeometry(1, 20, 14),
-      I = (geo, m, n, r) => {
-        const x = new THREE.InstancedMesh(geo, m, n);
-        x.frustumCulled = false;
-        x.renderOrder = r;
-        this.g.add(x);
-        return x;
-      };
-    this.hz = I(zyl, hint, KOERPER.length, 9);
-    this.hk = I(kug, hint, 22, 9);
-    this.z = I(zyl, vorn, KOERPER.length, 10);
-    this.k = I(kug, vorn, 22, 10);
-    this.hz.instanceMatrix = this.z.instanceMatrix;
-    this.hk.instanceMatrix = this.k.instanceMatrix;
-    this.perle = I(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xe0f6ff }), 20, 11);
-    this.t = [new V(), new V(), new V(), new V(), new THREE.Matrix4()];
-  }
-  setze(m, i, p, x, y, z, a, b, c) {
-    const M = this.t[4].makeBasis(x.clone().multiplyScalar(a), y.clone().multiplyScalar(b), z.clone().multiplyScalar(c)).setPosition(p);
-    m.setMatrixAt(i, M);
-  }
-  stelle(kneif) {
-    const { J } = this, [x, y, z, s] = this.t, m = new V();
-    s.subVectors(J[17], J[5]).normalize();
-    KOERPER.forEach((k, i) => {
-      const a = J[k[0]], b = J[k[1]], r = dicke(k);
-      y.subVectors(b, a).normalize();
-      z.crossVectors(s, y);
-      if (z.lengthSq() < 1e-8) z.set(0, 0, 1).cross(y);
-      z.normalize();
-      x.crossVectors(y, z);
-      this.setze(this.z, i, m.addVectors(a, b).multiplyScalar(0.5), x, y, z, r, Math.max(1e-4, a.distanceTo(b)), r);
+    this.g.rotation.z = SEITLICH;
+    this.stoff = handStoff({ farbe: '#9ad8f5', rand: '#0c74b0' });
+    /* erst nur Tiefe: Finger und Handfläche scheinen nicht durcheinander */
+    [tiefe(), this.stoff].forEach((m, i) => {
+      const x = new THREE.SkinnedMesh(H.haut.geometry, m);
+      x.bindMode = THREE.DetachedBindMode; /* Skelett steht auf der Bühne, diese Haut am Greifer */
+      x.bind(H.haut.skeleton, new THREE.Matrix4());
+      x.frustumCulled = false;
+      x.renderOrder = 9 + i;
+      this.g.add(x);
     });
-    x.subVectors(J[9], J[0]).normalize();
-    z.copy(s).addScaledVector(x, -s.dot(x)).normalize();
-    y.crossVectors(z, x);
-    m.copy(J[0]).add(J[5]).add(J[9]).add(J[13]).multiplyScalar(0.25);
-    this.setze(this.k, 21, m, x, y, z, 0.046, 0.015, 0.034);
-    x.set(1, 0, 0);
-    y.set(0, 1, 0);
-    z.set(0, 0, 1);
-    GELENK.forEach((r, j) => this.setze(this.k, j, J[j], x, y, z, r, r, r));
+    this.perle = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xe0f6ff }), 20);
+    this.perle.frustumCulled = false;
+    this.g.add(this.perle);
+  }
+  /** Kneifpunkt der Hand (mitte, auf der Bühne) an den Ort setzen */
+  stelle(ort, mitte, kneif) {
+    const m = new THREE.Matrix4();
+    this.g.position.copy(mitte).applyQuaternion(this.g.quaternion).negate().add(ort);
     for (let j = 1; j < 21; j++) {
       const r = j % 4 === 0 ? 0.0034 : 0.0024;
-      this.setze(this.perle, j - 1, J[j], x, y, z, r, r, r);
+      this.perle.setMatrixAt(j - 1, m.makeScale(r, r, r).setPosition(this.J[j]));
     }
-    for (const i of [this.z, this.k, this.perle]) i.instanceMatrix.needsUpdate = true;
-    this.vorn.opacity = 0.3 + 0.25 * kneif;
+    this.perle.instanceMatrix.needsUpdate = true;
+    this.stoff.uniforms.uGrund.value = 0.42 + 0.2 * kneif;
   }
 }
-/** 21 Gelenke wie im Leap-Datenstrom aus dem Handmodell der Bühne, bezogen auf den Kneifpunkt */
+/** 21 Gelenke wie im Leap-Datenstrom aus dem Handmodell der Bühne; mitte = Kneifpunkt */
 function gelenke(H, J, mitte) {
   const w = (o, z) => z.setFromMatrixPosition(o.matrixWorld), K = H.knochen, S = H.spitze, sp = Object.values(S);
   w(K[1], J[0]);
@@ -243,7 +219,6 @@ function gelenke(H, J, mitte) {
     w(sp[f + 1], J[8 + 4 * f]);
   }
   mitte.addVectors(J[4], J[8]).multiplyScalar(0.5);
-  for (const j of J) j.sub(mitte);
 }
 const SVG = (n, o) => {
   const e = document.createElementNS('http://www.w3.org/2000/svg', n);
@@ -312,7 +287,7 @@ export async function gestenFenster(A, kap, { H, kneif, an, da }) {
   const kreuz = achsenkreuz(L, ui.querySelectorAll('img'));
   s.append(dz, kreuz.g);
   ui.append(s);
-  const geist = new Geist(), welt = new THREE.Group(), mitte = new V(), anker = new V(), J2 = Array.from({ length: 21 }, () => new V());
+  const geist = new Geist(H), welt = new THREE.Group(), mitte = new V(), anker = new V();
   welt.add(geist.g);
   ebene(welt, 3, true);
   welt.visible = false;
@@ -333,10 +308,8 @@ export async function gestenFenster(A, kap, { H, kneif, an, da }) {
       K.lookAt(0.15, 0.02, 0.20);
       kreuz.stelle(K);
       gelenke(H, geist.J, mitte);
-      geist.J.forEach((j, i) => J2[i].copy(j));
       const E = F.p, k = kneif(), g2 = an();
-      geist.g.position.copy(E);
-      geist.stelle(k);
+      geist.stelle(E, mitte, k);
       if (g2 && !war) anker.copy(E);
       if (war !== g2) {
         war = g2;
@@ -345,7 +318,7 @@ export async function gestenFenster(A, kap, { H, kneif, an, da }) {
       }
       bogen.setAttribute('stroke-dasharray', `${Math.round(100 * (0.1 + 0.88 * k))} 100`);
       linie.setAttribute('d', KNOCHEN.map(([a, c]) => {
-        const p = pt(J2[a].x * 1000, J2[a].y * 1000, 2.5), q = pt(J2[c].x * 1000, J2[c].y * 1000, 2.5);
+        const [p, q] = [a, c].map((i) => pt((geist.J[i].x - mitte.x) * 1000, (geist.J[i].y - mitte.y) * 1000, 2.5));
         return `M${p[0].toFixed(1)} ${p[1].toFixed(1)}L${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
       }).join(''));
       const z = pt((E.x - A.arm.spitze.x) * 1000, (E.y - A.arm.spitze.y) * 1000, 1);
