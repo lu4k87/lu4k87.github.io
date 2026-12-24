@@ -1,8 +1,8 @@
 /* Regie des Zwillings: Farbe, Platz und Bewegung je Motiv. Die Punkte liegen fest in motive.js, hier bewegen sich nur ihre Knochen.
    z.t Zeit · z.a Akt 0–1 (beim Scrollen durch das Projekt) · z.seit Zeit seit Aufbau · z.m Maus im Motiv {x,y,z,w} · z.k Sekunden seit Klick */
 import * as THREE from './three/three.module.min.js';
-import {Rig,ik} from './rig.js?v=b5023376';
-import {KARTON,BAND,PAL,BAHN,HIER,BU,STATION,WEG,STUFE,ORT,BETRIEB,KERZEN,KX,STELEN,BUCHUNG,ZELLE,TOR} from './motive.js?v=b5023376';
+import {Rig,ik} from './rig.js?v=bcb32391';
+import {KARTON,BAND,PAL,BAHN,HIER,BU,STATION,WEG,STUFE,ORT,BETRIEB,KERZEN,KX,STELEN,BUCHUNG,ZELLE,TOR} from './motive.js?v=bcb32391';
 const PI=Math.PI,rad=PI/180,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)},nah=(d,r)=>Math.exp(-d*d/(2*r*r));
 const E=new THREE.Euler(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),W=new THREE.Vector3(),M0=new THREE.Matrix4();
 export const NB=64;
@@ -22,6 +22,8 @@ export const pendel=(b,t)=>{if(b==='buero'||b==='karte')return .06+.5*ss(.5,3,t)
 export const FARBE={zelle:[[.52,.7],[.085,.75]],blick:[[.47,.6],[.74,.5]],welle:[[.47,.6],[.74,.5]],haken:[[.42,.6],[.47,.6]],kosmos:[[.64,.62],[.09,.75]],kohle:[[.065,.72],[.025,.7]],buero:[[.83,.5],[.55,.75]],accredo:[[.6,.68],[.53,.7]],karte:[[.47,.6],[.1,.8]],kreislauf:[[.42,.58],[.72,.5]],kalender:[[.6,.62],[.04,.7]],stele:[[.61,.62],[.54,.7]],hirn:[[.5,.62],[.72,.55]],kurse:[[.43,.6],[.975,.62]],radial:[[.49,.6],[.76,.5]],ablauf:[[.62,.68],[.42,.6]]};
 /* ---------- Projekte: Bilder (Datensätze) in Reihenfolge der Projektliste ---------- */
 export const MOTIV=['zelle','lsc','kosmos','kohle','buero','accredo','karte','kreislauf','kalender','stele','hirn','kurse','radial','ablauf'];
+/* Wandton der Projekte, die der Roboter außerhalb der Rundfahrt holt */
+export const TON={lsc:.74,accredo:.6,kreislauf:.4,kalender:.05,stele:.55,hirn:.5,kurse:.44,radial:.78,ablauf:.63};
 export const FOLGE={lsc:['blick','welle','haken']};
 export const TAKT=3.7;
 /* liegende Motive: Maus trifft die Ebene y = 0, sonst z = 0 */

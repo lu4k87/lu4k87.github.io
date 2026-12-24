@@ -1,7 +1,7 @@
 /* Studio: geschwungene Wand, runder Labortisch, Kartenrack, Licht */
 import * as THREE from './three/three.module.min.js';
-import {HINTER} from './geist.js?v=b5023376';
-import {filmU,FILMKOPF,FILMBILD} from './kino.js?v=b5023376';
+import {HINTER} from './geist.js?v=bcb32391';
+import {filmU,FILMKOPF,FILMBILD} from './kino.js?v=bcb32391';
 /* weiche Schatten: nah scharf, fern weich (Halbschatten wächst mit dem Abstand) */
 THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragment.replace('#if defined( SHADOWMAP_TYPE_PCF )',`#if defined( SHADOWMAP_TYPE_PCF )
  float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853,zb=0.,nb=0.,sm=0.;

@@ -1,8 +1,8 @@
 /* Finale am Seitenende: ein Workflow für alle Projekte. Das Licht durchläuft die fünf Tore des Ablaufs (regie.js), vom letzten Tor
    gehen feine Fäden zu jeder Tafel im Regal; kommt ein Funke an, leuchtet die Tafel kurz auf. */
 import * as THREE from './three/three.module.min.js';
-import {tint,HINTER} from './geist.js?v=b5023376';
-import {RUNDE,ANLAUF,torZeit} from './regie.js?v=b5023376';
+import {tint,HINTER} from './geist.js?v=bcb32391';
+import {RUNDE,ANLAUF,torZeit} from './regie.js?v=bcb32391';
 
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ss=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 const STUFEN=56,FLUG=1.25,VERSATZ=.085,START=torZeit(4)*RUNDE+.12;   // Flugzeit eines Funkens, Abstand zum nächsten (Sekunden)

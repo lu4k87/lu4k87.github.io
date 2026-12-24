@@ -2,14 +2,14 @@
    strömt ihr Inhalt daraus und baut sich im Raum als Motiv des Projekts auf (motive.js), beim Zurückstellen fließt er wieder hinein.
    Jeder Punkt ist ein Texel: Ort und Tempo rechnet die Grafikkarte, Ziele kommen aus zwei Datensätzen A → B. */
 import * as THREE from './three/three.module.min.js';
-import {tint} from './geist.js?v=b5023376';
-import {RW,CZ,FLOOR,PW,PH,TOP} from './buehne.js?v=b5023376';
-import {Knochen,TICK,NEIGE,PLATZ,FARBE,MOTIV,FOLGE,TAKT,LIEGT,NB,RUNDE,ANLAUF,torZeit,pendel} from './regie.js?v=b5023376';
+import {tint} from './geist.js?v=bcb32391';
+import {RW,CZ,FLOOR,PW,PH,TOP} from './buehne.js?v=bcb32391';
+import {Knochen,TICK,NEIGE,PLATZ,FARBE,MOTIV,FOLGE,TAKT,LIEGT,NB,RUNDE,ANLAUF,torZeit,pendel} from './regie.js?v=bcb32391';
 const PI=Math.PI,rad=PI/180,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 const BR=384;
 
 /* Text und Kacheln bleiben ruhig: im Kasten uMk (Mitte, halbe Größe, im Bild 0–1 von oben links) und unter der Kopfzeile (uKo = 0, außer im freien Mittelstück uKb) tritt der Hintergrund zurück */
-const RUHE=`uniform vec4 uMk;uniform float uMm,uKo,uKb;float ruhe(vec2 q){q.y=1.-q.y;vec2 e=max(abs(q-uMk.xy)-uMk.zw,0.);return mix(uMm,1.,smoothstep(0.,.17,min(length(e*vec2(1.,.75)),max(q.y-.05,0.)+uKo+max(uKb-abs(q.x-.5),0.))));}`;
+const RUHE=`uniform vec4 uMk;uniform vec2 uLeise;uniform float uMm,uKo,uKb;float ruhe(vec2 q){float l=1.-uLeise.y*(1.-smoothstep(uLeise.x*.95,uLeise.x*1.75,q.y));q.y=1.-q.y;vec2 e=max(abs(q-uMk.xy)-uMk.zw,0.);return l*mix(uMm,1.,smoothstep(0.,.17,min(length(e*vec2(1.,.75)),max(q.y-.05,0.)+uKo+max(uKb-abs(q.x-.5),0.))));}`;
 const KOPF=`precision highp float;precision highp int;precision highp sampler2D;
  #define BR ${BR}
  uniform sampler2D tA1,tA2,tB1,tB2,tK;uniform vec4 uRolle;
@@ -82,8 +82,8 @@ export function zwilling({scene,U,teile,rig,panels,bodies,view,schmal}){
   /* ---------- Datensätze aus dem Worker ---------- */
   const satz={},wartet=new Set();let werk=null;
   const nimm=({name,pos,inf,seg})=>{const t=(a,typ)=>{const x=new THREE.DataTexture(a,BR,NZ,THREE.RGBAFormat,typ);x.needsUpdate=true;return x};satz[name]={p:t(pos,THREE.FloatType),i:t(inf,THREE.UnsignedByteType),l:seg.map(s=>{const g=new THREE.BufferGeometry();g.setIndex(new THREE.BufferAttribute(s,1));return g})};wartet.delete(name);if(!wartet.size&&werk){werk.terminate();werk=null}wecker?.()};
-  const hol=name=>{if(satz[name]||wartet.has(name))return;wartet.add(name);if(werk)werk.postMessage({name,N});else import('./motive.js?v=b5023376').then(m=>{m.modellteile(teile);nimm({name,...m.baue(name,N)})})};
-  let wecker=null;try{werk=new Worker(new URL('./motive.js?v=b5023376',import.meta.url),{type:'module'});werk.onmessage=e=>nimm(e.data);werk.onerror=()=>{werk=null;const l=[...wartet];wartet.clear();l.forEach(hol)};werk.postMessage({teile})}catch(e){werk=null}
+  const hol=name=>{if(satz[name]||wartet.has(name))return;wartet.add(name);if(werk)werk.postMessage({name,N});else import('./motive.js?v=bcb32391').then(m=>{m.modellteile(teile);nimm({name,...m.baue(name,N)})})};
+  let wecker=null;try{werk=new Worker(new URL('./motive.js?v=bcb32391',import.meta.url),{type:'module'});werk.onmessage=e=>nimm(e.data);werk.onerror=()=>{werk=null;const l=[...wartet];wartet.clear();l.forEach(hol)};werk.postMessage({teile})}catch(e){werk=null}
   const SAETZE={kosmos:['kosmos1','kosmos2'],kohle:['kohle1','kohle2']},saetze=b=>SAETZE[b]||[b],da=b=>saetze(b).every(s=>satz[s]);
   for(const b of['zwilling','zelle','kosmos','kohle','buero','karte','blick','welle','haken','accredo','kreislauf','kalender','stele','hirn','kurse','radial','ablauf'])saetze(b).forEach(hol);
 
@@ -91,7 +91,7 @@ export function zwilling({scene,U,teile,rig,panels,bodies,view,schmal}){
   const leer=new THREE.DataTexture(new Float32Array(4),1,1,THREE.RGBAFormat,THREE.FloatType);leer.needsUpdate=true;
   const kd=new Float32Array(NB*16*2),tK=new THREE.DataTexture(kd,NB*4,2,THREE.RGBAFormat,THREE.FloatType),v=x=>({value:x}),V3=()=>v(new THREE.Vector3()),F3=()=>v(new THREE.Color());
   const u={tA1:v(leer),tA2:v(leer),tB1:v(leer),tB2:v(leer),iA1:v(leer),iA2:v(leer),iB1:v(leer),iB2:v(leer),tK:v(tK),tP:v(null),tV:v(null),uRolle:v(new THREE.Vector4()),uMp:v(1),uKa:v(0),uT:v(0),uMl:v(0),uZahl:v(N),uC:V3(),uCx:V3(),uCy:V3(),uRo:V3(),uRd:v(new THREE.Vector3(0,0,-1)),
-    uDt:v(0),uNeu:v(1),uMv:V3(),uS:v(new THREE.Vector4(0,0,0,9)),uSa:v(0),uTa:F3(),uXa:F3(),uEa:F3(),uTb:F3(),uXb:F3(),uEb:F3(),uPx:v(1000),uFok:v(2.6),uBl:v(1),uVor:v(new THREE.Matrix4),uSi:v(new THREE.Vector2(.016,0)),uZd:v(0),uTief:v(2),uA:v(1),uTempo:v(.16),uStufe:v(1),uMk:v(new THREE.Vector4(1,0,.4,.2)),uMm:v(.2),uKo:v(1),uKb:v(0),uAdd:tint.uAdd,uZug:v(0),uRes:U.uRes};
+    uDt:v(0),uNeu:v(1),uMv:V3(),uS:v(new THREE.Vector4(0,0,0,9)),uSa:v(0),uTa:F3(),uXa:F3(),uEa:F3(),uTb:F3(),uXb:F3(),uEb:F3(),uPx:v(1000),uFok:v(2.6),uBl:v(1),uVor:v(new THREE.Matrix4),uSi:v(new THREE.Vector2(.016,0)),uZd:v(0),uTief:v(2),uA:v(1),uTempo:v(.16),uStufe:v(1),uMk:v(new THREE.Vector4(1,0,.4,.2)),uMm:v(.2),uKo:v(1),uKb:v(0),uLeise:v(new THREE.Vector2),uAdd:tint.uAdd,uZug:v(0),uRes:U.uRes};
   const ziel=()=>new THREE.WebGLRenderTarget(BR,NZ,{count:2,type:THREE.FloatType,format:THREE.RGBAFormat,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false,generateMipmaps:false});let R=[ziel(),ziel()];
   const roh=o=>new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,uniforms:u,...o}),durch={transparent:true,depthWrite:false,premultipliedAlpha:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor};
   const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),roh({vertexShader:'in vec3 position;void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:SCHRITT,depthTest:false,depthWrite:false})),qs=new THREE.Scene(),qc=new THREE.Camera();quad.frustumCulled=false;qs.add(quad);
@@ -123,13 +123,14 @@ export function zwilling({scene,U,teile,rig,panels,bodies,view,schmal}){
   let rT=0,rA_=0,tAlt=0;const reise=(b,x)=>{const d=x.t-tAlt;tAlt=x.t;if(Math.abs(x.vs)>.12||x.calm||b!=='kosmos'&&b!=='kohle'){rT=0;rA_=lerp(rA_,0,1-Math.exp(-x.dt*2.6));return rA_}rT+=Math.min(.05,Math.max(0,d));const p=(rT-3)%34,to=rT<3?0:p<8?.45*ss(0,8,p):p<11?.45:p<25?lerp(.45,-.46,ss(11,25,p)):p<28?-.46:lerp(-.46,0,ss(28,34,p));return rA_=lerp(rA_,to,1-Math.exp(-x.dt*3))};
 
   /* Was soll zu sehen sein? Beim Scrollen führt s, sonst die Zeit */
+  const bild=i=>FOLGE[MOTIV[i]]?.[0]||MOTIV[i]; // Projekt mit mehreren Motiven: am Halt das erste
   function wunsch(x){if(test)return test;const n=x.aim;
-    if(x.tauch){const{i,j,e}=x.tauch;return{b:MOTIV[i],o:'t',j,k:1-ss(0,.72,e),a:akt,karte:i}}
+    if(x.tauch){const{i,j,e}=x.tauch;return{b:bild(i),o:'t',j,k:1-ss(0,.72,e),a:akt,karte:i}}
     if(x.ende>.5)return{b:'ablauf',o:'e',k:null,karte:-1,zug:.5};
     if(x.start>.5||x.play){hoverT=n>=0&&n===hoverI?hoverT+x.dt:0;hoverI=n}
-    if(x.play){const p=x.play,i=x.IDX[p.j],t=p.t,E=p.dur;if(p.from>=0&&p.from!==p.j&&t<1.3)return{b:MOTIV[x.IDX[p.from]],o:'t',j:p.from,k:1-ss(.05,1.15,t),a:.5+.35*ss(0,1.2,t),karte:x.held};if(p.from===p.j&&t<E-2.2)return{b:MOTIV[i],o:'t',j:p.j,k:1,a:.5,karte:x.held};if(t>E-2.3)return{b:MOTIV[i],o:'t',j:p.j,k:ss(E-2.25,E-.75,t),a:.5*ss(E-2.1,E+.3,t),karte:x.held};return{b:'zwilling',o:'t',k:null}}
+    if(x.play){const p=x.play,i=x.IDX[p.j],t=p.t,E=p.dur;if(p.from>=0&&p.from!==p.j&&t<1.3)return{b:bild(x.IDX[p.from]),o:'t',j:p.from,k:1-ss(.05,1.15,t),a:.5+.35*ss(0,1.2,t),karte:x.held};if(p.from===p.j&&t<E-2.2)return{b:bild(i),o:'t',j:p.j,k:1,a:.5,karte:x.held};if(t>E-2.3)return{b:bild(i),o:'t',j:p.j,k:ss(E-2.25,E-.75,t),a:.5*ss(E-2.1,E+.3,t),karte:x.held};return{b:'zwilling',o:'t',k:null}}
     if(x.start>.5&&n>=0&&hoverT>.1){const f=FOLGE[MOTIV[n]],t=hoverT-.1;letzte=n;return{b:f?f[Math.floor(t/TAKT)%f.length]:MOTIV[n],o:'s',k:null,a:pendel(MOTIV[n],t),karte:n,zug:.8}}
-    for(let j=0;j<x.dw.length;j++){const[a,e]=x.dw[j],k=ss(a-1.5,a+.1,x.s)*(1-ss(e+.15,e+1.75,x.s));if(k>.001)return{b:MOTIV[x.IDX[j]],o:'t',j,k,a:clamp((x.s-a+.35)/(e-a+.9)+reise(MOTIV[x.IDX[j]],x)*ss(a+.2,a+1,x.s)*(1-ss(e-1,e-.2,x.s))),karte:x.IDX[j]}}
+    for(let h=0;h<x.dw.length;h++){const j=x.BEL[h],[a,e]=x.dw[h],k=ss(a-1.5,a+.1,x.s)*(1-ss(e+.15,e+1.75,x.s));if(k>.001)return{b:bild(x.IDX[j]),o:'t',j,k,a:clamp((x.s-a+.35)/(e-a+.9)+reise(bild(x.IDX[j]),x)*ss(a+.2,a+1,x.s)*(1-ss(e-1,e-.2,x.s))),karte:x.IDX[j]}}
     return{b:'zwilling',o:x.start>.5?'s':'t',k:null,karte:x.start>.5?letzte:-1,zug:.6}}
 
   /* Knochen, Lage und Rollen einer Seite für dieses Bild */
@@ -168,6 +169,7 @@ export function zwilling({scene,U,teile,rig,panels,bodies,view,schmal}){
       // das Motiv strahlt den Roboter von hinten an
       {const k=ss(.2,.8,mp),a=F[0].elements,b=F[1].elements;lampe.position.set(lerp(a[12],b[12],k)*.7,lerp(a[13]+(fig[0].b==='zwilling'?.5:0),b[13]+(fig[1].b==='zwilling'?.5:0),k)+.35,lerp(a[14],b[14],k)*.8);lF.copy(u.uTa.value).lerp(u.uTb.value,k);const m=Math.max(lF.r,lF.g,lF.b,.05);lampe.color.setRGB(lF.r/m*.6+.4,lF.g/m*.6+.4,lF.b/m*.6+.4).convertSRGBToLinear();lampe.intensity=lerp(.14,.4,night)*lerp(fig[0].b==='zwilling'?.55:1,fig[1].b==='zwilling'?.55:1,k)}
       /* Maske: Kante rechts neben Text bzw. Kacheln, hochkant oben/unten; ohne Text überall voll */
+      u.uLeise.value.set(...x.leise); // hinter der Projektleiste ist es ruhig
       {const{narrow,start,karte,cb,W}=x,k0=ss(.2,.8,start),r=(cb.l+cb.w*lerp(.265,.565,k0))/W;u.uKo.value=1-Math.max(k0,x.kopf);u.uKb.value=k0>.01?0:.5-(W-cb.w)/2/W-330/W;if(narrow){const b=Math.max(0,x.unten)*.5;u.uMk.value.set(.5,lerp(.82,b,k0),.6,lerp(.24,b,k0))}else u.uMk.value.set(r/2-.1,lerp(.72,.34,k0),r/2+.1,lerp(.4,.44,k0));u.uMm.value=1-Math.max(start*.88,karte*.8)}
       auf=calm?1:Math.min(1,auf+dt/.9);u.uA.value=ss(0,1,auf);u.uT.value=t;u.uPx.value=U.uRes.value.y/(x.tf||TF);tiefM=x.d+1.15;
       // Schärfe: in der Fahrt offen, bei der Ankunft zieht sie weich auf das Motiv; wer am Tisch etwas anfasst, dem folgt der Blick
