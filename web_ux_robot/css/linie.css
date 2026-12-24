@@ -21,7 +21,7 @@
 *, ::before, ::after { box-sizing: border-box; }
 * { margin: 0; }
 html { scroll-padding-top: calc(var(--kopf) + 1.5rem); scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
-body { background: var(--bg); color: var(--fg); font: 400 var(--t2)/1.55 var(--sans); }
+body { background: var(--bg); color: var(--fg); font: 400 var(--t2)/1.5 var(--sans); }   /* Zeilenabstand 1.5 für alle Texte (User 2026-12-24), enger nur Überschriften und Knöpfe */
 h1, h2, h3 { font-weight: 700; line-height: 1.15; letter-spacing: -.015em; text-wrap: balance; }
 h1 { font-size: var(--t5); letter-spacing: -.03em; }
 h2 { font-size: var(--t4); }
@@ -46,7 +46,7 @@ button { background: none; border: 0; cursor: pointer; text-align: inherit; }
 .knopf:hover { filter: brightness(1.08); }
 .knopf.still:hover { filter: none; background: var(--hauch); }
 
-code, pre { font: 500 var(--t1)/1.65 var(--mono); }
+code, pre { font: 500 var(--t1)/1.5 var(--mono); }
 code { overflow-wrap: anywhere; }
 pre { padding: .8rem 1rem; border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
 pre code { overflow-wrap: normal; }
@@ -79,7 +79,7 @@ thead th { font-size: var(--t1); font-weight: 600; border-color: var(--linie2); 
 .menue .wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 1.5rem 2.5rem; padding-block: 1.5rem 2rem; }
 .menue .gl { padding-bottom: .4rem; border-bottom: 1px solid var(--linie); font-size: var(--t1); font-weight: 700; }
 .menue a { display: block; padding: .7rem 0; font-weight: 600; text-decoration: none; }
-.menue a span { display: block; font-size: var(--t1); font-weight: 400; line-height: 1.4; }
+.menue a span { display: block; font-size: var(--t1); font-weight: 400; }
 .menue a:hover, .menue a[aria-current="page"] { color: var(--akzent); }
 
 /* ── Suche über alle Unterlagen ── */
@@ -91,7 +91,7 @@ thead th { font-size: var(--t1); font-weight: 600; border-color: var(--linie2); 
 .suche input { width: 100%; min-height: 48px; padding: 0 1rem; border: 1px solid var(--linie2); border-radius: 4px; background: var(--bg); }
 .suche [role="status"] { padding: 0 1.25rem .75rem; font-size: var(--t1); }
 .suche ul { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
-.suche li a { display: block; padding: .8rem 1.25rem; border-top: 1px solid var(--linie); text-decoration: none; line-height: 1.4; }
+.suche li a { display: block; padding: .8rem 1.25rem; border-top: 1px solid var(--linie); text-decoration: none; }
 .suche li a:hover, .suche li a:focus-visible { background: var(--hauch); outline-offset: -2px; }
 .suche li b { display: block; font-weight: 600; }
 .suche li span { display: block; font-size: var(--t1); overflow-wrap: anywhere; }
@@ -104,7 +104,7 @@ thead th { font-size: var(--t1); font-weight: 600; border-color: var(--linie2); 
 .bahn { position: sticky; top: calc(var(--kopf) + 2.5rem); }
 .bahn ol { position: relative; }
 .bahn ol::before { content: ""; position: absolute; left: 13px; top: 1.3rem; bottom: 1.3rem; width: 1px; background: var(--linie2); }
-.bahn a { display: grid; grid-template-columns: 27px minmax(0, 1fr); gap: .6rem; align-items: center; min-height: 40px; padding: .45rem 0; line-height: 1.35; text-decoration: none; position: relative; }
+.bahn a { display: grid; grid-template-columns: 27px minmax(0, 1fr); gap: .6rem; align-items: center; min-height: 40px; padding: .45rem 0; text-decoration: none; position: relative; }
 .bahn a::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--fg); justify-self: center; }
 .bahn a[aria-current]::before { width: 27px; height: 27px; background: var(--bg); border: 5px solid var(--akzent); }
 .bahn a[aria-current] { font-weight: 700; }
@@ -112,19 +112,19 @@ thead th { font-size: var(--t1); font-weight: 600; border-color: var(--linie2); 
 /* „Passt dazu“ */
 .neben > div { position: sticky; top: calc(var(--kopf) + 2.5rem); }
 .neben h3 { padding-bottom: .5rem; border-bottom: 1px solid var(--linie); }
-.neben a { display: block; padding: .75rem 0; border-bottom: 1px solid var(--linie); line-height: 1.4; text-decoration: none; }
+.neben a { display: block; padding: .75rem 0; border-bottom: 1px solid var(--linie); text-decoration: none; }
 .neben a b { display: block; font-size: var(--t2); }
 .neben a:hover b { color: var(--akzent); }
 
 /* Anfang: Name, eine Aussage, Faktenzeile */
 .anfang { display: grid; gap: 1.5rem; padding-top: clamp(2rem, 4vw, 4rem); }
 .anfang .titel { display: grid; gap: 1.1rem; justify-items: start; }
-.anfang .satz { font-size: var(--t3); line-height: 1.45; }
+.anfang .satz { font-size: var(--t3); }
 .anfang .knopf { margin-top: .6rem; }
 .fakten { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); border-block: 1px solid var(--linie); }
 .fakten div { padding: 1rem 1.5rem 1.1rem 0; }
 .fakten dt { font-size: var(--t1); }
-.fakten dd { font-weight: 600; line-height: 1.35; text-wrap: balance; }
+.fakten dd { font-weight: 600; text-wrap: balance; }
 
 /* Abschnitt */
 .ab { display: grid; gap: 1rem; padding-block: 2.5rem; border-top: 1px solid var(--linie); }
@@ -135,7 +135,7 @@ thead th { font-size: var(--t1); font-weight: 600; border-color: var(--linie2); 
 .teile { display: grid; grid-template-columns: clamp(16rem, 36%, 24rem) minmax(0, 1fr); border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); }
 .teile > .leiste { border-inline-end: 1px solid var(--linie); }
 .teile > .leiste ol { position: sticky; top: var(--kopf); }
-.teile .leiste button { width: 100%; display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: .8rem; align-items: baseline; min-height: 48px; padding: .85rem 1.25rem; border-bottom: 1px solid var(--linie); font-weight: 600; line-height: 1.3; }
+.teile .leiste button { width: 100%; display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: .8rem; align-items: baseline; min-height: 48px; padding: .85rem 1.25rem; border-bottom: 1px solid var(--linie); font-weight: 600; }
 .teile .leiste li:first-child button { border-start-start-radius: 5px; }
 .teile .leiste button > span:not(:nth-child(2)) { font-variant-numeric: tabular-nums; }
 .teile .leiste .stand { font-size: var(--t1); font-weight: 400; white-space: nowrap; }
@@ -162,8 +162,8 @@ ol.punkte { list-style: decimal; }
 
 /* Wahl zwischen wenigen Wegen */
 .wahl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: 1px; border: 1px solid var(--linie); border-radius: var(--r); background: var(--linie); overflow: hidden; }
-.wahl button { display: grid; gap: .25rem; align-content: start; padding: 1rem 1.25rem; background: var(--flaeche); line-height: 1.4; }
-.wahl b { font-size: var(--t3); line-height: 1.3; }
+.wahl button { display: grid; gap: .25rem; align-content: start; padding: 1rem 1.25rem; background: var(--flaeche); }
+.wahl b { font-size: var(--t3); }
 .wahl button:hover { background: linear-gradient(var(--hauch), var(--hauch)) var(--flaeche); }
 .wahl button[aria-pressed="true"] { background: var(--akzent); color: var(--auf); }
 .wahl button:focus-visible, .teile .leiste button:focus-visible, .cmd button:focus-visible, .cmd pre:focus-visible { outline-offset: -4px; }
