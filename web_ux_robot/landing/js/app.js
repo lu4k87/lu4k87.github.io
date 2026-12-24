@@ -200,12 +200,12 @@ for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => {
 
 // ── Ansicht drehen: auf freier Fläche ziehen oder Pfeil links/rechts ──
 let zug = null;
-const frei = (e) => {
+const aufBuehne = (e, ausser = 'button') => {
   const R = A.regie;
-  return R && !RUHIG && !kap[R.akt].ohneDreh &&
-    !e.target.closest?.('a,button,input,label,dialog,.kopf,.leiste,.text.da,.kap .text:not(.live *)') &&
+  return R && !RUHIG &&
+    !e.target.closest?.(ausser + ',a,input,label,dialog,.kopf,.leiste,.text.da,.kap .text:not(.live *)') &&
     (R.quer ? e.clientX > R.frei.x - 24 : e.clientY < R.Hv);
-}, zugAus = (e) => {
+}, frei = (e) => aufBuehne(e) && !kap[A.regie.akt].ohneDreh, zugAus = (e) => {
   if (!zug) return;
   const R = A.regie, z = zug, o = kap[R.akt].o;
   zug = null;
@@ -250,6 +250,39 @@ addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'touch') R.nSoll = zug.n + dy * 0.0036;
 }, { passive: true });
 for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, zugAus, { passive: true });
+
+// ── Kamera verschieben: rechte Maustaste auf der Bühne halten und ziehen, auch auf den Griffen im Bild ──
+let schub = null, schubEnde = -1e3;
+const schubAus = (e) => {
+  if (!schub) return;
+  schub = null;
+  schubEnde = e.timeStamp;
+  A.regie.zieht = false;
+  A.schmutz = true;
+  W.classList.remove('dreht');
+};
+addEventListener('pointerdown', (e) => {
+  if (e.button !== 2 || !aufBuehne(e, 'button:not(.griff)')) return;
+  schub = { id: e.pointerId, x: e.clientX, y: e.clientY, los: false };
+  A.regie.schwung = 0;
+}, { passive: true });
+addEventListener('pointermove', (e) => {
+  if (e.pointerId !== schub?.id) return;
+  if (!(e.buttons & 2)) return schubAus(e); // Loslassen verpasst (außerhalb des Fensters, zweite Taste)
+  const dx = e.clientX - schub.x, dy = e.clientY - schub.y;
+  if (!schub.los) {
+    if (Math.hypot(dx, dy) < 3) return;
+    schub.los = A.regie.zieht = true;
+    W.classList.add('dreht');
+  }
+  schub.x = e.clientX;
+  schub.y = e.clientY;
+  if (!A.pause) A.beruehrt();
+  A.regie.schiebe(dx, dy);
+}, { passive: true });
+for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, schubAus, { passive: true });
+/* Das Kontextmenü käme beim Drücken (Linux, macOS) oder beim Loslassen (Windows) dazwischen; neben der Bühne öffnet es wie gewohnt */
+addEventListener('contextmenu', (e) => { if (zug || schub || e.timeStamp - schubEnde < 400) e.preventDefault(); });
 addEventListener('keydown', (e) => {
   if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey ||
     RUHIG ||
@@ -402,8 +435,8 @@ beiSprache(() => benenne(A.akt || 0));
 const schleier = $('.schleier'), wegBalken = $('.kopf .weg');
 let dicht = 0, wegWert = '';
 const leuchte = () => {
-  /* ganz nah ragt das Gerät hinter den Text: Schleier dichter */
-  const n = A.regie.quer ? Math.round(Math.max(klemm(-A.regie.zoom / 0.5), A.regie.kap[A.akt]?.dicht ?? 0) * 50) / 50 : 0;
+  /* ganz nah oder nach links geschoben ragt das Gerät hinter den Text: Schleier dichter */
+  const n = A.regie.quer ? Math.round(Math.max(klemm(-A.regie.zoom / 0.5), A.regie.links || 0, A.regie.kap[A.akt]?.dicht ?? 0) * 50) / 50 : 0;
   if (n !== dicht) schleier.style.setProperty('--dicht', dicht = n);
 };
 zeigeAktiv(0);
@@ -608,7 +641,7 @@ function standbild(dt) {
   }
   const R = A.regie,
     bewegt = Math.abs(R.soll() - R.g) > 1e-4 || A.hell !== (W.dataset.theme === 'light' ? 1 : 0) || R.zieht ||
-      Math.abs(R.dSoll - R.dreh) + Math.abs(R.nSoll - R.neig) + Math.abs(R.zSoll - R.zoom) > 3e-3 || Math.abs(+!!R.nah - R.nahK) > 1e-3 || !!R.start || R.rollt;
+      Math.abs(R.dSoll - R.dreh) + Math.abs(R.nSoll - R.neig) + Math.abs(R.zSoll - R.zoom) + R.vSoll.distanceTo(R.versatz) > 3e-3 || Math.abs(+!!R.nah - R.nahK) > 1e-3 || !!R.start || R.rollt;
   if (A.schmutz || bewegt) {
     A.schmutz = false;
     schritt(RUHIG || !bewegt ? 1e-3 : dt);

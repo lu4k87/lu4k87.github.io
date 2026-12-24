@@ -1,4 +1,4 @@
-// Regie: Stand je Kapitel, weiche Kamerafahrt, Drehen und Zoomen durch den Nutzer.
+// Regie: Stand je Kapitel, weiche Kamerafahrt, Drehen, Verschieben und Zoomen durch den Nutzer.
 // Breit führt die Zeit durch ein Kapitel (fahre), das Mausrad wechselt das Kapitel (app.js, rolle.js). Schmal führt das Scrollen, weil der Text unter der Bühne läuft.
 // Rechenmaß g = Weg in Bildschirmhöhen; die Seite scrollt breit unsichtbar mit, damit Text, Sprungmarken und Tastaturfokus stimmen.
 import * as THREE from 'three';
@@ -26,6 +26,8 @@ const lage = (o) => {
 const weite = (P) => Math.hypot(P.r, P.z);
 /** Zoom: Stufe je Raste des Mausrads · so nah bzw. fern an der nächsten bzw. weitesten Lage des Kapitels (Kapitel: zoom) */
 export const RASTE = 0.15, ZOOM = [0.6, 2.3], WEIT = 4.8;
+/** Verschieben: höchstens dieser Anteil des größten Abstands im Kapitel · so tief darf die Kamera dabei sinken (m über der Tischfläche) */
+const SCHUB = 0.35, TIEF = 0.06;
 const mischLage = (A, B, k) => {
   const wb = winkelnah(B.w, A.w), m = (a, b) => misch(a, b, k);
   return {
@@ -110,6 +112,8 @@ export class Regie {
     this.aktiv = -1;
     this.mx = this.my = 0;
     this.dreh = this.neig = this.dSoll = this.nSoll = this.schwung = 0;
+    this.vSoll = new V(); // vom Nutzer verschoben: Kamera samt Blickpunkt (m, Welt); versatz folgt vSoll
+    this.versatz = new V();
     this.lage = null;
     this.zZeit = 0.22;
     this.zoomAuf(0); // zoom, zSoll: Verhältnis zum Abstand der Kapitelansicht, logarithmisch: < 0 näher, > 0 weiter weg
@@ -344,12 +348,48 @@ export class Regie {
     this.zoomU = null;
     this.gerade(true);
   }
-  /** Drehung des Nutzers auf dem kürzesten Weg zurücknehmen */
+  /** Drehung (auf dem kürzesten Weg) und Versatz des Nutzers zurücknehmen */
   gerade(sofort) {
     const U = Math.PI * 2;
     this.dreh -= Math.round(this.dreh / U) * U;
     this.dSoll = this.nSoll = this.schwung = 0;
-    if (sofort) this.dreh = this.neig = this.drehV = this.neigV = 0;
+    this.vSoll.set(0, 0, 0);
+    if (!sofort) return;
+    this.dreh = this.neig = this.drehV = this.neigV = 0;
+    Object.assign(this.versatz, { x: 0, y: 0, z: 0, xV: 0, yV: 0, zV: 0 });
+  }
+  /** Rechte Maustaste: Kamera um dx, dy Pixel verschieben; was so weit weg ist wie der Blickpunkt, bleibt unter dem Zeiger */
+  schiebe(dx, dy) {
+    if (!this.pose) return;
+    const K = this.A.B.K, m = 2 * weite(this.pose) * Math.tan(K.fov * rad / 2) / this.Hv, q = this.vq ||= new V();
+    this.vSoll.addScaledVector(q.setFromMatrixColumn(K.matrixWorld, 0), -dx * m)
+      .addScaledVector(q.setFromMatrixColumn(K.matrixWorld, 1), dy * m);
+  }
+  /** Versatz O kürzen: Das Gerät bleibt in Reichweite, die Kamera über dem Boden und in den Wänden der Szene (k.raum wie in imRaum) */
+  halteNah(P, O) {
+    const k = this.kap[this.akt], b = k.o && k.raum, q = this.vq ||= new V(), p = this.vp ||= new V();
+    O.clampLength(0, this.weiten(k).fern * SCHUB);
+    this.ort(P, this.dreh, this.neig, q);
+    p.copy(q).add(O);
+    if (b && k.raumIn) [p, q].forEach((x) => k.raumIn.worldToLocal(x));
+    if (b) {
+      p.x = klemm(p.x, Math.min(b[0], q.x), Math.max(b[1], q.x));
+      p.y = klemm(p.y, Math.min(b[2], q.y), Math.max(b[3], q.y));
+      p.z = Math.min(p.z, Math.max(b[4], q.z));
+    }
+    p.z = Math.max(p.z, Math.min(TIEF, q.z));
+    if (b && k.raumIn) [p, q].forEach((x) => k.raumIn.localToWorld(x));
+    O.subVectors(p, q);
+  }
+  /** Lage P samt Versatz des Nutzers */
+  verschoben(P, dt) {
+    const S = this.vSoll, O = this.versatz;
+    if (!S.lengthSq() && O.lengthSq() < 1e-8) return P;
+    this.halteNah(P, S);
+    if (RUHIG) O.copy(S);
+    else for (const a of ['x', 'y', 'z']) feder(O, a, S[a], this.zieht ? 0.08 : 0.26, dt);
+    this.halteNah(P, O);
+    return { ...P, t: [P.t[0] + O.x, P.t[1] + O.y, P.t[2] + O.z] };
   }
   /** Erlaubter Zoom [nah, fern] als Logarithmus zum Abstand der Ansicht, bei der das Zoomen begann */
   grenzen(k) {
@@ -507,7 +547,10 @@ export class Regie {
   }
   /** Um wie viele Pixel das Bild nach rechts muss, damit kein Gerät in die Textspalte ragt (Kapitel-Feld rand = Zusatz als Anteil der freien Breite) */
   abstand(cam, W) {
-    const F = this.frei, p = this.hp ||= new V();
+    const F = this.frei, p = this.hp ||= new V(), O = this.versatz, bei = (q) => (q.project(cam).x * 0.5 + 0.5) * W;
+    /* Verschiebt der Nutzer das Bild, zählt der Platz ohne seinen Versatz; sonst rückte es ihm entgegen */
+    const weg = O.lengthSq() ? bei(p.copy(this.blick).sub(O)) - bei(p.copy(this.blick)) : 0;
+    this.links = klemm(weg / (W * 0.2)); // 1 = Gerät hinter den Text geschoben
     let s = 0;
     for (const k of this.kap) {
       const a = k.vorn;
@@ -515,8 +558,8 @@ export class Regie {
       let l = Infinity;
       for (const { kind, E } of a.punkte)
         if (kind.visible)
-          for (const q of E) l = Math.min(l, (p.copy(q).applyMatrix4(kind.matrixWorld).project(cam).x * 0.5 + 0.5) * W);
-      s = Math.max(s, k.te * klemm(F.x + (k.rand || 0) * F.w - l, 0, W * 0.12));
+          for (const q of E) l = Math.min(l, bei(p.copy(q).applyMatrix4(kind.matrixWorld)));
+      s = Math.max(s, k.te * klemm(F.x + (k.rand || 0) * F.w - l + weg, 0, W * 0.12));
     }
     return s;
   }
@@ -644,6 +687,7 @@ export class Regie {
     if (Math.abs(this.zSoll - this.zoom) < 1e-4 && Math.abs(this.zoomV) < 1e-3) this.zoom = this.zSoll;
     P = this.mitFlaeche(this.vorWand(this.herum(P)), dt);
     this.imRaum(P);
+    P = this.verschoben(P, dt);
     this.ort(P, this.dreh, this.neig, cam.position);
     this.auge = cam.position;
     this.blick ||= new V();

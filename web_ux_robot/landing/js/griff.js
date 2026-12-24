@@ -38,6 +38,7 @@ export class Griffe {
       o.halt?.(true);
     };
     b.addEventListener('pointerdown', (e) => {
+      if (e.button) return; // rechte Taste verschiebt die Kamera (app.js)
       const Z = this.naechster(G, e);
       if (Z.zieh || Z.halt) Z.nimm(e);
     });
