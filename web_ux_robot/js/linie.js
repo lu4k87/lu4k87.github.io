@@ -15,7 +15,7 @@
   const SEITEN = [
     { i: 'vorstellung', g: 0, u: ['../present_presentation.html'], n: ['Projektvorstellung', 'Project presentation'],
       a: ['Was UX\u00a0Robot kann und wie Mensch und KI sich die Steuerung teilen', 'What UX\u00a0Robot can do and how human and AI share control'] },
-    { i: 'poster', g: 0, u: ['../poster/poster_a2.pdf'], n: ['Poster A2', 'Poster A2'],
+    { i: 'poster', g: 0, u: ['../poster/poster.html'], n: ['Poster A2', 'Poster A2'],
       a: ['Das ganze Projekt auf einem Blatt, zum Drucken und Aushängen', 'The whole project on one sheet, to print and put up'] },
     { i: 'steuerwege', g: 1, u: ['../present_control_modes.html'], n: ['Steuerwege & Sicherheitskette', 'Control modes & safety chain'],
       a: ['Zehn Wege, den Arm zu steuern, und welche Schutzstufen dabei greifen', 'Ten ways to control the arm and the safeguards that apply'] },

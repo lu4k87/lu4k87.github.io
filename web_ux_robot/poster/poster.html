@@ -1,0 +1,128 @@
+<!doctype html>
+
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poster A2 · UX Robot</title>
+<link rel="stylesheet" href="../css/linie.css">
+<script src="../js/linie.js" data-seite="poster"></script>
+<style>
+/* Strecke: nummerierte Schritte eines Ablaufs, links was, rechts wie; bricht nach der Breite des Behälters um */
+.ab, .tafel, .zwei > * { container-type: inline-size; }
+.weg { display: grid; counter-reset: weg; }
+.weg > li { display: grid; grid-template-columns: 27px minmax(0, 1fr); gap: .3rem .9rem; padding-bottom: 1.25rem; position: relative; counter-increment: weg; }
+.weg > li:last-child { padding-bottom: 0; }
+.weg > li::before { content: counter(weg); display: grid; place-items: center; width: 27px; height: 27px; border: 1px solid var(--linie2); border-radius: 50%; font-size: var(--t1); font-weight: 600; line-height: 1; grid-row: 1 / span 2; }
+.weg > li:not(:last-child)::after { content: ""; position: absolute; left: 13px; top: 33px; bottom: 6px; width: 1px; background: var(--linie2); }
+.weg .was { display: flex; flex-wrap: wrap; gap: .1rem .6rem; align-items: baseline; align-content: start; }
+.weg .wie { grid-column: 2; display: grid; gap: .3rem; }
+.weg .orte { display: flex; flex-wrap: wrap; gap: .1rem 1.25rem; }
+.pruef { padding: 0 .4rem; border: 1px solid var(--linie2); border-radius: 4px; font-size: var(--t1); font-weight: 600; line-height: 1.5; }
+@container (min-width: 36rem) {
+  .weg > li { grid-template-columns: 27px 11rem minmax(0, 1fr); }
+  .weg > li::before { grid-row: 1; }
+  .weg .wie { grid-column: 3; }
+}
+/* Bild des Blatts links, Angaben rechts */
+.blatt-zeile { display: grid; gap: 1.5rem 2.5rem; align-items: start; }
+.blatt-zeile > div { display: grid; gap: 1rem; }
+.blatt-zeile h3 { margin-top: .75rem; }
+.blatt-bild { display: block; max-width: 34rem; }
+.blatt-bild img { width: 100%; border: 1px solid var(--linie); border-radius: var(--r); }
+.blatt-bild:hover img { border-color: var(--akzent); }
+@container (min-width: 44rem) { .blatt-zeile { grid-template-columns: minmax(0, 34rem) minmax(16rem, 1fr); } }
+@media print { .weg > li { break-inside: avoid; } .blatt-bild { max-width: 10cm; } }
+</style>
+</head>
+<body>
+<a class="sprung" href="#inhalt" data-en="Skip to content">Zum Inhalt</a>
+<header id="kopf"></header>
+
+<main id="inhalt" class="wrap blatt">
+  <div class="bahn-s"></div>
+  <div class="mitte">
+    <div class="anfang">
+      <div class="titel">
+        <h1>Poster A2</h1>
+        <p class="satz" data-en="The whole project on one sheet, to print and put up.">Das ganze Projekt auf einem Blatt, zum Drucken und Aushängen.</p>
+        <a class="knopf" data-ws-href="poster/poster_a2.pdf" target="_blank" rel="noopener" data-en="Open PDF">PDF öffnen</a>
+      </div>
+      <dl class="fakten">
+        <div><dt data-en="For">Für</dt><dd data-en="Poster session and notice board">Poster-Session und Aushang</dd></div>
+        <div><dt data-en="Scope">Umfang</dt><dd data-en="1 sheet, DIN A2">1 Blatt, DIN A2</dd></div>
+        <div><dt data-en="Needed first">Vorher nötig</dt><dd data-en="Nothing">Nichts</dd></div>
+        <div><dt data-en="Format">Format</dt><dd data-en="PDF, in German">PDF, auf Deutsch</dd></div>
+      </dl>
+    </div>
+
+    <section class="ab" id="vorschau">
+      <h2 data-en="Preview">Vorschau</h2>
+      <div class="blatt-zeile">
+        <a class="blatt-bild" data-ws-href="poster/poster_a2.pdf" target="_blank" rel="noopener"><img src="img/poster_a2.jpg" width="1191" height="1684" alt="Poster A2 von UX Robot: Kernmerkmale, Funktionsprinzip, Wer macht was, KI-Beispiel, Bedienung, Sicherheit und Evaluierung auf einem Blatt" data-en-alt="Poster A2 of UX Robot: key features, operating principle, who does what, AI example, operation, safety and evaluation on one sheet"></a>
+        <div>
+          <p data-en="Selecting the image opens the PDF in a new tab.">Ein Klick auf das Bild öffnet das PDF in einem neuen Tab.</p>
+          <h3 id="inhalt-blatt" data-en="On the sheet">Auf dem Blatt</h3>
+          <ol class="punkte">
+            <li data-en="Key features">Kernmerkmale</li>
+            <li data-en="Operating principle and division of tasks">Funktionsprinzip und Aufgabenteilung</li>
+            <li data-en="Example with the AI assistant">Beispiel mit dem KI-Assistenten</li>
+            <li data-en="Operation, safety and evaluation">Bedienung, Sicherheit und Evaluierung</li>
+            <li data-en="Status, outlook and contact">Stand, Ausblick und Kontakt</li>
+          </ol>
+          <h3 id="drucken" data-en="Printing">Drucken</h3>
+          <ul class="punkte">
+            <li data-en="&lt;b&gt;Size:&lt;/b&gt; DIN A2 portrait, 420 × 594&amp;nbsp;mm"><b>Größe:</b> DIN A2 hoch, 420 × 594&nbsp;mm</li>
+            <li data-en="&lt;b&gt;Scaling:&lt;/b&gt; 100&amp;nbsp;% (“Actual size”)"><b>Skalierung:</b> 100&nbsp;% („Tatsächliche Größe“)</li>
+            <li data-en="&lt;b&gt;Smaller:&lt;/b&gt; choose “Fit to page” for A3"><b>Kleiner:</b> für A3 „An Seite anpassen“ wählen</li>
+            <li data-en="&lt;b&gt;Language:&lt;/b&gt; German"><b>Sprache:</b> Deutsch</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="ab" id="kernmerkmale">
+      <h2 data-en="Key features">Kernmerkmale</h2>
+      <p data-en="Eight features in the same order as in the &lt;a data-ws-href=&quot;present_presentation.html#merkmale&quot;&gt;project presentation&lt;/a&gt;, from the Digital Twin to the replaceable modules.">Acht Merkmale in derselben Reihenfolge wie in der <a data-ws-href="present_presentation.html#merkmale">Projektvorstellung</a>, vom Digital Twin bis zu den tauschbaren Modulen.</p>
+    </section>
+
+    <section class="ab" id="funktionsprinzip">
+      <h2 data-en="Operating principle">Funktionsprinzip</h2>
+      <p data-en="One loop, the human decides. The &lt;span class=&quot;nb&quot;&gt;E-STOP&lt;/span&gt; works at every stage.">Ein Kreislauf, der Mensch entscheidet. Der <span class="nb">E-STOP</span> wirkt auf jeder Stufe.</p>
+      <ol class="weg">
+        <li><div class="was"><b data-en="Input">Eingeben</b><span class="klein" data-en="Human">Mensch</span></div><div class="wie"><p data-en="Six devices, ten control modes. Each person chooses the one that fits.">Sechs Geräte, zehn Steuerwege. Jede Person wählt den passenden Weg.</p></div></li>
+        <li><div class="was"><b data-en="Plan">Planen</b><span class="klein">System</span></div><div class="wie"><p data-en="MoveIt plans collision-free paths, the AI agent breaks tasks into skills.">MoveIt plant kollisionsfrei, der KI-Agent zerlegt Aufgaben in Skills.</p></div></li>
+        <li><div class="was"><b data-en="Preview">Vorschauen</b><span class="klein">System</span></div><div class="wie"><p data-en="The ghost in the Digital Twin shows the path before the motion.">Der Ghost im Digital Twin zeigt die Bahn vor der Fahrt.</p></div></li>
+        <li><div class="was"><b data-en="Confirm">Bestätigen</b><span class="klein" data-en="Human">Mensch</span></div><div class="wie"><p data-en="Planned paths run only after confirmation. Without an answer, the plan expires after 15&amp;nbsp;s.">Geplante Bahnen fahren erst nach der Bestätigung. Ohne Antwort verfällt der Plan nach 15&nbsp;s.</p></div></li>
+        <li><div class="was"><b data-en="Check">Prüfen</b><span class="klein">System</span></div><div class="wie"><p data-en="Depending on the path: control lock, watchdog, pre-check, floor guard or MoveIt.">Je nach Weg: Control-Lock, Watchdog, Vorprüfung, Bodenschutz oder MoveIt.</p></div></li>
+        <li><div class="was"><b data-en="Execute">Ausführen</b><span class="klein" data-en="Robot">Roboter</span></div><div class="wie"><p data-en="First in the robot simulation, then on real robot hardware.">Erst in der Roboter-Simulation, dann auf echter Roboter-Hardware.</p></div></li>
+      </ol>
+    </section>
+
+    <section class="ab" id="aufgabenteilung">
+      <h2 data-en="Who does what?">Wer macht was?</h2>
+      <p data-en="Three autonomy levels, switchable at any time. The first and the last word stay with the human, collision protection with the system.">Drei Autonomiestufen, jederzeit wechselbar. Das erste und das letzte Wort bleiben beim Menschen, der Kollisionsschutz beim System.</p>
+      <ul class="punkte">
+        <li data-en="&lt;b&gt;Manual:&lt;/b&gt; the human guides by gamepad, VR or jogging"><b>Manuell:</b> Der Mensch führt per Gamepad, VR oder Jogging</li>
+        <li data-en="&lt;b&gt;Assisted:&lt;/b&gt; the human points at the target, the system plans and drives"><b>Assistiert:</b> Der Mensch zeigt das Ziel, das System plant und fährt</li>
+        <li data-en="&lt;b&gt;Delegated:&lt;/b&gt; the human states the task, the AI agent plans the steps"><b>Delegiert:</b> Der Mensch sagt die Aufgabe, der KI-Agent plant die Schritte</li>
+      </ul>
+      <p data-en="Step by step: &lt;a data-ws-href=&quot;present_presentation.html#shared&quot;&gt;who does what in the project presentation&lt;/a&gt;.">Schritt für Schritt: <a data-ws-href="present_presentation.html#shared">Wer macht was in der Projektvorstellung</a>.</p>
+    </section>
+
+    <section class="ab" id="stand">
+      <h2 data-en="Status and outlook">Stand und Ausblick</h2>
+      <p data-en="ROS&amp;nbsp;2 Jazzy, MoveIt&amp;nbsp;2, YOLOv8 and Whisper run on one workstation.">ROS&nbsp;2 Jazzy, MoveIt&nbsp;2, YOLOv8 und Whisper laufen auf einer Workstation.</p>
+      <ul class="punkte">
+        <li data-en="&lt;b&gt;Done:&lt;/b&gt; ten control modes and the AI assistant with chat and plan"><b>Fertig:</b> zehn Steuerwege und der KI-Assistent mit Chat und Plan</li>
+        <li data-en="&lt;b&gt;In progress:&lt;/b&gt; learning from demonstration, i.e. record demos and train the AI with them"><b>In Arbeit:</b> Vorführen lernen, also Demos aufnehmen und die KI damit trainieren</li>
+        <li data-en="&lt;b&gt;Planned:&lt;/b&gt; user studies comparing the control modes and guidelines for robotics in companies"><b>Geplant:</b> Nutzerstudien zum Vergleich der Steuerwege und Leitfäden für Robotik in Unternehmen</li>
+      </ul>
+    </section>
+  </div>
+  <aside class="neben"></aside>
+</main>
+<footer id="fuss"></footer>
+<script>Linie.start();</script>
+</body>
+</html>
