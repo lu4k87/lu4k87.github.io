@@ -240,8 +240,10 @@ export class Regie {
     this.filter = ansatz(P, V);
     if (!Z) return { P, V, t: 0, dauer: 1.6 };
     const dw = Math.abs(winkelnah(Z.w, P.w) - P.w), weg = Math.hypot(Z.r - P.r, Z.z - P.z, ...Z.t.map((x, j) => x - P.t[j]));
-    return { P, V, t: 0, dauer: klemm(1.5 + 0.5 * weg + 0.45 * dw, 1.7, 3), hub: Z.hub ?? 0.1 };
+    return { P, V, t: 0, dauer: klemm(1.5 + 0.5 * weg + 0.45 * dw, 1.7, 3), hub: (Z.hub ?? 0.1) * klemm((weg + dw) / 0.6) }; // kein Bogen, wenn die Kamera schon dort steht
   }
+  /** Nachlauf des Endfilters (s): am Finger knapp, sonst lang */
+  filterzeit() { return this.zZeit < 0.2 || !this.quer ? 0.1 : 0.2; }
   /** Nach einem Schnitt: nichts von der alten Bewegung mitnehmen */
   sprung() {
     this.alt = this.tempo = this.schub = this.filter = null;
@@ -666,13 +668,15 @@ export class Regie {
       else {
         if (w) P = this.gezoomt(K[w.i], K[w.i].u) || P;
         const s = S.t * S.dauer, bogen = Math.sin(Math.PI * fahrt(S.t)) ** 2 * (S.hub || 0);
-        P = mischLage(S.V ? auslauf(S.P, S.V, (1 - Math.exp(-3 * s)) / 3) : S.P, P, fahrt(S.t));
+        /* Der Endfilter hinkt nach: Sein Ziel eilt um genau so viel voraus, dass die Kamera ihr Tempo ohne Ruck behält */
+        const n = Math.exp(-3 * s), T = this.filterzeit();
+        P = mischLage(S.V ? auslauf(S.P, S.V, (1 - n) / 3 + T * n * (1 - 0.75 * T)) : S.P, P, fahrt(S.t));
         P.r *= 1 + bogen;
         P.z += bogen * 0.5;
       }
     }
     if (RUHIG || !this.filter) this.filter = ansatz(P);
-    else P = schleife(this.filter, P, this.zZeit < 0.2 || !this.quer ? 0.1 : 0.2, dt); // am Finger knapp, sonst lang
+    else P = schleife(this.filter, P, this.filterzeit(), dt);
     const m = this.A.maus, ruhig = RUHIG ? 0 : 1;
     feder(this, 'mx', m.x * ruhig, 0.75, dt);
     feder(this, 'my', m.y * ruhig, 0.75, dt);

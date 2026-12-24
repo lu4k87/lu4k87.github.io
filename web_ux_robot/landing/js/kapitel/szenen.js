@@ -46,6 +46,8 @@ const OPT = {
   },
   labor: { himmel: [0.5, 0.52, 0.54], licht: { restDunkel: 0.40 } },
 };
+/** Stand der Welle, ab dem der neue Raum das Bild füllt (rund 1 m um den Arm): Dann wechselt das Licht */
+const LICHT = 0.4;
 const RADIUS = (e) => (e <= 0 ? 0 : e >= 1 ? 1e3 : 0.03 + 15 * e * e * e);
 export class Welten {
   constructor(A) {
@@ -83,7 +85,7 @@ export class Welten {
     const vor = E[0];
     uni.uWeg.value = nach_ > 0 ? 0 : RADIUS(vor);
     uni.uDa.value = nach_ > 0 ? RADIUS(nach_) : 1e3;
-    const buehne = vor < 1 || nach_ > 0;
+    let buehne = vor < 1 || nach_ > 0;
     B.buehne.visible = B.flur.visible = buehne;
     B.su.uDa.value = vor > 0.3 && nach_ < 0.6 ? 0 : 1;
     const sicht = new Map(), naechst = (i) => (i < n - 1 ? E[i + 1] : nach_);
@@ -94,20 +96,20 @@ export class Welten {
         v = naechst(i),
         neu = !i || WELT[REIHE[i - 1]][0] !== WELT[id][0],
         geht = i === n - 1 || WELT[REIHE[i + 1]][0] !== WELT[id][0];
-      if (e > 0.1) {
+      if (e > LICHT) {
         licht = WELT[id][0];
-        if (neu) dip = klemm(Math.abs(e - 0.1) / 0.14);
-      }
-      if (geht && e > 0.1 && v > 0 && v <= 0.1) dip = Math.min(dip, klemm((0.1 - v) / 0.07));
+        if (neu) dip = klemm((e - LICHT) / 0.14);
+      } else if (!i && e > 0) dip = klemm((LICHT - e) / 0.14);
+      if (geht && e > LICHT && v > 0 && v <= LICHT) dip = Math.min(dip, klemm((LICHT - v) / 0.14));
     });
     if (A.person) {
       const s = sicht.get('raum');
       A.person.r = s?.erst ? s.r : 0;
       A.person.i = s?.erst ? s.i : 0;
     }
-    if (nach_ > 0.1) {
+    if (nach_ > LICHT) {
       licht = null;
-      dip = klemm((nach_ - 0.1) / 0.14);
+      dip = klemm((nach_ - LICHT) / 0.14);
     }
     for (const p of this.da.keys()) {
       const w = this.liste?.get(p);
@@ -121,6 +123,13 @@ export class Welten {
       }
     }
     const w = licht && this.liste?.get(licht);
+    if (licht && !w) {
+      /* Halle noch nicht da oder nicht ladbar: Der Arm bleibt auf der Bühne statt im Leeren */
+      uni.uWeg.value = 0;
+      uni.uDa.value = 1e3;
+      B.buehne.visible = B.flur.visible = buehne = true;
+      B.su.uDa.value = 1;
+    }
     if (w && !w.karte) w.backeKarte();
     if (w) {
       B.weltlicht(w, dip);
@@ -129,12 +138,13 @@ export class Welten {
       this.akt = null;
       B.weltlicht(null);
     }
-    const d = !w && nach_ > 0 && nach_ < 1 ? 0.35 + 0.65 * dip : 1;
+    const d = !w && ((nach_ > 0 && nach_ < 1) || (vor > 0 && vor < 1)) ? 0.75 + 0.25 * dip : 1;
     if (d !== B.dip) {
       B.dip = d;
       if (!w) B.setzeHell(B.hell);
     }
     B.nach.himmelAus = !buehne;
+    B.raus = nach_ > 0;
   }
   /** Lichtkarten der geladenen Szenen im Voraus backen */
   async lichtkarten() { for (const w of this.liste?.values() || []) if (!w.karte) await w.karteVoraus(); }
@@ -522,6 +532,7 @@ export const sz_bau = {
   /* so lang, dass bis ZUR_WAND eine ganze Fliese liegt */
   dauer: 24,
   raum: [-1.6, 5.7, -7.65, 3.65, 5.6],
+  blende: true,
   ruhe: 0.2,
   ohneKlein: true,
   dreh: 0.6,

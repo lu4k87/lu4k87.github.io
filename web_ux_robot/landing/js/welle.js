@@ -24,7 +24,7 @@ export class Welle {
       uniforms: this.U,
       vertexShader: 'varying vec2 p; void main(){ p=(modelMatrix*vec4(position,1.)).xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: `varying vec2 p; uniform vec4 uW[${N}]; uniform vec3 uF,uB; uniform float uZeit,uHell,uWeg,uDa;
-      float raster(vec2 q,float s,float g){ vec2 f=(fract(q/s)-.5)*s; float w=length(fwidth(q))*.7; return (1.-smoothstep(g-w,g+w,length(f)))*clamp(s*.35/w,0.,1.); }
+      float raster(vec2 q,float s,float g){ vec2 f=(fract(q/s)-.5)*s; float w=length(fwidth(q))*.7; return (1.-smoothstep(g-w,g+w,length(f)))*(1.-smoothstep(.18,.5,w/s)); } /* Punkte feiner als das Bildraster ausblenden, sonst flimmern sie */
       void main(){ float r=length(p); if(r<uWeg||r>uDa) discard; float flut=0.,kante=0.;
         for(int i=0;i<${N};i++){ float t=uZeit-uW[i].z; if(uW[i].w<=0.||t<0.||t>${DAUER}.) continue; float d=t*.75-length(p-uW[i].xy),a=uW[i].w*(1.-smoothstep(1.2,3.2,t)); flut+=a*(d>0.?exp(-d*9.):exp(d*70.)); kante+=a*exp(-pow(d*90.,2.)); }
         float fein=raster(p,.0125,.0012),k=flut*(.9*fein+.05)+kante*.55;

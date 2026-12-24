@@ -164,9 +164,12 @@ export function geistStoff(f, k = 1) {
     transparent: true,
     depthWrite: false,
     depthFunc: THREE.LessEqualDepth,
+    polygonOffset: true, // steht der Arm genau an derselben Stelle, gewinnt er: sonst streiten beide Flächen und flimmern
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 400,
     uniforms: { uF: { value: f }, uK: { value: k }, uHell: uni.uHell, uZeit: uni.uZeit },
     vertexShader: 'varying vec3 n,p,w; void main(){ vec4 q=modelViewMatrix*vec4(position,1.); p=-q.xyz; n=normalMatrix*normal; w=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*q; }',
-    fragmentShader: `varying vec3 n,p,w; uniform vec3 uF; uniform float uK,uHell,uZeit; void main(){ float f=pow(1.-abs(dot(normalize(n),normalize(p))),1.8); float l=smoothstep(.5,.0,abs(fract(w.z*150.)-.5))*.12; float a=(.13+.75*f+l)*uK; gl_FragColor=vec4(uF*mix(.55+.9*f,.9,uHell),mix(a,min(1.,a*1.25),uHell));
+    fragmentShader: `varying vec3 n,p,w; uniform vec3 uF; uniform float uK,uHell,uZeit; void main(){ float f=pow(1.-abs(dot(normalize(n),normalize(p))),1.8); float l=smoothstep(.5,.0,abs(fract(w.z*150.)-.5))*.12*(1.-smoothstep(.2,.5,fwidth(w.z)*150.)); float a=(.13+.75*f+l)*uK; gl_FragColor=vec4(uF*mix(.55+.9*f,.9,uHell),mix(a,min(1.,a*1.25),uHell));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   }`
@@ -176,6 +179,7 @@ export async function geist(A, f) {
   const m = geistStoff(f),
     g = await ladeArm(A.basis, { weiss: m, ring: m, alu: m, glanz: m, silikon: m }),
     tief = tiefe(m.uniforms.uK);
+  Object.assign(tief, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 440 }); // knapp hinter der Farbe
   g.stoff = m;
   const alle = [];
   g.traverse((o) => {

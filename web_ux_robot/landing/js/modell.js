@@ -1,10 +1,12 @@
 // Lädt die kompakten Gerätedateien (json + bin) und baut daraus ein three.js-Objekt mit benannten Teilen
 import * as THREE from 'three';
 import { machStoff, bauTiefe } from './stoffe.js';
+import { nochmal } from './hilfe.js';
 import { laptopTasten, laptopSchrift } from './tastatur.js';
 const speicher = new Map(), wartet = new Map(), arbeiter = [];
 let nr = 0;
-export function auftrag(url) {
+export const auftrag = (url) => nochmal(() => auftragEinmal(url));
+function auftragEinmal(url) {
   if (arbeiter.length < 3) {
     const w = new Worker(new URL('./arbeiter.js', import.meta.url), { type: 'module' });
     w.onmessage = ({ data }) => {
@@ -12,11 +14,21 @@ export function auftrag(url) {
       wartet.delete(data.id);
       data.fehler ? nein(new Error(data.fehler)) : ja(data.K);
     };
+    /* Skript des Arbeiters nicht geladen oder abgestürzt: seine Aufträge melden sich sonst nie */
+    w.onerror = () => {
+      const i = arbeiter.indexOf(w);
+      if (i >= 0) arbeiter.splice(i, 1);
+      for (const [id, x] of wartet) if (x[2] === w) {
+        wartet.delete(id);
+        x[1](new Error('Arbeiter ausgefallen'));
+      }
+      w.terminate();
+    };
     arbeiter.push(w);
   }
   const w = arbeiter[nr % arbeiter.length], id = ++nr;
   return new Promise((ja, nein) => {
-    wartet.set(id, [ja, nein]);
+    wartet.set(id, [ja, nein, w]);
     w.postMessage({ id, url });
   });
 }

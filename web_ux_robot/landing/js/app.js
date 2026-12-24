@@ -15,7 +15,7 @@ import { Zeitband } from './band.js';
 import { zeigerring } from './zeigerring.js';
 import { bild as fadenBild } from './faden.js';
 import { uni as stoffUni } from './stoffe.js';
-import { RUHIG, T, setzeSprache, istEn, beiSprache, nach, stufe, winkelnah, klemm } from './hilfe.js';
+import { RUHIG, T, setzeSprache, istEn, beiSprache, nach, stufe, winkelnah, klemm, nochmal, pausiere } from './hilfe.js';
 import { Twin } from './twin.js';
 import { KAPITEL } from './kapitel/alle.js';
 
@@ -99,12 +99,19 @@ const kap = $$('section.kap').map(
 const zuKapitel = (i, weich = true) => {
   if (A.regie?.quer) {
     A.schmutz = true;
+    /* In und aus Hallen mit eigener Lage (Kapitel: blende) führt kein freier Flugweg: überblenden statt durch Wände und Säulen fahren */
+    const r = A.regie.akt;
+    if (weich && i !== r && kap.slice(Math.min(i, r), Math.max(i, r) + 1).some((k) => k.blende)) weich = false;
+    clearTimeout(A.schnitt);
+    A.sprung = null;
+    if (weich) W.classList.remove('schnitt', 'geschnitten'); // neue Fahrt mitten in der Abblende: Bild wieder aufhellen
     if (weich || !A.gestartet || RUHIG || A.pause) A.regie.fahre(i, weich);
     else {
       /* weiter Sprung: abblenden, umsetzen, aufblenden */
       W.classList.add('schnitt', 'geschnitten');
-      clearTimeout(A.schnitt);
+      A.sprung = i;
       A.schnitt = setTimeout(() => {
+        A.sprung = null;
         A.regie.fahre(i, false);
         A.regie.start = null;
         requestAnimationFrame(() => W.classList.remove('schnitt'));
@@ -113,7 +120,7 @@ const zuKapitel = (i, weich = true) => {
     }
     return;
   }
-  const y = A.regie ? A.regie.ruhe(i) : kap[i].el.offsetTop;
+  const y = A.regie && !A.aus ? A.regie.ruhe(i) : kap[i].el.offsetTop;
   scrollTo({ top: y, behavior: weich && !RUHIG ? 'smooth' : 'instant' });
 };
 document.addEventListener('click', (e) => {
@@ -364,8 +371,8 @@ for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => {
 }, { passive: true });
 /** d Kapitel vor oder zurück; Nachbarn mit sichtbarer Fahrt, weiter weg mit Schnitt */
 const blaettern = (d) => {
-  const i = klemm((A.regie.weiter?.i ?? A.regie.akt) + d, 0, kap.length - 1);
-  if (i === (A.regie.weiter?.i ?? A.regie.akt)) return;
+  const von = A.sprung ?? A.regie.weiter?.i ?? A.regie.akt, i = klemm(von + d, 0, kap.length - 1); // A.sprung: Ziel einer Abblende, die gerade läuft
+  if (i === von) return;
   zuKapitel(i, Math.abs(d) < 2);
   history.replaceState(null, '', i ? '#' + kap[i].id : location.pathname + location.search);
 };
@@ -437,9 +444,24 @@ function werte(dt) {
 }
 
 // ── Start ──
+/* Bilder und Figur: Ein Netzaussetzer darf kein Kapitel kosten (Gerätedateien: modell.js) */
+const einmal = THREE.Loader.prototype.loadAsync;
+THREE.Loader.prototype.loadAsync = function(...x) { return nochmal(() => einmal.apply(this, x)); };
 const neuMessen = () => {
-  const c = $('#buehne'), r = c.parentElement.getBoundingClientRect();
-  A.regie.messen();
+  if (A.aus) return;
+  const c = $('#buehne'), r = c.parentElement.getBoundingClientRect(), R = A.regie, quer = R.quer, i = R.weiter?.i ?? R.akt ?? 0, u = R.unterwegs() ? 0.3 : kap[i].u || 0;
+  R.messen();
+  /* Handy oder Tablet gedreht: Alle Texte sind anders hoch, dieselbe Scrollhöhe läge in einem anderen Kapitel */
+  if (A.gestartet && A.breite !== innerWidth && !(quer && R.quer)) {
+    if (R.quer) R.halte(i, u);
+    else {
+      R.weiter = null;
+      scrollTo({ top: R.ruhe(i, u), behavior: 'instant' });
+    }
+    R.sollY = null;
+    R.g = R.soll();
+  }
+  A.breite = innerWidth;
   A.dpr = Math.min(devicePixelRatio || 1, 2) * A.feinheit;
   const px = r.width * r.height * A.dpr * A.dpr, max = 5.2e6 * (A.B.guete > 1 ? 1 : 0.4);
   if (px > max) A.dpr *= Math.sqrt(max / px);
@@ -479,7 +501,18 @@ const baue = (k) => (k.bauen ||= (async () => {
     k.neu = H.neu.map((x) => x[0]);
     await A.B.waerme(k.neu);
     await A.welten?.lichtkarten();
+    const sichtbar = A.gestartet && A.regie.akt === k.i && !RUHIG && !A.sprung;
+    if (sichtbar) {
+      /* Das Kapitel steht schon im Bild (Sprung während des Ladens): einblenden statt aufspringen */
+      W.classList.add('schnitt', 'geschnitten');
+      await pausiere(150);
+    }
     H.los(true);
+    if (sichtbar) {
+      requestAnimationFrame(() => W.classList.remove('schnitt'));
+      clearTimeout(A.schnitt);
+      A.schnitt = setTimeout(() => W.classList.remove('geschnitten'), 600);
+    }
     o.bild?.({ x: -1, u: 0, e: 0, te: 0, aktiv: false, dt: 0, t: A.zeit });
     k.o = o;
   } catch (e) {
@@ -509,7 +542,9 @@ async function start() {
   // erst nach der Bühne anmelden: three.js und das Umgebungslicht müssen vor nachVerlust() wieder stehen, sonst bleibt der Arm in den Szenen schwarz
   for (const n of ['webglcontextlost', 'webglcontextrestored']) flaeche.addEventListener(n, () => {
     (A.verlust ||= []).push(n.slice(12));
+    clearTimeout(A.warteBild);
     if (n.endsWith('restored')) nachVerlust();
+    else A.warteBild = setTimeout(ohne3d, 6000); // Der Browser gibt die Grafik nicht zurück: Standbilder statt leerer Bühne
   });
   A.S = B.dinge;
   A.akzent = farbe('akzent');
@@ -579,8 +614,10 @@ async function start() {
 
 /** Kein 3D möglich: Text und Standbilder bleiben, Bedienelemente ohne Wirkung werden abgeschaltet */
 function ohne3d() {
-  A.anhalten = true;
-  W.classList.remove('live', 'bereit');
+  const hier = A.regie && A.gestartet ? kap[A.regie.akt] : null;
+  A.anhalten = A.aus = true;
+  if (A.regie) A.regie.quer = false; // Rad, Tasten und Finger gehören wieder dem Browser
+  W.classList.remove('live', 'bereit', 'fuehrt', 'schnitt', 'geschnitten', 'ruht', 'estop', 'zeigt');
   W.classList.add('ohne3d');
   $$('img[data-src]').forEach((i) => {
     i.src = i.dataset.src;
@@ -590,6 +627,7 @@ function ohne3d() {
     b.disabled = true;
   });
   for (const t of $$('.text')) t.removeAttribute('style');
+  if (hier?.i) hier.el.scrollIntoView();
 }
 
 // ── Bildschleife ──
@@ -666,6 +704,7 @@ function schritt(dt, zeichne = true) {
     A.hell = ziel > A.hell ? Math.min(ziel, A.hell + d) : Math.max(ziel, A.hell - d);
     B.setzeHell(A.hell);
   }
+  const schaltet = A.hell !== ziel; // Hell/Dunkel hat seinen eigenen Verlauf
   R.schritt(dt);
   if (R.akt !== A.akt) {
     const v = kap[A.akt], n = kap[R.akt];
@@ -709,6 +748,7 @@ function schritt(dt, zeichne = true) {
   A.welten?.bild(dt);
   if (A.immer) for (const f of A.immer) f(dt);
   A.kegel?.(dt);
+  B.lichtNach(RUHIG || schaltet ? 0 : dt);
   A.welle.bild();
   if (!n.o?.fuehrt) ruhelage(dt);
   F.schritt(dt);
@@ -840,7 +880,7 @@ function guete(dt) {
     takt = zeiten[5] > m * 0.9 && zeiten[44] < m * 1.1; /* Median: einzelne Aussetzer beim Laden kosten keine Schärfe */
   zeiten = [];
   if (A.festeGuete || A.zeit < 4 || A.zeit < G.ruhe) return;
-  if (m > 0.0245) {
+  if (m > (A.alles ? 0.0245 : 0.045)) { // beim Laden stockt es kurz: Dafür die Schärfe nicht hin und her schalten
     if (G.stufe === STUFEN.length - 1) {
       if (A.alles && m > G.erst * 0.85) {
         A.festeGuete = takt;

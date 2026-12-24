@@ -18,6 +18,7 @@ export class Nach {
     this.szene.depthTexture = new THREE.DepthTexture(8, 8, THREE.UnsignedIntType);
     this.halb = T();
     this.weich = T();
+    this.glatt = T();
     this.kette = Array.from({ length: 6 }, () => T());
     this.auf = Array.from({ length: 5 }, () => T());
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
@@ -38,10 +39,15 @@ export class Nach {
       float tiefe(vec2 a){ float z=texture2D(d,a).r; return nf.x*nf.y/(nf.y-z*(nf.y-nf.x)); }
       void main(){ vec3 c=vec3(0.); float w=0.; for(int i=0;i<4;i++){ vec2 a=u+px*(vec2(i&1,i>>1)-.5); vec3 s=min(texture2D(t,a).rgb,vec3(14.)); float g=1./(1.+max(s.r,max(s.g,s.b))*.35); c+=s*g; w+=g; } float z=tiefe(u); float k=clamp(blende*(z-fokus)/max(z,.01),0.,maxc); gl_FragColor=vec4(c/w,k); }`);
     this.mDof = S(
-      { t: { value: null }, seite: { value: 1 }, maxc: { value: 0.012 }, saat: { value: 0 } },
-      `varying vec2 u; uniform sampler2D t; uniform float seite,maxc,saat;
-      void main(){ vec4 m=texture2D(t,u); vec3 c=m.rgb; float w=1.; float a0=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233))+saat)*43758.5453)*6.2832;
+      { t: { value: null }, seite: { value: 1 }, maxc: { value: 0.012 } },
+      `varying vec2 u; uniform sampler2D t; uniform float seite,maxc;
+      void main(){ vec4 m=texture2D(t,u); vec3 c=m.rgb; float w=1.; ivec2 g=ivec2(gl_FragCoord.xy)&3; float a0=float(((g.x+4*g.y)*7)&15)*.392699;
         for(int i=0;i<44;i++){ float r=sqrt((float(i)+.5)/44.)*maxc; float a=float(i)*2.39996+a0; vec2 o=vec2(cos(a)/seite,sin(a))*r; vec4 s=texture2D(t,u+o); float k=s.a; if(k>m.a) k=clamp(k,0.,m.a*2.); float g=smoothstep(r-maxc*.07,r+maxc*.07,k); c+=mix(c/w,s.rgb,g); w+=1.; } gl_FragColor=vec4(c/w,m.a); }`);
+    /* Drehung der Abtastung wiederholt sich alle 4 Bildpunkte; dieses Fenster mittelt genau darüber: kein Korn, das bei Bewegung krabbelt */
+    this.mGlatt = S(
+      { t: { value: null }, px: { value: new THREE.Vector2() } },
+      `varying vec2 u; uniform sampler2D t; uniform vec2 px;
+      void main(){ vec4 m=texture2D(t,u); vec3 c=vec3(0.); float w=0.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec4 s=texture2D(t,u+px*vec2(x,y)*1.3333); float g=(x==0?1.:1.5)*(y==0?1.:1.5)*(clamp(s.a/max(m.a,1e-5),0.,1.)+1e-3); c+=s.rgb*g; w+=g; } gl_FragColor=vec4(c/w,m.a); }`);
     this.mAb = S(
       { t: { value: null }, px: { value: new THREE.Vector2() }, schwelle: { value: 0 } },
       `varying vec2 u; uniform sampler2D t; uniform vec2 px; uniform float schwelle;
@@ -71,7 +77,8 @@ export class Nach {
       },
       `varying vec2 u; uniform sampler2D t,w,b,d; uniform vec2 nf; uniform float fokus,blende,maxc,glueh,vig,korn,zeit,rot,blass; uniform vec3 abd;
       float tiefe(vec2 a){ float z=texture2D(d,a).r; return nf.x*nf.y/(nf.y-z*(nf.y-nf.x)); }
-      void main(){ vec3 c=texture2D(t,u).rgb; float z=tiefe(u); float k=clamp(blende*(z-fokus)/max(z,.01),0.,maxc); vec4 q=texture2D(w,u); c=mix(c,q.rgb,smoothstep(.0006,.0026,max(k,0.))); c+=texture2D(b,u).rgb*glueh;
+      float scharf(vec2 a){ float z=tiefe(a); return smoothstep(.0006,.0026,clamp(blende*(z-fokus)/max(z,.01),0.,maxc)); } /* über Nachbarn gemittelt: Kanten zwischen scharf und unscharf bleiben glatt */
+      void main(){ vec3 c=texture2D(t,u).rgb; vec4 q=texture2D(w,u); if(blende>0.){ vec2 p=.75/vec2(textureSize(t,0)); float m=scharf(u)*.2; for(int i=0;i<4;i++) m+=scharf(u+p*(vec2(i&1,i>>1)*2.-1.))*.2; c=mix(c,q.rgb,m); } c+=texture2D(b,u).rgb*glueh;
         vec2 e=u-.5; float v=1.-vig*smoothstep(.12,.62,dot(e,e)*1.6); c*=v; c=mix(c,vec3(c.r*.9+.10*rot,c.g*.55,c.b*.55),rot*smoothstep(.10,.42,dot(e,e))); c=mix(c,abd,blass); gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -93,6 +100,7 @@ export class Nach {
     this.szene.setSize(w, h);
     this.halb.setSize(w >> 1, h >> 1);
     this.weich.setSize(w >> 1, h >> 1);
+    this.glatt.setSize(w >> 1, h >> 1);
     this.kette.forEach((k, i) => k.setSize(Math.max(2, w >> (i + 2)), Math.max(2, h >> (i + 2))));
     this.auf.forEach((k, i) => k.setSize(Math.max(2, w >> (i + 2)), Math.max(2, h >> (i + 2))));
   }
@@ -119,6 +127,9 @@ export class Nach {
       D.t.value = this.halb.texture;
       D.seite.value = w / h;
       this.lauf(this.mDof, this.weich);
+      this.mGlatt.uniforms.t.value = this.weich.texture;
+      this.mGlatt.uniforms.px.value.set(1 / this.weich.width, 1 / this.weich.height);
+      this.lauf(this.mGlatt, this.glatt);
     }
     let q = this.halb;
     const A = this.mAb.uniforms;
@@ -138,7 +149,7 @@ export class Nach {
       q = this.auf[i];
     }
     E.t.value = this.szene.texture;
-    E.w.value = unscharf ? this.weich.texture : this.halb.texture;
+    E.w.value = unscharf ? this.glatt.texture : this.halb.texture;
     E.b.value = this.auf[0].texture;
     E.glueh.value = this.glueh;
     E.vig.value = this.vig;

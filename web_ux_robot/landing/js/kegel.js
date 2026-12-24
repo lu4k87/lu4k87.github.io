@@ -41,7 +41,7 @@ export function kegel(A) {
   let k = 0;
   return (dt) => {
     const n = A.regie.kap[A.akt];
-    k = nach(k, B.mitWelt || !B.buehne.visible ? 0 : 1, 3.2, dt);
+    k = nach(k, (B.mitWelt && !B.raus) || !B.buehne.visible ? 0 : 1, B.raus && k < 0.9 ? 6 : 3.2, dt); // raus: schon angehen, während sich die Halle auflöst
     const stark = k * (1 - 0.7 * B.hell); // im hellen Licht nur angedeutet, sonst würde die Bühne grau
     if (Math.abs(stark - B.kegel) > 1e-5) {
       B.kegel = stark;

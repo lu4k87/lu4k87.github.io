@@ -7,7 +7,7 @@ import { handStoff } from './hand.js';
 import { ladeTouch } from './touch.js';
 import { PLATZ } from './auftritt.js';
 import { tiefe } from './stoffe.js';
-import { feder, klemm, misch, nach, stufe, winkelnah, rad, RUHIG } from './hilfe.js';
+import { feder, klemm, misch, nach, stufe, winkelnah, rad, RUHIG, holeJson } from './hilfe.js';
 const V = THREE.Vector3, GR = 180 / Math.PI, MONO = '"JetBrains Mono", ui-monospace, monospace', SANS = '"Plus Jakarta Sans", system-ui, sans-serif';
 const lade = (A, n) => new THREE.TextureLoader().loadAsync(A.basis + (A.handy ? 'ui/klein/' : 'ui/') + n + '.webp').then((t) => {
   t.colorSpace = THREE.SRGBColorSpace;
@@ -328,7 +328,7 @@ function achsenkreuz(L, bilder) {
 }
 /** Oberfläche am PC während der Gestensteuerung · H Handmodell · kneif() 0…1 · an() gekuppelt */
 export async function gestenFenster(A, kap, { H, kneif, an, da }) {
-  const F = A.F, L = await fetch(A.basis + 'ui/leap.json').then((r) => r.json()), ui = document.createElement('div'), b = A.basis + (A.handy ? 'ui/klein/' : 'ui/');
+  const F = A.F, L = await holeJson(A.basis + 'ui/leap.json'), ui = document.createElement('div'), b = A.basis + (A.handy ? 'ui/klein/' : 'ui/');
   ui.className = 'fenster-ui';
   ui.dataset.auditIgnore = ''; /* verkleinertes Bild einer Oberfläche: Schriftgrößen zählen nicht als Seitentext, lesbar per „Fenster vergrößern“ */
   const milch = (n) => `<div class="milch" style="left:${L[n][0] * 100}%;top:${L[n][1] * 100}%;width:${L[n][2] * 100}%;height:${L[n][3] * 100}%"></div>`;

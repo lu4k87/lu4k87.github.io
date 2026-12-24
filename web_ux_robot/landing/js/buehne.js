@@ -13,6 +13,18 @@ export const MASS = {
   plaetze: 12
 };
 const C = (h) => new THREE.Color(h), V3 = THREE.Vector3;
+/* Schattenrand: three.js streut 5 Proben je Bildpunkt zufällig; das Korn klebt am Bildschirm und krabbelt bei jeder Kamerafahrt über die Flächen.
+   Hier 12 feste Proben: weicher Rand ohne Korn */
+{
+  const n = 'shadowmap_pars_fragment', alt = THREE.ShaderChunk[n],
+    neu = alt.replace(/float phi = interleavedGradientNoise\( gl_FragCoord\.xy \) \* PI2;\s*shadow = \([\s\S]*?\) \* 0\.2;/g,
+      'shadow = 0.; for ( int i = 0; i < 12; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 12, 0. ) * radius, shadowCoord.z ) ); shadow /= 12.;')
+      /* Nur die Sonne wirft Schatten, aber three.js und die eigenen Stoffe (getShadowMask) fragen je Bildpunkt beide: einmal rechnen, merken */
+      .replace(/(float getShadow\( sampler2DShadow[^{]*\{)/, 'float gSchatten = -1.;\n$1 if ( gSchatten >= 0. ) return gSchatten;')
+      .replace('shadow /= 12.;', 'shadow /= 12.; gSchatten = mix( 1.0, shadow, shadowIntensity );');
+  if (neu === alt) console.warn('Schattenfilter: three.js geändert, Austausch greift nicht');
+  THREE.ShaderChunk[n] = neu;
+}
 export const PAL = {
   dunkel: {
     grund: C('#0d0f11'),
@@ -87,6 +99,13 @@ const spiegelU = { tSpiegel: { value: null }, uSm: { value: new THREE.Matrix4() 
 function drehkoerper(profil, n = 256) {
   const g = new THREE.LatheGeometry(profil.map(([r, z]) => new THREE.Vector2(r, z)).reverse(), n);
   g.rotateX(Math.PI / 2);
+  /* LatheGeometry mittelt die Normalen über die Fase: Ebene Flächen wären schief beleuchtet, je Dreieck anders */
+  const p = g.attributes.position, q = g.attributes.normal, j = profil.length;
+  const eben = (a, b) => b && Math.abs(a[1] - b[1]) < 1e-6 && Math.abs(a[0] - b[0]) > 0.01, P = profil.slice().reverse();
+  for (let i = 0; i < p.count; i++) {
+    const k = i % j;
+    if (eben(P[k], P[k - 1]) || eben(P[k], P[k + 1])) q.setXYZ(i, 0, 0, Math.sign(q.getZ(i)) || 1);
+  }
   return g;
 }
 function ringprofil(a, b, oben, dicke, f = 0.0022) {
@@ -125,10 +144,10 @@ function metall(o, muster) {
     Object.assign(s.uniforms, uni, spiegelU, m.userData.u, { uGravur: { value: farbe('gravur') } });
     s.vertexShader = s.vertexShader.replace(
       '#include <common>',
-      '#include <common>\nvarying vec3 vO; varying vec3 vNo; varying vec3 vWm;'
+      '#include <common>\nvarying vec3 vO; varying vec3 vNo; varying vec3 vWm; varying vec3 vRund;'
     ).replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\nvO=position; vNo=normal; vWm=(modelMatrix*vec4(position,1.)).xyz;'
+      '#include <begin_vertex>\nvRund=normalMatrix*vec3(-position.y,position.x,0.); vO=position; vNo=normal; vWm=(modelMatrix*vec4(position,1.)).xyz;'
     );
     s.fragmentShader = s.fragmentShader.replace(
       '#include <shadowmap_pars_fragment>',
@@ -136,7 +155,7 @@ function metall(o, muster) {
     ).replace(
       '#include <common>',
       `#include <common>
-      varying vec3 vO; varying vec3 vNo; varying vec3 vWm; uniform sampler2D tSpiegel; uniform mat4 uSm; uniform float uSpiegel; uniform vec3 uGravur,uAkzent; uniform float uDreh,uPuls,uGlimm,uHell,uZeit,uWeg,uDa; float gGl=0.;
+      varying vec3 vO; varying vec3 vNo; varying vec3 vWm; varying vec3 vRund; uniform sampler2D tSpiegel; uniform mat4 uSm; uniform float uSpiegel; uniform vec3 uGravur,uAkzent; uniform float uDreh,uPuls,uGlimm,uHell,uZeit,uWeg,uDa; float gGl=0.;
       float str(float x,float b,float w){ return 1.-smoothstep(b-w,b+w,abs(x)); }
       float teil(float a,float n,float r,float b,float px){ float t=a*n/6.2831853; float d=abs(fract(t+.5)-.5)/n*6.2831853*r; return 1.-smoothstep(b-px*.6,b+px*.6,d); }
       float zone(float r,float a,float b,float px){ return smoothstep(a-px,a+px,r)*(1.-smoothstep(b-px,b+px,r)); }`)
@@ -152,14 +171,17 @@ function metall(o, muster) {
       #endif
       }
       float dst=1./(1.+px*260.); g=clamp(g,0.,1.); diffuseColor.rgb=mix(diffuseColor.rgb,uGravur*mix(.9,.35,uHell),g*mix(.62,.85,uHell)*mix(.55,1.,dst)); gGl=g; }`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n { float r=length(vO.xy); float px=length(fwidth(vO.xy)); float b=mix(fract(sin(floor(r*2600.)*78.233)*43758.5453),.5,smoothstep(.00012,.00045,px)); roughnessFactor*=.90+.20*b; roughnessFactor=mix(roughnessFactor,.75,gGl*.6); }')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n { float r=length(vO.xy); float px=length(fwidth(vO.xy)); float b=mix(fract(sin(floor(r*2600.)*78.233)*43758.5453),.5,smoothstep(.00006,.0002,px)); roughnessFactor*=.90+.20*b; roughnessFactor=mix(roughnessFactor,.75,gGl*.6); }')
+      /* Schliff läuft im Kreis. three.js schätzt die Richtung sonst je Dreieck aus den Texturkoordinaten: Zacken, die mit der Kamera wandern */
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+      { vec3 ta=vRund-dot(vRund,normal)*normal+vec3(1e-6,0.,0.); material.anisotropyT=normalize(ta); material.anisotropyB=normalize(cross(normal,material.anisotropyT)); }`)
       .replace('#include <opaque_fragment>', `
       { float sch=1.; 
       #ifdef USE_SHADOWMAP
         sch=getShadowMask();
       #endif
         outgoingLight*=mix(1.,sch,mix(.42,.46,uHell));
-        if(uSpiegel>0.&&vNo.z>.9){ vec2 rd=normalize(vWm.xy+1e-5); vec4 sp=vec4(0.); float w=0.,j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); for(int i=0;i<11;i++){ float o=(float(i)-5.+j-.5)/5.; vec4 q=uSm*vec4(vWm.xy+rd*o*.055,0.,1.); float g=exp(-o*o*2.6); vec4 t=textureLod(tSpiegel,q.xy/q.w,1.6); sp+=vec4(min(t.rgb,vec3(3.)),t.a)*g; w+=g; } sp/=w; float f=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.); outgoingLight=outgoingLight*(1.-sp.a*mix(.62,.40,uHell))+sp.rgb*mix(.105+.30*f,.16+.25*f,uHell)*uSpiegel; }
+        if(uSpiegel>0.&&vNo.z>.9){ vec2 rd=normalize(vWm.xy+1e-5); vec4 sp=vec4(0.); float w=0.; vec4 q0=uSm*vec4(vWm.xy,0.,1.),q1=uSm*vec4(vWm.xy+rd*.011,0.,1.); float lod=clamp(log2(length((q1.xy/q1.w-q0.xy/q0.w)*vec2(textureSize(tSpiegel,0)))+.01),1.6,5.); /* Unschärfe so groß wie der Abstand der Abtastungen: glatt ohne Zufallskorn, das bei Bewegung flimmert */ for(int i=0;i<11;i++){ float o=(float(i)-5.)/5.; vec4 q=uSm*vec4(vWm.xy+rd*o*.055,0.,1.); float g=exp(-o*o*2.6); vec4 t=textureLod(tSpiegel,q.xy/q.w,lod); sp+=vec4(min(t.rgb,vec3(3.)),t.a)*g; w+=g; } sp/=w; float f=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.); outgoingLight=outgoingLight*(1.-sp.a*mix(.62,.40,uHell))+sp.rgb*mix(.105+.30*f,.16+.25*f,uHell)*uSpiegel; }
         outgoingLight+=uAkzent*(uGlimm*gGl+uPuls)*mix(1.,.4,uHell); }
       #include <opaque_fragment>`);
   };
@@ -270,7 +292,7 @@ export class Buehne {
     k.castShadow = true;
     k.shadow.mapSize.set(2048, 2048);
     k.shadow.radius = 5;
-    k.shadow.normalBias = 0.0035;
+    k.shadow.normalBias = 0.006;
     k.shadow.bias = -0.0002;
     Object.assign(k.shadow.camera, { left: -1.25, right: 1.25, top: 1.25, bottom: -1.25, near: 0.8, far: 6.5 });
     const g = this.gegen = new THREE.DirectionalLight(0xbfe9ff, 0.9);
@@ -446,25 +468,43 @@ export class Buehne {
     const t = Math.abs(h - 0.5) * 2;
     const k = this.kegel; // Lichtkegel (kegel.js): 1 = an, das übrige Licht tritt zurück
     this.umlicht = (h > 0.5 ? 0.92 : 1) * (0.25 + 0.75 * t);
-    this.S.environmentIntensity = this.umlicht * this.dip * (1 - 0.5 * k);
-    this.sonne.intensity = THREE.MathUtils.lerp(2.1, 2.5, h) * (0.3 + 0.7 * t) * (1 - 0.86 * k);
-    this.gegen.intensity = THREE.MathUtils.lerp(0.9, 0.3, h) * (1 - 0.6 * k);
-    this.nach.vig = THREE.MathUtils.lerp(0.34, 0.06, h) + 0.14 * k;
-    this.nach.glueh = THREE.MathUtils.lerp(0.16, 0.02, h);
-    this.nach.schwelle = THREE.MathUtils.lerp(0.95, 1.6, h);
+    const { lerp } = THREE.MathUtils;
+    this.soll = {
+      um: this.umlicht * this.dip * (1 - 0.5 * k),
+      sonne: lerp(2.1, 2.5, h) * (0.3 + 0.7 * t) * (1 - 0.86 * k),
+      gegen: lerp(0.9, 0.3, h) * (1 - 0.6 * k),
+      vig: lerp(0.34, 0.06, h) + 0.14 * k,
+      glueh: lerp(0.16, 0.02, h),
+      schwelle: lerp(0.95, 1.6, h)
+    };
+    if (!this.ist) this.lichtNach();
     this.nach.korn = THREE.MathUtils.lerp(0.016, 0.008, h);
+  }
+  /** Lichtstärken weich zum Soll: Beim Wechsel Bühne – Halle – Halle springt sonst die Helligkeit in einem einzigen Bild. Ohne dt sofort */
+  lichtNach(dt) {
+    const k = dt ? 1 - Math.exp(-9 * dt) : 1, I = this.ist ||= { ...this.soll };
+    for (const n in I) I[n] += (this.soll[n] - I[n]) * k;
+    this.S.environmentIntensity = I.um;
+    this.sonne.intensity = I.sonne;
+    this.gegen.intensity = I.gegen;
+    this.nach.vig = I.vig;
+    this.nach.glueh = I.glueh;
+    this.nach.schwelle = I.schwelle;
   }
   /** Licht der aktiven Szene (oder null = Bühne); k 0…1 dämpft den Wechsel der Lichtkarte */
   weltlicht(w, k = 1) {
-    const h = this.hell, t = 0.35 + 0.65 * k;
+    const h = this.hell, t = 0.75 + 0.25 * k, { lerp } = THREE.MathUtils;
     if (w) {
       this.S.environment = w.karte;
-      this.S.environmentIntensity = this.umlicht = THREE.MathUtils.lerp(w.umDunkel, w.umHell, h) * t;
-      this.sonne.intensity = THREE.MathUtils.lerp(w.sonneDunkel, w.sonneHell, h) * t;
-      this.gegen.intensity = 0;
-      this.nach.vig = THREE.MathUtils.lerp(0.34, 0.06, h);
-      this.nach.schwelle = THREE.MathUtils.lerp(1.0, 1.35, h);
-      this.nach.glueh = THREE.MathUtils.lerp(0.14, 0.05, h);
+      this.umlicht = lerp(w.umDunkel, w.umHell, h) * t;
+      this.soll = {
+        um: this.umlicht,
+        sonne: lerp(w.sonneDunkel, w.sonneHell, h) * t,
+        gegen: 0,
+        vig: lerp(0.34, 0.06, h),
+        schwelle: lerp(1.0, 1.35, h),
+        glueh: lerp(0.14, 0.05, h)
+      };
       this.mitWelt = true;
     } else if (this.mitWelt) {
       this.mitWelt = false;

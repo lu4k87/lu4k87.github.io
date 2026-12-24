@@ -1,6 +1,7 @@
 // Hand als Hologramm, überall gleich: Hand und Handgelenk, der Unterarm blendet gleich dahinter aus; eine rechte Hand, links = gespiegelt
 import * as THREE from 'three';
 import { roh } from './modell.js';
+import { holeJson } from './hilfe.js';
 import { tiefe } from './stoffe.js';
 const rad = Math.PI / 180,
   X = new THREE.Vector3(1, 0, 0),
@@ -10,7 +11,7 @@ const rad = Math.PI / 180,
   q2 = new THREE.Quaternion();
 const ENDE = -0.044; // hier ist der Unterarm ganz ausgeblendet (m vor dem Handgelenk)
 let posen;
-export const ladePosen = (basis) => (posen ||= fetch(basis + 'posen.json').then((r) => r.json()));
+export const ladePosen = (basis) => (posen ||= holeJson(basis + 'posen.json'));
 export function handStoff() {
   return new THREE.ShaderMaterial({
     transparent: true,

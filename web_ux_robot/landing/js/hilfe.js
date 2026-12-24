@@ -16,6 +16,18 @@ export const feder = (o, n, ziel, zeit, dt) => {
 };
 /** Zeichen „vergrößern“ (.auf) und „verkleinern“ (.zu): Live-Fenster und Bildschirme */
 export const KNOPF = `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="auf" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="zu" d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/></svg>`;
+export const pausiere = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Netzaussetzer überbrücken: holen() bis zu dreimal versuchen, mit wachsender Pause */
+export const nochmal = async (holen) => {
+  for (const ms of [400, 1500]) try { return await holen(); } catch { await pausiere(ms); }
+  return holen();
+};
+/** JSON-Datei holen, Netzaussetzer eingerechnet */
+export const holeJson = (url) => nochmal(async () => {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(url + ' ' + r.status);
+  return r.json();
+});
 export const rad = Math.PI / 180;
 export const winkelnah = (w, bei) => bei + Math.atan2(Math.sin(w - bei), Math.cos(w - bei));
 
