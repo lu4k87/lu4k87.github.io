@@ -1,25 +1,26 @@
-// Durchscheinende Hand: eine rechte Hand, links = gespiegelt
+// Hand als Hologramm, überall gleich: Hand und Handgelenk, der Unterarm blendet gleich dahinter aus; eine rechte Hand, links = gespiegelt
 import * as THREE from 'three';
 import { roh } from './modell.js';
-import { machStoff, tiefe } from './stoffe.js';
+import { tiefe } from './stoffe.js';
 const rad = Math.PI / 180,
   X = new THREE.Vector3(1, 0, 0),
   Y = new THREE.Vector3(0, 1, 0),
   Z = new THREE.Vector3(0, 0, 1),
   q1 = new THREE.Quaternion(),
   q2 = new THREE.Quaternion();
+const ENDE = -0.044; // hier ist der Unterarm ganz ausgeblendet (m vor dem Handgelenk)
 let posen;
 export const ladePosen = (basis) => (posen ||= fetch(basis + 'posen.json').then((r) => r.json()));
-export function handStoff(o = {}) {
+export function handStoff() {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     depthFunc: THREE.LessEqualDepth,
     uniforms: {
-      uFarbe: { value: new THREE.Color(o.farbe || '#9fe9de') },
-      uRand: { value: new THREE.Color(o.rand || '#2ee6c8') },
+      uFarbe: { value: new THREE.Color('#9fe9de') },
+      uRand: { value: new THREE.Color('#2ee6c8') },
       uDeck: { value: 1 },
-      uGrund: { value: o.grund ?? 0.11 },
+      uGrund: { value: 0.11 },
       uKraft: { value: 1 },
       uHell: { value: 0 }
     },
@@ -38,14 +39,22 @@ vec3 transformed=position;
 #include <skinning_vertex>
 vec4 mv=modelViewMatrix*vec4(transformed,1.); vV=-mv.xyz; vN=normalMatrix*objectNormal; gl_Position=projectionMatrix*mv; }`,
     fragmentShader: `varying vec3 vN,vV; varying float vA,vY; uniform vec3 uFarbe,uRand; uniform float uDeck,uGrund,uKraft,uHell;
-      void main(){ vec3 n=normalize(vN),v=normalize(vV); float f=1.-abs(dot(n,v)); float r=pow(f,2.4); float ob=.5+.5*n.y; float arm=smoothstep(-.088,-.008,vY); vec3 c=mix(uFarbe*(.34+.66*ob)*mix(1.,vA,.7),uRand*1.35,r); float a=(uGrund+.70*r+.08*ob)*arm*uDeck; c=mix(c*uKraft,c*.42,uHell); a=mix(a,min(1.,a*1.5+.22*arm*uDeck),uHell); gl_FragColor=vec4(c,a);
+      void main(){ vec3 n=normalize(vN),v=normalize(vV); float f=1.-abs(dot(n,v)); float r=pow(f,2.4); float ob=.5+.5*n.y; float arm=smoothstep(${ENDE},-.006,vY); vec3 c=mix(uFarbe*(.34+.66*ob)*mix(1.,vA,.7),uRand*1.35,r); float a=(uGrund+.70*r+.08*ob)*arm*uDeck; c=mix(c*uKraft,c*.42,uHell); a=mix(a,min(1.,a*1.5+.22*arm*uDeck),uHell); gl_FragColor=vec4(c,a);
 #include <tonemapping_fragment>
 
 #include <colorspace_fragment>
 }`
   });
 }
-export async function ladeHand(basis, { links = false, stoff } = {}) {
+/** Netz hinter dem Handgelenk abschneiden: Der unsichtbare Unterarm verdeckte sonst, was hinter ihm liegt */
+function ohneArm(geo) {
+  if (geo.userData.kurz) return geo;
+  const I = geo.index.array, P = geo.attributes.position, da = (i) => P.getY(i) > ENDE;
+  geo.setIndex(new THREE.BufferAttribute(I.filter((_, i) => { const d = i - i % 3; return da(I[d]) || da(I[d + 1]) || da(I[d + 2]); }), 1));
+  geo.userData.kurz = true;
+  return geo;
+}
+export async function ladeHand(basis, { links = false } = {}) {
   const K = await roh(basis + 'geraete/hand'),
     P = await ladePosen(basis),
     g = new THREE.Group(),
@@ -71,7 +80,7 @@ export async function ladeHand(basis, { links = false, stoff } = {}) {
     k.add(b);
     spitze[f] = b;
   }
-  const geo = K.teile[0].geo, m = stoff || handStoff(), vor = tiefe(m.uniforms?.uDeck), inn = new THREE.Group();
+  const geo = ohneArm(K.teile[0].geo), m = handStoff(), vor = tiefe(m.uniforms.uDeck), inn = new THREE.Group();
   inn.scale.x = links ? -1 : 1;
   inn.add(kn[0]);
   inn.updateMatrixWorld(true);
@@ -113,41 +122,6 @@ export async function ladeHand(basis, { links = false, stoff } = {}) {
     g.stelle(A.map((x, i) => x + (B[i] - x) * u));
   };
   g.stelle(w);
-  return g;
-}
-/** Feste Hand im Licht der Szene: undurchsichtig, weich gerundet, mit Schatten; am Handgelenk schließt eine Manschette den Arm sauber ab */
-export async function festeHand(basis, akzent) {
-  const g = await ladeHand(basis, { stoff: machStoff('weiss', { c: [0.60, 0.74, 0.70], r: 0.5, sp: 0.6, koern: 0 }) }), m = g.stoff, P = g.haut.geometry.attributes.position;
-  m.transparent = true; /* blendet ein und aus; der Tiefen-Durchgang davor hält das Innere verdeckt */
-  g.haut.castShadow = g.haut.receiveShadow = true;
-  /* Querschnitt des Unterarms am offenen Ende des Netzes */
-  const box = new THREE.Box3(), p = new THREE.Vector3();
-  for (let i = 0; i < P.count; i++) if (P.getY(i) < -0.085) box.expandByPoint(p.fromBufferAttribute(P, i));
-  const mitte = box.getCenter(new THREE.Vector3()), halb = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
-  /* Profil der Manschette von der Öffnung außen herum zum geschlossenen, flachen Ende: [Weite, y] in Unterarm-Radien und Metern */
-  const profil = [[0.98, -0.070], [1.10, -0.066], [1.17, -0.068], [1.20, -0.073], [1.21, -0.080], [1.23, -0.126], [1.225, -0.131], [1.20, -0.135], [1.15, -0.1375], [1.08, -0.1385], [0.6, -0.139], [0.001, -0.139]];
-  const netz = (geo, stoff) => {
-    geo.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(1), 1));
-    geo.scale(halb.x, 1, halb.z);
-    geo.translate(mitte.x, 0, mitte.z);
-    const o = new THREE.Mesh(geo, stoff);
-    o.castShadow = o.receiveShadow = true;
-    o.renderOrder = 6;
-    g.haut.parent.add(o);
-    return o;
-  };
-  const aermel = netz(new THREE.LatheGeometry(profil.map(([x, y]) => new THREE.Vector2(x, y)).reverse(), 64), machStoff('dunkelgrau', { r: 0.7, koern: 0 })),
-    band = netz(new THREE.LatheGeometry([[1.215, -0.100], [1.245, -0.099], [1.245, -0.093], [1.21, -0.092]].map(([x, y]) => new THREE.Vector2(x, y)), 64), new THREE.MeshBasicMaterial({ color: akzent }));
-  for (const o of [aermel, band]) o.material.transparent = true;
-  g.zeige = (k) => {
-    g.visible = k > 0.01;
-    for (const o of [g.haut, aermel, band]) {
-      o.material.opacity = k;
-      o.castShadow = k > 0.5;
-    }
-  };
-  g.traverse((o) => { o.userData.ohneBau = true; });
-  g.zeige(0);
   return g;
 }
 /** Hand in Griffhaltung an ein Gerät setzen (Koordinaten des Geräts); links = gespiegelt an x */

@@ -240,6 +240,8 @@ export class Buehne {
     R.shadowMap.type = THREE.PCFShadowMap;
     R.info.autoReset = false;
     this.guete = guete;
+    this.kegel = 0; // Stärke des Lichtkegels (kegel.js)
+    this.dip = 1; // Abdunklung beim Verlassen einer Szene (szenen.js)
     this.S = new THREE.Scene();
     this.dinge = new THREE.Group();
     this.S.add(this.dinge);
@@ -442,10 +444,12 @@ export class Buehne {
     mische();
     this.S.environment = this.karten[h > 0.5 ? 'hell' : 'dunkel'];
     const t = Math.abs(h - 0.5) * 2;
-    this.S.environmentIntensity = this.umlicht = (h > 0.5 ? 0.92 : 1) * (0.25 + 0.75 * t);
-    this.sonne.intensity = THREE.MathUtils.lerp(2.1, 2.5, h) * (0.3 + 0.7 * t);
-    this.gegen.intensity = THREE.MathUtils.lerp(0.9, 0.3, h);
-    this.nach.vig = THREE.MathUtils.lerp(0.34, 0.06, h);
+    const k = this.kegel; // Lichtkegel (kegel.js): 1 = an, das übrige Licht tritt zurück
+    this.umlicht = (h > 0.5 ? 0.92 : 1) * (0.25 + 0.75 * t);
+    this.S.environmentIntensity = this.umlicht * this.dip * (1 - 0.5 * k);
+    this.sonne.intensity = THREE.MathUtils.lerp(2.1, 2.5, h) * (0.3 + 0.7 * t) * (1 - 0.86 * k);
+    this.gegen.intensity = THREE.MathUtils.lerp(0.9, 0.3, h) * (1 - 0.6 * k);
+    this.nach.vig = THREE.MathUtils.lerp(0.34, 0.06, h) + 0.14 * k;
     this.nach.glueh = THREE.MathUtils.lerp(0.16, 0.02, h);
     this.nach.schwelle = THREE.MathUtils.lerp(0.95, 1.6, h);
     this.nach.korn = THREE.MathUtils.lerp(0.016, 0.008, h);
@@ -458,6 +462,7 @@ export class Buehne {
       this.S.environmentIntensity = this.umlicht = THREE.MathUtils.lerp(w.umDunkel, w.umHell, h) * t;
       this.sonne.intensity = THREE.MathUtils.lerp(w.sonneDunkel, w.sonneHell, h) * t;
       this.gegen.intensity = 0;
+      this.nach.vig = THREE.MathUtils.lerp(0.34, 0.06, h);
       this.nach.schwelle = THREE.MathUtils.lerp(1.0, 1.35, h);
       this.nach.glueh = THREE.MathUtils.lerp(0.14, 0.05, h);
       this.mitWelt = true;

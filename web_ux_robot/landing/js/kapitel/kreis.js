@@ -3,16 +3,17 @@
 import * as THREE from 'three';
 import { farbe, MASS } from '../buehne.js';
 import { Faden, kreis as rund } from '../faden.js';
-import { festeHand } from '../hand.js';
 import { RUHIG, klemm, misch, nach, rad, sanft, stufe, winkelnah } from '../hilfe.js';
 import { Ablauf } from '../ablauf.js';
-import { V, schein } from './helfer.js';
+import { V, hand, schein } from './helfer.js';
 import { Zeichen } from './sicher.js';
 import { anStrecke, geist } from './grund.js';
 
 const F0 = -52 * rad, R7 = (MASS.prA + MASS.prB) / 2, HOCH = 0.2, BOGEN = 0.085;
 const pol = (r, w, z = 0) => new V(Math.cos(w) * r, Math.sin(w) * r, z);
 const ORT = { links: [0.24, -0.23, 0.2], rechts: [0.19, 0.26, 1.0] };
+/** Handgelenk über dem Bogen „Mensch“: Von hier zeigt die Hand auf den Würfel, und beide Kameras (Stationen 2 und 6) sehen sie von der Seite */
+const HAND = pol(R7 - 0.04, F0 - 28 * rad, 0.2);
 /** [Mitte, halbe Weite] je Beteiligtem; hinten bleibt der Ring offen */
 const SEG = { mensch: [F0, 60 * rad], ki: [F0 - 112 * rad, 48 * rad], roboter: [F0 + 112 * rad, 48 * rad] };
 const kurve = (x, y, r, a, b, n = 20) => Array.from({ length: n + 1 }, (_, i) => {
@@ -66,11 +67,12 @@ export const kreis = {
     const F = A.F, g = new THREE.Group(), el = k.el;
     A.B.S.add(g);
     const FARBE = { mensch: farbe('akzent'), ki: farbe('twin'), roboter: farbe('text') };
-    const [G, H] = await Promise.all([geist(A, FARBE.ki), festeHand(A.basis, FARBE.mensch)]);
+    const [G, H] = await Promise.all([geist(A, FARBE.ki), hand(A)]);
     g.add(G, H);
     G.visible = false;
     H.pose('zeigen');
-    H.rotation.set(-14 * rad, 0, F0 + Math.PI / 2, 'ZYX');
+    const [hx, hy] = [ORT.links[0] - HAND.x, ORT.links[1] - HAND.y];
+    H.rotation.set(-Math.atan2(HAND.z - 0.04, Math.hypot(hx, hy)), 0, Math.atan2(hy, hx) - Math.PI / 2, 'ZYX');
     H.scale.setScalar(1.5);
 
     // ── drei Bögen mit Zeichen und Namen ──
@@ -147,7 +149,7 @@ export const kreis = {
     return {
       gruppe: g,
       fuehrt: true,
-      teile: { blau: ORT.links, rot: [-0.06, 0.33, 0.5], gruen: [0.10, -0.32, 0] },
+      teile: { blau: ORT.links, rot: [-0.06, 0.33, 0.5], gruen: [0.35, 0.03, 0] }, /* der Zylinder steht nicht in Zeigerichtung der Hand */
       an() {
         station = -1;
         F.fahre([{ p: new V(0.27, 0, 0.26), w: 0 }]);
@@ -213,10 +215,10 @@ export const kreis = {
         }
         spur.visible = spurP.length > 2;
         spur.U.uK.value = e * 0.85;
-        // Hand über dem Bogen: Sie zeigt auf den Tisch und schwebt hoch genug, dass nichts sie durchschneidet
+        // die Hand schwebt hoch genug, dass nichts sie durchschneidet
         hk = nach(hk, S.hand * auf, 6, dt);
         H.zeige(hk);
-        H.position.copy(pol(R7 + 0.10, F0, 0.20 + 0.03 * (1 - hk) + (RUHIG ? 0 : 0.006 * Math.sin(t * 1.4))));
+        H.position.copy(HAND).z += 0.03 * (1 - hk) + (RUHIG ? 0 : 0.006 * Math.sin(t * 1.4));
       }
     };
   }

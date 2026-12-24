@@ -10,6 +10,7 @@ import { klemm, anteil, stufe, sanft, misch, nach, feder, rad, winkelnah, T, RUH
 import { V, schein, LABOR } from './helfer.js';
 import { Ablauf } from '../ablauf.js';
 import { STRICHE, HALTE, OFFEN } from './plan_bau.js';
+import { finRay } from './finray.js';
 const REIHE = ['figur', 'guide', 'sz_standard', 'sz_logistik', 'sz_amr', 'sz_bau', 'sz_bar', 'sz_labor'],
   WELT = {
     figur: ['raum'],
@@ -128,7 +129,11 @@ export class Welten {
       this.akt = null;
       B.weltlicht(null);
     }
-    if (!w && nach_ > 0 && nach_ < 1) B.S.environmentIntensity = B.umlicht * (0.35 + 0.65 * dip);
+    const d = !w && nach_ > 0 && nach_ < 1 ? 0.35 + 0.65 * dip : 1;
+    if (d !== B.dip) {
+      B.dip = d;
+      if (!w) B.setzeHell(B.hell);
+    }
     B.nach.himmelAus = !buehne;
   }
   /** Lichtkarten der geladenen Szenen im Voraus backen */
@@ -1225,7 +1230,10 @@ export const sz_labor = {
     const an = new THREE.Group();
     an.visible = false;
     A.arm.flansch.add(an);
-    an.add(W);
+    // Vom Werkzeug der Szene bleibt das Gehäuse, statt der starren Backen greifen Fin-Ray-Finger
+    const gehaeuse = W.children.reduce((a, m) => (m.geometry.attributes.position.count > a.geometry.attributes.position.count ? m : a)), greifer = finRay();
+    W.remove(...W.children.filter((m) => m !== gehaeuse));
+    an.add(W, greifer.g);
     GL.visible = false;
     // zwanzig Gläser mit Füllung; defekte haben einen Riss
     const koerper = GL.children.filter((m) => m.userData.kopf?.typ === 'Physical'),
@@ -1243,6 +1251,7 @@ export const sz_labor = {
       );
     const G = Array.from({ length: 20 }, (_, i) => {
       const g = new THREE.Group();
+      g.name = 'glas';
       for (const m of koerper) {
         const x = new THREE.Mesh(m.geometry, m.material);
         x.renderOrder = 5;
@@ -1260,7 +1269,7 @@ export const sz_labor = {
       f.castShadow = true;
       g.add(f);
       w.g.add(g);
-      const s = new Stueck(g, 0.1);
+      const s = new Stueck(g, greifer.rand + 0.039); // Glasboden unter der Greiferspitze des Arms: Glas 100 mm, Spitze 61 mm unter dem Flansch
       s.nr = i;
       s.def = DEF.has(i);
       return s;
@@ -1275,18 +1284,14 @@ export const sz_labor = {
       n = vor;
     };
     grund(5);
-    const H = 0.084 - 0.061,
-      SC = new V(...toWorld(2), 0.032),
-      spitze = (p) => new V(p.x, p.y, p.z + 0.1 - 0.0 + 0.0),
-      hoch = 0.245; // Oberkante des Glases sitzt 84 mm unter dem Flansch
-    const TCPZ = (z) => z + 0.1 + H;
+    const SC = new V(...toWorld(2), 0.032);
     const F = A.F;
     F.unten = null;
-    const nimm = (s) => {
-      s.los = false;
-      gehalten = s;
+    let zu = 0;
+    const setz = (s, z) => {
+      F.loese();
+      s.setze(z, s.w);
     };
-    let gehalten = null;
     const lauf = new Lauf(A, async (da) => {
       if (n >= 20) {
         await warte(A, 2.2, da);
@@ -1296,20 +1301,22 @@ export const sz_labor = {
       const s = G[n],
         a = s.p.clone(),
         z = PL(s.def ? 'defect' : 'ok', s.def ? de : ok),
-        w0 = Math.atan2(a.y, a.x),
-        w1 = Math.atan2(z.y, z.x),
-        P = (p, zz) => new V(p.x, p.y, TCPZ(zz));
+        // schräg zum Raster: so passen die Finger zwischen die Nachbargläser; von den beiden Schrägen die, bei der man beide Finger sieht
+        w0 = (RACK.in[0] + 45) * rad,
+        w1 = (RACK[s.def ? 'defect' : 'ok'][0] + 135) * rad,
+        wt = 92 * rad,
+        P = (p, boden) => new V(p.x, p.y, boden + s.h);
       scan = 0;
       urteil = 0;
       F.unten = 0.1;
       const gut = await F.fahre([
         { p: P(a, 0.115), w: w0, tempo: 0.42 },
-        { p: P(a, a.z), w: w0, tempo: 0.22, tu: () => nimm(s), warte: 0.2 },
+        { p: P(a, a.z), w: w0, tempo: 0.22, tu: () => F.greife(s), warte: 0.4 },
         { p: P(a, 0.115), w: w0, tempo: 0.26 },
-        { p: P(SC, 0.115), w: 2 * rad, tempo: 0.36 },
+        { p: P(SC, 0.115), w: wt, tempo: 0.36 },
         {
           p: P(SC, SC.z),
-          w: 2 * rad,
+          w: wt,
           tempo: 0.16,
           tu: () => {
             scan = 0.001;
@@ -1317,7 +1324,7 @@ export const sz_labor = {
           warte: 1.15
         }, {
           p: P(SC, 0.115),
-          w: 2 * rad,
+          w: wt,
           tempo: 0.24,
           tu: () => {
             scan = 0;
@@ -1326,29 +1333,24 @@ export const sz_labor = {
           p: P(z, z.z),
           w: w1,
           tempo: 0.18,
-          tu: () => {
-            gehalten = null;
-            s.setze(z, 0);
-          },
-          warte: 0.12
+          tu: () => setz(s, z),
+          warte: 0.35
         }, { p: P(z, 0.115), w: w1, tempo: 0.3 }]);
       if (gut && da()) {
         n++;
         s.def ? de++ : ok++;
         urteil = 0;
       } else {
-        gehalten = null;
-        if (!s.los) s.zurueck?.();
-        s.setze(PL('in', 19 - s.nr), 0);
+        setz(s, PL('in', 19 - s.nr));
       }
     });
-    // Prüfebene im Lichttor
+    // Prüfebene im Lichttor, vom Glasboden bis unter die Finger
     const eb = schein(
-      new THREE.PlaneGeometry(0.11, 0.075).rotateX(Math.PI / 2),
+      new THREE.PlaneGeometry(0.11, 0.057).rotateX(Math.PI / 2),
       `float y=u.y; float s=abs(y-uP); a=(smoothstep(.035,.0,s)*.95+exp(-max(uP-y,0.)*9.)*step(y,uP)*.28)*smoothstep(.5,.42,abs(u.x-.5));`,
       { farbe: farbe('akzent'), kopf: 'uniform float uP;', u: { uP: { value: 0 } }, ordnung: 8 }
     );
-    eb.position.set(SC.x, SC.y, 0.07);
+    eb.position.set(SC.x, SC.y, 0.0605);
     eb.rotation.z = 92 * rad;
     w.g.add(eb);
     eb.visible = false;
@@ -1368,11 +1370,12 @@ export const sz_labor = {
       const [x, y] = toWorld(deg, 0.085);
       A.schilder.neu({ kap: k, text: [t], still: true, seite: 'o', ort: () => pv2.set(x, y, 0.03), da: () => k.te });
     }
-    const pv2 = new V(), zu = new V();
+    const pv2 = new V();
     return {
       fuehrt: true,
       an: () => {
         grund(5);
+        zu = 0;
         an.visible = true;
         A.arm.glied.sauger.visible = false;
         F.unten = 0.1;
@@ -1383,15 +1386,12 @@ export const sz_labor = {
         an.visible = false;
         A.arm.glied.sauger.visible = true;
         F.unten = null;
-        gehalten = null;
+        F.loese();
       },
       bild({ dt }) {
-        for (const s of G) if (s === gehalten) {
-          s.m.position.copy(A.arm.spitze);
-          s.m.position.z = A.arm.spitze.z - H - 0.1;
-          s.p.copy(s.m.position);
-          s.m.rotation.z = F.w;
-        } else s.bild();
+        zu = nach(zu, F.teil ? 1 : 0, 14, dt);
+        greifer.stelle(zu);
+        for (const s of G) s.bild();
         if (scan > 0) {
           scan = Math.min(1, scan + dt / 1.0);
           eb.visible = scan < 1;
@@ -1405,7 +1405,6 @@ export const sz_labor = {
         } else {
           eb.visible = false;
         }
-        void zu;
       }
     };
   },

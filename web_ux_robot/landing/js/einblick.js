@@ -236,13 +236,13 @@ const KNOCHEN = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8],
 const SEITLICH = 70 * rad;
 /** Platz der Geisterhand neben der Greiferspitze (m): seit = in Richtung ihres Unterarms, im Bild nach rechts; hoch = darüber, boden = nie tiefer über dem Tisch. Direkt an der Spitze steckte sie im Handgelenk des Arms */
 const NEBEN = { seit: 0.10, hoch: 0.02, boden: 0.055, winkel: 42 * rad, frei: 50 * rad };
-/** Geisterhand im Look „Glass“ der Oberfläche: dieselbe Hand wie auf der Bühne (gleiches Skelett), hellblaues Glas mit hellen Gelenk-Perlen darin */
+/** Geisterhand: dieselbe Hand wie auf der Bühne (gleiches Skelett), dasselbe Hologramm */
 class Geist {
   constructor(H) {
     this.g = new THREE.Group();
     this.J = Array.from({ length: 21 }, () => new V());
     this.g.rotation.z = SEITLICH;
-    this.stoff = handStoff({ farbe: '#9ad8f5', rand: '#0c74b0' });
+    this.stoff = handStoff();
     /* erst nur Tiefe: Finger und Handfläche scheinen nicht durcheinander */
     [tiefe(), this.stoff].forEach((m, i) => {
       const x = new THREE.SkinnedMesh(H.haut.geometry, m);
@@ -252,11 +252,8 @@ class Geist {
       x.renderOrder = 9 + i;
       this.g.add(x);
     });
-    this.perle = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xe0f6ff }), 20);
-    this.perle.frustumCulled = false;
-    this.g.add(this.perle);
     this.ort = new V(); /* Kneifpunkt */
-    this.faden = new Faden(2, { farbe: new THREE.Color('#38bdf8'), breite: 2, strich: 0.014 });
+    this.faden = new Faden(2, { farbe: new THREE.Color('#2ee6c8'), breite: 2, strich: 0.014 });
   }
   /** Kneifpunkt der Hand (mitte, auf der Bühne) neben die Greiferspitze setzen; ein Faden zeigt die Kopplung */
   stelle(spitze, mitte, kneif, zug) {
@@ -269,11 +266,6 @@ class Geist {
     this.faden.setze([this.ort, spitze]);
     this.faden.U.uK.value = kneif;
     this.faden.U.uZug.value = zug;
-    for (let j = 1; j < 21; j++) {
-      const r = j % 4 === 0 ? 0.0034 : 0.0024;
-      this.perle.setMatrixAt(j - 1, m.makeScale(r, r, r).setPosition(this.J[j]));
-    }
-    this.perle.instanceMatrix.needsUpdate = true;
     this.stoff.uniforms.uGrund.value = 0.42 + 0.2 * kneif;
   }
 }

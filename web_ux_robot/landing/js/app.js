@@ -9,6 +9,10 @@ import { Rolle } from './rolle.js';
 import { Griffe, Schilder } from './griff.js';
 import { ladeKlein, winkelFuer } from './auftritt.js';
 import { Fluss } from './fluss.js';
+import { Welle } from './welle.js';
+import { kegel } from './kegel.js';
+import { Zeitband } from './band.js';
+import { zeigerring } from './zeigerring.js';
 import { bild as fadenBild } from './faden.js';
 import { uni as stoffUni } from './stoffe.js';
 import { RUHIG, T, setzeSprache, istEn, beiSprache, nach, stufe, winkelnah, klemm } from './hilfe.js';
@@ -293,7 +297,7 @@ addEventListener('keydown', (e) => {
   A.schmutz = true;
 });
 
-// ── Kapitel wechseln: Mausrad, Tasten an der Leiste, Bild auf/ab · Zoomen: Mausrad mit Umschalttaste, zwei Finger, Pfeil hoch/runter, + und − ──
+// ── Kapitel wechseln: Mausrad, Zeitband, Bild auf/ab · Zoomen: Mausrad mit Umschalttaste, zwei Finger, Pfeil hoch/runter, + und − ──
 const zoome = (d, eng) => {
   A.regie.zoome(d, eng);
   A.schmutz = true;
@@ -358,11 +362,11 @@ for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => {
   finger.delete(e.pointerId);
   spanne = 0;
 }, { passive: true });
-/** Ein Kapitel vor oder zurück */
+/** d Kapitel vor oder zurück; Nachbarn mit sichtbarer Fahrt, weiter weg mit Schnitt */
 const blaettern = (d) => {
   const i = klemm((A.regie.weiter?.i ?? A.regie.akt) + d, 0, kap.length - 1);
   if (i === (A.regie.weiter?.i ?? A.regie.akt)) return;
-  zuKapitel(i);
+  zuKapitel(i, Math.abs(d) < 2);
   history.replaceState(null, '', i ? '#' + kap[i].id : location.pathname + location.search);
 };
 addEventListener('keydown', (e) => {
@@ -391,8 +395,8 @@ addEventListener('dblclick', (e) => {
   A.schmutz = true;
 });
 
-// ── Leiste, Menü ──
-const marken = new Map($$('.leiste a[href]').map((a) => [a.getAttribute('href').slice(1), a])), menue = $('#menue');
+// ── Zeitband, Menü ──
+const menue = $('#menue'), band = A.band = new Zeitband(A, kap, (d) => blaettern(d));
 $('#kapitelknopf').addEventListener('click', () => {
   menue.showModal();
   $(`#menue a[href="#${kap[A.regie?.akt || 0].id}"]`)?.focus();
@@ -401,37 +405,9 @@ menue.addEventListener('click', (e) => {
   if (e.target === menue) menue.close();
 });
 const zeigeAktiv = (i) => {
-  for (const [id, a] of marken) {
-    const an = id === kap[i].id;
-    a.toggleAttribute('aria-current', an);
-    if (an) a.setAttribute('aria-current', 'step');
-  }
-  const g = kap[i].el.dataset.gruppe;
-  for (const l of $$('.leiste > ol > li')) l.classList.toggle('offen', l.dataset.gruppe === g);
   W.dataset.kapitel = kap[i].id;
-  benenne(i);
+  band.zeige(i);
 };
-// Tasten vor/zurück über und unter der Kapitelleiste
-const blatt = [-1, 1].map((d) => {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'blatt ' + (d < 0 ? 'zurueck' : 'weiter');
-  b.innerHTML = `<span class="ziel"><b></b><span></span></span>
-    <i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${d < 0 ? 'M5 15l7-7 7 7' : 'M5 9l7 7 7-7'}"/></svg></i>`;
-  b.addEventListener('click', () => blaettern(d));
-  $('.leiste')[d < 0 ? 'prepend' : 'append'](b);
-  return { b, d };
-});
-const benenne = (i) => {
-  for (const { b, d } of blatt) {
-    const n = kap[i + d], name = n && ($(`.leiste a[href="#${n.id}"] span`)?.textContent || n.id);
-    b.disabled = !n;
-    $('.ziel > b', b).textContent = d < 0 ? T('Zurück', 'Back') : T('Weiter', 'Next');
-    $('.ziel > span', b).textContent = name || '';
-    b.setAttribute('aria-label', n ? T(d < 0 ? 'Zurück: ' : 'Weiter: ', d < 0 ? 'Back: ' : 'Next: ') + name : T('Kein weiteres Kapitel', 'No further chapter'));
-  }
-};
-beiSprache(() => benenne(A.akt || 0));
 const schleier = $('.schleier'), wegBalken = $('.kopf .weg');
 let dicht = 0, wegWert = '';
 const leuchte = () => {
@@ -539,6 +515,7 @@ async function start() {
   A.akzent = farbe('akzent');
   A.griffe = new Griffe(A);
   A.schilder = new Schilder(A);
+  A.welle = new Welle(A);
   A.regie = new Regie(A, kap);
   W.classList.add('live');
   neuMessen();
@@ -554,6 +531,8 @@ async function start() {
   for (const t of Object.values(A.teile)) A.S.add(t.m);
   A.fluss = new Fluss(A);
   A.twin = new Twin(A);
+  if (B.guete > 1) A.kegel = kegel(A); // Handy: ein Licht weniger je Bildpunkt
+  A.ring = zeigerring(A);
   A.haende = [];
   A.armDa = 0;
   A.ringW = winkelFuer(-0.6);
@@ -729,6 +708,8 @@ function schritt(dt, zeichne = true) {
   }
   A.welten?.bild(dt);
   if (A.immer) for (const f of A.immer) f(dt);
+  A.kegel?.(dt);
+  A.welle.bild();
   if (!n.o?.fuehrt) ruhelage(dt);
   F.schritt(dt);
   try {
@@ -801,8 +782,10 @@ function schritt(dt, zeichne = true) {
   if (wg !== wegWert) wegBalken.style.setProperty('--weg', wegWert = wg);
   werte(dt);
   leuchte();
+  band.bild(dt);
   A.griffe.bild();
   A.schilder.bild();
+  A.ring(dt);
   for (const h of A.haende) h.stoff.uniforms.uHell.value = A.hell;
   if (!zeichne) return;
   A.twin.rendere();

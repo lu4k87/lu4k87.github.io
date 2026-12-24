@@ -1,4 +1,4 @@
-// Einstieg und Grundlage: Arm folgt dem Zeiger · sechs Gelenke · Digital Twin mit Vorschau · Übersicht aller Komponenten
+// Grundlage: sechs Gelenke · Digital Twin mit Vorschau · Übersicht aller Komponenten
 import * as THREE from 'three';
 import { ladeArm, ik, fk } from '../arm.js';
 import { Faden, kreis } from '../faden.js';
@@ -17,34 +17,6 @@ function zeigerAmArm(A, aus) {
   e1.setFromNormalAndCoplanarPoint(n, v.copy(n).multiplyScalar(0.16));
   return g.strahl.ray.intersectPlane(e1, aus);
 }
-
-export const held = {
-  kamera: [
-    { c: [1.02, -1.12, 0.60], t: [0.02, 0.01, 0.235], f: 27, b: 0.006, vs: -0.13 },
-    { c: [1.16, -0.86, 0.34], t: [0.04, 0, 0.24], f: 27, b: 0.006, vs: -0.13 }
-  ],
-  ring: -0.6,
-  async bau(A) {
-    const z = new V(0.3, 0, 0.2), w = new V();
-    return {
-      teile: { blau: [0.27, -0.17, 0.5], rot: [0.33, 0.05, 1.2], gruen: [0.17, 0.25, 0] },
-      fuehrt: true,
-      bild({ aktiv, t, dt }) {
-        if (!aktiv) return;
-        const m = A.maus, da = m.da && t - (m.t ?? -99) < 4 && !m.auf && !A.RUHIG;
-        if (da && zeigerAmArm(A, w)) {
-          z.lerp(w, 1 - Math.exp(-dt * 7));
-          A.F.traege = 0.09;
-        } else z.lerp(
-          w.set(0.27 + 0.07 * Math.sin(t * 0.7), 0.20 * Math.sin(t * 0.43), 0.17 + 0.08 * Math.sin(t * 0.9 + 1)),
-          1 - Math.exp(-dt * 1.6)
-        );
-        A.F.folge(v.copy(z), Math.atan2(z.y, z.x) * 0.4);
-      },
-      aus() { A.F.traege = 0.05; }
-    };
-  },
-};
 
 /** Drehachsen im Kapitel „Sechs Gelenke“: Anfang und Ende je Gelenk entlang seiner Achse (m ab Gelenkmitte) */
 const ACHSEN = [[-0.22, 0.13], [-0.26, 0.13], [-0.13, 0.26], [-0.1, 0.18], [-0.24, 0.13], [-0.19, 0.03]];

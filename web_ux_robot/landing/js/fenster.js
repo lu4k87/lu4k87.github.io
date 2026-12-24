@@ -200,14 +200,14 @@ class Fenster {
   }
   /** Laborlicht für die Fensterbilder; liefert die Rücknahme */
   lichtAn() {
-    const { B } = this.A, w = this.w, S = B.S, u = w.u, cc = new THREE.Color(), ca = B.R.getClearAlpha();
+    const { B } = this.A, w = this.w, S = B.S, u = w.u, cc = new THREE.Color(), ca = B.R.getClearAlpha(), spot = B.spot || {};
     B.R.getClearColor(cc);
-    const alt = [S.environment, S.environmentIntensity, B.sonne.intensity, B.gegen.intensity, u.uRadius.value, u.uInnen.value, w.g.visible, B.R.shadowMap.autoUpdate, this.A.twin.raum.visible],
+    const alt = [S.environment, S.environmentIntensity, B.sonne.intensity, B.gegen.intensity, spot.intensity, u.uRadius.value, u.uInnen.value, w.g.visible, B.R.shadowMap.autoUpdate, this.A.twin.raum.visible],
       h = B.hell;
     S.environment = w.karte;
     S.environmentIntensity = misch(w.umDunkel, w.umHell, h);
     B.sonne.intensity = misch(w.sonneDunkel, w.sonneHell, h);
-    B.gegen.intensity = 0;
+    B.gegen.intensity = spot.intensity = 0;
     u.uRadius.value = 1e3;
     u.uInnen.value = 0;
     w.g.visible = true;
@@ -216,7 +216,7 @@ class Fenster {
     B.R.shadowMap.autoUpdate = false;
     B.R.setClearColor(this.grund, 1);
     return () => {
-      [S.environment, S.environmentIntensity, B.sonne.intensity, B.gegen.intensity, u.uRadius.value, u.uInnen.value, w.g.visible, B.R.shadowMap.autoUpdate, this.A.twin.raum.visible] = alt;
+      [S.environment, S.environmentIntensity, B.sonne.intensity, B.gegen.intensity, spot.intensity, u.uRadius.value, u.uInnen.value, w.g.visible, B.R.shadowMap.autoUpdate, this.A.twin.raum.visible] = alt;
       B.R.setClearColor(cc, ca);
       B.R.setRenderTarget(null);
     };

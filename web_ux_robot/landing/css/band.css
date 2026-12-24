@@ -1,0 +1,491 @@
+/* Zeitband (band.js), Einstieg „KI schlägt vor“ (kapitel/held.js), Zeigerring (zeigerring.js), Kapitelwechsel */
+
+/* ---------- Tasten vor und zurück: flache Fenster (Smartphone quer) zeigen nur sie, rechts übereinander ---------- */
+.live .leiste {
+  position: fixed;
+  z-index: 12;
+}
+.blatt {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3.25rem;
+  height: 3rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-karte) 0 0 var(--radius-karte);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  color: var(--fg);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.blatt .ico {
+  width: 1.5rem;
+  height: 1.5rem;
+  stroke-width: 2.25;
+  transition: translate .2s var(--aus);
+}
+.blatt:hover {
+  background: color-mix(in srgb, var(--fg) 16%, var(--bg));
+}
+.blatt:focus-visible, .rundgang:focus-visible {
+  outline: 2px solid var(--akzent);
+  outline-offset: 2px;
+}
+.blatt:disabled {
+  visibility: hidden;
+}
+.blatt .ziel {
+  position: absolute;
+  right: calc(100% + var(--a2));
+  top: 50%;
+  display: flex;
+  align-items: baseline;
+  gap: .5em;
+  padding: .3rem .625rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  font-size: var(--t-klein);
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  translate: .4rem -50%;
+  transition: opacity .18s var(--aus), translate .18s var(--aus);
+  pointer-events: none;
+}
+.blatt:is(:hover, :focus-visible) .ziel {
+  opacity: 1;
+  translate: 0 -50%;
+}
+@media (min-width: 640px) and (max-height: 559px) and (min-aspect-ratio: 1/1) {
+  .live .leiste {
+    display: grid;
+    align-content: center;
+    gap: var(--a5);
+    inset: var(--kopf) 0 0 auto;
+    pointer-events: none;
+  }
+  .leiste > :not(.blatt) {
+    display: none;
+  }
+  .blatt .ico {
+    rotate: 90deg;
+  }
+  .blatt.zurueck:hover .ico {
+    translate: 0 -2px;
+  }
+  .blatt.weiter:hover .ico {
+    translate: 0 2px;
+  }
+}
+
+/* ---------- Zeitband: breite Fenster ---------- */
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
+  .live .leiste {
+    display: flex;
+    align-items: center;
+    gap: var(--a2);
+    inset: auto 0 0;
+    height: var(--band);
+    padding: 0 var(--a5) 0 var(--rand);
+    background: linear-gradient(0deg, var(--bg) 35%, color-mix(in srgb, var(--bg) 82%, transparent) 72%, transparent);
+  }
+  .live .kap > .halt {
+    padding-bottom: calc(var(--band) + .1rem);
+  }
+  /* Text höher als das Fenster: Er endet über dem Band, das Mausrad schiebt ihn weiter */
+  .live .halt.lang {
+    clip-path: inset(calc(var(--kopf) - .125rem) 0 var(--band));
+  }
+  .live .werte {
+    right: var(--a5);
+    bottom: calc(var(--band) + .35rem);
+    transition: opacity .16s var(--aus);
+  }
+  .live .kopf .weg {
+    display: none; /* das Band zeigt den Fortschritt genauer */
+  }
+  .rundgang {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: var(--a2);
+    min-height: 2.75rem;
+    margin-right: var(--a1);
+    padding: 0 1rem 0 .75rem;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--akzent);
+    color: var(--auf-akzent);
+    font-size: var(--t-daten);
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .rundgang:hover {
+    background: color-mix(in oklab, var(--akzent) 84%, var(--fg));
+  }
+  .rundgang .ico {
+    width: 1.25rem;
+    height: 1.25rem;
+    stroke-width: 2.25;
+  }
+  .rundgang[aria-pressed="false"] .ico + .ico, .rundgang[aria-pressed="true"] .ico:first-child {
+    display: none;
+  }
+  .rundgang .ico:first-child {
+    fill: currentColor;
+  }
+  .blatt {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--radius);
+    background: none;
+  }
+  .blatt:hover {
+    background: var(--hauch-stark);
+  }
+  .blatt .ziel {
+    display: none; /* das Vorschaubild nennt das Ziel */
+  }
+  .leiste > ol {
+    flex: 1;
+    display: flex;
+    gap: clamp(.5rem, 1.1vw, 1.25rem);
+    min-width: 0;
+  }
+  .leiste > ol > li {
+    flex: var(--n) 1 0;
+    min-width: max-content;
+  }
+  .leiste > ol > li > span {
+    display: block;
+    font-size: var(--t-klein);
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .leiste .offen > span {
+    color: var(--akzent);
+  }
+  .leiste li ol {
+    display: flex;
+  }
+  .leiste li li {
+    flex: 1;
+  }
+  .leiste a {
+    position: relative;
+    display: grid;
+    align-items: center;
+    height: 1.9rem;
+    padding: 0 2px;
+  }
+  .leiste a span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .leiste a i {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--akzent) calc(var(--k, 0) * 100%), var(--linie-stark) 0);
+    transition: transform .16s var(--aus);
+  }
+  .leiste a.war i {
+    background: var(--fg);
+  }
+  .leiste a:not([aria-current]):not(.war) i {
+    background: var(--linie-stark);
+  }
+  .leiste a[aria-current] i {
+    transform: scaleY(1.8);
+  }
+  .leiste a:is(:hover, :focus-visible) i {
+    transform: scaleY(2.6);
+  }
+  .leiste a:active i {
+    background: var(--akzent);
+  }
+  .leiste a:focus-visible {
+    outline: 2px solid var(--akzent);
+    outline-offset: -1px;
+    border-radius: var(--radius);
+  }
+  .blick {
+    position: fixed;
+    bottom: calc(var(--band) + .15rem);
+    width: min(20rem, 27svh);
+    margin: 0;
+    padding: .4rem;
+    border: 1px solid var(--linie-stark);
+    border-radius: var(--radius-tafel);
+    background: var(--flaeche);
+    opacity: 0;
+    translate: -50% .6rem;
+    transition: opacity .16s var(--aus), translate .2s var(--aus);
+    pointer-events: none;
+  }
+  .blick.da {
+    opacity: 1;
+    translate: -50% 0;
+  }
+  .leiste:has(.blick.da.rechts) ~ .werte {
+    opacity: 0;
+  }
+  .blick img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-karte);
+    opacity: 0;
+    transition: opacity .16s linear;
+  }
+  .blick img.da {
+    opacity: 1;
+  }
+  .blick figcaption {
+    padding: .45rem .4rem .15rem;
+    font-weight: 700;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+}
+@media (min-width: 900px) and (min-height: 560px) and (max-height: 960px) and (min-aspect-ratio: 1/1) {
+  :root {
+    --band: 3.2rem;
+  }
+  .leiste a {
+    height: 1.4rem;
+  }
+  .rundgang, .blatt {
+    min-height: 0;
+    height: 2.5rem;
+  }
+}
+@media (min-width: 900px) and (min-height: 560px) and (max-height: 700px) and (min-aspect-ratio: 1/1) {
+  :root {
+    --band: 2.75rem;
+  }
+  .leiste > ol > li {
+    min-width: 0;
+  }
+  .leiste > ol > li > span {
+    display: none;
+  }
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+  .rundgang {
+    padding: 0 .75rem;
+  }
+  .rundgang > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* ---------- Einstieg: Schritte und Schild am Ziel ---------- */
+.vorschlag {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a2);
+}
+.vorschlag > li > * {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 2.75rem;
+  padding: .4rem 1rem .4rem .6rem;
+  border: 0;
+  border-radius: var(--radius-karte);
+  background: var(--hauch);
+  color: inherit;
+  font: inherit;
+  font-size: var(--t-daten);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  transition: background-color .25s var(--aus), color .25s var(--aus);
+}
+.vorschlag .zahl {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  background: var(--hauch-stark);
+  font-family: var(--mono);
+  font-size: 1rem;
+}
+.vorschlag button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.vorschlag button:hover {
+  background: var(--hauch-stark);
+}
+.vorschlag button:focus-visible {
+  outline: 2px solid var(--akzent);
+  outline-offset: 2px;
+}
+.vorschlag .fertig .zahl {
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+.vorschlag .an > * {
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+.vorschlag .an .zahl {
+  background: color-mix(in srgb, var(--auf-akzent) 18%, transparent);
+}
+.ruf {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity .2s var(--aus), visibility .2s;
+  pointer-events: none;
+}
+.ruf.da {
+  visibility: visible;
+  opacity: 1;
+}
+.ruf::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 46px;
+  background: var(--twin);
+}
+.ruf > div {
+  position: absolute;
+  left: 0;
+  bottom: 46px;
+  display: grid;
+  padding: .4rem .8rem .5rem;
+  border-radius: var(--radius-karte);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.ruf span {
+  color: var(--twin);
+  font-size: var(--t-klein);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Kapitelwechsel: Der Text folgt der Lichtwelle, Zeile für Zeile ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  html.fuehrt:not(.ruht) .text.da > .bau > :nth-child(n+2), html.fuehrt:not(.ruht) .text.da > .bau > .kk > * {
+    animation: herein .62s var(--aus) var(--spaet, 0s) both;
+  }
+  .bau > .kk > :nth-child(2) { --spaet: .08s; }
+  .bau > .kk > :nth-child(3) { --spaet: .14s; }
+  .bau > .kk > :nth-child(n+4) { --spaet: .2s; }
+  .bau > :nth-child(2) { --spaet: .28s; }
+  .bau > :nth-child(3) { --spaet: .38s; }
+  .bau > :nth-child(n+4) { --spaet: .48s; }
+}
+@keyframes herein {
+  from {
+    opacity: 0;
+    translate: -1.1rem 0;
+  }
+}
+
+/* ---------- Zeigerring ---------- */
+.zeigerring {
+  --b: 46px;
+  --h: 46px;
+  --r: 23px;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 31;
+  opacity: 0;
+  transition: opacity .18s var(--aus);
+  pointer-events: none;
+}
+.zeigerring.da {
+  opacity: 1;
+}
+.zeigerring > i {
+  position: absolute;
+  left: calc(var(--b) / -2);
+  top: calc(var(--h) / -2);
+  width: var(--b);
+  height: var(--h);
+  border: 1.5px solid var(--akzent);
+  border-radius: var(--r);
+  background: color-mix(in srgb, var(--akzent) 8%, transparent);
+  transition: background-color .15s, scale .15s var(--aus);
+}
+.zeigerring.unten > i {
+  scale: .92;
+  background: color-mix(in srgb, var(--akzent) 26%, transparent);
+}
+.zeigerring > svg {
+  position: absolute;
+  left: 18px;
+  top: 18px;
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--akzent);
+  color: var(--auf-akzent);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.zeigerring path {
+  display: none;
+}
+.zeigerring[data-art="dreh"] .dreh, .zeigerring[data-art="klick"] .klick, .zeigerring[data-art="zieh"] .zieh {
+  display: inline;
+}
+.zeigerring[data-art=""] > svg, .zeigerring.haftet[data-art="klick"] > svg, .zeigerring > b:empty {
+  display: none;
+}
+.zeigerring > b {
+  position: absolute;
+  left: 54px;
+  top: 19px;
+  padding: .2rem .6rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  font-size: var(--t-klein);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.zeigerring.haftet > svg {
+  left: calc(var(--b) / 2 - 18px);
+  top: calc(var(--h) / 2 - 18px);
+}
+.zeigerring.haftet > b {
+  left: calc(var(--b) / 2 + 18px);
+  top: calc(var(--h) / 2 - 17px);
+}
+.zeigerring.links > b {
+  left: auto;
+  right: 28px;
+}
+.zeigerring.haftet.links > b {
+  right: calc(var(--b) / 2 + 8px);
+}

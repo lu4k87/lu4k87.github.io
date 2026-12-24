@@ -32,6 +32,7 @@
   --radius-karte: 6px;
   --radius-tafel: 8px;
   --kopf: 3.5rem;
+  --band: 4.1rem;
   --rand: clamp(1.25rem, 5vw, 9.5rem);
   --spalte: min(39rem, 41vw);
   --sicht: 47svh;
@@ -48,6 +49,8 @@
   --achse-x: #ef4444;
   --achse-y: #10b981;
   --achse-z: #38bdf8;
+  /* Vorschlag des Digital Twin, wie „twin“ in js/buehne.js */
+  --twin: #60a5fa;
 }
 [data-theme="light"] {
   color-scheme: light;
@@ -66,4 +69,5 @@
   --achse-x: #c21f14;
   --achse-y: #047857;
   --achse-z: #0369a1;
+  --twin: #1d4ed8;
 }

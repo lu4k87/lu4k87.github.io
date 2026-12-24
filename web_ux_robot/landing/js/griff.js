@@ -134,7 +134,7 @@ export class Griffe {
       }
       if (!an) continue;
       const p = this.px(G.ort()), g = 24;
-      const x = klemm(p.x, g, innerWidth - g), y = klemm(p.y, g + 40, this.A.regie.Hv - g);
+      const x = klemm(p.x, g, innerWidth - g), y = klemm(p.y, g + 40, this.A.regie.Hv - this.A.regie.band - g);
       if (Math.abs(x - G.x) > 0.1 || Math.abs(y - G.y) > 0.1) {
         G.x = x;
         G.y = y;
@@ -248,7 +248,7 @@ export class Schilder {
         if (Math.abs(x + (G.zahl ? 0 : G.dx)) <= X && b[0] + x >= F.x + 4 && b[2] + x <= F.x + F.w - 4) nimm(x, 0);
       for (const y of [c[1] - L - b[3], c[3] + L - b[1]])
         if (Math.abs(y) <= Y && (G.zahl || !steht || (s === 'o') === (y < 0)) && b[1] + y >= R.kopf + 2 &&
-          b[3] + y <= R.Hv - 4)
+          b[3] + y <= R.Hv - R.band - 4)
           nimm(0, y);
     }
     return gut;
@@ -325,12 +325,13 @@ export class Schilder {
       const p = this.A.griffe.px(G.ort()),
         px = p.x + this.versatz(G, p.x),
         oben = R.kopf + (G.jetzt === 'o' ? G.h + 12 : G.h / 2);
-      if (p.x > F.x + F.w + (G.rand ?? 70) || p.x < F.x - (G.rand ?? 90) || p.y > R.Hv + 40 || p.y < oben - 50) {
+      if (p.x > F.x + F.w + (G.rand ?? 70) || p.x < F.x - (G.rand ?? 90) || p.y > R.Hv - R.band + 40 || p.y < oben - 50) {
         this.zeige(G, 0);
         G.frisch = true;
         continue;
       }
       if (p.y < oben) p.y = oben;
+      if (R.band) p.y = Math.min(p.y, R.Hv - R.band - (G.jetzt === 'u' ? G.h + 12 : G.jetzt === 'o' ? 0 : G.h / 2));
       if (H && px > H.x - G.w && px < H.x + H.w + G.w && p.y > H.y - G.h) p.y = H.y - G.h;
       if (Math.abs(p.x - G.x) > 0.1 || Math.abs(p.y - G.y) > 0.1) {
         G.x = p.x;

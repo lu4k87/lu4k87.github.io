@@ -1,4 +1,4 @@
-/* Bedienung breit: Mausrad und die Tasten über und unter der Kapitelleiste blättern (app.js, rolle.js, regie.js) */
+/* Bedienung breit: Mausrad und Zeitband (band.css) blättern (app.js, rolle.js, regie.js) */
 html.fuehrt {
   overflow: hidden;
 }
@@ -63,98 +63,6 @@ html.zeigt.nah, html.zeigt.nah main {
   display: block;
 }
 
-.blatt {
-  position: relative;
-  justify-self: end;
-  display: grid;
-  place-items: center;
-  width: 3.25rem;
-  height: 3rem;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-karte) 0 0 var(--radius-karte);
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  color: var(--fg);
-  cursor: pointer;
-  pointer-events: auto;
-  touch-action: manipulation;
-}
-.blatt.zurueck {
-  margin-bottom: var(--a4);
-}
-.blatt.weiter {
-  margin-top: var(--a4);
-}
-.leiste .blatt > i {
-  position: relative;
-  background: none;
-  transform: none;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  overflow: hidden;
-}
-.blatt svg {
-  position: relative;
-  width: 1.5rem;
-  height: 1.5rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.25;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: transform .2s var(--aus);
-}
-.blatt:hover svg {
-  transform: translateY(2px);
-}
-.blatt.zurueck:hover svg {
-  transform: translateY(-2px);
-}
-.blatt:hover {
-  background: color-mix(in srgb, var(--fg) 16%, var(--bg));
-}
-.blatt:focus-visible {
-  outline: 2px solid var(--akzent);
-  outline-offset: 2px;
-}
-.blatt:disabled {
-  cursor: default;
-  background: transparent;
-}
-.leiste .blatt:disabled > i {
-  visibility: hidden;
-}
-.blatt .ziel {
-  position: absolute;
-  right: calc(100% + var(--a2));
-  top: 50%;
-  display: flex;
-  align-items: baseline;
-  gap: .5em;
-  padding: .3rem .625rem;
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  color: var(--fg);
-  font-size: var(--t-klein);
-  font-weight: 500;
-  line-height: 1.3;
-  white-space: nowrap;
-  opacity: 0;
-  translate: .4rem -50%;
-  transition: opacity .18s var(--aus), translate .18s var(--aus);
-  pointer-events: none;
-}
-.blatt .ziel b {
-  font-weight: 700;
-}
-.blatt:is(:hover, :focus-visible):not(:disabled) .ziel {
-  opacity: 1;
-  translate: 0 -50%;
-}
-
 /* Kapitelsprung über mehrere Kapitel: kurzer Schnitt statt Zeitraffer */
 .live.bereit.schnitt .buehne {
   opacity: 0;
@@ -162,21 +70,6 @@ html.zeigt.nah, html.zeigt.nah main {
 }
 .live.bereit.geschnitten .buehne {
   transition: opacity .5s var(--aus);
-}
-
-/* Smartphone quer: nur die beiden Tasten */
-@media (min-width: 640px) and (max-height: 559px) and (min-aspect-ratio: 1/1) {
-  .live .leiste {
-    display: grid;
-  }
-  .leiste > ol {
-    display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .blatt svg, .blatt .ziel {
-    transition: none;
-  }
 }
 
 /* Schritte einer Liste direkt anwählen */

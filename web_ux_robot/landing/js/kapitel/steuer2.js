@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Auftritt, PLATZ } from '../auftritt.js';
 import { Ablauf } from '../ablauf.js';
 import { Faden, kreis } from '../faden.js';
-import { anGeraet, handStoff, ladePosen } from '../hand.js';
+import { anGeraet, ladePosen } from '../hand.js';
 import { farbe, uni, PAL } from '../buehne.js';
 import { V, hand, schein } from './helfer.js';
 import { klemm, nach, feder, stufe, misch, rad, RUHIG, beiSprache, T as Tx } from '../hilfe.js';
@@ -609,8 +609,7 @@ export const geste = {
       F = A.F,
       B = new Ablauf(A, { orte: NAH }),
       O = await ladePosen(A.basis),
-      haut = handStoff({ grund: 0.5, farbe: '#97efdd', rand: '#d8fff6' }), /* hell und dicht: Die Hand steht im leuchtenden Erfassungsraum */
-      [m, H] = await Promise.all([P.lade('leap', { mass: 1.35, ort: [0, 0, 0.004], dreh: [0, 0, 55 * rad] }), hand(A, { stoff: haut })]);
+      [m, H] = await Promise.all([P.lade('leap', { mass: 1.35, ort: [0, 0, 0.004], dreh: [0, 0, 55 * rad] }), hand(A)]);
     void O;
     P.innen.add(H);
     P.spanne();

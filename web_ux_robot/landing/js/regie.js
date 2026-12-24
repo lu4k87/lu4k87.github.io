@@ -156,11 +156,12 @@ export class Regie {
     this.hud = hr?.width ? { x: hr.left, y: hr.top, w: hr.width } : null;
     const r = E[1].querySelector('.text').getBoundingClientRect(),
       leiste = document.querySelector('.leiste'),
-      lb = leiste && leiste.offsetWidth ? 52 : 0;
+      band = this.band = quer && leiste.offsetWidth > b / 2 ? leiste.offsetHeight : 0, // Zeitband unten; in flachen Fenstern stehen rechts nur zwei Tasten
+      lb = band ? 20 : leiste.offsetWidth ? 52 : 0;
     const luft = Math.max(20, b * 0.022), li = r.right + luft; // Abstand Text – Gerät
     this.kopf = kopf;
     this.frei = quer
-      ? { x: li, y: kopf * 0.4, w: b - li - lb, h: H - kopf * 0.4 }
+      ? { x: li, y: kopf * 0.4, w: b - li - lb, h: H - kopf * 0.4 - band }
       : { x: 0, y: kopf * 0.8, w: b, h: this.Hv - kopf * 0.8 };
     /* gleiche Maße (z. B. nur andere Bildfeinheit): eine laufende Fahrt nicht abschneiden */
     if (w && !alt?.every((s, i) => Math.abs(s - this.kap[i].s) < 1e-4)) Object.assign(w, { ziel: this.anf(w.i) + (this.end(w.i) - this.anf(w.i)) * stand, t: 1 });
@@ -221,6 +222,7 @@ export class Regie {
       this.start = null;
       return;
     }
+    if (d) this.A.welle.wechsel();
     const nach = zurueck ? this.end(i) : this.anf(i);
     if (!weich) this.g = nach - (i ? 0.16 : 0);
     const von = weich ? g : this.g;

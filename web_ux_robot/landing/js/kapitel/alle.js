@@ -1,3 +1,4 @@
+import { held } from './held.js';
 import * as grund from './grund.js';
 import { kreis } from './kreis.js';
 import { ui, pad } from './steuer1.js';
@@ -12,6 +13,7 @@ import { apps } from './technik1.js';
 import { stapel } from './stapel.js';
 import { messen, hardware, ende } from './technik2.js';
 export const KAPITEL = {
+  held,
   ...grund,
   kreis,
   ui,
