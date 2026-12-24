@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Repository Structure · UX Robot</title>
-<meta name="description" content="">
+<meta name="description" content="Where to find which code, setting and document in the workspace.">
 <link rel="alternate" hreflang="de" href="../de/repository_structure.html">
 <link rel="stylesheet" href="../css/linie.css">
-<script src="../js/linie.js" data-name="Repository Structure" data-aussage="" data-gruppe="1"></script>
+<script src="../js/linie.js" data-name="Repository Structure" data-aussage="Where to find which code, setting and document in the workspace." data-gruppe="1"></script>
 <style>
 .mitte h2 code, .mitte h3 code, .bahn code, .leiste code, .weiter code { font: inherit; }
 .mitte h1, .mitte h2, .mitte h3, .mitte h4 { overflow-wrap: break-word; hyphens: manual; }
@@ -67,13 +67,13 @@ summary:hover { background: var(--hauch); }
 <div class="bahn-s"></div>
 <div class="mitte">
 <div class="anfang"><div class="titel"><h1>Repository Structure</h1>
-<p class="satz"></p></div></div>
+<p class="satz">Where to find which code, setting and document in the workspace.</p></div><dl class="fakten"><div><dt>For</dt><dd>Everyone who works on the code</dd></div><div><dt>Scope</dt><dd>Annotated file tree</dd></div><div><dt>Needed first</dt><dd>Nothing</dd></div><div><dt>Format</dt><dd>Web page, DE and EN</dd></div></dl></div>
 <span class="anker" id="️-repository-structure"></span><span class="anker" id="top"></span><section class="ab" id="9-️-repository-structure"><h2>Repository Structure</h2>
 <pre tabindex="0"><code>dev_ws/
 ├── .claude/                                                               # Claude Code helpers only (not needed to run the robot)
 │   ├── agents/                                                            # Project agents: ws-explorer, test-runner, ui-verifier, safety-reviewer, robustness-reviewer, showcase-reviewer, docs-auditor, coherence-reviewer, stack-diagnoser, teamwork-optimizer, ws-worker
 │   ├── hooks/                                                             # Checks before a command and after each edit
-│   ├── memory/                                                            # Shared Claude memory (in Git, linked by tools/ws_sync.sh; global tooling: ~/ai_dev_workflow_global)
+│   ├── memory/                                                            # Shared Claude memory (in Git, linked by tools/ws_sync.sh; global tooling: ~/mk_dev/ai_dev_workflow_global)
 │   ├── mods/                                                              # Claude Code mods: ros-safety-status (Robot | Digital Twin / Robot | Hardware status line)
 │   ├── skills/                                                            # Skills with their scripts, e.g. preview/ (capture.py screenshots, build.py spec → page), answer-page/ (answer format)
 │   └── README.md                                                          # Overview of hooks, skills, agents, mods
