@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VLA-M: Vision-Language-Action Chat · UX Robot</title>
+<meta name="description" content="">
+<link rel="alternate" hreflang="de" href="../de/vla.html">
+<link rel="stylesheet" href="../css/linie.css">
+<script src="../js/linie.js" data-name="VLA-M: Vision-Language-Action Chat" data-aussage="" data-gruppe="1"></script>
+<style>
+.mitte h2 code, .mitte h3 code, .bahn code, .leiste code, .weiter code { font: inherit; }
+.mitte h1, .mitte h2, .mitte h3, .mitte h4 { overflow-wrap: break-word; hyphens: manual; }
+.mitte h3 { padding-top: .75rem; }
+.tafel > h3:first-child { padding-top: 0; }
+.mitte h4 { padding-top: .5rem; font-size: var(--t2); line-height: 1.3; }
+.anker { position: absolute; }
+.nw { white-space: nowrap; }
+.vorspann { display: grid; gap: 1rem; padding-top: 2.5rem; }
+.vorspann > *, .hinweis > *, details > * { min-width: 0; }
+.spalten { columns: 2 28em; column-gap: 2.5rem; }
+.art { display: inline-block; padding: .1rem .6rem; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--linie2); font-size: var(--t1); font-weight: 600; }
+.pfad { display: flex; flex-wrap: wrap; gap: .4rem .75rem; align-items: baseline; overflow-wrap: anywhere; }
+.punkte li { min-width: 0; }
+.mitte p a, .mitte li a, .mitte td a { overflow-wrap: anywhere; }
+.punkte li > .punkte, .punkte li > * + * { margin-top: .35rem; }
+/* lange Listen mit fettem Stichwort: Stichwort links, Text rechts */
+.paare { display: grid; list-style: none; padding: 0; border-bottom: 1px solid var(--linie); }
+.paare > li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: .25rem 2rem; padding-block: .85rem; border-top: 1px solid var(--linie); }
+.paare > li > * { min-width: 0; margin: 0 !important; }
+.tafel .paare > li { grid-template-columns: minmax(0, 1fr); }
+pre.fluss { white-space: pre-wrap; }
+.rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
+.rolle table { min-width: calc(var(--spalten) * 8.5rem); }
+.rolle td { overflow-wrap: break-word; }
+.rolle td:first-child, .rolle th:first-child { min-width: 7rem; }
+.hinweis { display: grid; gap: .75rem; padding: 1rem 1.25rem; border: 1px solid var(--linie2); border-radius: var(--r); background: var(--flaeche); }
+.hinweis .hn { font-weight: 700; }
+details { border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); }
+.tafel details { background: none; }
+summary { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: .6rem; align-items: center; min-height: 48px; padding: .6rem 1.25rem; cursor: pointer; list-style: none; line-height: 1.4; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: ""; width: 9px; height: 9px; margin: 0 0 3px 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s var(--aus); }
+details[open] > summary::before { transform: rotate(45deg); }
+summary:hover { background: var(--hauch); }
+.zu { display: grid; gap: 1rem; padding: .5rem 1.25rem 1.25rem; }
+.zu > * { min-width: 0; }
+.mitte img { border-radius: var(--r); }
+.mitte p > img:only-child { margin-block: .25rem; }
+.folge { display: flex; flex-wrap: wrap; gap: .75rem 2rem; justify-content: space-between; padding-block: 1.75rem; border-top: 1px solid var(--linie); }
+.folge a { font-weight: 600; }
+/* viele Abschnitte oder Teile: die Liste bleibt ganz erreichbar */
+.bahn, .teile > .leiste ol { max-height: calc(100vh - var(--kopf) - 3rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
+@media (max-width: 860px) {
+  .teile > .leiste ol { max-height: none; }
+  .paare > li { grid-template-columns: minmax(0, 1fr); }
+  .mitte h1, .mitte h2, .mitte h3, .mitte h4 { hyphens: auto; }
+  .mitte img[width$="%"] { width: 100%; }
+}
+@media print { .rolle { overflow: visible; } .rolle table { min-width: 0; } .folge { display: none; } }
+</style>
+</head>
+<body>
+<a class="sprung" href="#inhalt">Skip to content</a>
+<header id="kopf"></header>
+<main id="inhalt" class="wrap blatt">
+<div class="bahn-s"></div>
+<div class="mitte">
+<div class="anfang"><div class="titel"><h1>VLA-M: Vision-Language-Action Chat</h1>
+<p class="satz"></p></div></div>
+<span class="anker" id="-vla-m-vision-language-action-chat"></span><span class="anker" id="top"></span><section class="ab" id="43-vla-m-vision-language-action-chat-in-progress"><h2>VLA-M: Vision-Language-Action Chat (In Progress)</h2>
+<div class="hinweis"><p>AI-assisted task execution through <em>Vision-Language-Action</em> (VLA) models: the operator types or dictates through the PC microphone an instruction such as <em>"Pick up the red cup and put it into the blue box"</em>. A VLA agent turns the scene, the robot state and the instruction into a plan of robot skills, executes it after the operator confirmed it (human-in-the-loop) and re-plans when a step fails; a trained VLA model is planned as an additional skill.</p>
+</div>
+<p><strong>At a glance:</strong></p>
+<div class="rolle" tabindex="0" style="--spalten:2"><table>
+<tbody>
+<tr>
+<td><strong>Scope (skills)</strong></td>
+<td><code>pick</code> (gripper open → <em>Approach from above</em> with yaw search → grip → lift → grasp check) · <code>place</code> (on / into / beside an object, at an x/y spot on the table, <code>back</code> = back to where it came from) · <code>home</code> (home pose) · <code>gripper</code> (gripper / suction on or off, no motion) · <code>palletize</code> (auto palletizing, only in the scene <em>Logistics – auto palletizing</em>) · <code>tile</code> (lay floor tiles, only in the scene <em>Construction – tiling</em>, <span class="nw">Robot | Digital</span> Twin only) · <code>cocktail</code> (mix a drink, only in the scene <em>Bar – cocktail mixer</em>)</td>
+</tr>
+<tr>
+<td><strong>Not covered</strong></td>
+<td>jogging, servo / gamepad, VR teleoperation; for turning, pouring, pushing the agent answers with what it can do</td>
+</tr>
+<tr>
+<td><strong>Entry points</strong></td>
+<td>chat in the <strong>VLA-M</strong> section (<code>/vla/instruction</code>, with LLM) · one-click <em>Grasp</em> / <em>Place here</em> in the object menu or in VR (<code>/vla/skill</code>, <strong>no LLM</strong>, same plan check) · task window <em>Palletizing</em> (<em>Plan</em> / <em>Start</em>, <code>/vla/skill</code> <code>palletize</code>; "load the pallet" in the chat starts the same job) · task window <em>Tiling</em> (<em>Start</em> / <em>Next tile</em>, <code>/vla/skill</code> <code>tile</code>; not in the chat) · <strong>Flow</strong> view in the VLA-M window (visual flow editor, <code>/vla/skill</code> <code>flow</code>, <span class="nw">Robot | Digital</span> Twin only)</td>
+</tr>
+<tr>
+<td><strong>Flow</strong></td>
+<td>plan → plan check on a simulated scene → self-correction (≤ 2 rounds) → plan in the UI → <em>Yes, execute</em> → step by step (<code>skills.py</code>); errors (<code>unreachable</code> / <code>collision</code> / <code>slipped</code>) → recovery plan or a reason to give up; a stop, a discarded or unconfirmed path preview and unexpected program errors end the task without a recovery plan</td>
+</tr>
+<tr>
+<td><strong>Safety</strong></td>
+<td>the model only picks skill + object, the code computes poses · every move goes through the motion handler · <span class="nw">Robot | Hardware</span> without <code>allow_real_motion</code> plan only, every plan waits for <em>Yes, execute</em>, no virtual objects · <em>Abort</em> stops after the current step, palletizing at once (<code>/ui/halt_motion</code>, E-STOP not latched) · <code>dry_run:=true</code> never moves</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Current state (November 2026):</strong></p>
+<ul class="paare">
+<li>
+<p><div><strong>UI:</strong></div><div> window <strong>Assistant (VLA-M)</strong> in the <span class="nw">UX | Control</span> Interface (formerly Robot Control UI) (port 8081, see <a href="robot_control_ui.html#36-feature-gui---graphical-robot-control--visual-feedback">3.6</a>) and its large window: <strong>You said</strong> next to <strong>Robot understood</strong> (action, object, target, steps, reach), below <strong>Yes, execute</strong> / <strong>No, change it</strong>, step progress and <strong>Abort</strong> while it runs, microphone button for dictation, camera selection and <strong>Confirm before execute</strong>; <strong>Model: Local strong | Local fast | Claude | Gemini</strong> switches the language model at runtime (<code>/vla/llm</code>, models from <code>llm_local_model</code> (strong, <code>qwen3.8:27b</code>) / <code>llm_local_fast_model</code> (fast, <code>qwen2.5:14b</code>; the previous local model is unloaded on switching) / <code>llm_cloud_model</code> / <code>llm_google_model</code>; Claude needs <code>python3 -m pip install --user anthropic</code> and a key from platform.claude.com in <code>ANTHROPIC_API_KEY</code> or <code>~/.config/vla_bridge/anthropic_api_key</code>, Gemini Robotics-ER a key from Google AI Studio in <code>GEMINI_API_KEY</code> or <code>~/.config/vla_bridge/gemini_api_key</code>; the key file also works when the node is started from the <span class="nw">UX | Nexus</span> Launcher, formerly Nexus Webapp), the bar above the chat holds the model choice and the <strong>OFF – ON switch for the local model</strong> (knob in the middle = loading; the ring next to it shows the GPU memory of other programs and of the model with the current value in its centre, below it the value after switching): off frees the GPU memory, see <em>Local model</em> below; models that are not set up yet get a warning triangle (tooltip and click show cause + fix); chips for state, mode (<span class="nw">Robot | Digital</span> Twin / <span class="nw">Robot | Hardware</span>) and scene (e.g. <code>8 objects</code>); in the large window the backend values (agent state <code>ollama · ready</code>, model, mode, gripper, held object) sit as chips under the header, the largest area is the <strong>table map from above</strong> (objects from <code>/vla/status</code>, reach, the plan's path as a numbered line; click an object = "Pick up the …"; switch <strong>Operator</strong> = robot at the bottom, <strong>Camera</strong> = turned like the ZED image), the plan with Yes, execute / No, change it right below, the chat on the right, options behind the slider button in the header. <em>Clear</em> also resets the conversation of the agent.</p>
+<ul class="punkte">
+<li><strong>Dictation:</strong> Start the <strong>Voice Command Listener</strong> card with Whisper in the <span class="nw">UX | Nexus</span> Launcher. Press the microphone button in the VLA-M chat and speak into the PC microphone for up to 8 seconds (not the browser microphone). The recognized text is inserted into the input field; review it and press Enter to send. No voice commands are executed during dictation.</li>
+</ul>
+</div></li>
+<li>
+<p><div><strong>Backend:</strong></div><div> ROS 2 package <code>vla_bridge</code> – a <strong>VLA agent</strong>. A language model (local through Ollama, <code>qwen3.8:27b</code> on the RTX A5000, offline; optionally Claude through the Anthropic API or Gemini through the Google API) gets the instruction, the scene (objects in <code>link_base</code> mm), the held object, gripper and mode and answers with structured JSON: an <strong>answer</strong>, a <strong>clarifying question</strong> or a <strong>plan</strong> of skills (<code>pick</code>, <code>place</code> on / into / beside / at a spot / back, <code>home</code>, <code>gripper</code>).</p>
+<ul class="punkte">
+<li>The code <strong>checks every plan</strong> before anything moves (objects exist, gripper free / holding, reach, free spot beside a target, room for the gripper body next to tall objects) and hands errors back to the model, which corrects the plan.</li>
+<li><strong>Execution</strong> like <em>Approach from above</em> of the UI: <code>/ui/approach_from_above</code> (collision-free to a pre-position 70 mm above the grasp sphere, then straight down with the collision of the target released), grasp pose with the suction cup 2 mm above the sphere (<code>cup_gap_mm</code>; with the finger-gripper URDF the TCP goes lower by the tool length difference, <code>/ui/tcp_length_mm</code>); with round or slanted objects the gripper is turned until a collision-free grasp pose is found (yaw search). A step is done only when <code>/ui/moveit_motion_state</code> reports <code>succeeded</code>.</li>
+<li><strong>Grasp check</strong> after lifting (Physics-Sandbox: <code>held</code> / <code>held_id</code> in <code>/ui/physics_sandbox_state</code> after the lift must be this object; real objects: the grasp sphere must come up). Tipped-over objects (grasp face tilted &gt; <code>max_grip_tilt_deg</code>, 20°) are not picked; after gripping, the object is lifted clear of the tallest neighbour (<code>transit_clearance_mm</code>) - lifting and moving away after placing go straight up (collision-checked straight path like the descent, a planned free path only if it is blocked; every vertical MoveTo does this; like the descent, collisions are checked before the move, during it only Stop / E-STOP halt the arm). If a step fails, the agent sees the error and the new scene and proposes a <strong>recovery plan</strong> (e.g. try again, put the object back) or explains why it gives up (<code>max_recoveries</code>: 2).</li>
+<li><strong>Measured:</strong> <code>python3 tools/vla_eval.py</code> runs 57 fixed instructions (simple, relations, multi-step, clarify, answer, follow-up, state, recovery, multi-turn session) against the real model and reports the pass rate per category, LLM calls and time; every round of real sessions is logged to <code>~/.ros/vla_logs</code> (<code>session_log</code>) and can become a new case (<code>--from-log</code>). Example dialogues (<code>few_shot</code>), precomputed facts in the scene description (lies on / carries / free sides) and a plan check on a simulated scene make the local <code>qwen3.8:27b</code> plan more reliably; with <code>llm_escalate:=true</code> fix rounds and recovery plans go to Claude.</li>
+<li>It remembers the conversation (<em>"and now onto the cylinder"</em>, answers to its questions) and understands German and English, e.g. <em>„Stapel den blauen Würfel auf den Zylinder und leg danach die Stahlkugel in den Korb“</em>, <em>"Put the rubber ball into the bowl"</em>, <em>„Nimm die Kugel“</em> → <em>„Welche Kugel – die silberne oder die orangene?“</em>, <em>„Was siehst du?“</em>.</li>
+<li><code>dry_run:=true</code>: plan and progress only, <strong>the robot never moves</strong>.</li>
+</ul>
+</div></li>
+<li>
+<p><div><strong>Virtual objects:</strong></div><div> with the Physics-Sandbox of the <span class="nw">UX | Control</span> Interface (<span class="nw">Robot | Digital</span> Twin only) the agent really picks, carries, stacks and drops them into bowl and basket (tested end to end in <span class="nw">Robot | Digital</span> Twin).</p>
+</div></li>
+<li>
+<p><div><strong>Safety:</strong></div><div> the model only chooses skills and object ids – poses come from the scene, every move goes through the motion handler (IK, collision checking, floor guard, E-STOP). In <span class="nw">Robot | Hardware</span> mode (<code>ufactory_driver</code> running) plans only execute with <code>allow_real_motion:=true</code> (default: plan only), every plan and every recovery plan waits for <em>Yes, execute</em> (<code>real_require_confirm:=true</code>) and virtual objects are never approached (<code>allow_virtual_in_real:=false</code>). The E-STOP aborts the task, <em>Abort</em> stops after the current step. <em>Yes, execute</em> in the UI additionally passes <code>motionAllowed</code> (E-STOP, connection, control lock). Requests of the <strong>HCI figure</strong> (<code>source: hci</code>) always wait for <em>Yes, execute</em> and run in <span class="nw">Robot | Digital</span> Twin only: otherwise the node shows the plan as a preview, does not start a waiting plan after a mode change and halts a running one. <em>Abort</em> halts them at once, palletizing stops after one pallet (no endless cycle), and one-click commands (<code>/vla/skill</code>) are rejected.</p>
+</div></li>
+<li>
+<p><div><strong>Not yet:</strong></div><div> a trained VLA model (demonstrations can be recorded, see roadmap step 4); reinforcement learning in simulation is planned (step 8).</p>
+</div></li>
+</ul>
+</section>
+<section class="ab" id="-agentic-ros-the-agent-loop"><h2>Agentic ROS: the agent loop</h2>
+<p>The VLA-M backend is an <strong>agentic ROS</strong> node: the language model does not steer the robot directly, it acts as a planner inside a closed loop of ROS services and checks.</p>
+<pre tabindex="0"><code>instruction ─► plan (LLM: skills + object ids) ─► check (code: objects, gripper, reach, free spot)
+   ▲  ▲                    ▲   errors back to the LLM (max. 2×)  │ ok
+   │  │                    └──────────────────────────────────────┤
+   │  └─ question back (clarify) / answer only                    ▼
+   │                                          confirm (Execute) ─► execute via motion handler
+   │                                                                │ (IK, collision check, floor guard, E-STOP)
+   └── recovery plan ◄── LLM sees error + new scene ◄── grasp check ┘
+</code></pre>
+<ul class="paare">
+<li><div><strong>What the model decides:</strong></div><div> only <em>which</em> skills with <em>which</em> objects (pick, place on / into / beside, home, gripper) – all poses are computed from the scene, every move runs through the existing safety chain.</div></li>
+<li><div><strong>Tools = ROS interfaces:</strong></div><div> scene from <code>/zed/bboxes_3d</code>, motion via <code>/ui/approach_from_above</code> and the motion handler, gripper via <code>/ui/gripper_cmd</code>, grasp check via the Physics-Sandbox or the grasp sphere.</div></li>
+<li><div><strong>Memory &amp; dialogue:</strong></div><div> the conversation is kept (<em>"and now onto the cylinder"</em>), ambiguous instructions trigger a question back, <em>Clear</em> (<code>/vla/reset</code>) forgets it.</div></li>
+<li><div><strong>Offline first:</strong></div><div> local model through Ollama on the GPU; Claude through the Anthropic API or Gemini through the Google API is optional.
+<ul class="punkte">
+<li><strong>Local model:</strong> <code>qwen3.8:27b</code> = Qwen 3.8 by Alibaba Cloud, 27 B parameters (Q4_K_M), open weights under the Apache 2.0 license (commercial use allowed), thinking mode off (<code>think: false</code>); ~18 GB download, ~16 GB GPU memory.</li>
+<li><strong>Switching it on and off:</strong> the local model starts <strong>off</strong> (<code>llm_local_on_start: false</code>), so the GPU stays free until the OFF – ON switch in VLA-M loads it (measured: 32 s the first time, 7 s afterwards). While it is off the input is locked and <code>/vla/instruction</code> is rejected; one-click <em>Grasp</em> / <em>Place here</em> work without it. Switching off is refused while a task is open. After <code>llm_keep_alive</code> (30 min) without a request the model leaves the GPU memory and the switch moves to off.</li>
+</ul>
+</div></li>
+</ul>
+<img loading="lazy" src="../img/rcu_vla.png" width="420" alt="Assistant window: what was said, what the robot understood, map, four planned steps awaiting confirmation">
+<p><em>Window Assistant (VLA-M) in <span class="nw">Robot | Digital</span> Twin mode: the agent has planned “Put the blue cube on the cylinder, then the steel ball into the basket” into four steps and waits for <strong>Yes, execute</strong>.</em></p>
+<p>Cloud API key files under <code>~/.config/vla_bridge/</code> must be regular files owned by the current user with mode <code>0600</code>; group/world-readable files and symbolic links are rejected. Environment variables remain supported.</p>
+<div class="cmd"><pre><code>bash src/control/vla_bridge/scripts/install_ollama.sh        # once per PC: Ollama (~/.local, no sudo) + qwen3.8:27b (~18 GB)
+# if missing, the UX | Nexus Launcher Check (preflight) and the Setup card warn (log: "Ollama not found")
+ros2 launch vla_bridge vla_bridge.launch.py          # agent; starts `ollama serve` itself if needed
+ros2 launch vla_bridge vla_bridge.launch.py robot_profile:=abb_irb1100 dry_run:=true  # manual ABB start: same profile as robot_bringup
+# more arguments: robot_profile, llm_backend (ollama | ollama_fast | anthropic | google), llm_model, dry_run, allow_real_motion, real_require_confirm, config_file
+# they override src/control/vla_bridge/config/vla_bridge.yaml (language model, scene topic, safety, grasp heights, timeouts)
+</code></pre></div>
+<p class="spalten">An empty <code>robot_profile</code> uses the active profile. An explicit ID selects the same arm and placement defaults for the agent and skill runner. The ABB profile uses a 200–500 mm placement radius; ROS parameters override these profile defaults. Every actual pose still passes the existing MoveIt checks.</p>
+<p class="spalten"><em><span class="nw">UX | Nexus</span> Launcher: <strong>VLA-M Bridge</strong> in RUN DEV SETUP and SERVER SETUP (own category <em>VLA-M (Vision-Language-Action)</em>, skipped until ticked; parameters <em>LLM</em>, <em>Dry run</em>, <em><span class="nw">Robot | Hardware</span>: execute plans</em>, <em><span class="nw">Robot | Hardware</span>: always confirm</em>; <em>Recommended for <span class="nw">Robot | Digital</span> Twin / <span class="nw">Robot | Hardware</span></em> sets them per sequence, <span class="nw">Robot | Hardware</span> = execute plans + always confirm on) and the card <strong>VLA-M (Vision-Language-Action)</strong> with the bridge, <em>Virtual objects ON</em> (<code>/ui/set_virtual_detections</code>) and <em>VLA-M status (live)</em>. User guide: <a href="../operate_manual.html">manual</a>, chapter <em>Den Roboter per Chat anweisen</em>.</em></p>
+<p><strong>Topics</strong> (<code>/vla/*</code> as <code>std_msgs/String</code> with JSON; details in the package README):</p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Direction</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/vla/instruction</code></td>
+<td>UI → <code>vla_bridge</code></td>
+<td><code>{id, text, camera, confirm, source}</code> - <code>source</code> = <code>voice</code> after dictation, otherwise <code>chat</code> (only for the <span class="nw">UX | Monitoring</span>); <code>hci</code> = spoken request of the HCI figure, for which the node itself enforces confirmation and <span class="nw">Robot | Digital</span> Twin</td>
+</tr>
+<tr>
+<td><code>/vla/response</code></td>
+<td><code>vla_bridge</code> → UI</td>
+<td><code>{id, text?, plan?, awaiting?, step?, total?, state?}</code> - <code>state</code> also <code>clarify</code> (question back) and <code>replan</code> (step failed, agent re-plans)</td>
+</tr>
+<tr>
+<td><code>/vla/status</code></td>
+<td><code>vla_bridge</code> → UI (1 Hz)</td>
+<td><code>{state, model, llm, executes, pending, mode, sandbox, gripper, held, held_id, limits, objects}</code> - UI shows <code>OFFLINE</code> after 3 s without status</td>
+</tr>
+<tr>
+<td><code>/vla/execute</code></td>
+<td>UI → <code>vla_bridge</code></td>
+<td><code>{id}</code> - releases the waiting plan</td>
+</tr>
+<tr>
+<td><code>/vla/metrics</code></td>
+<td><code>vla_bridge</code> → <span class="nw">UX | Monitoring</span></td>
+<td>per LLM round (<code>event: round</code> - task, attempt, backend, model, latency_s, errors, usage) and per outcome (<code>event: outcome</code> - state, text, note) with the task <code>id</code>; same as the session log <code>~/.ros/vla_logs</code>, without request/answer text. Page <em>VLA-M</em> of the <span class="nw">UX | Monitoring</span> (<a href="monitoring.html">monitoring</a>)</td>
+</tr>
+<tr>
+<td><code>/vla/abort</code></td>
+<td>UI → <code>vla_bridge</code></td>
+<td><code>{id}</code> - stops the running task</td>
+</tr>
+<tr>
+<td><code>/vla/reset</code></td>
+<td>UI → <code>vla_bridge</code></td>
+<td><code>{}</code> - forget the conversation (<em>Clear</em>)</td>
+</tr>
+<tr>
+<td><code>/vla/skill</code></td>
+<td>UI (object menu) → <code>vla_bridge</code></td>
+<td><code>{id, skill: pick|place, object?, target?, relation?, side?, x_mm?, y_mm?, confirmed, source}</code> - one-click <em>Grasp</em> / <em>Place here</em> without the language model, same checks and skills, no re-planning; <span class="nw">Robot | Hardware</span> only with <code>confirmed</code></td>
+</tr>
+<tr>
+<td><code>/vla/skill</code> <code>{actions: [{skill: pick, object}, {skill: place, …}]}</code></td>
+<td>UI (object menu <em>Pick &amp; Place to …</em>) → <code>vla_bridge</code></td>
+<td>pick + place as ONE task (at most 2 actions, <code>MAX_DIRECT_ACTIONS</code>): one validation of the whole sequence, progress 1/2 → 2/2, one Abort; <span class="nw">Robot | Hardware</span> only with <code>confirmed</code></td>
+</tr>
+<tr>
+<td><code>/ui/emergency_stop_active</code></td>
+<td>→ <code>vla_bridge</code></td>
+<td><code>std_msgs/Bool</code> (latched) - the E-STOP aborts every task</td>
+</tr>
+<tr>
+<td><code>/ui/emergency_stop_topic</code></td>
+<td>→ <code>vla_bridge</code></td>
+<td><code>std_msgs/Empty</code> - E-STOP button: aborts the task at once and locks, also with a hanging motion handler; released only after the reset (<code>/ui/emergency_stop_active</code> true → false)</td>
+</tr>
+<tr>
+<td><code>/zed/bboxes_3d</code></td>
+<td>YOLO / <code>virtual_object_detections</code> → <code>vla_bridge</code></td>
+<td><code>visualization_msgs/MarkerArray</code> - the scene (label, colour, grasp sphere, box)</td>
+</tr>
+<tr>
+<td><code>/ui/approach_from_above</code>, <code>/ui/execute_move_to_pose</code>, <code>/ui/execute_initial_pose</code>, <code>/ui/gripper_cmd</code></td>
+<td><code>vla_bridge</code> → motion stack</td>
+<td>the same services / topic the UI uses</td>
+</tr>
+<tr>
+<td><code>/ui/moveit_motion_state</code></td>
+<td>motion handler → <code>vla_bridge</code></td>
+<td>a move step is done at <code>succeeded</code></td>
+</tr>
+<tr>
+<td><code>/ui/physics_sandbox_state</code></td>
+<td><span class="nw">UX | Control</span> Interface → <code>vla_bridge</code></td>
+<td>sandbox on/off and the held object (<code>held</code>, <code>held_id</code>) - grasp check</td>
+</tr>
+<tr>
+<td><code>/vla/skill</code> <code>{skill: palletize, mode: plan|run, must?, limits?, dry_run?, confirmed?}</code></td>
+<td>UI (<em>Palletizing</em> window) → <code>vla_bridge</code></td>
+<td>auto palletizing: <code>plan</code> computes and reports the plan, <code>run</code> loads the pallet carton by carton (<code>pallet_job.py</code>); <code>must</code> = cartons taken along on purpose (<em>Take along</em>); <code>limits</code> = own limits <code>{max_load_kg, max_load_height_mm, min_support}</code> (<code>{}</code> = scene defaults)</td>
+</tr>
+<tr>
+<td><code>/vla/pallet/plan</code></td>
+<td><code>vla_bridge</code> → UI (latched)</td>
+<td><code>{task_id, state: idle|planned|running|done|aborted|error, step, total, dry_run, message, loaded, ik, plan}</code> - plan (<code>Plan.to_dict</code> with world poses, <code>must</code>, <code>pallet_pose</code>) and progress</td>
+</tr>
+<tr>
+<td><code>/vla/pallet/event</code></td>
+<td><code>vla_bridge</code> → <span class="nw">UX | Control</span> Interface (<code>js/pallet_flow.js</code>)</td>
+<td><code>{type: pallet_full, task_id, pallet_no, cartons, total_kg, dry_run}</code> - one event per full pallet (pallet change)</td>
+</tr>
+<tr>
+<td><code>/ui/virtual_objects</code></td>
+<td><code>virtual_object_detections</code> → <code>vla_bridge</code></td>
+<td>latched list with <code>meta</code> of pallet + cartons - input of the palletizing planner</td>
+</tr>
+<tr>
+<td><code>/ui/halt_motion</code></td>
+<td><code>vla_bridge</code> → motion handler</td>
+<td><code>std_srvs/Trigger</code> - <em>Abort</em> while palletizing: stops the running motion at once <strong>without</strong> latching the E-STOP</td>
+</tr>
+<tr>
+<td><code>/vla/skill</code> <code>{skill: tile, mode: plan|run|next|auto|pause|resume|reset, control_id?, auto?, dry_run?}</code></td>
+<td>UI (<em>Tiling</em> window) → <code>vla_bridge</code></td>
+<td>tiling: <code>plan</code> reports the laying plan (<code>tiling.py</code>), <code>run</code> lays the floor (<code>tile_job.py</code>, <span class="nw">Robot | Digital</span> Twin only, checked in the node), <code>next</code> = next tile in single step, <code>auto</code> switches automatic, <code>pause</code> / <code>resume</code> before the next tile, <code>reset</code> = start over; <code>run</code>, <code>next</code>, <code>resume</code>, <code>reset</code> and <code>auto</code> on only with the <code>control_id</code> of the browser holding control (<code>/remote/control_state</code>), during a run only the starter</td>
+</tr>
+<tr>
+<td><code>/vla/tile/plan</code></td>
+<td><code>vla_bridge</code> → UI (latched)</td>
+<td><code>{task_id, state: planned|running|done|aborted|error, message, plan, step, total, stop, stops, phase, held, auto, paused, waiting, lift, bed_since}</code> - laying plan + progress (<code>step</code> = laid tiles, <code>phase</code> 0 = driving, 1-6 = step of the tile)</td>
+</tr>
+<tr>
+<td><code>/vla/skill</code> <code>{skill: paint, mode: plan|run|next|auto|pause|resume|reset, job?: lanes|motif, motif?: ux_lab|stripes, control_id?, auto?, dry_run?}</code></td>
+<td>UI (<em>Painting</em> tab) → <code>vla_bridge</code></td>
+<td>painting: <code>plan</code> reports the spray plan (<code>painting.py</code>), <code>run</code> sprays (<code>paint_job.py</code>, <span class="nw">Robot | Digital</span> Twin only, checked in the node); modes and control lock as for <code>tile</code></td>
+</tr>
+<tr>
+<td><code>/vla/paint/plan</code></td>
+<td><code>vla_bridge</code> → UI (latched)</td>
+<td><code>{task_id, state, message, plan, job, motif, step, total, stop, stops, stroke, lane, path, label, phase, spraying, colour, lift, used_l, auto, paused, waiting}</code> - spray plan + progress (<code>step</code> = sprayed strokes, <code>spraying</code> = nozzle open)</td>
+</tr>
+<tr>
+<td><code>/vla/skill</code> <code>{skill: cocktail, mode: plan|select|run|pause|resume|reset, recipe?, items?, name?, dry_run?}</code></td>
+<td>UI (<em>Cocktail mixer</em> window) → <code>vla_bridge</code></td>
+<td>cocktail mixer (scene <em>Bar – cocktail mixer</em>): <code>select</code> picks a recipe or own ingredients, <code>run</code> mixes the drink (<code>cocktail.py</code>, <code>cocktail_job.py</code>); <span class="nw">Robot | Hardware</span> only with <code>allow_real_motion</code> and a confirmed start</td>
+</tr>
+<tr>
+<td><code>/vla/cocktail/plan</code></td>
+<td><code>vla_bridge</code> → UI (latched)</td>
+<td>state of the cocktail mixer: recipes, bottles, phases, shaker, lid, glass; re-sent on every change</td>
+</tr>
+<tr>
+<td><code>/vla/skill</code> <code>{flow: {…}, name}</code></td>
+<td>UI (VLA-M window › <strong>Flow</strong>, <code>js/vla_flow.js</code>) → <code>vla_bridge</code></td>
+<td>visual flow editor: small acyclic graph of <code>pick</code> / <code>place</code> / <code>home</code> / <code>gripper</code> (≤ 24 nodes, <code>flow.py</code>); checked like a plan, waits for <em>Yes, execute</em>; <span class="nw">Robot | Digital</span> Twin only, an error branch always ends the flow</td>
+</tr>
+<tr>
+<td><code>/vla/llm</code></td>
+<td>UI → <code>vla_bridge</code></td>
+<td><code>{choice: ollama|ollama_fast|anthropic|google}</code> - switches the language model at runtime (<em>Model</em> in VLA-M); <code>{power: on|off}</code> - loads the local model / frees its GPU memory</td>
+</tr>
+<tr>
+<td><code>/mobile_base/goal</code>, <code>/mobile_base/stop</code>, <code>/mobile_base/keepout</code></td>
+<td><code>vla_bridge</code> → <code>mobile_base_bridge</code></td>
+<td><code>goal</code> = drive to the next holding stop (with the control lock id of the UI) · <code>stop</code> = stop the base · <code>keepout</code> (latched <code>{rects: [[x0, y0, x1, y1]]}</code>) = laid floor tiles as keep-out zone of the Nav2 map</td>
+</tr>
+<tr>
+<td><code>/mobile_base/status</code>, <code>/mobile_base/moving</code></td>
+<td><code>mobile_base_bridge</code> → <code>vla_bridge</code> (latched)</td>
+<td>actual base pose after arrival; the next arm move waits until the base stands still</td>
+</tr>
+</tbody>
+</table></div>
+<p class="spalten"><strong>Auto palletizing (N57, scene <em>Logistics – auto palletizing</em>):</strong> the area bar button <em>Auto palletizing</em> switches the scene and opens the task window <strong>Palletizing</strong> of the <span class="nw">UX | Control</span> Interface (<code>js/pallet.js</code>). <strong>Plan</strong> → <code>vla_bridge/palletizing.py</code> picks the cartons under the 80 kg limit (heavy and large at the bottom, nothing on fragile ones) and shows a table <em>Planned | Done</em> (cartons, load, layers, pallets), the pallet from above per layer (the next carton is filled, finished ones have a tick, <em>All</em> = top layer over the dimmed layer below), one sentence with the next carton, and in the row <em>Order and leftovers</em> the robot order, the side view of the stack, <em>Stays on the conveyor</em> with the reason (<em>Take along</em> plans again with that carton) and see-through <strong>ghost boxes</strong> of the planned poses in the viewport (switchable) with a step number on each box and, centred above the pallet just over its max. load height, the live pallet load <code>PAL-01 load · 51 / <span class=nw>80 kg</span></code> (sum of the cartons already placed, <code>plan.pallet.max_top_z</code>). <strong>Start</strong> → per carton <em>pick</em> (like <em>Grasp</em>) → <code>place_at</code> on the exact pose incl. yaw (+90° for turned cartons, release 3 mm above, <code>pallet_release_clearance_mm</code>) → check: the carton must lie within 6 mm / 8° of its target (pose via Physics-Sandbox → Virtual Objects → TF), else the run stops with the deviation. <span class="nw">Robot | Digital</span> Twin only with the Physics-Sandbox (the cartons are Rapier bodies; without it <code>vla_bridge</code> refuses and the hint <em>Grasp / Place not possible</em> offers <strong>Show setting</strong> - opens <em>Viewport › Planning</em>, the <em>Physics-Sandbox</em> row pulses - and <strong>Start Physics-Sandbox</strong>; <em>Start</em> stays a separate click, the hint stays until a click, Esc or a click outside); <span class="nw">Robot | Hardware</span> refuses virtual cartons (<code>allow_virtual_in_real</code>). <strong>Dry run</strong> checks the arm poses (IK) without motion. <strong>Abort</strong> stops at once via <code>/ui/halt_motion</code> (a held carton stays at the suction cup, E-STOP not latched). <strong>Reset</strong> puts pallet and cartons back on the conveyors. <strong>Pallet &amp; limits</strong> (row to open, says <code>EUR1, <span class=nw>80 kg</span>, <span class=nw>900 mm</span></code>, with <em>edited</em> for own values): pallet ID, class, size, scene scale and grid; <strong>max load</strong> (1-500 kg), <strong>max load height</strong> (100-2000 mm) and <strong>min support per carton</strong> (50-100 %) are adjustable - <em>Apply &amp; plan</em> plans again with them, <em>Scene defaults</em> goes back; locked while palletizing runs. The values are saved per browser (<code>rcui_pallet_limits</code>), sent with every Plan / Start and sent again by themselves when <code>vla_bridge</code> (re)starts (note in the row); table and viewport label show the set max load. Start refuses a pallet that is not empty. In the chat "load the pallet" / "belade die Palette" plans the skill <code>palletize</code> - the same planner and run. Conveyors and fence of the cell are MoveIt obstacles while the scene is active (<code>virtual_object_detections.py</code>, objects <code>cell_*</code>). Test: <code>tools/grasp_e2e.py --pallet</code> (<span class="nw">Robot | Digital</span> Twin, domain 94).</p>
+<p class="spalten"><strong>Pallet change + block <em>Cell &amp; magazine</em>:</strong> every full pallet leaves the cell: <code>pallet_job.py</code> reports state <code>changing</code> and <code>/vla/pallet/event</code> <code>{type: pallet_full}</code>, the starting <span class="nw">UX | Control</span> Interface (<code>js/pallet_flow.js</code>) moves the pallet with its load out on the outfeed, the magazine releases one empty pallet (pneumatic pusher feeds it in), the cartons run in on the conveyors, then <code>/vla/skill</code> palletize <code>mode: changed</code>. With <strong>Endless cycle</strong> the next plan starts by itself, without it <code>vla_bridge</code> publishes the plan for the empty pallet (<em>Start</em> ready at once). Only scene objects move, never the robot; a dry run without endless cycle keeps the pallet. The row <strong>Cell &amp; magazine</strong> in the <em>Palletizing</em> window (<code>js/pallet_cell.js</code>) shows the magazine stock (<code>4 / 5 empty pallets</code>, also on the info screen and as the stack in the twin) and holds <em>Endless cycle</em>, <em>Refill the magazine automatically when empty</em>, <em>Conveyor speed</em> (0.05-0.40 m/s), <em>Magazine capacity</em> (1-5) and <strong>Refill magazine</strong>; it opens by itself when a pallet change waits for the magazine. <em>Dry run</em>, <strong>Simulate jam</strong>, <em>Reject a carton</em> and <em>Simulate contour fault</em> sit in the row <strong>Test</strong>. Empty magazine without auto refill: the change waits (stack light yellow, info screen <code>MAGAZINE EMPTY</code>, <code>mode: change_wait</code> extends the 90 s timeout) until <em>Refill magazine</em>, then <em>Start</em> again (no self-start after waiting); an E-STOP during the change also ends the endless cycle; <em>Reset</em> also refills.</p>
+<p class="spalten"><strong>Stations of the cell (N66, display + flow only, nothing graspable):</strong> each infeed conveyor has a check scale (x 0.88 m, display shows the weight of every carton passing) and a reject pusher (x 0.66 m) with chute and reject bin; behind the fence the outfeed continues as a straight line to x 2.84 m with contour check (light curtain portal), stretch wrapper, labeler (print &amp; apply, SSCC) and an AMR that drives the full pallet away and comes back empty. The full pallet on the line and the reject carton are copies in the twin only – scene objects, MoveIt and <code>vla_bridge</code> stay unchanged. <strong>Reject a carton</strong> (and a 10 % chance per pallet change) lets an extra carton run in, the scale reports NOK (weight ≠ label or label unreadable), the pusher moves it into the bin; the info screen counts rejects with their reason. <strong>Simulate contour fault</strong> stops the line, turns the stack light red (<code>CONTOUR FAULT</code>) and makes the next pallet change wait (<code>mode: change_wait</code>) until <strong>Acknowledge contour fault</strong>. The info screen lists all 13 stations in two columns.</p>
+<img loading="lazy" src="../img/rcu_palletizing.png" width="85%" alt="UX | Control Interface – Auto palletizing">
+<p class="spalten"><em>Area bar › Scene <strong>Auto palletizing</strong>: window <em>Palletizing</em> (load PAL-01 80 / 80 kg, layer plan, order with six packages, cartons that stay on the conveyor with <em>Take along</em>) and the cell in the viewport with conveyor, pallet, numbered drop spots and the table-mounted info screen <code>3d_virtual_infoscreen</code>.</em></p>
+<p class="spalten"><strong>Tiling (N67, scene <em>Construction – tiling</em>, <span class="nw">Robot | Digital</span> Twin only):</strong> area bar › Scene <strong>Tiling</strong> switches the scene (Lite 6 on an AMR with lift column in a 1:1 hall, see <a href="robot_control_ui.html"><span class="nw">UX | Control</span> Interface</a>) and opens the task window <strong>Tiling</strong> (<code>js/tiling.js</code>); with <span class="nw">Robot | Hardware</span> connected the scene is locked. The laying plan needs no button: <code>vla_bridge</code> publishes it latched on <code>/vla/tile/plan</code> when it starts, and the window requests it again on entering the scene if it has none (<code>/vla/skill</code> <code>tile</code> <code>plan</code>); <code>vla_bridge/tiling.py</code> plans, nothing moves: floor tile 30 × 30 cm, wall tile 15 × 15 cm (display only - the Lite 6 carries 0.6 kg), joint 3 mm; floor field 2.4 × 1.8 m with 30 whole tiles from 18 holding stops, laid row by row from the laser line at the back edge towards the gate; edge tiles that need a cut are only marked (<em>Cut – by hand</em>), a person sets them last. Holding stop = base pose (x, y, lift) from which the arm (440 mm reach) lays the most tiles in a row. The row <em>Area, tile &amp; plan</em> opens fields, tile formats, joint, thickness and the legend of the plan; the tiles of the shown surface and the ones to cut by hand stand in the table at the top. <strong>Laying</strong>: two start buttons, <strong>Start automatic</strong> (tile after tile) or <strong>Step by step</strong> (the robot waits after every tile until <strong>Next tile</strong>); during the run an icon next to <em>Pause</em> switches over (<em>Go automatic</em> / <em>Back to single step</em>). When a run ends, the start buttons stay locked for 0.7 s, so a click meant for <em>Next tile</em> starts nothing. Start (after an abort <em>Continue automatic</em> / <em>Step by step</em>, from the next open tile) → per holding stop: arm to home → laid floor tiles become the keep-out zone → the base drives to the stop via <code>mobile_base_bridge</code> (dead-man + control lock as when driving from the UI) → per tile six steps <em>To the tray</em> · <em>Pick up</em> · <em>Lift</em> · <em>Lay</em> · <em>Release</em> · <em>Retract</em> (tile from the tray on the lift carriage, lowered straight into the adhesive bed). Every target goes through <code>/compute_ik</code> before the start and again right before the move. The window shows a table <em>Planned | Laid</em> (tiles, holding stops, magazine, cut by hand), the laying plan with the next holding stop filled and one sentence with the current tile and step; the rows below open the six steps, the adhesive (time since the bed of the stop was spread) and <em>Start over</em> with <strong>Reset</strong>. Reason for a lock, start buttons, Pause and Abort stay fixed at the bottom edge, only the content above scrolls (test <code>tools/test_tiling_window.py</code>). <strong>Pause</strong> holds before the next tile, <strong>Abort</strong> stops arm and base at once (E-STOP stays independent; a tile held at the suction cup goes back to the tray at the next start), <strong>Reset</strong> starts over and clears the keep-out zone (not while tiling runs). Why <em>Start</em> is blocked stands in the window: vla_bridge offline, no plan, <span class="nw">Robot | Hardware</span>, scene not active, no rosbridge, E-STOP latched, no control (request it in Remote Teleop › Remote Control) or another motion running. After <em>Start</em>, <code>vla_bridge</code> rejects the run with a message in the window if the finger gripper instead of the suction cup is loaded, the <span class="nw">Robot | Digital</span> Twin mobile base is not running or not in the tiling hall, the robot is busy or the floor is done. Tiling is not offered in the chat. MoveIt uses the hall floor as floor collision (<span class="nw">Robot | Digital</span> Twin only). Wall (stage 4): tile splash of 5 × 4 whole wall tiles 15 × 15 cm, centred on the DEMO wall from the starting batten upwards, 20 tiles from 4 stops (2 drives, the upper rows only move the lift column), laid bottom-up, each placed along the tool axis. Tests: <code>test_tiling.py</code>, <code>test_tile_job.py</code> (pytest of <code>vla_bridge</code>).</p>
+<p class="spalten"><strong>Painting (same scene, tab <em>Painting</em> of the window <em>Tiling/Painting</em>, <span class="nw">Robot | Digital</span> Twin only):</strong> <code>js/painting.js</code> shows the paint wall from the front (SVG) with the plan of <code>vla_bridge/painting.py</code>, again without moving anything. <strong>Job</strong>: <em>Paint the wall</em> (horizontal lanes 250 mm high with at least 50 mm overlap, top to bottom; above about 1.12 m the arm on the lift does not reach, hatched = a person paints it) or <em>Wall graphic</em> with the motif <em>Lettering "UX LAB"</em> or <em>Stripes</em>. Job and motif are locked while painting runs and once paint is on the wall (<em>Reset</em> first). Window and buttons are laid out as for tiling: <strong>Start automatic</strong> sprays stroke after stroke, <strong>Step by step</strong> waits for <strong>Next stroke</strong>, next to them <strong>Pause</strong> and <strong>Abort</strong>. Per holding stop the base drives as for tiling, per stroke three steps <em>To the wall</em> · <em>Spray</em> · <em>Retract</em> (<code>paint_job.py</code>); every point goes through <code>/compute_ik</code> before the start and right before the stroke, and the arm starts each stroke in a pose from which the whole stroke goes without a collision (<code>path_start</code> in <code>skills.py</code>, nozzle 0.40 m (lanes) / 0.37 m (graphic) in front of the arm; closer, the arm would fold into the lift column). An aborted stroke does not count and is sprayed again in full. The window shows strokes, holding stops and the paint of each colour as <em>Planned | Sprayed</em> (litres calculated, 0.15 l per m²), the wall with the next stroke filled, and one sentence with stroke, step and <code>lane x of n</code> or <code>path x of n</code>. <em>Start</em> is blocked for the same reasons as for tiling, also while a tile is still on the suction cup. Tests: <code>test_painting.py</code>, <code>test_paint_job.py</code> (<code>vla_bridge</code>), <code>test_paint_path.py</code>, <code>test_painting_wall.py</code> (UI), whole chain <code>python3 tools/grasp_e2e.py --painting</code>.</p>
+<p><strong>Target architecture:</strong> the VLA agent stays the planner; a trained VLA model becomes one of its skills (for grasps and motions the geometric pick / place cannot do).</p>
+<pre tabindex="0"><code>UX | Control Interface (VLA-M) --/vla/*--&gt; vla_bridge: VLA agent (plan, check, recovery)
+                                        |  skills today: pick / place / home / gripper (motion handler)
+                                        |  VLA skill: observation ZED image (+ wrist camera), /joint_states, gripper
+                                        v  gRPC / WebSocket
+                          policy server (LeRobot, own venv or Docker, GPU)
+                                        |  action chunks: joint targets 6 + gripper, 10-30 Hz
+                                        v
+     vla_bridge -&gt; safety chain (robot_limits, floor guard, teleop_pre_collision_checker)
+                -&gt; MoveIt Servo (/servo_server/delta_joint_cmds)
+</code></pre>
+<p><strong>Model choice</strong> for the xArm Lite 6 with an RTX A5000 (24 GB VRAM). All candidates are available in <a href="https://github.com/huggingface/lerobot">LeRobot</a>, which provides one dataset format, interchangeable policies and a policy server:</p>
+<div class="rolle" tabindex="0" style="--spalten:4"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Size</th>
+<th>Role</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>SmolVLA</strong></td>
+<td>~450 M</td>
+<td>first choice</td>
+<td>Fine-tunes on the A5000, fast inference. Weaker language understanding - a chat planner sits in front.</td>
+</tr>
+<tr>
+<td><strong>π0.5</strong> (<a href="https://github.com/Physical-Intelligence/openpi">openpi</a>)</td>
+<td>~3 B</td>
+<td>upgrade</td>
+<td>Better generalisation to new objects and instructions. Inference fits 24 GB, LoRA fine-tuning is tight.</td>
+</tr>
+<tr>
+<td>OpenVLA</td>
+<td>7 B</td>
+<td>not recommended</td>
+<td>2024, slow.</td>
+</tr>
+<tr>
+<td>GR00T N1.x</td>
+<td>~3 B</td>
+<td>not recommended</td>
+<td>Aimed at humanoid robots.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="hinweis"><p class=hn>Important</p><p>No VLA works reliably on the xArm Lite 6 with our cameras without fine-tuning. Plan for roughly <strong>50-200 demonstrations per task</strong>. The VR Quest 3 teleoperation (<a href="vr_quest3.html#35-feature-vr-quest-3-teleoperation">3.5</a>) is the tool for recording them.</p>
+</div>
+<p><strong>Roadmap:</strong></p>
+<ol class="punkte">
+<li>✅ UI section, topic contract, <span class="nw">UX | Nexus</span> Launcher entry.</li>
+<li>✅ VLA agent in <code>vla_bridge</code> (Ollama / Claude): plan check with self-correction, clean grasping via <em>Approach from above</em> with yaw search, grasp check, recovery plans, clarifying questions, conversation; tested end to end with virtual objects and the Physics-Sandbox. Replaces the former rule-based <code>mock</code> / <code>skills</code> policies (<code>dry_run:=true</code> instead of <code>mock</code>).</li>
+<li>✅ Voice input: microphone button in the VLA-M section → Whisper on the robot PC (dictation, no voice commands) → input box.</li>
+<li>✅ <strong>Record demonstrations</strong> (tab <em>Teach</em> in the Assistant (VLA-M) window, node <code>demo_recorder</code> in <code>robot_blackbox_recorder</code>, starts with the <span class="nw">UX | Control</span> Interface card, <code>demo_recorder:=false</code> switches it off): type the task into <em>Name of the task</em>, press <em>Start recording</em>, do the task with VR, gamepad or the UI, then <em>Save demo</em> or <em>Discard</em>. Per episode <code>~/.local/share/vla_demos/&lt;dataset&gt;/episode_NNNNNN/</code> holds <code>meta.json</code> (task, fps, mode, success), <code>data.npz</code> (<code>observation.state</code> = joint1..6 + gripper, <code>action</code> = next state, servo twist) and one MP4 per camera (<code>demo_cameras</code>, default ZED RGB plus <code>/twin/vcam/*/image/compressed</code>: in <span class="nw">Robot | Digital</span> Twin a virtual camera of the twin with chip <em>ROS</em> on is recorded like a camera, see <a href="robot_control_ui.html"><span class="nw">UX | Control</span> Interface</a>; <code>meta.json</code> marks <code>image_source</code> <code>sim</code>/<code>real</code>/<code>mixed</code>). <code>tools/demos_to_lerobot.py</code> turns the folder into a LeRobotDataset inside the LeRobot venv (<code>--check</code> validates without LeRobot). Tested end to end in <span class="nw">Robot | Digital</span> Twin (<code>tools/grasp_e2e.py</code>; with a twin camera: 3 episodes + <code>--check</code>); the conversion itself needs the LeRobot venv and was not run here.</li>
+<li>Fine-tune SmolVLA on one task (e.g. cup into box). The model runs in a <strong>separate venv or Docker container</strong>, never in the colcon Python, so torch / numpy do not conflict with ZED, YOLO and ROS Jazzy.</li>
+<li>VLA as a skill of the agent: <code>vla_bridge</code> becomes the client of the policy server. Actions pass the existing safety chain; if the server stalls for more than ~200 ms the arm holds. <span class="nw">Robot | Hardware</span> mode: reduced speed and control only with the control lock of <code>remote_control_watchdog</code> (<a href="running.html#75-remote-control-server-client-communication">7.5</a>). Test in <span class="nw">Robot | Digital</span> Twin first.</li>
+<li>π0.5 if SmolVLA does not generalise well enough.</li>
+<li><strong>Reinforcement learning (planned):</strong> refine the fine-tuned policy in simulation (Physics-Sandbox of the <span class="nw">Robot | Digital</span> Twin or a parallel simulator such as MuJoCo / Isaac Lab). Reward: object still held after the lift and placed at the target; penalties for collisions, motion handler aborts and time. Exploration only in simulation, never in <span class="nw">Robot | Hardware</span> mode; the refined policy then passes the same safety chain.</li>
+</ol>
+</section>
+<nav class="folge" aria-label="More pages"><a href="isaac_sim.html">Previous: Digital Twin in NVIDIA Isaac Sim</a><a href="../readme-en.html">Overview</a><a href="monitoring.html">Next: UX | Monitoring</a></nav>
+
+</div>
+<aside class="neben"></aside>
+</main>
+<footer id="fuss"></footer>
+<script>Linie.start();</script>
+</body>
+</html>

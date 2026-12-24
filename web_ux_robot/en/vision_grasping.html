@@ -1,0 +1,943 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Vision &amp; Autonomous Grasping · UX Robot</title>
+<meta name="description" content="">
+<link rel="alternate" hreflang="de" href="../de/vision_grasping.html">
+<link rel="stylesheet" href="../css/linie.css">
+<script src="../js/linie.js" data-name="3D Vision &amp; Autonomous Grasping" data-aussage="" data-gruppe="1"></script>
+<style>
+.mitte h2 code, .mitte h3 code, .bahn code, .leiste code, .weiter code { font: inherit; }
+.mitte h1, .mitte h2, .mitte h3, .mitte h4 { overflow-wrap: break-word; hyphens: manual; }
+.mitte h3 { padding-top: .75rem; }
+.tafel > h3:first-child { padding-top: 0; }
+.mitte h4 { padding-top: .5rem; font-size: var(--t2); line-height: 1.3; }
+.anker { position: absolute; }
+.nw { white-space: nowrap; }
+.vorspann { display: grid; gap: 1rem; padding-top: 2.5rem; }
+.vorspann > *, .hinweis > *, details > * { min-width: 0; }
+.spalten { columns: 2 28em; column-gap: 2.5rem; }
+.art { display: inline-block; padding: .1rem .6rem; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--linie2); font-size: var(--t1); font-weight: 600; }
+.pfad { display: flex; flex-wrap: wrap; gap: .4rem .75rem; align-items: baseline; overflow-wrap: anywhere; }
+.punkte li { min-width: 0; }
+.mitte p a, .mitte li a, .mitte td a { overflow-wrap: anywhere; }
+.punkte li > .punkte, .punkte li > * + * { margin-top: .35rem; }
+/* lange Listen mit fettem Stichwort: Stichwort links, Text rechts */
+.paare { display: grid; list-style: none; padding: 0; border-bottom: 1px solid var(--linie); }
+.paare > li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: .25rem 2rem; padding-block: .85rem; border-top: 1px solid var(--linie); }
+.paare > li > * { min-width: 0; margin: 0 !important; }
+.tafel .paare > li { grid-template-columns: minmax(0, 1fr); }
+pre.fluss { white-space: pre-wrap; }
+.rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
+.rolle table { min-width: calc(var(--spalten) * 8.5rem); }
+.rolle td { overflow-wrap: break-word; }
+.rolle td:first-child, .rolle th:first-child { min-width: 7rem; }
+.hinweis { display: grid; gap: .75rem; padding: 1rem 1.25rem; border: 1px solid var(--linie2); border-radius: var(--r); background: var(--flaeche); }
+.hinweis .hn { font-weight: 700; }
+details { border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); }
+.tafel details { background: none; }
+summary { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: .6rem; align-items: center; min-height: 48px; padding: .6rem 1.25rem; cursor: pointer; list-style: none; line-height: 1.4; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: ""; width: 9px; height: 9px; margin: 0 0 3px 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s var(--aus); }
+details[open] > summary::before { transform: rotate(45deg); }
+summary:hover { background: var(--hauch); }
+.zu { display: grid; gap: 1rem; padding: .5rem 1.25rem 1.25rem; }
+.zu > * { min-width: 0; }
+.mitte img { border-radius: var(--r); }
+.mitte p > img:only-child { margin-block: .25rem; }
+.folge { display: flex; flex-wrap: wrap; gap: .75rem 2rem; justify-content: space-between; padding-block: 1.75rem; border-top: 1px solid var(--linie); }
+.folge a { font-weight: 600; }
+/* viele Abschnitte oder Teile: die Liste bleibt ganz erreichbar */
+.bahn, .teile > .leiste ol { max-height: calc(100vh - var(--kopf) - 3rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
+@media (max-width: 860px) {
+  .teile > .leiste ol { max-height: none; }
+  .paare > li { grid-template-columns: minmax(0, 1fr); }
+  .mitte h1, .mitte h2, .mitte h3, .mitte h4 { hyphens: auto; }
+  .mitte img[width$="%"] { width: 100%; }
+}
+@media print { .rolle { overflow: visible; } .rolle table { min-width: 0; } .folge { display: none; } }
+</style>
+</head>
+<body>
+<a class="sprung" href="#inhalt">Skip to content</a>
+<header id="kopf"></header>
+<main id="inhalt" class="wrap blatt">
+<div class="bahn-s"></div>
+<div class="mitte">
+<div class="anfang"><div class="titel"><h1>3D Vision &amp; Autonomous Grasping</h1>
+<p class="satz"></p></div></div>
+<span class="anker" id="️-3d-vision--autonomous-grasping"></span><span class="anker" id="top"></span><section class="ab" id="33-feature-autonomous-grasping--3d-object-detection-yolo--zed"><h2>Autonomous Grasping &amp; 3D Object Detection (YOLO / ZED)</h2>
+<p><em>This subsystem is responsible for locating objects in 3D space, generating virtual obstacles, and navigating the robot precisely to the target.</em></p>
+<p><img loading="lazy" src="../img/diagrams/vision_pipeline.svg" width="100%" alt="3D object detection and grasping pipeline"></p>
+<p><em>3D object detection and grasping pipeline · source: <code>tools/make_diagrams.py</code></em></p>
+<p>
+  <img loading="lazy" src="../img/rcu_objects.png" width="38%" alt="Area Vision: detected objects with virtual objects">
+  <img loading="lazy" src="../img/rcu_object_menu.png" width="52%" alt="Object menu of a library object in the viewport">
+</p>
+<p class="spalten"><em>Left: area <strong>Vision</strong> in <span class="nw">Robot | Digital</span> Twin mode – switches <em>Camera</em>, <em>Object detection</em> and <em>Keep virtual</em>, then each object with position in mm and distance; the chosen object at the bottom with <em>Move above</em>, <em>Grasp</em>, collision shield and menu. Right: object menu at the red grasp sphere of the cube – Quick setup (<em>Visible</em>, <em>Collision</em>, <em>Label</em>, <em>Lock</em>, <em>Ghost</em>), <em>Approach from above</em> (+2 mm), <em>Grasp</em> (approach · suction · lift), <em>Translate</em>, <em>Set approach gap</em>, <em>Settings</em>.</em></p>
+</section>
+<section class="ab" id="bausteine"><h2>Nodes, launch files and interfaces</h2>
+<div class="teile" id="bausteine-liste" data-weiter><div class="tafeln">
+<section class="tafel" id="-robot_vision_cameras_bringuplaunchpy--srcvisionrobot_vision_cameras_bringuplaunchrobot_vision_cameras_bringuplaunchpy"><h3><span><code>robot<wbr>_vision<wbr>_cameras<wbr>_bringup<wbr>.launch.py</code></span></h3>
+<p class="klein pfad"><span class="art">Launch</span><span><code>/src/vision/robot_vision_cameras_bringup/launch/robot_vision_cameras_bringup.launch.py</code></span></p>
+<p class="spalten"><strong>Purpose &amp; Task:</strong> The central orchestrator for the entire 3D vision, object detection, and autonomous grasping pipeline. Cameras are chosen with two switches (two checkboxes in the <em>Cameras</em> group of the <span class="nw">UX | Nexus</span> Launcher, formerly Nexus Webapp): <code>zed_m</code> (default on) starts the ZED Mini hardware driver (<code>zed_wrapper</code>) alongside <code>pointcloud_optimizer.py</code> and <code>yolo_3d_bbox_for_zed_m.py</code>; <code>ip_cams</code> runs the two Raspberry Pi cameras as well (cam1 = nozzle, cam2 = table). <strong>With ZED</strong> both IP cameras only stream their live image (the <span class="nw">UX | Control</span> Interface (formerly Robot Control UI) fetches it directly from the Pi). <strong>Without ZED</strong> the table camera does the work: <code>yolo_3d_bbox_for_ip_cam.py</code> locates objects via the ArUco markers at fixed table positions (homography + YOLO) and shows marker 6D poses and YOLO boxes as an overlay in <em>Live Stream 2</em>. The old <code>camera:=ip_cam</code> still works (= <code>zed_m:=false ip_cams:=true</code>). A line in the <em>YOLO Model</em> group shows which camera runs YOLO with the selected model (ZED M, table camera cam2, or a "not started" warning without a camera); the confidence threshold applies to both YOLO nodes. It simultaneously starts the MoveIt collision generator (<code>yolo_moveit_collision.py</code>), the virtual object detection (<code>virtual_object_detections.py</code>, starts switched off), the RViz distance visualizer (<code>scene_objects_distance_to_tcp.py</code>), and the MoveIt Servo warnings status overlay (<code>servo_status.py</code>). Grasping runs via <code>vla_bridge</code> (<code>/vla/skill</code>).</p>
+<details>
+<summary><span><b>Show details</b> · Run Command · Parameters</span></summary><div class="zu">
+<p>💻 <strong>Run Command:</strong></p>
+<div class="cmd"><pre><code># Default: ZED Mini 3D Depth Pipeline
+ros2 launch robot_vision_cameras_bringup robot_vision_cameras_bringup.launch.py
+
+# ZED + IP cameras (IP cameras stream only)
+ros2 launch robot_vision_cameras_bringup robot_vision_cameras_bringup.launch.py ip_cams:=true
+
+# Without ZED: table camera with ArUco + YOLO (overlay in Live Stream 2)
+ros2 launch robot_vision_cameras_bringup robot_vision_cameras_bringup.launch.py zed_m:=false ip_cams:=true
+</code></pre></div>
+<p><span class="art">Parameters</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Launch Argument</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>zed_m</code></td>
+<td><code>true</code></td>
+<td><em>Start the ZED Mini (driver, point cloud, YOLO 3D boxes).</em></td>
+</tr>
+<tr>
+<td><code>ip_cams</code></td>
+<td><code>false</code></td>
+<td><em>Run the IP cameras as well. With ZED they only stream; without ZED the table camera (cam2) computes ArUco + YOLO.</em></td>
+</tr>
+<tr>
+<td><code>camera</code></td>
+<td><code>zed_m</code></td>
+<td><em>Deprecated: <code>camera:=ip_cam</code> equals <code>zed_m:=false ip_cams:=true</code>.</em></td>
+</tr>
+<tr>
+<td><code>camera_model</code></td>
+<td><code>zedm</code></td>
+<td><em>ZED camera model (Stereolabs ZED Mini, used when <code>zed_m:=true</code>).</em></td>
+</tr>
+<tr>
+<td><code>tf_x</code></td>
+<td><code>0.473</code></td>
+<td><em>Calibrated camera X position relative to <code>link_base</code> [m] (Tripod setup).</em></td>
+</tr>
+<tr>
+<td><code>tf_y</code></td>
+<td><code>0.0</code></td>
+<td><em>Calibrated camera Y position relative to <code>link_base</code> [m] (Tripod setup).</em></td>
+</tr>
+<tr>
+<td><code>tf_z</code></td>
+<td><code>0.368</code></td>
+<td><em>Calibrated camera Z height relative to <code>link_base</code> [m] (Tripod setup).</em></td>
+</tr>
+<tr>
+<td><code>tf_roll</code></td>
+<td><code>0.0</code></td>
+<td><em>Camera roll angle [rad] (0.0°, Tripod calibration).</em></td>
+</tr>
+<tr>
+<td><code>tf_pitch</code></td>
+<td><code>1.00356</code></td>
+<td><em>Camera pitch angle [rad] (+57.5°, tilted downward toward workspace).</em></td>
+</tr>
+<tr>
+<td><code>tf_yaw</code></td>
+<td><code>3.14159</code></td>
+<td><em>Camera yaw angle [rad] (180.0°, facing the robot).</em></td>
+</tr>
+<tr>
+<td><code>yolo_model</code></td>
+<td><code>yolov8l.pt</code></td>
+<td><em>YOLO neural network weights file (default: high-accuracy YOLOv8 Large).</em></td>
+</tr>
+<tr>
+<td><code>confidence_threshold</code></td>
+<td><code>0.35</code></td>
+<td><em>YOLO confidence threshold (default from <code>perception_params.yaml</code>).</em></td>
+</tr>
+<tr>
+<td><code>ema_alpha</code></td>
+<td><code>0.4</code></td>
+<td><em>EMA smoothing of the 3D boxes (default from <code>perception_params.yaml</code>).</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><em>The YAML files stay the source of the defaults; the launch arguments only override them at start (e.g. from the <span class="nw">UX | Nexus</span> Launcher).</em></p>
+</div></details>
+</section>
+<section class="tafel" id="-zed_cameralaunchpy-zed_wrapper--srcthird_partyzed-ros2-wrapperzed_wrapperlaunchzed_cameralaunchpy"><h3><span><code>zed<wbr>_camera<wbr>.launch.py</code> (<code>zed<wbr>_wrapper</code>)</span></h3>
+<p class="klein pfad"><span class="art">Node</span><span><code>/src/third_party/zed-ros2-wrapper/zed_wrapper/launch/zed_camera.launch.py</code></span></p>
+<p><strong>Purpose &amp; Task:</strong> The native hardware driver for the Stereolabs ZED Mini Camera (automatically included by <code>robot_vision_cameras_bringup.launch.py</code> when <code>zed_m:=true</code>).</p>
+<details>
+<summary><span><b>Show details</b> · Run Command · Publishes · Parameters</span></summary><div class="zu">
+<p>💻 <strong>Run Command:</strong></p>
+<div class="cmd"><pre><code>ros2 launch zed_wrapper zed_camera.launch.py camera_model:=zedm
+</code></pre></div>
+<p><span class="art">Publishes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/zed/zed_node/rgb/image_rect_color</code></strong></td>
+<td><code>sensor_msgs/Image</code></td>
+<td><em>Publishes the color-corrected 2D RGB camera image.</em></td>
+</tr>
+<tr>
+<td><strong><code>/zed/zed_node/depth/depth_registered</code></strong></td>
+<td><code>sensor_msgs/Image</code></td>
+<td><em>Publishes the registered depth map.</em></td>
+</tr>
+<tr>
+<td><strong><code>/zed/zed_node/point_cloud/cloud_registered</code></strong></td>
+<td><code>sensor_msgs/PointCloud2</code></td>
+<td><em>Publishes the dense 3D point cloud.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Parameters</span> <strong>(<code>config/zed_override.yaml</code> Parameter Overrides)</strong></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Value</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>depth_mode</code></td>
+<td><code>NEURAL</code></td>
+<td><em>AI-powered neural depth estimation via TensorRT for maximum precision.</em></td>
+</tr>
+<tr>
+<td><code>grab_resolution</code></td>
+<td><code>HD720</code></td>
+<td><em>Capture resolution 1280 × 720.</em></td>
+</tr>
+<tr>
+<td><code>pub_resolution</code></td>
+<td><code>NATIVE</code></td>
+<td><em>Publishes at the capture resolution without downsampling (HD720: ~921,600 points/frame).</em></td>
+</tr>
+<tr>
+<td><code>depth_confidence</code></td>
+<td><code>100</code></td>
+<td><em>100% confidence retention; prevents dropping valid depth pixels.</em></td>
+</tr>
+<tr>
+<td><code>depth_texture_conf</code></td>
+<td><code>100</code></td>
+<td><em>Preserves textureless flat surfaces (tabletops, ground plane).</em></td>
+</tr>
+<tr>
+<td><code>remove_saturated_areas</code></td>
+<td><code>false</code></td>
+<td><em>Prevents point cloud holes caused by specular floor/table reflections.</em></td>
+</tr>
+<tr>
+<td><code>min_depth</code> / <code>max_depth</code></td>
+<td><code>0.1</code> / <code>10.0</code></td>
+<td><em>Broad 10-meter operational range ensuring full table and floor coverage.</em></td>
+</tr>
+</tbody>
+</table></div>
+</div></details>
+</section>
+<section class="tafel" id="-yolo_3d_bbox_for_zed_mpy--srcvisionrobot_vision_cameras_bringupscriptsyolo_3d_bbox_for_zed_mpy"><h3><span><code>yolo<wbr>_3d<wbr>_bbox<wbr>_for<wbr>_zed<wbr>_m.py</code></span></h3>
+<p class="klein pfad"><span class="art">Node</span><span><code>/src/vision/robot_vision_cameras_bringup/scripts/yolo_3d_bbox_for_zed_m.py</code></span></p>
+<p class="spalten"><strong>Purpose &amp; Task:</strong> Processes the RGB and Depth streams in parallel using GPU acceleration and the <strong>YOLOv8 Large (<code>yolov8l.pt</code>)</strong> model. Isolates objects, filters depth noise, and dynamically calculates millimeter-accurate 3D bounding boxes grounded to the table plane based on real 3D point cloud clusters.</p>
+<details>
+<summary><span><b>Show details</b> · Run Command · Subscribes · Publishes · Parameters</span></summary><div class="zu">
+<p>💻 <strong>Run Command:</strong></p>
+<div class="cmd"><pre><code>ros2 run robot_vision_cameras_bringup yolo_3d_bbox_for_zed_m.py
+</code></pre></div>
+<p><strong>Key Capabilities:</strong></p>
+<ul class="punkte">
+<li><strong>Dynamic Object Height Estimation:</strong> Rather than relying on rigid, pre-defined box heights, the node computes the real physical height ($z_{\text{top}} - z_{\text{bottom}}$) directly from the segmented 3D points of each detected object.</li>
+<li><strong>Dynamic Top Grasp Point (<code>top_z</code>):</strong> Places a small red grasp sphere marker precisely at the center top of each object ($x_{\text{center}}, y_{\text{center}}, z_{\text{top}}$), automatically scaling with the object's height for safe, collision-free top-down vacuum grasps.</li>
+<li><strong>Robust Surface Projection &amp; Centering:</strong> Filters out ground/table edge artifacts to center bounding boxes squarely on the physical volume of the item.</li>
+<li><strong>EMA Tracking &amp; Multi-Object Disambiguation:</strong> Maintains stable, persistent global IDs using Exponential Moving Average smoothing with a 30 cm proximity threshold (a detection farther than 0.3 m from every known object gets a new ID), preventing ID swapping or box jitter. Objects of the same class are sequentially numbered (e.g., <code>cup_1</code>, <code>cup_2</code>).</li>
+</ul>
+<p><span class="art">Subscribes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/zed/zed_node/rgb/image_rect_color</code></strong></td>
+<td><code>sensor_msgs/Image</code></td>
+<td><em>Receives the RGB image for YOLO object detection.</em></td>
+</tr>
+<tr>
+<td><strong><code>/zed/zed_node/depth/depth_registered</code></strong></td>
+<td><code>sensor_msgs/Image</code></td>
+<td><em>Uses depth values for 3D coordinate projection.</em></td>
+</tr>
+<tr>
+<td><strong><code>/zed/zed_node/rgb/camera_info</code></strong></td>
+<td><code>sensor_msgs/CameraInfo</code></td>
+<td><em>Reads camera intrinsics to calculate exact spatial coordinates.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Publishes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/zed/bboxes_3d</code></strong></td>
+<td><code>visualization_msgs/MarkerArray</code></td>
+<td><em>Sends finalized 3D bounding boxes, text labels, and dynamic grasp point markers (<code>top_z</code>) to RViz and downstream nodes.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Parameters</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model_path</code></td>
+<td><code>yolov8l.pt</code></td>
+<td><em>Neural network weights file. Set from the launch argument <code>yolo_model</code> or via the <span class="nw">UX | Nexus</span> Launcher parameter chip.</em></td>
+</tr>
+<tr>
+<td><code>confidence_threshold</code></td>
+<td><code>0.35</code></td>
+<td><em>Minimum YOLOv8 detection confidence; anything below is discarded.</em></td>
+</tr>
+<tr>
+<td><code>ema_alpha</code></td>
+<td><code>0.4</code></td>
+<td><em>Smoothing factor (Exponential Moving Average) against box jittering between frames. Lower is smoother but slower to follow.</em></td>
+</tr>
+<tr>
+<td><code>class_dimension_overrides</code></td>
+<td><code>[]</code></td>
+<td><em>Optional fixed metric dimensions (x,y,z) for known calibration targets. Empty by default, so every object is measured from the 3D point cloud.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><em>The percentile cut-offs against depth noise ("flying pixels" at object edges) are applied inside the node and are not exposed as parameters. Defaults live in <code>config/perception_params.yaml</code>.</em></p>
+</div></details>
+</section>
+<section class="tafel" id="-yolo_3d_bbox_for_ip_campy--srcvisionrobot_vision_cameras_bringupscriptsyolo_3d_bbox_for_ip_campy"><h3><span><code>yolo<wbr>_3d<wbr>_bbox<wbr>_for<wbr>_ip<wbr>_cam.py</code></span></h3>
+<p class="klein pfad"><span class="art">Node</span><span><code>/src/vision/robot_vision_cameras_bringup/scripts/yolo_3d_bbox_for_ip_cam.py</code></span></p>
+<p class="spalten"><strong>Purpose &amp; Task:</strong> A lightweight alternative to <code>yolo_3d_bbox_for_zed_m.py</code> for setups without a ZED depth camera. Started by the bringup with <code>zed_m:=false ip_cams:=true</code>. Fetches one frame per cycle from the table camera (<code>ip_cams.cam2</code> in <code>config/network.yaml</code>, 8 Hz by default), detects ArUco markers on the table to dynamically compute a <strong>Homography Matrix</strong>, and runs <strong>YOLOv8</strong> to detect objects. The image with overlay (marker outline, 6D axes per marker via <code>solvePnP</code>, fixed table position, YOLO boxes with table coordinates, status line) is published on <code>/ip_cam/table/annotated</code>; <em>Live Stream 2</em> in the <span class="nw">UX | Control</span> Interface shows it automatically while the node runs (button in the panel header: overlay ↔ raw image). The former webcam node <code>ip_cam_aruco_6pose_tf_coord</code> has been merged into it and removed. Projects the 2D YOLO bounding boxes into the 3D robot base frame (<code>link_base</code>) using the homography matrix. Generates and publishes the exact same 3D <code>MarkerArray</code> format to <code>/zed/bboxes_3d</code>, making it 100% plug-and-play with the existing UI and grasp executor without requiring actual depth hardware.</p>
+<details>
+<summary><span><b>Show details</b> · Run Command · Subscribes · Publishes</span></summary><div class="zu">
+<p>💻 <strong>Run Command:</strong></p>
+<div class="cmd"><pre><code>ros2 run robot_vision_cameras_bringup yolo_3d_bbox_for_ip_cam.py
+</code></pre></div>
+<p>Parameters: <code>model_path</code>, <code>camera_host</code> (empty = <code>ip_cams.cam2</code>), <code>rate_hz</code> (8), <code>confidence</code> (0.25), <code>marker_size</code> (0.03 m), <code>overlay_topic</code>, <code>overlay_width</code> (960 px), <code>show_window</code> (false, extra OpenCV window).</p>
+<p><strong>Key Capabilities:</strong></p>
+<ul class="punkte">
+<li><strong>ArUco Ground Plane Homography:</strong> Continuously solves perspective distortion between 2D pixel coordinates and the real tabletop coordinate plane ($Z \approx 0$).</li>
+<li><strong>Dynamic 3D Bounding Boxes &amp; Red Grasp Point (<code>top_z</code>):</strong> Generates full 3D bounding cubes and places the red grasp sphere marker (<code>yolo_object_grasp_center_point</code>) at the top center of each detected object.</li>
+<li><strong>Seamless Downstream Integration:</strong> Feeds directly into <code>yolo_moveit_collision.py</code> (generating MoveIt collision boxes) and <code>vla_bridge</code> (pick and place).</li>
+</ul>
+<p><span class="art">Subscribes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>-</em></td>
+<td><em>-</em></td>
+<td><em>Fetches the HTTP JPEG stream directly (<code>http://192.168.0.xxx/...</code>).</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Publishes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/zed/bboxes_3d</code></strong></td>
+<td><code>visualization_msgs/MarkerArray</code></td>
+<td><em>Publishes 3D bounding boxes, labels, and grasp point markers identical to the ZED camera output format.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ip_cam/table/annotated</code></strong></td>
+<td><code>sensor_msgs/Image</code></td>
+<td><em>Camera image with overlay (ArUco 6D pose, table coordinates, YOLO boxes), <code>bgr8</code>; only published while someone watches.</em></td>
+</tr>
+</tbody>
+</table></div>
+</div></details>
+</section>
+<section class="tafel" id="-pointcloud_optimizerpy--srcvisionrobot_vision_cameras_bringupscriptspointcloud_optimizerpy"><h3><span><code>pointcloud<wbr>_optimizer.py</code></span></h3>
+<p class="klein pfad"><span class="art">Node</span><span><code>/src/vision/robot_vision_cameras_bringup/scripts/pointcloud_optimizer.py</code></span></p>
+<p class="spalten"><strong>Purpose &amp; Task:</strong> Runs in the background during the 3D Vision Bringup and prepares the ZED point cloud for two consumers. The ZED already publishes the cloud in ROS convention (<code>X=forward</code>, <code>Z=up</code>) in <code>zed_left_camera_frame</code>, so nothing is rotated here - TF resolves the rest. Parsing uses the structured numpy arrays of <code>sensor_msgs_py</code>, ~13 ms per HD720 cloud; without any consumer the node does no work at all.</p>
+<details>
+<summary><span><b>Show details</b> · Run Command · Subscribes · Publishes · Parameters</span></summary><div class="zu">
+<p>💻 <strong>Run Command:</strong></p>
+<div class="cmd"><pre><code>ros2 run robot_vision_cameras_bringup pointcloud_optimizer.py
+</code></pre></div>
+<ul class="punkte">
+<li><strong>MoveIt OctoMap (<code>cloud_optimized</code>):</strong> NaN points removed, frame unchanged. <strong>Off by default</strong> (<code>publish_moveit_cloud: false</code>): once enabled, MoveIt treats the whole camera cloud - including the objects to be grasped - as obstacles. No cropping: MoveIt uses points beyond <code>ros.max_range</code> to clear the OctoMap along those rays.</li>
+<li><strong>Web Digital Twin (<code>/zed/pointcloud_web</code>):</strong> thinned to <code>web_max_points</code>, transformed to <code>world</code> via TF, at most <code>web_rate_hz</code>, and only while a client is subscribed. The <span class="nw">UX | Control</span> Interface no longer shows the point cloud; without a subscriber this output stays idle.</li>
+</ul>
+<p><span class="art">Subscribes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/zed/zed_node/point_cloud/cloud_registered</code></strong></td>
+<td><code>sensor_msgs/PointCloud2</code></td>
+<td><em>Raw ZED point cloud (sensor-data QoS).</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Publishes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/zed/zed_node/point_cloud/cloud_optimized</code></strong></td>
+<td><code>sensor_msgs/PointCloud2</code></td>
+<td><em>Dense cloud without NaN points for the MoveIt OctoMap - only with <code>publish_moveit_cloud:=true</code>.</em></td>
+</tr>
+<tr>
+<td><strong><code>/zed/pointcloud_web</code></strong></td>
+<td><code>sensor_msgs/PointCloud2</code></td>
+<td><em>Downsampled cloud in <code>world</code> (currently no consumer in the web UIs).</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Parameters</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>publish_moveit_cloud</code></td>
+<td><code>false</code></td>
+<td><em>Publish the cloud for the MoveIt OctoMap.</em></td>
+</tr>
+<tr>
+<td><code>web_max_points</code></td>
+<td><code>12000</code></td>
+<td><em>Maximum number of points in the web cloud.</em></td>
+</tr>
+<tr>
+<td><code>web_rate_hz</code></td>
+<td><code>4.0</code></td>
+<td><em>Maximum publish rate of the web cloud.</em></td>
+</tr>
+<tr>
+<td><code>web_frame</code></td>
+<td><code>world</code></td>
+<td><em>Target frame of the web cloud.</em></td>
+</tr>
+</tbody>
+</table></div>
+</div></details>
+</section>
+<section class="tafel" id="-virtual_object_detectionspy--srcvisionrobot_vision_cameras_bringupscriptsvirtual_object_detectionspy"><h3><span><code>virtual<wbr>_object<wbr>_detections.py</code></span></h3>
+<p class="klein pfad"><span class="art">Node</span><span><code>/src/vision/robot_vision_cameras_bringup/scripts/virtual_object_detections.py</code></span></p>
+<p class="spalten"><strong>Purpose &amp; Task:</strong> Publishes the three scene objects <strong>Blue Cube</strong>, <strong>Red Rectangle</strong> and <strong>Green Cylinder</strong> plus the five grasp objects <strong>Bottle</strong>, <strong>Steel Ball</strong>, <strong>Rubber Ball</strong>, <strong>Bowl</strong> and <strong>Basket</strong> (IDs 904–908; bowl and basket with the grasp point on the inner bottom – their rim is too narrow for the suction cup) on <code>/zed/bboxes_3d</code> as if YOLO had detected them - bounding box, red grasp sphere and labels in exactly the same marker format (marker IDs from 901, names with the suffix <code> (virtual)</code>). Everything attached to <code>/zed/bboxes_3d</code> treats them like real detections: <code>yolo_moveit_collision</code> (MoveIt collision object + red walls), the <span class="nw">UX | Control</span> Interface (viewport, <em>Detected Objects</em> list, context menu, VR) and <code>robot_motion_handler_movegroup</code> ("Approach from above"). This way the grasp and collision workflow can be tested without a camera, e.g. in <span class="nw">Robot | Digital</span> Twin mode. The poses come from the TF tuner frames <code>target_blue_cube</code>, <code>target_red_rectangle</code>, <code>target_green_cylinder</code>, <code>target_bottle</code>, <code>target_ball_small</code>, <code>target_ball_large</code>, <code>target_bowl_small</code> and <code>target_basket_large</code> (the TF z is the bottom of the object); while the virtual objects are on, the TF tuner of the <span class="nw">UX | Control</span> Interface publishes these frames even with "Live TF" off. Without a frame the default or last seen pose stays. Rotated objects get the axis-aligned hull, like a real YOLO box. The <strong>Size</strong> slider of the TF tuner (<code>/ui/scene_object_sizes</code>, factor per frame) scales dimensions and grasp point. Off by default so that virtual collision objects never end up in MoveIt unnoticed.</p>
+<p class="spalten"><strong>Scene <em>Logistics – auto palletizing</em></strong> (area bar › <strong>Scene</strong>, <code>js/scenes.js</code>): the area bar offers seven scenes (<code>standard</code>, <code>palletizing</code>, <code>mobile</code>, <code>tiling</code>, <code>cocktail</code>, <code>tube</code>, <code>demining</code>); objects belong to <code>standard</code> (the eight objects above) or <code>palletizing</code>. <em>Intralogistics – AMR</em>, <em>Construction – tiling</em>, <em>Bar – cocktail mixer</em>, <em>Lab – tube inspection</em> and <em>Field – demining</em> have no objects of their own (all off); <code>cocktail</code> adds the bottle ring as MoveIt obstacles <code>bar_*</code> (16 bottles, lid dock, 3 ceiling rods). <code>tube</code> (<span class="nw">Robot | Digital</span> Twin only, locked with <span class="nw">Robot | Hardware</span>) puts an inspection station for test tubes (16 × 100 mm) on the lab table: a pegboard in an arc, the racks IN, OK and DEFECT and a scanner, all 30 cm from the robot axis (<code>js/twin/tube_station.js</code>, dimensions <code>js/twin/tube_layout.js</code>). The node owns the state of the station and publishes it latched on <code>/ui/tube_station</code> (<code>jaw</code> A/B/C, <code>scanner</code> A/C, 20 tubes with place and crack – new on every entry into the scene, 3–6 random cracks as a simulated verdict); command <code>/ui/set_virtual_objects</code> <code>{"tube": {"jaw"|"scanner": …, "reset": true}}</code>, rejected while the arm moves. The racks (frame + a separate box for the tube zone) and the selected scanner are MoveIt obstacles <code>tube_*</code> in the planning scene. The scene opens the window <strong>Tube inspection</strong> (<code>js/tube.js</code>, <code>#panel-tube</code>): the racks IN, Scan, OK and DEFECT side by side as hole grids (a tube is a circle at its place, a crack is red with a break mark), above them a table <em>Expected | Found</em> (tubes, good, defect, in the scanner), below them one sentence with the current step, and the rows <em>Gripper jaws</em>, <em>Scanner</em> and <em>Set up tubes again</em> to open. Before the node has reported, racks and table stay empty. <em>Start</em> runs the inspection (<code>vla_bridge</code>, <code>tube_job.py</code>, state latched on <code>/vla/tube/plan</code>): pick a tube from IN, scan it (A: the gripper turns it in the light gate, C: it stands on the turntable), place it in OK or DEFECT, until IN is empty; <em>Pause</em> waits before the next step, <em>Abort</em> stops at once and <em>Start</em> then goes on with the same tube. <code>vla_bridge</code> reports every change of place on <code>/tube_station/move</code> (<code>{id, at, slot}</code>). Limits: the verdict is simulated, the gripper is not switched, and MoveIt checks the arm, but not the jaws and the held tube. The window shows only what the node reports; the switches are locked with the reason shown while the arm moves, outside the scene or away from the robot PC. The palletizing scene holds a <strong>Euro pallet</strong> <code>PAL-01</code> (class <code>EUR1</code>, max load 80 kg, 1200 × 800 × 144 mm) and <strong>8 cartons</strong> in scale 1:6, footprints from the Euro module so that two L cartons fill one layer: L 800 × 600 × 400 mm (PKG-L1 25 kg, PKG-L2 22 kg), M 600 × 400 × 300 mm (PKG-M1 12 kg, PKG-M2 10 kg, PKG-M3 7 kg <em>fragile</em>), S 400 × 300 × 200 mm (PKG-S1 5 kg, PKG-S2 3 kg <em>fragile</em>, PKG-S3 4 kg) - 88 kg in total, so the planner has to leave cartons behind. IDs 909–917, frames <code>target_pallet</code>, <code>target_carton_l1</code> … <code>target_carton_s3</code>; the cartons stand on the two infeed conveyors (top 12 mm) left and right of the robot, the pallet at x 300 mm in front of it. Each object of this scene carries <code>meta</code> in <code>/ui/virtual_objects</code>: pallet <code>id</code>, <code>class</code>, <code>max_load_kg</code>, <code>scale</code>, <code>size_mm</code>; carton <code>id</code>, <code>class</code> (<code>carton_L/M/S</code>), <code>handling</code> (<code>standard</code> / <code>fragile</code> = nothing on top), <code>weight_kg</code>, <code>max_stack_kg</code> (load it carries), <code>size_mm</code> (real size). The viewport additionally shows a small palletizing cell (<code>js/twin/logistics_cell.js</code>; while the scene is active, <code>virtual_object_detections.py</code> adds the conveyors - roller bed 2 mm below the carton bottom + side rails - and the fence as MoveIt collision objects <code>cell_*</code> on <code>/planning_scene</code>, refreshed every 5 s, removed when the scene or the detections are switched off): roller conveyors coming through the safety fence, barcode scanner bridges, pallet spot with yellow corner marks, empty-pallet magazine, light curtains at the conveyor openings, stack light, control cabinet with HMI and yellow-black floor marking. The palletizing planner is <code>vla_bridge/palletizing.py</code>, the run <code>vla_bridge/pallet_job.py</code> (window <em>Palletizing</em>, see <em>VLA-M › Auto palletizing</em>). In the <strong>Physics-Sandbox</strong> (<span class="nw">Robot | Digital</span> Twin) pallet (fixed), cartons (mass from the real weight / 6³) and the two conveyors are bodies; only objects that are <em>on</em> in <code>/ui/virtual_objects</code> take part, the other scene is switched off (no body, not grippable, not in MoveIt).</p>
+<p class="spalten"><strong>Restart after an outage</strong> (on by default, disable with <code>--ros-args -p restore_after_outage:=false</code>): scene and on/off switch are saved to <code>~/.ros/virtual_object_detections_&lt;ROS_DOMAIN_ID&gt;.json</code> (refreshed every 10 s). If the node crashes or is hard-killed (SIGKILL) and starts again within 10 minutes, it restores both – before, the scene jumped back to <code>standard</code>, which sent the mobile base to its start pose and removed the scene's MoveIt objects. A deliberate stop (Ctrl-C, stopping the stack) deletes the file: the next start begins with <code>standard</code> and the parameter <code>enabled</code>. In addition, the <span class="nw">UX | Nexus</span> Launcher deletes the file before every fresh stack start (<span class="nw">Robot | Digital</span> Twin or <span class="nw">Robot | Hardware</span>) and when the vision card starts without a running stack – so the state is restored only next to a running stack, and a stack in <span class="nw">Robot | Hardware</span> started from the <span class="nw">UX | Nexus</span> Launcher does not inherit scene and detections of a crashed twin session. A vision card that keeps running would keep its state in memory: as long as the virtual object detections are running (vision card or the node alone), the <span class="nw">UX | Nexus</span> Launcher refuses every start in <span class="nw">Robot | Hardware</span> (single start, restart, sequence) – stop the vision card first. A vision card that only starts within the same sequence does not block it. If the file cannot be deleted, <span class="nw">Robot | Hardware</span> does not start. The protection lives in the backend of the <span class="nw">UX | Nexus</span> Launcher: restart the <span class="nw">UX | Nexus</span> Launcher after an update. If you start the stack by hand without the <span class="nw">UX | Nexus</span> Launcher, turn the restore off with <code>restore_after_outage:=false</code> or delete the file yourself.</p>
+<details>
+<summary><span><b>Show details</b> · Run Command · Publishes · TF2 · Services · Parameters</span></summary><div class="zu">
+<p>💻 <strong>Run Command:</strong></p>
+<div class="cmd"><pre><code>ros2 run robot_vision_cameras_bringup virtual_object_detections.py
+</code></pre></div>
+<p><em>(Started by <code>robot_vision_cameras_bringup.launch.py</code>, switched off by default. The switch is <strong>Object detection</strong> (tag <em>GLOBAL</em>: all graspable objects of every scene; only Standard and Auto palletizing have objects) in the Planning panel (Simulation) and in <em>Detected Objects</em> of the <span class="nw">UX | Control</span> Interface.)</em></p>
+<p><span class="art">Publishes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/zed/bboxes_3d</code></strong></td>
+<td><code>visualization_msgs/MarkerArray</code></td>
+<td><em>The virtual detections in the YOLO marker format (namespaces <code>yolo_bboxes</code>, <code>yolo_object_grasp_center_point</code>, <code>yolo_labels_class</code>, <code>yolo_labels_coords</code>).</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/virtual_bboxes_3d</code></strong></td>
+<td><code>visualization_msgs/MarkerArray</code></td>
+<td><em>The same markers exclusively for the <span class="nw">UX | Control</span> Interface (desktop, VR, VR mirror), since the throttled <code>/zed/bboxes_3d</code> subscription (queue 1) would mostly drop them next to YOLO at camera rate.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/virtual_detections_enabled</code></strong></td>
+<td><code>std_msgs/Bool</code> (latched)</td>
+<td><em>Current switch state of the <strong>Object detection</strong> switch (tag GLOBAL) in Detected Objects.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/virtual_objects</code></strong></td>
+<td><code>std_msgs/String</code> (latched, JSON)</td>
+<td><em>State of the single objects for the <strong>Scene</strong> panel in the viewport (tab <em>In the scene</em>): list of <code>{frame, name, color, on, scene}</code>, objects of the palletizing scene also with <code>meta</code>.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/virtual_scene</code></strong></td>
+<td><code>std_msgs/String</code> (latched)</td>
+<td><em>Active scene: <code>standard</code>, <code>palletizing</code>, <code>mobile</code>, <code>tiling</code>, <code>cocktail</code>, <code>tube</code> or <code>demining</code> (area bar › Scene); change refused while the arm moves.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">TF2</span></p>
+<div class="rolle" tabindex="0" style="--spalten:2"><table>
+<thead>
+<tr>
+<th>Frame / Transformation</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>world</code> ➔ <code>target_blue_cube</code> / <code>target_red_rectangle</code> / <code>target_green_cylinder</code></strong></td>
+<td><em>Pose of the three scene objects (TF tuner frames).</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Services</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/ui/set_virtual_detections</code></strong></td>
+<td><code>std_srvs/srv/SetBool</code> (Server)</td>
+<td><em>Switches the virtual detections on/off. Switching off deletes the markers; <code>yolo_moveit_collision</code> removes the collision objects after 2 s.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/set_virtual_objects</code></strong></td>
+<td><code>std_msgs/String</code> (Subscriber, JSON)</td>
+<td><em>Switches single objects on/off, e.g. <code>{"target_bottle": false}</code> (only the changed frames). An object that is off is no longer published on <code>/zed/bboxes_3d</code> → no MoveIt obstacle, not in <em>Detected Objects</em>, not in the VLA agent's scene. Default: all objects of the scene <code>standard</code> on (not stored across a node restart). <code>{"scene": "palletizing"}</code> switches the scene: its objects on, all others off.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/set_library_objects</code></strong></td>
+<td><code>std_msgs/String</code> (Subscriber, JSON)</td>
+<td><em>Object library (<span class="nw">UX | Control</span> Interface › Scene › Library): <code>{"add": {"type": "cube_30"}}</code> inserts at the next free spot in reach around <code>link_base</code>, <code>{"add": {"type": …, "pose": {"x", "y", "z", "yaw"}}}</code> at a given spot (m, degrees), <code>{"remove": [id]}</code> deletes, <code>{"on": {"id": bool}}</code> switches on/off. Types = <code>config/object_library.yaml</code>; instances <code>Cube 30 #1</code> … with frame <code>lib_&lt;type&gt;_&lt;n&gt;</code> and marker id 1000 + id, published like the fixed objects (only in the scene where they were inserted). Saved with their last pose in <code>~/.ros/object_library.json</code> (parameter <code>library_state_file</code>).</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/object_library</code></strong></td>
+<td><code>std_msgs/String</code> (Publisher, latched JSON)</td>
+<td><em>Catalog + instances: <code>{categories, types, instances: [{id, type, name, frame, marker_id, scene, on, pose}], hint_count}</code>; re-sent after every change and at most every 2 s while poses change.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Parameters</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enabled</code></td>
+<td><code>false</code></td>
+<td><em>Switch state at start; after an outage shorter than 10 min the saved state wins (see <em>Restart after an outage</em>).</em></td>
+</tr>
+<tr>
+<td><code>restore_after_outage</code></td>
+<td><code>true</code></td>
+<td><em>Restore scene and switch state after an outage shorter than 10 min (state file in <code>~/.ros/</code>).</em></td>
+</tr>
+<tr>
+<td><code>rate_hz</code></td>
+<td><code>5.0</code></td>
+<td><em>Publish rate of the detections [Hz].</em></td>
+</tr>
+</tbody>
+</table></div>
+</div></details>
+</section>
+<section class="tafel" id="-yolo_moveit_collisionpy--srcvisionrobot_vision_cameras_bringupscriptsyolo_moveit_collisionpy"><h3><span><code>yolo<wbr>_moveit<wbr>_collision.py</code></span></h3>
+<p class="klein pfad"><span class="art">Node</span><span><code>/src/vision/robot_vision_cameras_bringup/scripts/yolo_moveit_collision.py</code></span></p>
+<p class="spalten"><strong>Purpose &amp; Task:</strong> Seamlessly converts the detected 3D boxes into dynamic MoveIt <code>CollisionObject</code> messages. Instead of a solid block, it generates an <strong>open-top cup shape</strong> (5 ultra-thin 1mm walls). This allows the gripper to safely penetrate the bounding box from above for top-down grasps, while securely blocking lateral collisions. The side walls end <code>top_clearance</code> (parameter, default 0.01 m) below the object top, so they protect almost the full object height. This is less than MoveIt Servo's 2 cm stop distance: when jogging straight down over an object, Servo may stop a little earlier; "Approach from above" plans through MoveIt and is not affected. Since several sources publish on <code>/zed/bboxes_3d</code> (YOLO and <code>virtual_object_detections</code>) and each message only carries its own objects, cleanup runs per object over time instead of by what is missing from the last message: an object leaves MoveIt after 2 s without a report, its walls after 1 s. A 0.5 s timer does this even when a source falls silent completely (node stopped, virtual objects switched off). A collision object only goes to MoveIt when its position or size changed by more than <code>resend_tolerance</code> (default 0.001 m), otherwise every <code>refresh_period</code> (default 5 s, in case <code>move_group</code> was restarted). Before, it was re-sent every 0.4 s, and MoveIt saw the walls differently depending on timing (descent sometimes free, sometimes blocked). <code>wall_padding</code> (m per side, default 0) widens the walls sideways; <code>vla_bridge</code> uses the same value (<code>wall_padding_mm</code>). The side walls are <code>wall_thickness</code> thick (default 0.008 m, inwards - the outer size stays the detected box, at most a quarter of the box width); with 1 mm walls OMPL sometimes found paths straight through a wall that the final check then rejected.</p>
+<details>
+<summary><span><b>Show details</b> · Run Command · Subscribes · Publishes · Services</span></summary><div class="zu">
+<p>💻 <strong>Run Command:</strong></p>
+<div class="cmd"><pre><code>ros2 run robot_vision_cameras_bringup yolo_moveit_collision.py
+</code></pre></div>
+<p><span class="art">Subscribes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/zed/bboxes_3d</code></strong></td>
+<td><code>visualization_msgs/MarkerArray</code></td>
+<td><em>Reads the 3D bounding boxes detected by YOLO.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/ignore_collision_object</code></strong></td>
+<td><code>std_msgs/String</code></td>
+<td><em>Receives names of objects to temporarily ignore.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/set_object_collision</code></strong></td>
+<td><code>std_msgs/String</code> (JSON)</td>
+<td><em><code>{"name": "cup_3", "enabled": false}</code> - permanently disables / re-enables one object's collision.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Publishes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/collision_object</code></strong></td>
+<td><code>moveit_msgs/CollisionObject</code></td>
+<td><em>Sends the cup-shaped <code>CollisionObjects</code> directly to MoveIt.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/moveit_collision_objects_enabled</code></strong></td>
+<td><code>std_msgs/Bool</code> (latched)</td>
+<td><em>Whether MoveIt currently considers the detected objects.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/yolo_collision_toggle</code></strong>, <strong><code>/zed/yolo_collision_markers</code></strong></td>
+<td><code>visualization_msgs/MarkerArray</code></td>
+<td><em>The collision walls (floor + 4 sides, open top) as a red transparent <code>TRIANGLE_LIST</code> - only while object collision is enabled. Every message carries the walls of all current objects (YOLO and virtual), so throttled subscribers like the <span class="nw">UX | Control</span> Interface never miss a source. The frame from <code>/zed/bboxes_3d</code> always stays visible.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/disabled_collision_objects</code></strong></td>
+<td><code>std_msgs/String</code> (JSON, latched)</td>
+<td><em>Objects whose collision was switched off via the context menu.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/grasp_status</code></strong></td>
+<td><code>std_msgs/String</code></td>
+<td><em>Publishes collision timeout and tracking statuses.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Services</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/ui/set_moveit_collision_objects</code></strong></td>
+<td><code>std_srvs/srv/SetBool</code> (Server)</td>
+<td><em>Enables/disables the objects as MoveIt obstacles (RViz markers stay visible). Defaults to ON after a restart.</em></td>
+</tr>
+</tbody>
+</table></div>
+</div></details>
+</section>
+<section class="tafel" id="-_robot_moveit_commonlaunchpy-octomap_server--srcthird_partyxarm_ros2xarm_moveit_configlaunch_robot_moveit_commonlaunchpy"><h3><span><code>_robot<wbr>_moveit<wbr>_common<wbr>.launch.py</code> (<code>octomap<wbr>_server</code>)</span></h3>
+<p class="klein pfad"><span class="art">MoveIt 2</span><span><code>/src/third_party/xarm_ros2/xarm_moveit_config/launch/_robot_moveit_common.launch.py</code></span></p>
+<p class="spalten"><strong>Purpose &amp; Task:</strong> Dynamic 3D environment mapping. Generates a real-time voxel-based collision map (OctoMap) directly from the ZED point cloud, enabling MoveIt to avoid arbitrary, unrecognized obstacles (e.g., human hands, tools) during trajectory planning and servoing.</p>
+<details>
+<summary><span><b>Show details</b> · Run Command · Subscribes · Publishes</span></summary><div class="zu">
+<p>💻 <strong>Run Command:</strong> <em>(Natively injected into MoveIt move_group_node via sensor_manager_parameters)</em></p>
+<ul class="punkte">
+<li>⚠️ <strong>Input disabled by default:</strong> <code>pointcloud_optimizer.py</code> only publishes <code>cloud_optimized</code> with <code>publish_moveit_cloud:=true</code>. Until then MoveIt plans without the camera cloud.</li>
+<li>🛠️ <strong>Activation:</strong> In the base repository (<code>src/third_party/xarm_ros2/xarm_moveit_config/launch/_robot_moveit_common.launch.py</code>), the OctoMap is configured via the <code>sensor_manager_parameters</code> dictionary (setting parameters like <code>octomap_resolution: 0.03</code> and <code>ros.point_cloud_topic</code>) and injected directly into the <code>move_group_node</code>.</li>
+</ul>
+<p><span class="art">Subscribes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/zed/zed_node/point_cloud/cloud_optimized</code></strong></td>
+<td><code>sensor_msgs/PointCloud2</code></td>
+<td><em>Reads the point cloud to generate a voxel-based map.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Publishes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/planning_scene</code></strong></td>
+<td><code>moveit_msgs/PlanningScene</code></td>
+<td><em>Integrates the generated OctoMap natively into the collision world.</em></td>
+</tr>
+</tbody>
+</table></div>
+</div></details>
+</section>
+<section class="tafel" id="-zed_cam_eef_rviz_octomap_yololaunchpy--srcvisionrobot_vision_cameras_bringuplaunchzed_cam_eef_rviz_octomap_yololaunchpy"><h3><span><code>zed<wbr>_cam<wbr>_eef<wbr>_rviz<wbr>_octomap<wbr>_yolo<wbr>.launch.py</code></span></h3>
+<p class="klein pfad"><span class="art">Launch</span><span><code>/src/vision/robot_vision_cameras_bringup/launch/zed_cam_eef_rviz_octomap_yolo.launch.py</code></span></p>
+<p class="spalten"><strong>Purpose &amp; Task:</strong> Dedicated bringup launch file for setups where the Stereolabs ZED Mini camera is mounted directly on the robot's end effector (EEF / <code>link_tcp</code>). Broadcasts static TF relative to <code>link_tcp</code>, runs pointcloud filtering, builds real-time 3D OctoMaps, and starts YOLOv8 detection tailored for eye-in-hand visual inspection.</p>
+<details>
+<summary><span><b>Show details</b> · Run Command</span></summary><div class="zu">
+<p>💻 <strong>Run Command:</strong></p>
+<div class="cmd"><pre><code>ros2 launch robot_vision_cameras_bringup zed_cam_eef_rviz_octomap_yolo.launch.py
+</code></pre></div>
+</div></details>
+</section>
+<section class="tafel" id="--tf_control_tunerpy-tf_control_tuner--srccontroltf_control_tunertf_control_tunertf_control_tunerpy"><h3><span><code>tf<wbr>_control<wbr>_tuner.py</code> (<code>tf<wbr>_control<wbr>_tuner</code>)</span></h3>
+<p class="klein pfad"><span class="art">Node</span><span class="art">Python UI</span><span><code>/src/control/tf_control_tuner/tf_control_tuner/tf_control_tuner.py</code></span></p>
+<p class="spalten"><strong>Purpose &amp; Task:</strong> A dedicated ROS 2 package providing a live PyQt5 GUI tuner to interactively calibrate camera TF offsets (Pointcloud) and position 3D scene elements (Cube, Rectangle, Cylinder, grasp items Bottle/Steel Ball/Rubber Ball/Bowl/Basket, Pallet and Cartons of the palletizing scene) alongside an adjustable cylindrical <strong>Safety Zone</strong> (tunable radius and XY center) in RViz without restarting nodes. A <strong>Size</strong> slider (25–300 %, 100 % = original dimensions) scales the scene and grasp objects uniformly around their bottom.</p>
+<details>
+<summary><span><b>Show details</b> · Run Command · Publishes · Defaults</span></summary><div class="zu">
+<p>💻 <strong>Run Command:</strong></p>
+<div class="cmd"><pre><code>ros2 run tf_control_tuner tf_control_tuner
+</code></pre></div>
+<p><span class="art">Publishes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/tf</code></strong></td>
+<td><code>tf2_msgs/TFMessage</code></td>
+<td><em>Broadcasts live spatial coordinate transforms for calibrated camera and scene frames.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/safety_zone_params</code></strong></td>
+<td><code>std_msgs/Float32MultiArray</code></td>
+<td><em>Publishes dynamic safety zone parameters <code>[x, y, radius]</code> to the motion handler.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/scene_object_sizes</code></strong></td>
+<td><code>std_msgs/String</code> (JSON)</td>
+<td><em>Size factor per object frame, e.g. <code>{"target_blue_cube": 1.5}</code> (on change, otherwise every second).</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Defaults</span> <strong>(Calibrated Camera &amp; Scene Defaults)</strong></p>
+<div class="rolle" tabindex="0" style="--spalten:8"><table>
+<thead>
+<tr>
+<th>Element</th>
+<th>Frame ID</th>
+<th>X [m]</th>
+<th>Y [m]</th>
+<th>Z [m]</th>
+<th>Roll</th>
+<th>Pitch</th>
+<th>Yaw</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Zed M Camera</strong></td>
+<td><code>zed_camera_link</code></td>
+<td><code>0.473</code></td>
+<td><code>0.000</code></td>
+<td><code>0.368</code></td>
+<td><code>0.0°</code></td>
+<td><code>57.5°</code></td>
+<td><code>180.0°</code></td>
+</tr>
+<tr>
+<td><strong>Blue Cube</strong></td>
+<td><code>target_blue_cube</code></td>
+<td><code>0.300</code></td>
+<td><code>0.085</code></td>
+<td><code>0.002</code></td>
+<td><code>0.0°</code></td>
+<td><code>0.0°</code></td>
+<td><code>0.0°</code></td>
+</tr>
+<tr>
+<td><strong>Red Rectangle</strong></td>
+<td><code>target_red_rectangle</code></td>
+<td><code>0.305</code></td>
+<td><code>-0.080</code></td>
+<td><code>0.002</code></td>
+<td><code>0.0°</code></td>
+<td><code>0.0°</code></td>
+<td><code>45.0°</code></td>
+</tr>
+<tr>
+<td><strong>Green Cylinder</strong></td>
+<td><code>target_green_cylinder</code></td>
+<td><code>0.350</code></td>
+<td><code>0.025</code></td>
+<td><code>0.002</code></td>
+<td><code>0.0°</code></td>
+<td><code>0.0°</code></td>
+<td><code>0.0°</code></td>
+</tr>
+<tr>
+<td><strong>Safety Zone</strong></td>
+<td><code>target_safety_zone</code></td>
+<td><code>0.000</code></td>
+<td><code>0.000</code></td>
+<td><code>0.000</code></td>
+<td><code>0.0°</code></td>
+<td><code>0.0°</code></td>
+<td><code>0.0°</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><em>Safety Zone radius default: 200 mm (sent together with X/Y on <code>/ui/safety_zone_params</code>).</em></p>
+</div></details>
+</section>
+<section class="tafel" id="-fake_linear_axis_nodepy-fake_linear_axis--srcrobotsfake_linear_axisfake_linear_axisfake_linear_axis_nodepy"><h3><span><code>fake<wbr>_linear<wbr>_axis<wbr>_node.py</code> (<code>fake<wbr>_linear<wbr>_axis</code>)</span></h3>
+<p class="klein pfad"><span class="art">Node</span><span><code>/src/robots/fake_linear_axis/fake_linear_axis/fake_linear_axis_node.py</code></span></p>
+<p class="spalten"><strong>Purpose &amp; Task:</strong> Headless ROS 2 node driving the virtual 7th degree of freedom (Linear Rail) in simulation. Subscribes to the translation command <code>/linear_axis_cmd</code> (from Web UI slider or Gamepad D-Pad), dynamically broadcasts the TF frame <code>world</code> -&gt; <code>linear_axis_link</code>, and renders realistic 3D RViz visualization markers (main rail, guide rails, and carriage plate) on <code>/visualization_marker_array</code>.</p>
+<details>
+<summary><span><b>Show details</b> · Run Command · Subscribes · Publishes · TF2</span></summary><div class="zu">
+<p>💻 <strong>Run Command:</strong></p>
+<div class="cmd"><pre><code>ros2 run fake_linear_axis fake_linear_axis
+</code></pre></div>
+<p><em>(Automatically started in <span class="nw">Robot | Digital</span> Twin mode bringup)</em></p>
+<p><span class="art">Subscribes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/linear_axis_cmd</code></strong></td>
+<td><code>std_msgs/Float64</code></td>
+<td><em>Target linear rail displacement in meters.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Publishes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/visualization_marker_array</code></strong></td>
+<td><code>visualization_msgs/MarkerArray</code></td>
+<td><em>Publishes 3D RViz markers for physical linear rail and carriage elements.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">TF2</span></p>
+<div class="rolle" tabindex="0" style="--spalten:2"><table>
+<thead>
+<tr>
+<th>Frame / Transformation</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>world</code> ➔ <code>linear_axis_link</code></strong></td>
+<td><em>Dynamically broadcasts robot base translation on the Y-axis.</em></td>
+</tr>
+</tbody>
+</table></div>
+</div></details>
+</section>
+</div></div>
+</section>
+<nav class="folge" aria-label="More pages"><a href="teleoperation.html">Previous: Operating Modes &amp; Gamepad Teleoperation</a><a href="../readme-en.html">Overview</a><a href="voice_gaze.html">Next: Voice &amp; Gaze Control</a></nav>
+
+</div>
+<aside class="neben"></aside>
+</main>
+<footer id="fuss"></footer>
+<script>Linie.start();</script>
+</body>
+</html>

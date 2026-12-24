@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VR-Teleoperation (Meta Quest 3) · UX Robot</title>
+<meta name="description" content="">
+<link rel="alternate" hreflang="en" href="../en/vr_quest3.html">
+<link rel="stylesheet" href="../css/linie.css">
+<script src="../js/linie.js" data-name="VR-Teleoperation (Meta Quest 3)" data-aussage="" data-gruppe="3"></script>
+<style>
+.mitte h2 code, .mitte h3 code, .bahn code, .leiste code, .weiter code { font: inherit; }
+.mitte h1, .mitte h2, .mitte h3, .mitte h4 { overflow-wrap: break-word; hyphens: manual; }
+.mitte h3 { padding-top: .75rem; }
+.tafel > h3:first-child { padding-top: 0; }
+.mitte h4 { padding-top: .5rem; font-size: var(--t2); line-height: 1.3; }
+.anker { position: absolute; }
+.nw { white-space: nowrap; }
+.vorspann { display: grid; gap: 1rem; padding-top: 2.5rem; }
+.vorspann > *, .hinweis > *, details > * { min-width: 0; }
+.spalten { columns: 2 28em; column-gap: 2.5rem; }
+.art { display: inline-block; padding: .1rem .6rem; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--linie2); font-size: var(--t1); font-weight: 600; }
+.pfad { display: flex; flex-wrap: wrap; gap: .4rem .75rem; align-items: baseline; overflow-wrap: anywhere; }
+.punkte li { min-width: 0; }
+.mitte p a, .mitte li a, .mitte td a { overflow-wrap: anywhere; }
+.punkte li > .punkte, .punkte li > * + * { margin-top: .35rem; }
+/* lange Listen mit fettem Stichwort: Stichwort links, Text rechts */
+.paare { display: grid; list-style: none; padding: 0; border-bottom: 1px solid var(--linie); }
+.paare > li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: .25rem 2rem; padding-block: .85rem; border-top: 1px solid var(--linie); }
+.paare > li > * { min-width: 0; margin: 0 !important; }
+.tafel .paare > li { grid-template-columns: minmax(0, 1fr); }
+pre.fluss { white-space: pre-wrap; }
+.rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
+.rolle table { min-width: calc(var(--spalten) * 8.5rem); }
+.rolle td { overflow-wrap: break-word; }
+.rolle td:first-child, .rolle th:first-child { min-width: 7rem; }
+.hinweis { display: grid; gap: .75rem; padding: 1rem 1.25rem; border: 1px solid var(--linie2); border-radius: var(--r); background: var(--flaeche); }
+.hinweis .hn { font-weight: 700; }
+details { border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); }
+.tafel details { background: none; }
+summary { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: .6rem; align-items: center; min-height: 48px; padding: .6rem 1.25rem; cursor: pointer; list-style: none; line-height: 1.4; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: ""; width: 9px; height: 9px; margin: 0 0 3px 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s var(--aus); }
+details[open] > summary::before { transform: rotate(45deg); }
+summary:hover { background: var(--hauch); }
+.zu { display: grid; gap: 1rem; padding: .5rem 1.25rem 1.25rem; }
+.zu > * { min-width: 0; }
+.mitte img { border-radius: var(--r); }
+.mitte p > img:only-child { margin-block: .25rem; }
+.folge { display: flex; flex-wrap: wrap; gap: .75rem 2rem; justify-content: space-between; padding-block: 1.75rem; border-top: 1px solid var(--linie); }
+.folge a { font-weight: 600; }
+/* viele Abschnitte oder Teile: die Liste bleibt ganz erreichbar */
+.bahn, .teile > .leiste ol { max-height: calc(100vh - var(--kopf) - 3rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
+@media (max-width: 860px) {
+  .teile > .leiste ol { max-height: none; }
+  .paare > li { grid-template-columns: minmax(0, 1fr); }
+  .mitte h1, .mitte h2, .mitte h3, .mitte h4 { hyphens: auto; }
+  .mitte img[width$="%"] { width: 100%; }
+}
+@media print { .rolle { overflow: visible; } .rolle table { min-width: 0; } .folge { display: none; } }
+</style>
+</head>
+<body>
+<a class="sprung" href="#inhalt">Zum Inhalt</a>
+<header id="kopf"></header>
+<main id="inhalt" class="wrap blatt">
+<div class="bahn-s"></div>
+<div class="mitte">
+<div class="anfang"><div class="titel"><h1>VR-Teleoperation (Meta Quest 3)</h1>
+<p class="satz"></p></div></div>
+<span class="anker" id="-vr-teleoperation-meta-quest-3"></span><span class="anker" id="top"></span><section class="ab" id="35-funktion-vr-quest-3-teleoperation"><h2>VR Quest 3 Teleoperation</h2>
+<p><em>Immersive 6DoF kartesische Teleoperation über Meta Quest 3 VR Controller und WebXR.</em></p>
+</section>
+<section class="ab" id="-vr_quest3_teleop_nodepy-vr_quest3_teleop--srcinput_devicesvr_quest3_teleopvr_quest3_teleopvr_quest3_teleop_nodepy"><h2><span><code>vr<wbr>_quest3<wbr>_teleop<wbr>_node.py</code> (<code>vr<wbr>_quest3<wbr>_teleop</code>)</span></h2>
+<p class="klein pfad"><span class="art">Node</span><span><code>/src/input_devices/vr_quest3_teleop/vr_quest3_teleop/vr_quest3_teleop_node.py</code></span></p>
+<p><strong>Zweck &amp; Aufgabe:</strong> Bietet eine immersive kartesische 6DoF-Teleoperation mithilfe der Meta Quest 3 VR-Brille. Übersetzt die räumlichen Bewegungen des VR-Controllers über WebXR in weiche <code>TwistStamped</code> Geschwindigkeitsbefehle für MoveIt Servo.</p>
+<details>
+<summary><span><b>Details anzeigen</b> · Run Command · Subscribes · Publishes · Services</span></summary><div class="zu">
+<p>💻 <strong>Run Command:</strong></p>
+<div class="cmd"><pre><code>ros2 launch vr_quest3_teleop vr_quest3_teleop.launch.py
+</code></pre></div>
+<ul class="punkte">
+<li>Nutzt ein webbasiertes lokales UI, das per <strong>HTTPS</strong> auf Port <code>8443</code> bereitgestellt wird (aus <code>https_vr_webxr_p8443/</code> im Paket <code>vr_quest3_teleop</code>).</li>
+<li>Das Launch-File <strong>startet automatisch eine gesicherte ROSbridge-Instanz (WSS)</strong> auf Port <code>9091</code> unter Verwendung von SSL-Zertifikaten (<code>~/mk_dev/dev_ws/certs/cert.pem</code>). Dies ist zwingend erforderlich, da WebXR (für 6DoF-Tracking) strikt einen Secure Context (HTTPS/WSS) vorschreibt.</li>
+<li>Die WSS-Bridge läuft als eigener Node <code>rosbridge_websocket_ssl_9091</code> mit Service-Threads und 10 s Timeout (wie die Bridge auf 9090). Sie startet <strong>keinen eigenen</strong> <code>/rosapi</code>: Zwei <code>/rosapi</code>-Nodes (<span class="nw">UX | Control</span> Interface (früher „Robot Control UI“) + VR) ließen <code>/rosapi/nodes</code> hängen, und das blockierte die ganze Bridge (keine Gelenkwinkel im Twin, Buttons ohne Wirkung). <code>rosapi_guard</code> startet nur dann einen, wenn keiner läuft, und beendet ihn wieder, sobald ein zweiter auftaucht.</li>
+<li><code>vr_quest3_teleop_node</code> ruft bei jedem neuen Griff <code>start_servo</code> auf (Servo kann inzwischen durch eine MoveIt-Bahn, einen Scan oder den E-STOP gestoppt worden sein) und ignoriert Grip, Trigger und Linearachse, solange <code>/ui/emergency_stop_active</code> verriegelt ist; Grip und Linearachse auch, solange <code>/ui/motion_busy</code> gesetzt ist (geplante MoveIt-Fahrt, Scan, Gelenkziel), und alles, solange die Brille keine Steuerung hat (<code>/remote/control_state</code>).</li>
+<li>Über HTTPS zeigt das ROS-Offline-Fenster der UI einen Link <strong>„Accept the certificate for port 9091“</strong> – jedes neu erzeugte Zertifikat muss die Quest für 8443 <strong>und</strong> 9091 einmal akzeptieren. Wechselt die IP des PCs (z. B. anderes Netz), ergänzt der Launch die neue IP im Zertifikat; bekannte IPs bleiben drin, also muss die Quest jede Adresse nur einmal freigeben. <code>localhost</code> ist immer enthalten (USB mit <code>adb reverse</code>).</li>
+<li>Enthält eine integrierte WebGL-Rendering-Engine (<code>XRWebGLLayer</code>), um den nativen "Ladebildschirm" (die fliegenden Sterne) der Quest 3 zu beenden und die Controller-Datenströme freizuschalten.</li>
+<li><strong>Grip Trigger (Mittelfinger):</strong> Wirkt als "Kupplung". Solange er gedrückt ist, wird das exakte räumliche Delta des Controllers direkt auf den Endeffektor des Roboters übertragen (es wird automatisch der Controller getrackt, dessen Taste gedrückt wird).</li>
+<li><strong>Index Trigger (Zeigefinger):</strong> Schaltet den Greifer über <code>/ui/gripper_cmd</code>; der Servo-Node schaltet den konfigurierten Greifer (Vakuum oder Lite 6 Greifer) und meldet den Zustand.</li>
+<li><strong>Watchdog:</strong> Bleiben die Controller-Daten bei gedrücktem Grip länger als 0,3 s aus (Tracking weg, Browser hängt, WLAN weg), sendet der Node sofort einen Null-Twist.</li>
+</ul>
+<p>🥽 <strong>VR-Viewport (<span class="nw">UX | Control</span> Interface in der Brille):</strong> Der Server auf <code>8443</code> liefert zusätzlich die komplette <strong><span class="nw">UX | Control</span> Interface</strong> über HTTPS aus (<code>https://&lt;PC-IP&gt;:8443/</code>). Die UI verbindet sich dort automatisch mit der WSS-rosbridge auf <code>9091</code>. Einstiege: der VR-Button 🥽 <strong>Enter VR</strong> in der Viewport-Leiste mit seinem Menü ⌄ (👓 <strong>Passthrough AR</strong>, vorbereitet · 🖥️ <strong>VR mirror window</strong>) und dieselben drei Buttons im Bereich <strong>Remote Teleop › VR headset</strong> (<em>Enter VR</em> groß oben, die anderen unter <em>More views</em>).</p>
+<img loading="lazy" src="../img/rcu_vr.png" width="340" alt="Bereich Remote Teleop, Seite VR headset: oben Zustand und Enter VR, darunter Tabelle mit MR Headset, Passthrough AR (vorbereitet), VR mirror window und Mixed Reality Mode">
+<p><em>Bereich Remote Teleop › VR headset am Desktop: Enter VR und Passthrough AR bleiben gesperrt (gestrichelter Rand), bis ein WebXR-Browser (Quest 3) die Seite öffnet; VR mirror window funktioniert am PC.</em></p>
+<p>Die Brille zeigt denselben Digital Twin (<code>js/twin/xr.js</code>) mit Live-Roboter, Objekten, Kollisionsobjekten, Ghost und MoveIt-Plan. Im Quest-Browser startet die Seite vergrößert – bei 100 % Browser-Zoom sieht sie so aus wie sonst bei 150 % (CSS-Zoom, Erkennung über den User-Agent; <code>?uizoom=1</code> schaltet aus, <code>?uizoom=auto</code> wieder an).</p>
+<ul class="punkte">
+<li><strong>Umgebung (Szene Standard):</strong> In der VR-Ansicht steht der Roboter auf seinem Tisch in einem hellen Labor (<code>js/twin/lab_vr_room.js</code>): sieben PC-Arbeitsplätze in L-Form an Fenster- und Stirnwand (PC auf dem Tisch neben dem Bildschirm), drei Fenster mit durchgehendem Ausblick, anthrazitfarbene Doppeltür gegenüber der Fensterwand; die Raummitte bleibt frei. Passthrough und die übrigen Szenen bleiben ohne Raum; der Schalter Raum (Layers) gilt auch in VR.</li>
+<li><strong>HUD (<code>js/twin/xr_hud.js</code>) – Cockpit wie am Desktop:</strong> Oben die <strong>Sicherheitsleiste</strong> in der Reihenfolge des Desktop-Headers: <code>TELEOP LIVE | PLAN</code> · <strong>Mode</strong> <span class="nw">Robot | Digital</span> Twin / <span class="nw">Robot | Hardware</span> (<span class="nw">Robot | Hardware</span> gelb gefüllt, die ganze Leiste gelb gerahmt) · Roboterzustand (IDLE / MOVING / E-STOP / OFFLINE) · Tempo <code>−</code> <code><span class=nw>60 %</span></code> <code>+</code> (gehalten läuft es weiter) · <strong>Control</strong> (Klick = dieselbe Aktion wie der Header-Chip: übernehmen/anfragen, abbrechen, abgeben; fremde Steuerung am Server-PC nur nach <strong>1 s Halten</strong>) · <strong>E-STOP</strong>. Darunter zeigt die <strong>NOW-Zeile</strong>, was Grip, Trigger und B im aktuellen Modus tun; die gehaltene Taste leuchtet grün. Unter der Leiste erscheint nur bei Bedarf eine <strong>Meldungszeile</strong> (Ursache → Folge → Lösung): keine ROS-Verbindung, E-STOP mit <em>Reset</em>, Kollisionswarnung, Viewer ohne Steuerung (mit <em>Request control</em> / <em>Hold: take over</em>), Warnungen (6 s) und Fehler (bis <em>OK</em>). <strong>Linke Spalte:</strong> MOTION (Posen, Greifer) und SEQUENCES (Auswahl, letzte drei Schritte, <em>Waypoint</em>, Öffnen/Schließen/Warten/Home, Rückgängig, <em>PLAY</em>; beim Abspielen nur <em>Stop sequence</em>). <strong>Rechte Spalte = Kontext:</strong> oben nur, wenn etwas zu entscheiden ist, die Bestätigungskarte – MoveIt-Bahn (Ziel, Δ, IK · PLAN · EXECUTE, Countdown, <em>Discard</em> / <em>Execute</em>), <em>Play sequence?</em> (bricht nach 10 s selbst ab) oder das gewählte Objekt; darunter TELEMETRY (Reichweite, TCP, Boden, Gelenke mit Grenzwarnung), POSE und, falls eingeschaltet, das Kamerafenster. Solange eine Karte auf eine Entscheidung wartet, klappen TELEMETRY und POSE auf ihre Kopfzeile zu. Nichts verdeckt Roboter und Tisch in der Mitte. <strong>POSE</strong> ist eingebbar: Achse wählen (X Y Z in mm, R P Yw in °, der Button zeigt den Wert), mit − / + ändern (gehalten wiederholt, nach ~1 s in 10er-Schritten), <em>Move</em> fährt die Pose an wie <em>Go</em> am Desktop (dieselben Felder <code>#inp-*</code>). Farben wie am Desktop: neutral = normal, blau = Aktion/aktiv, grün = läuft, gelb = Warnung/<span class="nw">Robot | Hardware</span>, rot = nur Stopp/Fehler; die Funktionsgruppe steht als dünne Linie am Kartenkopf. Eingeklappte Tabs sind wie am Desktop eingeklappt; ein Klick auf die Kopfzeile klappt beide um. Leiste und beide Spalten lassen sich verschieben: Trigger rechts auf einer Kopfzeile oder freien Stelle halten und ziehen – würde sie eine andere Fläche berühren, rückt sie beim Loslassen auf den nächsten freien Platz. Die Anordnung bleibt gespeichert, <em>Default layout</em> im Tab VIEW stellt sie wieder her. Das HUD bleibt stehen, solange man nur zu einer Spalte schaut, und zieht weich nach, wenn man sich weiter dreht; die Flächen bleiben waagerecht. <strong>Y</strong> (links) blendet die Karten aus – die Sicherheitsleiste bleibt immer; <strong>A</strong> (rechts) holt das HUD vor den Blick. Hält man das Handgelenk-Panel hoch, werden die HUD-Flächen dahinter blass (nie die Sicherheitsleiste).</li>
+<li><strong>VR ⇄ Passthrough in der laufenden Session:</strong> Kann die Brille <code>immersive-ar</code>, läuft jede Session als AR. Die VR-Ansicht deckt die Kamera dann mit einem blickdichten Hintergrund vollständig ab. Beim Umschalten werden Servo und Ghost-Drag zuerst gestoppt, weil das Rig springt (VR und Passthrough haben je einen eigenen Standort).</li>
+<li><strong>Farbgruppen (<code>GROUP</code> in <code>js/twin/xr_ui.js</code>):</strong> Zusammengehörige Funktionen behalten eine Farbe als dünne Linie am Tab im Handgelenk-Panel und am Kopf der HUD-Karte sowie an den Badges der Tastenhilfe: <strong>Blau</strong> Roboter (TELEOP LIVE, Posen, Tempo, Linearachse), <strong>Violett</strong> Planen (PLAN, Ghost, TCP-Gizmo, Abfolgen), <strong>Amber</strong> Greifen (Greifer, Objekte), <strong>Türkis</strong> Szene (Einblendungen, MoveIt-Kollision, Sound), <strong>Pink</strong> VR (Ansicht, Standort, HUD, Kamera). Flächen und Buttons bleiben neutral wie am Desktop.</li>
+<li><strong>Handgelenk-Panel (linker Controller, standardmäßig aus):</strong> Kopf mit <em>Robot Control</em>, <span class="nw">Robot | Digital</span> Twin / <span class="nw">Robot | Hardware</span> und Roboterzustand; sechs Tabs <code>MOTION · PLAN · OBJECTS · SCENE · VIEW · HELP</code> (aktiv blau, Gruppenfarbe als dünne Linie), jeder Tab in beschriftete Sektionen gegliedert; der <strong>E-STOP</strong> sitzt in jedem Tab unten an derselben Stelle (verriegelt mit <em>Reset</em> daneben). Schalter zeigen ihren Zustand als Schiebeschalter, MoveIt-Kollision und unbekannte Nodes als ON / OFF / INACTIVE; ein ausgeschalteter Eintrag bleibt klickbar, gesperrt ist nur, was auch am Desktop gesperrt ist. Die Einträge spiegeln die echten Buttons (Zustand und Klick). Bedient wird es mit dem Laser des rechten Controllers und dem Trigger; <strong>X</strong> blendet das Panel ein und aus.
+<ul class="punkte">
+<li><code>MOTION</code>: Steuermodus TELEOP LIVE/PLAN, Posen (Home, Align TCP, Scan-Position, OctoMap), Greifer (öffnen, schließen, aus), Zielpose (wie POSE im HUD).</li>
+<li><code>PLAN</code>: MoveIt-Phase/Ziel/Schritte, Ausführen/Verwerfen (nur wenn am Desktop sichtbar), TCP-Gizmo, Bahnvorschau (Ghost), Auto-Move, Gizmo-Modus, Gizmo auf TCP zurücksetzen, letzte Meldungen.</li>
+<li><code>OBJECTS</code>: gewähltes Objekt, Approach from above, Grasp / Place here, Kollision an/aus, Liste der erkannten Objekte.</li>
+<li><code>SCENE</code>: Einblendungen (Szenen-Objekte, Safety-Zone, ZED-Stativ, Tisch, YOLO, virtuelle Objekte, Distanzlinie, Bodenraster, CAD-Kanten), MoveIt-Kollision (Objekte/Boden), Sound, Viewport-Panels, Warnungen testen.</li>
+<li><code>VIEW</code>: <code>VIEW</code> (VR / Passthrough / Nozzle cam), <code>ALIGN ROBOT</code> (X/Y/Z/Yaw-Stepper, Basis = Controller, Reset, Speichern) und unten fest <code>HUD &amp; SESSION</code> (HUD-Karten, Kamerafenster, Tastenhilfe, Standard-Anordnung, Blick zentrieren, <em>Hold 1 s: exit VR</em>).</li>
+</ul>
+</li>
+<li><strong>Tastenhilfe (<code>js/twin/xr_controls.js</code>):</strong> Schaut man auf einen Controller, erscheint daneben (außen, zum Kopf gedreht) eine Karte mit seiner aktuellen Belegung: Badges wie auf dem Controller (<strong>X/Y/A/B</strong> rund, <strong>TRIGGER/GRIP/STICK</strong> als Pille, E-STOP rot) plus Aktion und kurzer Erklärung. Die Zeilen folgen dem Zustand (SERVO/PLAN, VR/Passthrough/Nozzle cam, Laser auf UI oder Greifkugel, E-STOP verriegelt): Was gerade nicht geht, ist abgeblendet und nennt den Grund, Badge und Akzentleiste jeder Taste tragen die Farbe ihrer Funktionsgruppe (Legende im Tab <code>HELP</code>), gedrückte Tasten leuchten in dieser Farbe; der Kartenrahmen behält die Farbe des Controllers. Die Karte bleibt, solange man sie liest, blendet beim Wegschauen aus, verdeckt nie den Laserpunkt, und die linke entfällt, solange das Handgelenk-Panel offen ist. Der Tab <code>HELP</code> im Handgelenk-Panel zeigt beide Controller nebeneinander, beide Modi (Karte klicken = Modus wählen) und den An/Aus-Schalter (auch im Tab VIEW, pro Brille gespeichert).</li>
+<li><strong>Nozzle cam (<code>js/twin/xr_nozzle_cam.js</code>):</strong> Button im Tab VIEW. Die Sicht sitzt in der Kamera am Endeffektor (am Flansch <code>link_eef</code>, 7,5 cm hinter der Düsenachse, schräg in +X geneigt) und folgt dem Roboter, solange der Button aktiv ist: oben im Bild die Düse, darunter der Bereich unter dem Greifer. Die Neigung (Standard 30° zur Düsenachse) lässt sich in der Brille einstellen und wird gespeichert; <strong>A</strong> bzw. „Center view“ richtet die Kamerasicht auf die aktuelle Blickrichtung aus. Gehen und Fliegen sind in dieser Ansicht aus; Servo und Ghost-Drag rechnen im Rig vom Beginn des Griffs, damit die mitfahrende Sicht den Roboter nicht weiterzieht. VR oder Passthrough wählen beendet die Ansicht.</li>
+<li><strong>Modi (Taste B rechts):</strong> <code>SERVO</code> – Grip steuert MoveIt Servo, Trigger schaltet den Greifer, rechter Stick X <strong>bei gedrücktem Grip</strong> bewegt die Linearachse. <code>PLAN</code> – der rechte Laser bedient das TCP-Gizmo wie die Maus am Desktop: auf Pfeil, Ebene oder Ring zielen (leuchtet auf), Trigger halten und ziehen; Loslassen löst denselben Ablauf aus wie am Desktop (Auto-Move, planen + <em>Execute</em>, Ghost). Zusätzlich zieht der Grip den Ghost frei (1:1 zur Hand, im Rotationsmodus auch die Orientierung). Ausführen und Verwerfen auf der Bestätigungskarte oben in der rechten HUD-Spalte oder im Tab PLAN. Jeder Wechsel wird angesagt („Servo“ / „Planning Path“) – in der Brille und in jeder offenen Desktop-UI (Topic <code>/ui/vr_ctrl_mode</code>).</li>
+<li><strong>Objekt wählen:</strong> Laser auf die rote Greifkugel und Trigger drücken. Das Objekt wird zum Target Object, die Kugel rastet mit derselben Animation wie am Desktop ein (Zielkreuz, Ringe), und oben in der rechten HUD-Spalte erscheint die <strong>Objektkarte</strong> (<code>js/twin/xr_objcard.js</code>), eine blaue Linie führt vom Objekt zu ihr; sie hat dieselben Einträge wie das Objektmenü im Viewport (<code>objectMenuSpec</code> in <code>js/grasp.js</code>): <em>Approach from above</em> (die Bahn wartet danach an derselben Stelle auf Bestätigung), <em>Grasp</em> bzw. <em>Put back</em> / <em>Place … here</em> (VLA-M Bridge), <em>Collision ON/OFF</em> und <em>Close</em>. Mit <span class="nw">Robot | Hardware</span> fragt <em>Grasp</em>/<em>Place</em> wie am Desktop per zweitem Klick nach. Der Tab OBJECTS im Handgelenk-Panel bietet dieselben Aktionen.</li>
+<li><strong>E-STOP:</strong> roter Button im Panel <strong>oder</strong> beide Grips und beide Trigger gleichzeitig. Das Ende der Session, eine verdeckte Session (Quest-Menü) oder Tracking-Verlust stoppen Servo sofort.</li>
+<li><strong>Standort:</strong> linker Stick = gehen (nur VR). Rechter Stick <strong>ohne Grip</strong> = um den Roboter fliegen (nur VR): X kreist um die Roboterbasis, der Blick dreht mit, Y hebt und senkt. Im Tab VIEW lassen sich Robot X/Y/Z/Yaw verschieben, „Basis = Controller“ setzt die Roboterbasis auf den rechten Controller, und alles wird pro Brille gespeichert (<code>localStorage</code>). Die Passthrough-Kalibrierung auf den echten Roboter ist vorbereitet, aber noch nicht am echten Roboter getestet.</li>
+<li>Nicht in der Brille: Kamera- und RViz-Streams (MJPEG über HTTP werden auf einer HTTPS-Seite als Mixed Content blockiert).</li>
+<li><strong>VR-Spiegel am PC (<code>vr_mirror.html</code>, <code>js/vr_mirror.js</code>):</strong> Der VR-Mirror-Button (<code>fa-display</code>) in der Viewport-Werkzeugleiste des <span class="nw">UX | Control</span> Interface öffnet ein Fenster, das zeigt, was die Quest 3 gerade sieht. Die Brille schickt nur Kopf-Pose, Controller, UI-Flächen und Twin-Zustand (<code>js/twin/xr_mirror_send.js</code>, Topics <code>/vr_teleop/mirror_pose</code>, <code>/vr_teleop/mirror_state</code>, <code>/vr_teleop/mirror_ui</code>); der PC rendert denselben Digital Twin aus dieser Position selbst. Erkennungen, Punktwolke und Bahnvorschau kommen direkt aus ROS. Das Fenster ist passiv: Es bewegt nichts und publiziert nur Heartbeat bzw. Nachsende-Bitte auf <code>/vr_teleop/mirror_request</code>; die Brille sendet nur, solange ein Spiegelfenster offen ist. Mausrad = Zoom, Doppelklick oder <code>0</code> = Zoom zurücksetzen, <code>F</code> = Vollbild.</li>
+</ul>
+<p>🛠️ <strong>System Setup &amp; Nutzung:</strong></p>
+<ol class="punkte">
+<li><strong>Netzwerk &amp; Firewall:</strong> PC und Quest 3 müssen sich im selben WLAN/Netzwerk befinden. Wenn dein Ubuntu eine Firewall (UFW) nutzt, musst du zwingend die Ports für die Brille öffnen, da das Web-Interface und die WebSocket-Verbindung sonst blockiert werden:<div class="cmd"><pre><code>sudo ufw allow 8443/tcp
+sudo ufw allow 9091/tcp
+</code></pre></div>
+<em>(Alternativ kann die Brille auch per USB-C verbunden werden; die ADB Port-Weiterleitung umgeht die Firewall automatisch).</em></li>
+<li><strong>Zertifikate generieren:</strong> Stelle sicher, dass <code>cert.pem</code> und <code>key.pem</code> im Ordner <code>~/mk_dev/dev_ws/certs/</code> liegen, sonst scheitert der Start der gesicherten rosbridge.</li>
+<li><strong>Node Starten:</strong> Über den Button <strong>"VR Quest 3 Teleop"</strong> im <span class="nw">UX | Nexus</span> Launcher (früher „Nexus Webapp“) oder den obigen Launch-Befehl.</li>
+<li><strong>SSL-Zertifikate in der Brille akzeptieren (Kritisch!):</strong> Da selbstsignierte Zertifikate genutzt werden, blockiert der Meta Quest Browser die Verbindung standardmäßig. Du musst <strong>zwei Adressen</strong> nacheinander im Browser der Brille öffnen und freigeben:
+<ul class="punkte">
+<li>Gehe zu <code>https://&lt;PC-IP&gt;:9091</code> -&gt; Klicke auf "Erweitert" -&gt; "Weiter zur Webseite (unsicher)". (Du siehst danach eine leere Seite oder Fehlermeldung, das ist normal! Das Zertifikat ist nun für WebSockets akzeptiert).</li>
+<li>Gehe zu <code>https://&lt;PC-IP&gt;:8443/controller_reader.html</code> -&gt; Klicke auf "Erweitert" -&gt; "Weiter zur Webseite (unsicher)".</li>
+</ul>
+</li>
+<li><strong>VR Verbinden:</strong> Warten, bis in der Zeile <strong>ROS</strong> der Webseite <strong>"Connected ✅ (<PC-IP>:9091)"</strong> erscheint, dann <strong>"Enter VR"</strong> klicken.</li>
+<li><strong>Steuerung:</strong> In der dunklen VR-Umgebung den Grip-Trigger gedrückt halten und die Hand bewegen — der Roboter folgt latenzfrei in Echtzeit.</li>
+</ol>
+<p>⚠️ <strong>Troubleshooting:</strong></p>
+<ul class="punkte">
+<li><strong>Nur fliegende Sterne in VR?</strong> → Du befindest dich im falschen Raum oder hast die VR-Session zu früh gestartet. Lade die Seite neu (<code>https://&lt;PC-IP&gt;:8443/controller_reader.html</code>).</li>
+<li><strong>Zeile ROS meldet "Closed 🔄"?</strong> → Du hast Schritt 4 vergessen. Du musst das Zertifikat für den WebSocket-Port <code>9091</code> manuell im Browser akzeptieren!</li>
+<li><strong>"InputSources (poll): 0" / Keine Bewegung?</strong> → Controller schlafen. Beliebige Taste drücken, um sie aufzuwecken.</li>
+<li><strong>ADB Error im Terminal?</strong> → Wenn du WLAN nutzt, kannst du den <code>adb reverse</code> Fehler im Terminal ignorieren. Er tritt nur auf, wenn kein USB-Kabel steckt.</li>
+</ul>
+<p><span class="art">Subscribes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/vr_teleop/controller_data</code></strong></td>
+<td><code>std_msgs/String</code></td>
+<td><em>Empfängt 6-DoF-Controller-Posen, Buttons und Joystick-Zustände als JSON aus der WebXR-Oberfläche.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/emergency_stop_active</code></strong></td>
+<td><code>std_msgs/Bool</code> (latched)</td>
+<td><em>E-STOP verriegelt → Grip, Trigger und Linearachse ignoriert, Servo angehalten.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/emergency_stop_topic</code></strong></td>
+<td><code>std_msgs/Empty</code></td>
+<td><em>E-STOP gedrückt → verriegelt sofort, auch wenn der Motion Handler hängt; frei erst nach dem Quittieren (<code>/ui/emergency_stop_active</code> true → false).</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/motion_busy</code></strong></td>
+<td><code>std_msgs/Bool</code> (latched)</td>
+<td><em>Geplante Fahrt des Motion Handlers läuft → kein Servo-Start, Grip und Linearachse ignoriert.</em></td>
+</tr>
+<tr>
+<td><strong><code>/remote/control_state</code></strong></td>
+<td><code>std_msgs/String</code> (latched)</td>
+<td><em>Control-Lock des <code>remote_control_watchdog</code>: nur mit Steuerung bewegt die Brille Roboter, Greifer und Linearachse.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/gripper_state</code></strong></td>
+<td><code>std_msgs/String</code> (latched)</td>
+<td><em>Greiferzustand vom Servo-Node (<code>closed</code> erst nach Bestätigung des Treibers); der Trigger schließt, wenn er nicht <code>closed</code> ist, sonst öffnet er.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/gripper_type</code></strong></td>
+<td><code>std_msgs/String</code> (latched)</td>
+<td><em>Eingestellter Greifer (z. B. Vakuum- oder Fingergreifer) – entscheidet mit <code>/ui/gripper_state</code>, ob der Trigger öffnet oder schließt.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/mixed_reality_state</code></strong></td>
+<td><code>std_msgs/String</code> (latched JSON, Heartbeat 2 s)</td>
+<td><em>Mixed-Reality-Modus der UI (<code>mixed_reality_guard</code>): Tempo-Deckel, Sicherheitsrand und ob der echte Greifer schalten darf; der Node setzt ihn selbst durch.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Publishes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/remote/twist</code></strong></td>
+<td><code>std_msgs/String</code> (JSON)</td>
+<td><em>Kartesische Geschwindigkeit mit der Client-id der Brille (<code>client</code> in <code>controller_data</code>) → Twist-Gate des <code>remote_control_watchdog</code> → MoveIt Servo; Greifer und Linearachse nur, solange die Brille die Steuerung hat (<code>/remote/control_state</code>).</em></td>
+</tr>
+<tr>
+<td><strong><code>/linear_axis_cmd</code></strong></td>
+<td><code>std_msgs/Float64</code></td>
+<td><em>Verfährt die Linearachse über die Daumensticks der VR-Controller.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/gripper_cmd</code></strong></td>
+<td><code>std_msgs/String</code></td>
+<td><em><code>close</code> / <code>open</code> an den Servo-Node (<code>xarm_joystick_input</code>): der wählt den Greifertyp, sperrt Schließen bei Mixed Reality und meldet <code>/ui/gripper_state</code> – so erkennt der Watchdog ein gehaltenes Teil (Tempostufe 6 → Tempo von Stufe 5). Zeigefinger-Trigger, nur mit Steuerung.</em></td>
+</tr>
+<tr>
+<td><strong><code>/vr_teleop/controller_active</code></strong></td>
+<td><code>std_msgs/Bool</code></td>
+<td><em>1 Hz, <code>true</code>, solange <code>controller_data</code> in den letzten 2 s ankam – ohne Client-id, damit die Quest-Anzeige von <span class="nw">UX | Control</span> Interface und <span class="nw">UX | Compact</span> Interface auch über LAN geht (<code>controller_data</code> ist auf 9090/9091 nicht abonnierbar).</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/emergency_stop_topic</code></strong></td>
+<td><code>std_msgs/Empty</code></td>
+<td><em>Nur wenn <code>/ui/emergency_stop_active</code> nach einem E-STOP <code>false</code> ohne vorheriges <code>true</code> meldet (Neustart eines hängenden Motion Handlers): sendet den E-STOP neu (bis 5×, 1 Hz, <code>ESTOP_RESEND_TRIES</code>), bis der neue Motion Handler verriegelt.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Services</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/servo_server/start_servo</code></strong></td>
+<td><code>std_srvs/srv/Trigger</code> (Client)</td>
+<td><em>Stellt sicher, dass MoveIt Servo vor der ersten Bewegung aktiv ist.</em></td>
+</tr>
+</tbody>
+</table></div>
+</div></details>
+</section>
+<nav class="folge" aria-label="Weitere Seiten"><a href="voice_gaze.html">Zurück: Sprach- &amp; Blicksteuerung</a><a href="../readme-de.html">Übersicht</a><a href="mr_magicleap2.html">Weiter: MR-Brille (Magic Leap 2)</a></nav>
+
+</div>
+<aside class="neben"></aside>
+</main>
+<footer id="fuss"></footer>
+<script>Linie.start();</script>
+</body>
+</html>

@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprach- &amp; Blicksteuerung · UX Robot</title>
+<meta name="description" content="">
+<link rel="alternate" hreflang="en" href="../en/voice_gaze.html">
+<link rel="stylesheet" href="../css/linie.css">
+<script src="../js/linie.js" data-name="Sprach- &amp; Blicksteuerung" data-aussage="" data-gruppe="3"></script>
+<style>
+.mitte h2 code, .mitte h3 code, .bahn code, .leiste code, .weiter code { font: inherit; }
+.mitte h1, .mitte h2, .mitte h3, .mitte h4 { overflow-wrap: break-word; hyphens: manual; }
+.mitte h3 { padding-top: .75rem; }
+.tafel > h3:first-child { padding-top: 0; }
+.mitte h4 { padding-top: .5rem; font-size: var(--t2); line-height: 1.3; }
+.anker { position: absolute; }
+.nw { white-space: nowrap; }
+.vorspann { display: grid; gap: 1rem; padding-top: 2.5rem; }
+.vorspann > *, .hinweis > *, details > * { min-width: 0; }
+.spalten { columns: 2 28em; column-gap: 2.5rem; }
+.art { display: inline-block; padding: .1rem .6rem; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--linie2); font-size: var(--t1); font-weight: 600; }
+.pfad { display: flex; flex-wrap: wrap; gap: .4rem .75rem; align-items: baseline; overflow-wrap: anywhere; }
+.punkte li { min-width: 0; }
+.mitte p a, .mitte li a, .mitte td a { overflow-wrap: anywhere; }
+.punkte li > .punkte, .punkte li > * + * { margin-top: .35rem; }
+/* lange Listen mit fettem Stichwort: Stichwort links, Text rechts */
+.paare { display: grid; list-style: none; padding: 0; border-bottom: 1px solid var(--linie); }
+.paare > li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: .25rem 2rem; padding-block: .85rem; border-top: 1px solid var(--linie); }
+.paare > li > * { min-width: 0; margin: 0 !important; }
+.tafel .paare > li { grid-template-columns: minmax(0, 1fr); }
+pre.fluss { white-space: pre-wrap; }
+.rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
+.rolle table { min-width: calc(var(--spalten) * 8.5rem); }
+.rolle td { overflow-wrap: break-word; }
+.rolle td:first-child, .rolle th:first-child { min-width: 7rem; }
+.hinweis { display: grid; gap: .75rem; padding: 1rem 1.25rem; border: 1px solid var(--linie2); border-radius: var(--r); background: var(--flaeche); }
+.hinweis .hn { font-weight: 700; }
+details { border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); }
+.tafel details { background: none; }
+summary { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: .6rem; align-items: center; min-height: 48px; padding: .6rem 1.25rem; cursor: pointer; list-style: none; line-height: 1.4; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: ""; width: 9px; height: 9px; margin: 0 0 3px 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s var(--aus); }
+details[open] > summary::before { transform: rotate(45deg); }
+summary:hover { background: var(--hauch); }
+.zu { display: grid; gap: 1rem; padding: .5rem 1.25rem 1.25rem; }
+.zu > * { min-width: 0; }
+.mitte img { border-radius: var(--r); }
+.mitte p > img:only-child { margin-block: .25rem; }
+.folge { display: flex; flex-wrap: wrap; gap: .75rem 2rem; justify-content: space-between; padding-block: 1.75rem; border-top: 1px solid var(--linie); }
+.folge a { font-weight: 600; }
+/* viele Abschnitte oder Teile: die Liste bleibt ganz erreichbar */
+.bahn, .teile > .leiste ol { max-height: calc(100vh - var(--kopf) - 3rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
+@media (max-width: 860px) {
+  .teile > .leiste ol { max-height: none; }
+  .paare > li { grid-template-columns: minmax(0, 1fr); }
+  .mitte h1, .mitte h2, .mitte h3, .mitte h4 { hyphens: auto; }
+  .mitte img[width$="%"] { width: 100%; }
+}
+@media print { .rolle { overflow: visible; } .rolle table { min-width: 0; } .folge { display: none; } }
+</style>
+</head>
+<body>
+<a class="sprung" href="#inhalt">Zum Inhalt</a>
+<header id="kopf"></header>
+<main id="inhalt" class="wrap blatt">
+<div class="bahn-s"></div>
+<div class="mitte">
+<div class="anfang"><div class="titel"><h1>Sprach- &amp; Blicksteuerung</h1>
+<p class="satz"></p></div></div>
+<span class="anker" id="️-sprach---blicksteuerung"></span><span class="anker" id="top"></span><section class="ab" id="34-funktion-multimodale-interaktion-sprache--blicksteuerung"><h2>Multimodale Interaktion (Sprache &amp; Blicksteuerung)</h2>
+<p><em>Diese experimentellen Module erlauben die "Hands-Free"-Steuerung des Systems.</em></p>
+</section>
+<section class="ab" id="whisper-ai-sprachbefehl-pipeline"><h2>Whisper AI Sprachbefehl-Pipeline</h2>
+<p><img loading="lazy" src="../img/diagrams/voice_pipeline.svg" width="100%" alt="Whisper-Sprachbefehl-Pipeline"></p>
+<p><em>Whisper-Sprachbefehl-Pipeline · Quelle: <code>tools/make_diagrams.py</code></em></p>
+<img loading="lazy" src="../img/rcu_speech.png" width="420" alt="Sprachbefehle im UX | Control Interface">
+<p class="spalten"><em><span class="nw">UX | Control</span> Interface (früher „Robot Control UI“), Bereich <strong>Assistant (VLA-M) › Speech</strong>: <strong>Start Listening</strong> (Mikrofon anklicken oder X am Gamepad → <code>/ui/voice_listen_trigger</code>), der erkannte Befehl (<code>/ui/voice_status</code>) und die Liste der letzten Sprachbefehle.</em></p>
+</section>
+<section class="ab" id="tobii-blicksteuerungs-pipeline"><h2>Tobii-Blicksteuerungs-Pipeline</h2>
+<p><img loading="lazy" src="../img/diagrams/gaze_pipeline.svg" width="100%" alt="Tobii-Blicksteuerungs-Pipeline"></p>
+<p><em>Tobii-Blicksteuerungs-Pipeline · Quelle: <code>tools/make_diagrams.py</code></em></p>
+</section>
+<section class="ab" id="bausteine"><h2>Nodes, Launch-Dateien und Oberflächen</h2>
+<div class="teile" id="bausteine-liste" data-weiter><div class="tafeln">
+<section class="tafel" id="-bringuplaunchpy-whisper_bringup--srcthird_partyros2_whisperwhisper_bringuplaunchbringuplaunchpy"><h3><span><code>bringup<wbr>.launch.py</code> (<code>whisper<wbr>_bringup</code>)</span></h3>
+<p class="klein pfad"><span class="art">Node</span><span><code>/src/third_party/ros2_whisper/whisper_bringup/launch/bringup.launch.py</code></span></p>
+<p><strong>Zweck &amp; Aufgabe:</strong> Lokale Speech-to-Text KI. Transkribiert den Mikrofon-Stream mit Whisper und publiziert die gesprochenen Wörter als Text.</p>
+<details>
+<summary><span><b>Details anzeigen</b> · Run Command · Action Server</span></summary><div class="zu">
+<p>💻 <strong>Run Command:</strong></p>
+<div class="cmd"><pre><code># GPU-Beschleunigung (CUDA - Standard):
+ros2 launch whisper_bringup bringup.launch.py use_gpu:=true
+
+# CPU-Fallback:
+ros2 launch whisper_bringup bringup.launch.py use_gpu:=false
+</code></pre></div>
+<ul class="punkte">
+<li><strong>Hörfenster statt Dauerbetrieb:</strong> Die Inferenz läuft nur <code>listen_window_ms</code> (Standard 7000 ms) nach einem <code>listen</code>-Trigger auf <code>/ui/voice_listen_trigger</code> (die Aufnahme des Listeners dauert 5 s), bzw. <code>dictation_window_ms</code> (Standard 10000 ms) nach einem <code>dictate</code>-Trigger (Diktat aus der VLA-M-Section: Der Listener nimmt bis <code>dictation_max_s</code> = 8 s auf, führt keine Sprachbefehle aus und meldet <code>Listening...</code> / <code>Dictation: &lt;Text&gt;</code> / <code>-- No speech detected --</code> / <code>Error: …</code> auf <code>/ui/voice_dictation</code>). Vorher transkribierte Whisper alle 250 ms den kompletten Puffer, auch bei Stille (Dauer-GPU-Last, Log-Flut). <code>listen_window_ms: 0</code> schaltet zurück auf Dauerbetrieb.</li>
+<li><strong>Modell &amp; Dekodierung (<code>whisper_server/config/whisper.yaml</code>):</strong> Multilinguales Modell <code>small</code> (EN/DE, deutlich sauberer als <code>base</code>, ca. 50-120 ms pro Durchlauf auf der RTX A5000; wird beim ersten Start nach <code>~/.cache/whisper.cpp</code> geladen), <code>language: "auto"</code>, Greedy-Dekodierung (<code>beam_size: 1</code>), <code>temperature: 0.0</code>, <code>no_context: true</code>. <code>initial_prompt</code> bleibt bewusst leer: Mit Befehls-Prompt halluzinierte Whisper bei Stille Text und rechnete langsamer (getestet). Die eingebundene whisper.cpp-Version hat keinen VAD - das alte Argument <code>silero_vad_use_cuda</code> ist wirkungslos.</li>
+<li><strong>GPU / CPU:</strong> <code>use_gpu:=true|false</code>. Im <span class="nw">UX | Nexus</span> Launcher (früher „Nexus Webapp“) hat die Speech-Control-Karte im Launch-Popup einen Umschalter <strong>Whisper CPU | GPU</strong>. Bei <code>use_gpu:=false</code> lädt die Launch-Datei zusätzlich das <strong>CPU-Profil</strong> <code>whisper_cpu.yaml</code>: <code>small</code> braucht auf der CPU ~11 s pro Durchlauf - länger als die 5-s-Aufnahme des Listeners -, daher nutzt das CPU-Profil <code>base</code>, 12 Threads und <code>audio_ctx: 320</code> (Encoder über 6,4 s statt 30 s): ~0,35-0,75 s pro Durchlauf, Befehle nach ~3 s erkannt (gemessen auf dem i9-12900K). Die Zeilen <code>ggml_cuda_init … found 1 CUDA devices</code> erscheinen auch im CPU-Modus (die Bibliothek ist mit CUDA gebaut); entscheidend sind <code>use gpu = 0</code> und die Log-Zeile <code>Decoding: … CPU</code>.</li>
+<li><strong>Launch-Argumente (<code>bringup.launch.py</code>):</strong> <code>use_gpu</code> (Standard <code>true</code>), <code>active</code> (Standard <code>true</code>, Whisper-Node startet aktiv), <code>device_index</code> (PyAudio-Gerät, <code>-1</code> = Standard), <code>model_name</code> und <code>language</code> (leer = Wert aus <code>whisper.yaml</code> bzw. dem CPU-Profil; wird nach dem CPU-Profil angewendet).</li>
+<li><strong>Performance &amp; Thread-Sicherheit:</strong> Der zugrundeliegende C++ Action Server (<code>TranscriptManager</code>) wurde mit einem strikten <code>std::mutex</code>-Locking Mechanismus abgesichert, um parallele Data-Race-Abstürze bei hochfrequenter Token-Generierung vollständig zu eliminieren. Zudem verfügt die <code>Inference</code>-Node über eine gehärtete Puffer-Löschstrategie (<code>audio_ring_-&gt;clear()</code>), die alte Audio-Reste exakt in der Millisekunde aus dem Ring-Puffer physisch entfernt, in der der Nutzer den UI-Button drückt. Dies garantiert mathematisch, dass keine "Geisterkommandos" aus vorherigen Sprachaufnahmen versehentlich ausgeführt werden.</li>
+</ul>
+<p><span class="art">Action Server</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/whisper/inference</code></strong></td>
+<td><code>whisper_idl/action/Inference</code></td>
+<td><em>Action-Server für Echtzeit-Spracherkennung und Transkription.</em></td>
+</tr>
+</tbody>
+</table></div>
+</div></details>
+</section>
+<section class="tafel" id="-audio_listenerpy--srcthird_partyros2_whisperaudio_listeneraudio_listeneraudio_listenerpy"><h3><span><code>audio<wbr>_listener.py</code></span></h3>
+<p class="klein pfad"><span class="art">Node</span><span><code>/src/third_party/ros2_whisper/audio_listener/audio_listener/audio_listener.py</code></span></p>
+<p class="spalten"><strong>Zweck &amp; Aufgabe:</strong> Verarbeitet Mikrofoneingaben für die Sprachbefehle. Beinhaltet eine automatische, systembewusste Fallback-Logik, die explizit nach den System-Standard-Audiogeräten <code>pulse</code> oder <code>default</code> sucht und diese priorisiert, um eine zuverlässige Sprachaufzeichnung über verschiedene Hardware-Umgebungen hinweg zu garantieren.</p>
+<details>
+<summary><span><b>Details anzeigen</b> · Run Command · Publishes</span></summary><div class="zu">
+<p>💻 <strong>Run Command:</strong></p>
+<div class="cmd"><pre><code>ros2 launch whisper_bringup bringup.launch.py use_gpu:=true
+</code></pre></div>
+<p><span class="art">Publishes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>~/audio</code></strong></td>
+<td><code>std_msgs/Int16MultiArray</code></td>
+<td><em>Publiziert den rohen Audiostream vom Mikrofon.</em></td>
+</tr>
+</tbody>
+</table></div>
+</div></details>
+</section>
+<section class="tafel" id="-voice_command_listenerpy--srcinput_devicesvoice_command_listenervoice_command_listenervoice_command_listenerpy"><h3><span><code>voice<wbr>_command<wbr>_listener.py</code></span></h3>
+<p class="klein pfad"><span class="art">Node</span><span><code>/src/input_devices/voice_command_listener/voice_command_listener/voice_command_listener.py</code></span></p>
+<p class="spalten"><strong>Zweck &amp; Aufgabe:</strong> Analysiert den diskreten, einzeln getriggerten Rohtext über exakte Regex-Muster und extrahiert die vom Nutzer definierten Handlungs-Intents: Stopp („Stopp“, „Halt“, „Abbrechen“ – hält die Fahrt an, verwirft Offenes), E-STOP („Not-Aus“, „Nothalt“), Home-Pose, absolute Zielpose, Scan-Position („Szene scannen“), Werkzeug ausrichten („TCP ausrichten“), Objekt anfahren (Objekt im Feld des manuellen Greifziels), Bestätigen / Verwerfen (Bahn im MoveIt-Popup, VLA-M-Plan; nur als kurzer Satz bis 3 Wörter und nur, wenn genau eins wartet; verneint – „Nicht ausführen“ – wird daraus Verwerfen; andere verneinte Befehle wie „Nicht die Szene scannen“ lösen nichts aus), Greifer öffnen / schließen („Sauger aus / an“; öffnen erst nach „Bestätigen“, außer der Greifer meldet <em>open</em>/<em>off</em>), Tempo-Stufe („Tempo drei“ → <code>Speed: 3</code>, „Ganz langsam“ → <code>Speed: 1</code>; erhöhen um höchstens eine Stufe), schneller, langsamer. Die Muster stehen in <code>COMMAND_PATTERNS</code> (<code>voice_command_listener.py</code>, laufen auf dem normalisierten Text: klein, ae/oe/ue/ss, ohne Satzzeichen), ausgeführt wird im <span class="nw">UX | Control</span> Interface über <code>VOICE_COMMANDS_DATA</code> (<code>js/voice.js</code>); Stopp und E-STOP gehen jedem anderen Befehl im Satz vor („Stopp, nicht zur Scan-Position“ = Stopp), gelten auch während des Cooldowns (<code>cooldown_sec</code>, 3 s) und löst der Node zusätzlich selbst aus (<code>/ui/emergency_stop_topic</code>, <code>/ui/halt_motion</code>) – sie wirken also auch ohne offene <span class="nw">UX | Control</span> Interface. Alle anderen Befehle führt nur ein sichtbarer Tab aus. Home-Pose, absolute Zielpose, Scan-Position und Werkzeug ausrichten laufen wie die Buttons über <code>requestMotion</code> (<code>js/motion.js</code>): Bei Auto-Move aus wartet die Fahrt im MoveIt-Popup, gefahren wird erst nach „Bestätigen“ (oder ▶), „Verwerfen“, „Stopp“, E-STOP und ein Verbindungsabbruch verwerfen sie. Test: <code>src/input_devices/voice_command_listener/test/test_commands.py</code>. Die Home-Fahrt braucht eine eindeutige Phrase („go home“, „home position“, „reset pose“, „initial pose“, „Fahre zur Startposition“); ein einzelnes „home“ oder „reset“ löst nichts aus. Enthält eine hohe Toleranz für ähnlich klingende Whisper-Erkennungen (z.B. "pause" oder "power" als "pose"). Implementiert eine robuste <strong>3-Stufen-Deduplikations-Zustandsmaschine</strong>, die eine exakt einmalige Befehlsausführung garantiert. Whisper-Geräuschmarkierungen wie <code>[BLANK_AUDIO]</code>, <code>(sighs)</code> oder <code>*music*</code> werden vor der Auswertung entfernt. Der Node spielt <strong>keinen eigenen Sound</strong>: Die Ansage „robot moves to ...“ kommt von <code>robot_motion_handler_movegroup</code>, und zwar erst, wenn die Fahrt wirklich startet (vorher lief sie doppelt - und fälschlich, wenn die Fahrt abgelehnt wurde).</p>
+<details>
+<summary><span><b>Details anzeigen</b> · Run Command · Subscribes · Publishes · Services · Action Client</span></summary><div class="zu">
+<p>💻 <strong>Run Command:</strong></p>
+<div class="cmd"><pre><code># Whisper + Listener zusammen (Karte "Speech Control" im UX | Nexus Launcher):
+ros2 launch voice_command_listener voice_listener.launch.py use_gpu:=true
+
+# Nur der Listener (Whisper läuft bereits):
+ros2 run voice_command_listener voice_command_listener
+</code></pre></div>
+<p><span class="art">Action Client</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/whisper/inference</code></strong></td>
+<td><code>whisper_idl/action/Inference</code></td>
+<td><em>Action-Client mit intelligenter Early-Cancellation und 3-Stufen-Deduplikation.</em></td>
+</tr>
+<tr>
+<td><em>-</em></td>
+<td><em>-</em></td>
+<td><em>⚡ <strong>Early Cancellation:</strong> Wird schon im Zwischen-Feedback ein gültiger Befehl erkannt, löst der Listener ihn sofort aus und bricht das Goal vorzeitig ab (<code>cancel_goal_async()</code>).</em></td>
+</tr>
+<tr>
+<td><em>-</em></td>
+<td><em>-</em></td>
+<td><em>🛡️ <strong>3-Stufen-Deduplikation:</strong> <strong>(1)</strong> Feedback-Text, <strong>(2)</strong> Rest-Audio, <strong>(3)</strong> globaler Cooldown (Parameter <code>cooldown_sec</code>, Standard 3 s).</em></td>
+</tr>
+<tr>
+<td><em>-</em></td>
+<td><em>-</em></td>
+<td><em>🔒 <strong>Singleton-Lock:</strong> <code>/tmp/voice_command_listener.lock</code> verhindert doppelte Instanzen.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Subscribes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/ui/voice_listen_trigger</code></strong></td>
+<td><code>std_msgs/String</code></td>
+<td><em>Startet eine Aufnahme aus der Web-UI oder per Gamepad (X): <code>listen</code> = Sprachbefehl, <code>dictate</code> = Diktat für VLA-M (länger, führt keine Befehle aus).</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/voice_confirm_request</code></strong></td>
+<td><code>std_msgs/String</code></td>
+<td><em>Rückfrage eines anderen Nodes (z. B. Gaze Grasp): Kennung der Frage. Öffnet ein kurzes Hörfenster (<code>confirm_max_s</code>, Standard 4 s), in dem keine Sprachbefehle ausgeführt werden – nur Stop / E-Stop wirken weiter und verneinen die Frage.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Publishes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/ui/voice_feedback</code></strong></td>
+<td><code>std_msgs/String</code></td>
+<td><em>Erkannter Sprachbefehl (z. B. <code>Home</code>, <code>Stop</code>); die <span class="nw">UX | Control</span> Interface führt ihn aus.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/voice_status</code></strong></td>
+<td><code>std_msgs/String</code></td>
+<td><em>Status für die UI: <code>Listening...</code>, <code>Transcription: &lt;Text&gt;</code>, <code>-- No speech detected --</code>, <code>Error: …</code>.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/voice_dictation</code></strong></td>
+<td><code>std_msgs/String</code></td>
+<td><em>Diktat-Text und -Status für das Eingabefeld der VLA-M-Section (Trigger <code>dictate</code>).</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/voice_answer</code></strong></td>
+<td><code>std_msgs/String</code></td>
+<td><em>Antwort auf die Rückfrage: <code>yes &lt;Kennung&gt;</code> (nur aus einer vollständigen Aufnahme und nur, wenn der ganze Satz ein Ja ist: „Yes“, „Yes, please“, „Ja, bitte“ – „Ja, warte“ zählt nicht), <code>no &lt;Kennung&gt;</code> (sofort), <code>none &lt;Kennung&gt;</code> (nichts Eindeutiges).</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/emergency_stop_topic</code></strong></td>
+<td><code>std_msgs/Empty</code></td>
+<td><em>Sprachbefehl <code>E-Stop</code> löst den E-STOP direkt aus.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Services</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/voice_cmd/last</code></strong></td>
+<td><code>std_srvs/srv/Trigger</code> (Server)</td>
+<td><em>Stellt den zuletzt erkannten Sprachbefehl zur Verfügung.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/halt_motion</code></strong></td>
+<td><code>std_srvs/srv/Trigger</code> (Client)</td>
+<td><em>Sprachbefehl <code>Stop</code> hält die laufende Bewegung an.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p>Der <code>whisper_server</code> nutzt das multilinguale Modell <code>small</code> mit <code>language: "auto"</code> für englische und deutsche Befehle (siehe <code>whisper.yaml</code>; kein <code>initial_prompt</code>, der führt bei Stille zu Halluzinationen).</p>
+</div></details>
+</section>
+<section class="tafel" id="--gaze_tracker--blicksteuerungs-fenster-gazehtml-n64--gaze_trackerpy--gazehtml--jsgaze"><h3><span><code>gaze<wbr>_tracker</code> + Blicksteuerungs-Fenster <code>gaze.html</code> (N64)</span></h3>
+<p class="klein pfad"><span class="art">Node</span><span class="art">Web UI</span><span><code>gaze_tracker.py</code> · <code>gaze.html</code> · <code>js/gaze/</code></span></p>
+<p class="spalten"><strong>Zweck &amp; Aufgabe:</strong> Nachfolger des PyQt-Fensters: Blicksteuerung als Webseite in einem <strong>eigenen Fenster</strong> neben der <span class="nw">UX | Control</span> Interface (Knopf <em>Blicksteuerung öffnen</em> im Menü Eingabegeräte im Kopf; die Oberfläche läuft normal weiter). Der Knoten <code>gaze_tracker</code> (ohne Oberfläche, bewegt nichts) liest den Tobii-RTSP-Stream, findet die vier ArUco-Marker, rechnet den Blick per Homographie in das Marker-Rechteck um und veröffentlicht ihn als <code>/gaze/point</code> (JSON <code>u</code>, <code>v</code> 0…1, <code>valid</code>, <code>markers</code>, 30 Hz, auch bei Blickverlust). Die Seite macht daraus Fensterpixel (Marker-Abstand und Versatz unter <em>Kalibrierung</em>, mit Tracker wirken die Felder nur im Vollbild (<code>F</code>), auf dem Monitor mit den Markern) und fährt wie das PyQt-Fenster: eigener Watchdog-Client (Art <code>gaze</code>), Twist nur über das Twist-Gate.</p>
+<div class="hinweis"><p><strong>Start:</strong></p>
+<div class="cmd"><pre><code>ros2 run gaze_control_ui_tobii_glasses gaze_tracker
+</code></pre></div>
+<p>Dann das Fenster öffnen, <strong>Blicksteuerung</strong> anblicken (fragt die Steuerung an, Freigabe in der <span class="nw">UX | Control</span> Interface am Roboter-PC) und ein Feld <strong>1,4 s</strong> anblicken. Ohne Tracker ersetzt die Maus den Blick (Testmodus, Hinweisband).</p>
+<ul class="punkte">
+<li><strong>Aufbau:</strong> links Perspektiven (Szene = ZED, Nozzle-Kamera = echte cam2 bzw. virtuelle Werkzeug-Kamera im <span class="nw">Robot | Digital</span> Twin, weitere virtuelle Twin-Kameras – deren Bild kommt per <code>BroadcastChannel</code> aus der offenen <span class="nw">UX | Control</span> Interface, Fenster sichtbar lassen), Bild mit 12 Fahrfeldern am Rand (230 × 130 px bei 1920 px: X/Y in 8 Richtungen, Z hoch/runter, Drehen), rechts Aktionen (Blicksteuerung an/aus, Tempo 1…3, Greifer, Home – bei <span class="nw">Robot | Hardware</span> braucht HOME einen zweiten Blick innerhalb von 6 s), STOPP immer oben rechts.</li>
+<li><strong>Verweilen:</strong> Fortschrittsring um den Blickcursor, 1,4 s (STOPP 0,6 s), 1 s Sperre nach Schaltfeldern. Fahrfelder fahren, solange der Blick auf ihnen bleibt.</li>
+<li><strong>Maus-Modus (kein Tracker):</strong> nur bei gedrückter Maustaste auf einem Feld. <strong>E-STOP</strong> (nur Klick) sendet <code>/ui/emergency_stop_topic</code> und schaltet die Blicksteuerung aus; ohne Verbindung meldet die Seite das, statt zu senden.</li>
+<li><strong>Halt (jeden Takt geprüft, Totmann):</strong> Blick neben dem Feld, Blick/Marker verloren (&gt; 0,3 s / 1 s), Fenster ohne Fokus, verdeckt oder geschlossen, Steuerung weg, rosbridge weg, E-STOP, Blicksteuerung aus, Seite hängt (&gt; 0,2 s ohne Takt), DOWN bei Z ≤ 33 mm oder ohne Z-Pose jünger als 0,5 s. Zweite Schicht: Heartbeat-/Befehlsstrom-Timeout des Watchdogs. STOPP (Blick 0,6 s, Klick oder <code>Esc</code>) schaltet zusätzlich die Blicksteuerung aus und hält die laufende Fahrt an.</li>
+<li><strong>Neigungskorrektur</strong> hält den TCP beim Fahren senkrecht (nur mit frischer Pose); DOWN nie schneller als Tempo 2, Soft-Landing ab 40 mm.</li>
+<li><strong>Offen:</strong> <em>Objekt greifen</em> (bleibt in <code>gaze_grasp_routine_tobii_glasses</code>), Abnahme mit der Brille am Roboter; die Knopf-Klicks der Seite gehen ins <span class="nw">UX | Monitoring</span> (wie in der <span class="nw">UX | Control</span> Interface, Verweil-Auslösungen zählen noch nicht); die PyQt-Fenster bleiben, bis die Seite abgenommen ist.</li>
+<li><strong>Tests:</strong> <code>python3 tools/test_gaze_ui.py</code> (Logik, Sicherheitsregeln, Layout), <code>tools/test_gaze_e2e.py</code> (Seite → rosbridge → Twist-Gate, eigene Domain 188, ohne Roboter).</li>
+</ul>
+</div>
+</section>
+<section class="tafel" id="--gaze_ui_node_tobii_glassespy--gaze_ui_node_tobii_glasses_zedmpy-gaze_control_ui_tobii_glasses--srcinput_devicesgaze_control_ui_tobii_glassesgaze_control_ui_tobii_glasses"><h3><span><code>gaze<wbr>_ui<wbr>_node<wbr>_tobii<wbr>_glasses.py</code> / <code>gaze<wbr>_ui<wbr>_node<wbr>_tobii<wbr>_glasses<wbr>_zedm.py</code> (<code>gaze<wbr>_control<wbr>_ui<wbr>_tobii<wbr>_glasses</code>)</span></h3>
+<p class="klein pfad"><span class="art">Node</span><span class="art">Python UI</span><span><code>/src/input_devices/gaze_control_ui_tobii_glasses/gaze_control_ui_tobii_glasses</code></span></p>
+<p class="spalten"><strong>Zweck &amp; Aufgabe:</strong> Eine übergeordnete Master-Control-UI (PyQt5). Setzt Blickpunkte (über RTSP Gaze-Daten) in Button-Klicks um (z.B. bei 1 Sek. Fixationsdauer) und sendet Bewegungs- und Greiferbefehle über die Sicherheitskette: eigener Client von <code>remote_control_watchdog</code> (Art <code>gaze</code>). <strong>GAZE ON</strong> fragt die Steuerung an (Freigabe im <span class="nw">UX | Control</span> Interface am Roboter-PC), <strong>GAZE OFF</strong> gibt sie ab; ohne Steuerung kein Fahren, kein HOME, kein Greifer. Es existieren zwei Varianten des Skripts für unterschiedliche Kamera-Setups:</p>
+<details>
+<summary><span><b>Details anzeigen</b> · Run Command · Subscribes · Publishes · Services</span></summary><div class="zu">
+<p>💻 <strong>Run Command:</strong></p>
+<div class="cmd"><pre><code># Legacy (Raspberry Pi Camera):
+ros2 run gaze_control_ui_tobii_glasses gaze_ui
+
+# ZED Mini Camera:
+ros2 run gaze_control_ui_tobii_glasses gaze_ui_zedm
+</code></pre></div>
+<ul class="punkte">
+<li><strong><code>gaze_ui_node_tobii_glasses.py</code> (Raspberry Pi):</strong> Die klassische Variante. Nutzt einen vollflächigen Chromium Web-Browser (<code>QWebEngineView</code>) im Hintergrund, um den HTTP-Livestream (MJPEG) der Raspberry Pi Kamera anzuzeigen.</li>
+<li><strong><code>gaze_ui_node_tobii_glasses_zedm.py</code> (ZED M):</strong> Die moderne Variante für das 3D Vision Setup. Verzichtet auf den speicherintensiven Web-Browser für den Hauptstream. Stattdessen abonniert der Node direkt das ROS-Topic der ZED-Kamera (<code>/zed/zed_node/rgb/image_rect_color</code>), konvertiert die ROS Image-Messages (<code>bgra8</code>) thread-sicher in native <code>QImage</code>/<code>QPixmap</code> Objekte und rendert diese als ressourcenschonendes Hintergrund-Label (<code>bg_label</code>). Die Picture-in-Picture (PiP) Ansicht nutzt weiterhin einen kleinen Web-Browser für den Pi-Stream und blendet über eine JavaScript-Injection störende RPi-Cam-Control-UI-Elemente aus (DOM Manipulation).</li>
+</ul>
+<p><strong>Gemeinsamer Kern <code>gaze_ui_core.py</code></strong> (beide Skripte liefern nur noch den Kamera-Hintergrund; <code>gaze_ui_zedm --legacy-cam</code> = Hintergrund aus IP-Kamera cam1; Bild-im-Bild cam2 rechts oben unter HOME/UP):</p>
+<ul class="punkte">
+<li><strong>RTSP &amp; Datenverarbeitung:</strong> Verbindet sich per RTSP (Real-Time Streaming Protocol) mit der Brille (<code>rtsp://192.168.75.xxx:8554/live/all</code>; <code>self.g3_ip</code> = <code>net_get('tobii.ip')</code> aus <code>config/network.yaml</code>: <code>tobii.connection: auto</code> nimmt die WLAN-IP <code>192.168.75.xxx</code> oder per Ethernet <code>192.168.100.xxx</code>, je nachdem, welches Netz am PC anliegt), um parallel zwei Datenströme zu empfangen. Der Video-Stream liefert das Kamerabild für die Marker-Erkennung, während der Daten-Stream (JSON) in Echtzeit die rohen <code>gaze2d</code>-Blickkoordinaten überträgt.</li>
+<li><strong>Homographie-Mapping:</strong> Erkennt 4 ArUco-Marker in den Bildschirmecken über die Szenenkamera der Brille. Nutzt <code>cv2.findHomography</code>, um den 3D-Blickvektor (<code>gaze2d</code>) aus dem RTSP-Stream passgenau auf den 2D-Bildschirm in echte Pixelkoordinaten zu projizieren.</li>
+<li><strong>Subpixel-Genauigkeit:</strong> Wendet <code>cv2.cornerSubPix</code> bei der Marker-Erkennung an, um Kamerazittern drastisch zu reduzieren und die Berechnung der Homographie-Matrix zu stabilisieren.</li>
+<li><strong>Soft-Landing Bremszone (Z-Achse):</strong> Implementiert eine dedizierte Sicherheitslogik für Abwärtsbewegungen. Ab <code>Z = <span class=nw>40.0 mm</span></code> greift eine quadratische Bremskurve, und bei <code>Z = <span class=nw>33.0 mm</span></code> wird ein harter Not-Stopp ("Hard Stop") ausgelöst, um Tischkollisionen sicher zu verhindern.</li>
+<li><strong>Anordnung „Blickrichtung = Fahrrichtung“:</strong> alle Knöpfe bündig am Bildschirmrand (220 × 120 px bei 1920 × 1080, skaliert mit dem Fenster). FORWARD/BACK oben/unten Mitte, LEFT/RIGHT links/rechts Mitte, UP rechts oben, DOWN rechts unten, ROTATE Rz+/Rz− links oben, HOME oben rechts, GRIPPER unten rechts, GAZE + SPEED + Status-Karte links unten. Bildmitte bleibt frei für die Szene.</li>
+<li><strong>Treffer &amp; Verweilen:</strong> 40 px Toleranzrand um jeden Knopf (bei Überlappung zählt der nächstgelegene), Blickpunkt bis 40 px neben dem Fenster wird an den Rand geklemmt, weiter außerhalb = kein Knopf (Stopp); Alpha-Glättung 0,20. Verweilzeit 1,0 s mit gelbem Rahmen + Füllbalken, Auslösen mit Klick-Ton (<code>ui_mouse_click.mp3</code>, Pygame). Fahrt = grüner Knopf, Blick weg = Stopp.</li>
+<li><strong>Blickverlust-Stopp:</strong> kommen &gt; 300 ms keine <code>gaze2d</code>-Daten (Lidschlag, Tracker-Aussetzer) oder ist die Marker-Homographie älter als 1 s, wird der Cursor ausgeblendet und eine laufende Fahrt gestoppt. Ohne Brille (nie Blickdaten erhalten) steuert die Maus (Test-Modus).</li>
+<li><strong>Tempo-Stufen (SPEED):</strong> 1 / 2 / 3 = 0,05 / 0,10 / 0,15 Servo-Skalierung, Rotation = 5 × Translation (Stufe 2 = 0,5 rad/s); Start mit Stufe 2; DOWN fährt höchstens mit Stufe 2.</li>
+<li><strong>Status-Karte:</strong> Steuerung (<code>yours</code>, <code>waiting for approval in UX | Control Interface</code>, <code>request denied</code>, <code>held by …</code>, <code>watchdog offline</code>), Tracking (Marker 4/4, Blick verloren, Maus-Modus), Z-Höhe aus <code>/ui/eef_position</code>, Tempo, Greifer. DOWN zeigt ab 40 mm die Höhe als Badge, ab 33 mm <code>STOP</code>, ohne Z-Pose jünger als 0,5 s <code>NO Z</code> (beides nicht auslösbar).</li>
+<li><strong>Knöpfe:</strong> GAZE (Blicksteuerung AN/AUS, Start AUS; bei AUS sind alle anderen Knöpfe gestrichelt und gesperrt), SPEED, HOME ⌂ (Home-Pose), GRIPPER (ein Umschalt-Knopf, Vakuum AN/AUS); nach Schalt-Knöpfen 1 s Sperre.</li>
+</ul>
+<p><span class="art">Subscribes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/ui/eef_position</code></strong></td>
+<td><code>std_msgs/Float32MultiArray</code></td>
+<td><em>Empfängt die aktuelle Endeffektor-Position für die Z-Achsen-Bremslogik.</em></td>
+</tr>
+<tr>
+<td><strong><code>/remote/control_state</code></strong></td>
+<td><code>std_msgs/String</code> (JSON)</td>
+<td><em>Control-Lock von <code>remote_control_watchdog</code>: Besitzer, offene Anfragen, Antworten.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/gripper_state</code></strong></td>
+<td><code>std_msgs/String</code> (latched)</td>
+<td><em>Greiferzustand vom Servo-Node (<code>closed</code> erst nach Bestätigung des Treibers); steuert den Greifer-Chip.</em></td>
+</tr>
+<tr>
+<td><strong><code>/zed/zed_node/rgb/image_rect_color</code></strong></td>
+<td><code>sensor_msgs/Image</code></td>
+<td><em>(Nur ZED M Variante) Empfängt den Kamera-Feed.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Publishes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/remote/twist</code></strong></td>
+<td><code>std_msgs/String</code> (JSON)</td>
+<td><em>Kartesisches Jogging an das Twist-Gate des Watchdogs (Control-Lock, Heartbeat, E-STOP, Bodensperre, <code>max_speed</code>); bleiben Befehle aus → Null-Twist.</em></td>
+</tr>
+<tr>
+<td><strong><code>/remote/heartbeat</code></strong></td>
+<td><code>std_msgs/String</code> (JSON)</td>
+<td><em>Heartbeat alle 250 ms, Art <code>gaze</code>.</em></td>
+</tr>
+<tr>
+<td><strong><code>/remote/control_request</code></strong></td>
+<td><code>std_msgs/String</code> (JSON)</td>
+<td><em><code>request</code> bei GAZE ON, <code>release</code>/<code>cancel</code> bei GAZE OFF und beim Schließen.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/gripper_cmd</code></strong></td>
+<td><code>std_msgs/String</code></td>
+<td><em><code>close</code> / <code>open</code> an den Servo-Node (<code>xarm_joystick_input</code>): der wählt den Greifertyp, sperrt Schließen bei Mixed Reality und meldet <code>/ui/gripper_state</code> – so erkennt der Watchdog ein gehaltenes Teil (Tempostufe 6 → Tempo von Stufe 5). Greifer-Knopf, nur mit Steuerung.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Services</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/ui/execute_initial_pose</code></strong></td>
+<td><code>std_srvs/srv/Trigger</code> (Client)</td>
+<td><em>Fährt den Roboter in die Home-Pose (nur mit Steuerung).</em></td>
+</tr>
+</tbody>
+</table></div>
+</div></details>
+</section>
+<section class="tafel" id="-gaze_grasp_routine_tobii_glassespy-gaze_grasp_routine_tobii_glasses--srcinput_devicesgaze_grasp_routine_tobii_glassesgaze_grasp_routine_tobii_glassesgaze_grasp_routine_tobii_glassespy"><h3><span><code>gaze<wbr>_grasp<wbr>_routine<wbr>_tobii<wbr>_glasses.py</code> (<code>gaze<wbr>_grasp<wbr>_routine<wbr>_tobii<wbr>_glasses</code>)</span></h3>
+<p class="klein pfad"><span class="art">Node</span><span><code>/src/input_devices/gaze_grasp_routine_tobii_glasses/gaze_grasp_routine_tobii_glasses/gaze_grasp_routine_tobii_glasses.py</code></span></p>
+<p><strong>Zweck &amp; Aufgabe:</strong> Ermöglicht "telepathische", freihändige Objektauswahl und Greifvorgänge via Tobii Glasses 3.</p>
+<p class="spalten"><strong>Absicherung:</strong> ein Blickpunkt zählt nur, solange Videobild und Blickwert jünger als 0,3 s sind (<code>GAZE_TIMEOUT_S</code>) – ein eingefrorener RTSP-Stream setzt den Dwell zurück und zeigt <em>TOBII STREAM FROZEN - no gaze</em>, statt die Sequenz zu starten. Jede Teilfahrt wird in zwei Schritten überwacht (<code>/ui/execute_move_to_pose</code> antwortet beim Start der Fahrt, nicht bei der Ankunft): innerhalb von <code>move_start_timeout</code> (Parameter, Standard 10 s) muss der Motion Handler antworten oder auf <code>/ui/motion_busy</code> „belegt“ melden; meldet er „belegt“, darf die Antwort insgesamt höchstens <code>move_timeout</code> (Standard 60 s) ausbleiben. Danach bricht die Sequenz ab, eine verspätete Antwort setzt sie nicht fort. Weil der Auftrag noch verspätet starten kann, bleibt die Blickauswahl gesperrt (<em>NO ANSWER FROM MOTION HANDLER</em>), bis feststeht, dass er nicht mehr fährt: die verspätete Antwort lehnt ihn ab (z. B. nach E-STOP), die Fahrt ist doch gelaufen (erst „belegt“, dann „frei“) oder der Motion Handler wurde neu gestartet.</p>
+<details>
+<summary><span><b>Details anzeigen</b> · Run Command · Subscribes · Publishes · Services · Parameters</span></summary><div class="zu">
+<p>💻 <strong>Run Command:</strong></p>
+<div class="cmd"><pre><code># Teil von RUN DEV SETUP (Robot | Digital Twin und Robot | Hardware) im UX | Nexus Launcher:
+# Karte "Eyetracker - Gaze Control", Modus Real World (Modus UI Gaze startet stattdessen den Tracker `gaze_tracker` der Gaze-Control-Seite)
+ros2 run gaze_grasp_routine_tobii_glasses gaze_grasp_routine_tobii_glasses --ros-args -p tobii_ip:=192.168.100.xxx -p dwell_threshold:=2.0
+</code></pre></div>
+<ul class="punkte">
+<li><strong>Dwell-Time Auswahl:</strong> Verbindet sich mit dem Tobii RTSP-Stream. Ein Hintergrundprozess führt YOLOv8 auf dem Live-Stream aus. Fixiert der Nutzer mit dem Gaze-Punkt ein erkanntes Objekt für <strong>2,0 Sekunden</strong> (Dwell-Time, Parameter <code>dwell_threshold</code>), loggt sich das System auf dieses Ziel ein und fragt nach (nächster Punkt) – der Dwell allein fährt nicht.</li>
+<li><strong>Rückfrage vor der Fahrt (Ja / Nein):</strong> Nach dem Dwell fragt die Routine per Ansage <em>„Do you want to grasp object: blue cube?“</em> (Frage <code>_voice_do_you_want_to_grasp.mp3</code> + Objektname; ohne die Datei bleibt es beim Klick und dem Objektnamen). Gefahren wird nur nach <strong>Ja</strong>: gesprochen („Yes“, „Ja“ …) oder <strong>A</strong> am Xbox-Controller. <strong>Nein</strong> („No“, „Nein“, „Stop“ …), <strong>X</strong> am Controller oder keine Antwort innerhalb von <code>confirm_timeout</code> (Standard 10 s nach der Ansage) verwerfen die Auswahl, der Roboter bleibt stehen. Ja zählt erst, wenn die Frage ausgesprochen ist (mindestens 1 s), Nein sofort; am Controller zählt nur ein neuer Tastendruck (eine gehaltene Taste antwortet nicht), Nein gewinnt gegen Ja. Die Sprachantwort nimmt der <code>voice_command_listener</code> auf (<code>/ui/voice_confirm_request</code> → <code>/ui/voice_answer</code>, Whisper muss laufen): Ja nur, wenn der ganze Satz ein Ja ist („Yes“, „Yes, please“, „Ja, bitte“ – nicht „Ja, warte“), sonst hört er bis zur Frist weiter zu. Solange gefragt wird, ruht die normale Aktion der beiden Tasten im Gamepad-Node (<code>/ui/confirm_buttons</code>: A schaltet nicht den Greifer, X startet keinen Sprachbefehl). Nach Nein oder abgelaufener Frist ist dasselbe Objekt erst wieder wählbar, wenn der Blick 1 s davon weg war. Solange das Gamepad bedient wird (Taste, Stick, Trigger) und 2 s danach zählt ein Blick nicht als Auswahl (<em>GAMEPAD IN USE - gaze selection paused</em>) – wer per Gamepad fährt, sieht dabei aufs Objekt. Liegt nach einer Umbelegung (Settings › Gamepad) <em>Greifer aus</em> oder <em>Home</em> auf A oder X, antwortet man nur per Sprache; die Tasten behalten ihre Aktion. Das Tobii-Fenster zeigt <em>GRASP <Objekt>? Yes / No - A / X</em> mit Restzeit.</li>
+<li><strong>Präzise Lokalisierung per Homographie:</strong> Nach der Auswahl fährt der Arm in eine zentrale "Show Scene"-Pose. Die Endeffektor-Kamera sucht nach 12 bekannten ArUco-Markern auf dem Tisch, um eine hochpräzise <code>cv2.findHomography</code>-Matrix zu berechnen. Anschließend findet sie das ausgewählte Objekt erneut per YOLO und rechnet dessen Pixel-Koordinaten perfekt in den 3D-Referenzrahmen des Roboters um (<code>cv2.perspectiveTransform</code>). Der Arm schwebt danach exakt über dem Objekt.</li>
+<li><strong>Robustes ArUco-Tracking:</strong> Erkennt die Marker zweimal – im normalen und im horizontal gespiegelten Bild –, sodass auch eine versehentlich gespiegelt gedruckte Kalibriertafel funktioniert. Die Erkennung läuft bewusst auf dem rohen Graubild (CLAHE verstärkte das Rauschen in den Markern).</li>
+<li><strong>Sicherheits-Verzögerung:</strong> Wartet nach der Berechnung der Zielkoordinaten 3 Sekunden, bevor der Arm fährt (Timer im Hover-Zustand). So kann der Bediener den berechneten Greifpunkt in der EEF-Kamera prüfen.</li>
+<li><strong>Visuelles Feedback:</strong> Zwei Live-OpenCV-Fenster: der Tobii-Stream (YOLO-Boxen, Gaze-Punkt, Ladebalken der Fixation) und die „EEF Debug View“ mit der Endeffektor-Kamera.</li>
+</ul>
+<p><strong>Kritisches Hardware-Setup: ArUco Marker Grid</strong>
+Damit die Homographie-Transformation funktioniert und gefährliche Kollisionen vermieden werden, müssen exakt 12 ArUco-Marker (Größe: 3x3 cm, Dictionary: DICT_4X4_50) dauerhaft flach auf dem Tisch (Z=0) befestigt werden. Die Mitte jedes Markers muss exakt an diesen Koordinaten im Base-Frame des Roboters liegen:</p>
+<ul class="punkte">
+<li><strong>ID 0:</strong> X=150mm, Y=150mm  |  <strong>ID 1:</strong> X=150mm, Y=0mm</li>
+<li><strong>ID 2:</strong> X=150mm, Y=-150mm |  <strong>ID 3:</strong> X=150mm, Y=-250mm</li>
+<li><strong>ID 4:</strong> X=250mm, Y=200mm  |  <strong>ID 5:</strong> X=400mm, Y=200mm</li>
+<li><strong>ID 6:</strong> X=425mm, Y=100mm  |  <strong>ID 7:</strong> X=425mm, Y=0mm</li>
+<li><strong>ID 8:</strong> X=425mm, Y=-100mm |  <strong>ID 9:</strong> X=425mm, Y=-200mm</li>
+<li><strong>ID 10:</strong> X=350mm, Y=-200mm|  <strong>ID 11:</strong> X=250mm, Y=-200mm</li>
+</ul>
+<p><span class="art">Subscribes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/ui/sound_enabled</code></strong></td>
+<td><code>std_msgs/Bool</code></td>
+<td><em>Schaltet die akustische Rückmeldung gemeinsam mit dem Sound-Toggle der Web-UI stumm.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/motion_busy</code></strong></td>
+<td><code>std_msgs/Bool</code> (latched)</td>
+<td><em>Motion Handler belegt/frei: verlängert das Warten auf eine laufende Teilfahrt und hebt die Sperre nach einer ausgebliebenen Antwort auf.</em></td>
+</tr>
+<tr>
+<td><strong><code>/remote/control_state</code></strong></td>
+<td><code>std_msgs/String</code> (latched)</td>
+<td><em>Control-Lock des Watchdogs (wer die Steuerung hat).</em></td>
+</tr>
+<tr>
+<td><strong><code>/joy</code></strong></td>
+<td><code>sensor_msgs/Joy</code></td>
+<td><em>Gamepad für die Rückfrage: A = Ja, X = Nein (Tasten per <code>confirm_button_yes</code> / <code>confirm_button_no</code>).</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/pad_map_buttons</code></strong></td>
+<td><code>std_msgs/Int32MultiArray</code> (latched)</td>
+<td><em>Tastenbelegung des Gamepads: liegt „Greifer aus“ oder „Home“ auf einer Antwort-Taste, fragt die Routine nur per Sprache.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/voice_answer</code></strong></td>
+<td><code>std_msgs/String</code></td>
+<td><em>Sprachantwort des <code>voice_command_listener</code>: <code>yes &lt;Kennung&gt;</code> / <code>no &lt;Kennung&gt;</code> / <code>none &lt;Kennung&gt;</code> (nichts verstanden → weiter zuhören). Antworten auf eine alte Frage zählen nicht.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Publishes</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/remote/heartbeat</code></strong> · <strong><code>/remote/control_request</code></strong></td>
+<td><code>std_msgs/String</code></td>
+<td><em>Watchdog-Client <code>Gaze Grasp (Tobii)</code>: Heartbeat und Steuerungsanfrage.</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/voice_confirm_request</code></strong></td>
+<td><code>std_msgs/String</code></td>
+<td><em>Kennung der offenen Frage: der <code>voice_command_listener</code> nimmt die Antwort auf (erst nach der Ansage).</em></td>
+</tr>
+<tr>
+<td><strong><code>/ui/confirm_buttons</code></strong></td>
+<td><code>std_msgs/Int32MultiArray</code> (latched)</td>
+<td><em><code>[Ja-Taste, Nein-Taste]</code> solange die Frage offen ist, sonst leer (0,5 s nach der Antwort): <code>xarm_joystick_input</code> führt die normale Aktion dieser Tasten dann nicht aus.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Services</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Topic / Interface</th>
+<th>Msg Type</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/ui/execute_move_to_pose</code></strong></td>
+<td><code>xarm_msgs/srv/MoveCartesian</code> (Client)</td>
+<td><em>Fährt Scan-Posen an und schwebt über den erkannten Zielen. Jede Fahrt nur mit Steuerung: eigener Watchdog-Client <code>Gaze Grasp (Tobii)</code>; ein Dwell ohne Steuerung schickt eine Anfrage (Freigabe in der <span class="nw">UX | Control</span> Interface), das Fenster zeigt <code>NO CONTROL: …</code>. Eine laufende Fahrt bricht bei Verlust der Steuerung nicht ab (E-STOP stoppt sie).</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="art">Parameters</span></p>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Standardwert</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tobii_ip</code></td>
+<td><code>net_get('tobii.ip')</code></td>
+<td><em>IP der Tobii Glasses 3 aus <code>config/network.yaml</code> (<code>tobii.connection: auto</code>): <code>192.168.100.xxx</code> per Ethernet (LAN), <code>192.168.75.xxx</code> per WLAN; Rückfall <code>192.168.100.xxx</code>.</em></td>
+</tr>
+<tr>
+<td><code>dwell_threshold</code></td>
+<td><code>2.0</code></td>
+<td><em>Fixationsdauer [s] auf einem Objekt bis zur Auswahl.</em></td>
+</tr>
+<tr>
+<td><code>confirm_timeout</code></td>
+<td><code>10.0</code></td>
+<td><em>Wartezeit [s] nach der Ansage auf Ja / Nein (höchstens 20); danach wird die Auswahl verworfen.</em></td>
+</tr>
+<tr>
+<td><code>confirm_button_yes</code> · <code>confirm_button_no</code></td>
+<td><code>0</code> (A) · <code>2</code> (X)</td>
+<td><em>Tasten-Index in <code>/joy</code> für Ja und Nein.</em></td>
+</tr>
+<tr>
+<td><code>move_start_timeout</code></td>
+<td><code>10.0</code></td>
+<td><em>Max. Wartezeit [s], bis der Motion Handler antwortet oder „belegt“ meldet (<code>/ui/motion_busy</code>); danach bricht die Sequenz ab und bleibt gesperrt, bis der alte Auftrag sicher nicht mehr fährt.</em></td>
+</tr>
+<tr>
+<td><code>move_timeout</code></td>
+<td><code>60.0</code></td>
+<td><em>Max. Wartezeit [s] auf die Antwort von <code>/ui/execute_move_to_pose</code>, solange der Motion Handler „belegt“ meldet; danach bricht die Sequenz ab und bleibt gesperrt.</em></td>
+</tr>
+</tbody>
+</table></div>
+<p><em>Die Blickpunktdaten kommen nicht über ein ROS-Topic, sondern direkt aus dem RTSP-Stream der Tobii Glasses 3 (<code>rtsp://&lt;tobii-ip&gt;:8554/live/all</code>, JSON-Feld <code>gaze2d</code>). Die Objekterkennung läuft node-intern über YOLOv8 auf demselben Stream.</em></p>
+</div></details>
+</section>
+</div></div>
+</section>
+<nav class="folge" aria-label="Weitere Seiten"><a href="vision_grasping.html">Zurück: 3D-Vision &amp; autonomes Greifen</a><a href="../readme-de.html">Übersicht</a><a href="vr_quest3.html">Weiter: VR-Teleoperation (Meta Quest 3)</a></nav>
+
+</div>
+<aside class="neben"></aside>
+</main>
+<footer id="fuss"></footer>
+<script>Linie.start();</script>
+</body>
+</html>

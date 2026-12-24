@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MR Headset (Magic Leap 2) · UX Robot</title>
+<meta name="description" content="">
+<link rel="alternate" hreflang="de" href="../de/mr_magicleap2.html">
+<link rel="stylesheet" href="../css/linie.css">
+<script src="../js/linie.js" data-name="MR Headset (Magic Leap 2)" data-aussage="" data-gruppe="3"></script>
+<style>
+.mitte h2 code, .mitte h3 code, .bahn code, .leiste code, .weiter code { font: inherit; }
+.mitte h1, .mitte h2, .mitte h3, .mitte h4 { overflow-wrap: break-word; hyphens: manual; }
+.mitte h3 { padding-top: .75rem; }
+.tafel > h3:first-child { padding-top: 0; }
+.mitte h4 { padding-top: .5rem; font-size: var(--t2); line-height: 1.3; }
+.anker { position: absolute; }
+.nw { white-space: nowrap; }
+.vorspann { display: grid; gap: 1rem; padding-top: 2.5rem; }
+.vorspann > *, .hinweis > *, details > * { min-width: 0; }
+.spalten { columns: 2 28em; column-gap: 2.5rem; }
+.art { display: inline-block; padding: .1rem .6rem; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--linie2); font-size: var(--t1); font-weight: 600; }
+.pfad { display: flex; flex-wrap: wrap; gap: .4rem .75rem; align-items: baseline; overflow-wrap: anywhere; }
+.punkte li { min-width: 0; }
+.mitte p a, .mitte li a, .mitte td a { overflow-wrap: anywhere; }
+.punkte li > .punkte, .punkte li > * + * { margin-top: .35rem; }
+/* lange Listen mit fettem Stichwort: Stichwort links, Text rechts */
+.paare { display: grid; list-style: none; padding: 0; border-bottom: 1px solid var(--linie); }
+.paare > li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: .25rem 2rem; padding-block: .85rem; border-top: 1px solid var(--linie); }
+.paare > li > * { min-width: 0; margin: 0 !important; }
+.tafel .paare > li { grid-template-columns: minmax(0, 1fr); }
+pre.fluss { white-space: pre-wrap; }
+.rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
+.rolle table { min-width: calc(var(--spalten) * 8.5rem); }
+.rolle td { overflow-wrap: break-word; }
+.rolle td:first-child, .rolle th:first-child { min-width: 7rem; }
+.hinweis { display: grid; gap: .75rem; padding: 1rem 1.25rem; border: 1px solid var(--linie2); border-radius: var(--r); background: var(--flaeche); }
+.hinweis .hn { font-weight: 700; }
+details { border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); }
+.tafel details { background: none; }
+summary { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: .6rem; align-items: center; min-height: 48px; padding: .6rem 1.25rem; cursor: pointer; list-style: none; line-height: 1.4; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: ""; width: 9px; height: 9px; margin: 0 0 3px 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s var(--aus); }
+details[open] > summary::before { transform: rotate(45deg); }
+summary:hover { background: var(--hauch); }
+.zu { display: grid; gap: 1rem; padding: .5rem 1.25rem 1.25rem; }
+.zu > * { min-width: 0; }
+.mitte img { border-radius: var(--r); }
+.mitte p > img:only-child { margin-block: .25rem; }
+.folge { display: flex; flex-wrap: wrap; gap: .75rem 2rem; justify-content: space-between; padding-block: 1.75rem; border-top: 1px solid var(--linie); }
+.folge a { font-weight: 600; }
+/* viele Abschnitte oder Teile: die Liste bleibt ganz erreichbar */
+.bahn, .teile > .leiste ol { max-height: calc(100vh - var(--kopf) - 3rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
+@media (max-width: 860px) {
+  .teile > .leiste ol { max-height: none; }
+  .paare > li { grid-template-columns: minmax(0, 1fr); }
+  .mitte h1, .mitte h2, .mitte h3, .mitte h4 { hyphens: auto; }
+  .mitte img[width$="%"] { width: 100%; }
+}
+@media print { .rolle { overflow: visible; } .rolle table { min-width: 0; } .folge { display: none; } }
+</style>
+</head>
+<body>
+<a class="sprung" href="#inhalt">Skip to content</a>
+<header id="kopf"></header>
+<main id="inhalt" class="wrap blatt">
+<div class="bahn-s"></div>
+<div class="mitte">
+<div class="anfang"><div class="titel"><h1>MR Headset (Magic Leap 2)</h1>
+<p class="satz"></p></div></div>
+<span class="anker" id="-mr-headset-magic-leap-2"></span><span class="anker" id="top"></span><section class="ab" id="35b-feature-mr-headset-view-of-the-real-robot"><h2>MR headset view of the real robot</h2>
+<p><em>The Magic Leap 2 shows the real xArm Lite 6 through its glass with overlays on the arm and the table. View only – nothing moves from the headset; the only action with an effect is the E-STOP (bar below the line of sight and panel).</em></p>
+<div class="hinweis"><p><strong>Status (2026-10-25):</strong> prepared, not yet tested with the Magic Leap 2. Desktop preview, node and alignment math are tested.</p>
+</div>
+</section>
+<section class="ab" id="start"><h2>Start</h2>
+<ol class="punkte">
+<li><span class="nw">UX | Nexus</span> Launcher → card <strong>MR Headset (Magic Leap 2)</strong> → <code>ros2 launch mr_magicleap2 mr_magicleap2.launch.py</code> (HTTPS 8443 + rosbridge WSS 9091 + <code>mr_headset_bridge</code>, without the VR teleop node). Ports 8443/9091 already in use (VR Quest 3 Teleop running) → the launch starts only the bridge and the headset uses the running server; nothing is stopped. Order: start VR Quest 3 Teleop first, then MR – the VR launch frees port 8443 for itself.</li>
+<li>Magic Leap 2 browser (same network as the robot PC) → <code>https://&lt;PC-IP&gt;:8443/</code>, accept the certificate, once also <code>https://&lt;PC-IP&gt;:9091/</code>, reload. Shortcut: QR icon beside the address field of the Magic Leap browser.</li>
+<li>Viewport toolbar → button <strong>MR</strong> (glasses icon, next to VR) or XR menu → <strong>MR Headset (Magic Leap 2)</strong>. Allow the immersive session.</li>
+<li><strong>End MR</strong> on the panel, <strong>MR</strong> again or the menu button on the controller (system) ends the session. Bumper or <strong>Panel here</strong> brings the panel in front of you.</li>
+</ol>
+<p>Without an AR headset (desktop browser) the same button shows the MR layers as a <strong>preview</strong> in the 3D viewport. Same button as a large button: area bar → <strong>Remote Teleop</strong> → page <strong>MR headset</strong>.</p>
+</section>
+<section class="ab" id="align-first-time-after-moving-the-table"><h2>Align (first time, after moving the table)</h2>
+<p>Not aligned yet → the panel opens on <strong>Align to the robot</strong> (button <strong>Align now</strong>); after moving the table press <strong>Re-align</strong>. Hold the controller tip (or the index finger tip, hand tracking) on each point and press the trigger (or pinch):</p>
+<div class="rolle" tabindex="0" style="--spalten:2"><table>
+<thead>
+<tr>
+<th>Point</th>
+<th>Position in <code>link_base</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nozzle tip</td>
+<td>live TCP pose (<code>/ui/eef_position</code>, mm) – move the arm at the desktop between taps for more points</td>
+</tr>
+<tr>
+<td>Table corner left (+Y) at the robot</td>
+<td><code>x = −<span class=nw>0.082 m</span></code>, <code>y = +<span class=nw>0.40 m</span></code> (twin table, <code>lab_room.js</code> <code>TABLE</code>)</td>
+</tr>
+<tr>
+<td>Table corner right (−Y) at the robot</td>
+<td><code>x = −<span class=nw>0.082 m</span></code>, <code>y = −<span class=nw>0.40 m</span></code></td>
+</tr>
+<tr>
+<td>Far corners (optional)</td>
+<td><code>x = +<span class=nw>1.118 m</span></code>, <code>y = ±<span class=nw>0.40 m</span></code></td>
+</tr>
+</tbody>
+</table></div>
+<ul class="punkte">
+<li>From 2 points (at least 15 cm apart) the panel shows the fit: <code>±mm</code> (green ≤ 10 mm, yellow ≤ 25 mm, red above → measure again), maximum error.</li>
+<li><strong>Use alignment</strong> saves it in the browser (<code>localStorage rcu.mr.calib</code>) and via <code>/mr/calibration_set</code> in <code>~/.ros/mr_magicleap2/calibration.json</code>; the node sends it back latched on <code>/mr/calibration</code>.</li>
+<li>Fine steps: X/Y/Z ±5 mm, turn ±0.5°. Switch <strong>Virtual arm</strong> on to compare the twin arm with the real one.</li>
+<li>The real table must match the twin table (1.20 × 0.80 m, narrow edge flush with the robot foot); otherwise use nozzle points only.</li>
+</ul>
+</section>
+<section class="ab" id="what-the-headset-shows"><h2>What the headset shows</h2>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>What you see</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Work surface</td>
+<td>corner brackets at the four table corners, axes X/Y as arrows at the base, tag <code>Aligned ±… mm</code> (yellow from 10 mm, red above 25 mm "measure again", <code>Aligned by the PC – check</code> = taken over from the robot PC)</td>
+<td>alignment check at a glance, with a number</td>
+</tr>
+<tr>
+<td>Reach on table</td>
+<td>blue band up to the reach at table height, base zone (100 mm) dashed, marker in arm direction, card <code>REACH USED … %</code> with the millimetres left (yellow below 30 mm)</td>
+<td>where the arm can pick and how much reach is already used</td>
+</tr>
+<tr>
+<td>TCP drop line</td>
+<td>line from the nozzle to the table, landing point with rings (the outer one closes in while lowering), ring at the Z collision level, card <code>TO Z LIMIT … mm</code> (yellow within 20 mm; Z limit off: <code>NOZZLE HEIGHT</code>), gripper tag (<code>Suction on</code> blue)</td>
+<td>where the nozzle would touch down and how much room is left to the Z limit</td>
+</tr>
+<tr>
+<td>Status ring</td>
+<td>glow around the base: white idle, green moving or a program running, yellow <code>OFFLINE</code> / <code>NO TELEMETRY</code>, red <code>E-STOP</code> (also <code>NOT CONFIRMED</code> / <code>NOT SENT</code>); text with a hint only on a fault. Mode and speed are in the safety bar</td>
+<td>state at the arm, no permanent text</td>
+</tr>
+<tr>
+<td>Joint limits</td>
+<td>only joints within 15° of their limit: range as an arc, yellow warning zone, needle, <code>J3 · 12° left</code>; drawn in front of the arm, off without telemetry (on by default)</td>
+<td>which joint is about to reach its limit</td>
+</tr>
+<tr>
+<td>Distance hint</td>
+<td>dashed line at table height at reach + 25 cm (0.69 m), caption <code>Keep-out while moving</code>; when your head is inside while the arm moves or a program runs: yellow arc with arrows towards you + card <code>STEP BACK … m</code>; only when aligned</td>
+<td>keep out of the moving arm – a hint, <strong>not</strong> a protective function</td>
+</tr>
+</tbody>
+</table></div>
+<p class="spalten">Also visible because they live in the same scene: path preview, ghost, virtual objects of the Mixed Reality mode (N49). The virtual table, grid and lab room are off. Safety bar below the line of sight (follows the head): red <strong>E-STOP</strong> field (aim + trigger), <span class="nw">Robot | Hardware</span> / <span class="nw">Robot | Digital</span> Twin, state, speed, control lock, alignment (<code>PC ALIGN?</code> = taken over from the robot PC, compare with <strong>Virtual arm</strong>).</p>
+<p><strong>E-STOP feedback:</strong> no rosbridge connection → <code>E-STOP NOT SENT</code>; no confirmation from the node within 1.5 s → <code>E-STOP NOT CONFIRMED</code> – then use the hardware E-stop.</p>
+</section>
+<section class="ab" id="desktop-page-remote-teleop--mr-headset"><h2>Desktop: page Remote Teleop › MR headset</h2>
+<p>Area bar → <strong>Remote Teleop</strong> → page <strong>MR headset</strong> (glasses icon, next to <strong>VR headset</strong>). View only, no button there moves the robot.</p>
+<div class="rolle" tabindex="0" style="--spalten:2"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chip <strong>MR ready</strong> / <strong>Not ready</strong></td>
+<td>next to the heading; ready = alignment good and headset user connected. The large button at the bottom = <strong>MR</strong> of the viewport toolbar (here <strong>MR preview</strong> to show and hide it, in the Magic Leap 2 browser <strong>Enter MR</strong> = headset view)</td>
+</tr>
+<tr>
+<td><strong>What is MR?</strong></td>
+<td>3 steps for newcomers; open until the alignment is good</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>alignment (rating Good ≤ 10 mm / OK ≤ 25 mm / Measure again, source, time) and headset user (connected / signal lost / not connected from <code>/mr/operator</code>, distance to the base axis, warning <strong>Inside the reach</strong>)</td>
+</tr>
+<tr>
+<td>Layers</td>
+<td>matrix <strong>Headset</strong> | <strong>PC preview</strong>: each layer has its own switch per view (<code>localStorage rcu.mr.layers</code> <code>{headset, pc, v: 2}</code>; an older single setting applies to both, a <strong>Joint limits</strong> switch saved before v 2 no longer applies). <strong>Headset user</strong> is locked in the headset column (the user would see a ring around their own head)</td>
+</tr>
+<tr>
+<td>Alignment – last 3</td>
+<td>time, source, error, rating (<code>localStorage rcu.mr.calib.hist</code>, also alignments that come back from the node; fine steps update the last entry)</td>
+</tr>
+</tbody>
+</table></div>
+<p class="spalten">The page <strong>VR headset</strong> lists five functions, each with its state and one button: <strong>Meta Quest 3</strong> (VR teleoperation), <strong>Passthrough AR</strong>, <strong>MR headset (Magic Leap 2)</strong>, <strong>VR mirror window</strong> and <strong>Mixed Reality Mode</strong> (only with <span class="nw">Robot | Hardware</span>); the large button <strong>Enter VR</strong> sits at the bottom.</p>
+</section>
+<section class="ab" id="desktop-who-wears-the-headset"><h2>Desktop: who wears the headset</h2>
+<p class="spalten">Layer <strong>Headset user</strong> in the 3D viewport: head ring, viewing direction, standing point at table height and card <code>HEADSET USER … m</code> (distance to the line of <strong>Distance hint</strong>, yellow on a warning) from <code>/mr/operator</code> (only when aligned and not older than 3 s).</p>
+<p class="spalten"><strong>Look of all layers:</strong> lines have a real width (2–5 mm) and a dark outline in the viewport (off in the see-through headset, black would be invisible); labels keep a readable size (grow with distance from 0.85 m, 1.4× in the headset) and move up instead of covering each other – warnings get their place first. White = normal, blue = info, green = moving, yellow = warning, red = stop.</p>
+</section>
+<section class="ab" id="ros-2"><h2>ROS 2</h2>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/mr/headset_pose</code></td>
+<td><code>std_msgs/String</code> (JSON, 5 Hz, browser → node)</td>
+<td>head + forward vector in <code>link_base</code>, aligned yes/no, ±mm</td>
+</tr>
+<tr>
+<td><code>/mr/operator</code></td>
+<td><code>std_msgs/String</code> (JSON, 5 Hz)</td>
+<td>active, stale, distance to the base axis, zone <code>inside</code>/<code>near</code>/<code>outside</code>/<code>unknown</code></td>
+</tr>
+<tr>
+<td><code>/mr/calibration_set</code></td>
+<td><code>std_msgs/String</code> (browser → node)</td>
+<td>alignment x, y, z, yaw, ±mm</td>
+</tr>
+<tr>
+<td><code>/mr/calibration</code></td>
+<td><code>std_msgs/String</code>, transient local</td>
+<td>stored alignment</td>
+</tr>
+<tr>
+<td>TF <code>link_base → mr_headset</code></td>
+<td>tf2</td>
+<td>head pose (only when aligned)</td>
+</tr>
+</tbody>
+</table></div>
+<p class="spalten">Node parameters (<code>mr_headset_bridge</code>): <code>reach_m</code> 0.44, <code>margin_m</code> 0.25, <code>stale_s</code> 1.5, <code>publish_tf</code> true, <code>calib_file</code> (<code>~/.ros/mr_magicleap2/calibration.json</code>), <code>base_frame</code> <code>link_base</code>, <code>head_frame</code> <code>mr_headset</code>. Launch arguments: <code>https</code> (true), <code>reach_m</code>, <code>margin_m</code>. The zone is a hint (log, desktop), <strong>not</strong> a safety signal.</p>
+</section>
+<section class="ab" id="files"><h2>Files</h2>
+<ul class="punkte">
+<li><code>js/twin/mr_session.js</code> – session, panel, safety bar, alignment</li>
+<li><code>js/twin/mr_layers.js</code> – layers (also desktop preview), switches per view headset / PC; drawing kit <code>mr_draw.js</code>, maths behind the displays <code>mr_metrics.js</code> (test <code>test/test_mr_metrics.py</code>)</li>
+<li><code>js/mr_page.js</code> – page Remote Teleop › MR headset</li>
+<li><code>js/twin/mr_calib.js</code> – 4-DoF fit (test <code>test/test_mr_calib.py</code>)</li>
+<li><code>src/input_devices/mr_magicleap2/</code> – node <code>mr_headset_bridge</code>, launch <code>mr_magicleap2.launch.py</code>, tests <code>test/test_core.py</code></li>
+</ul>
+</section>
+<nav class="folge" aria-label="More pages"><a href="vr_quest3.html">Previous: VR Teleoperation</a><a href="../readme-en.html">Overview</a><a href="robot_control_ui.html">Next: UX | Control Interface &amp; Motion Backend</a></nav>
+
+</div>
+<aside class="neben"></aside>
+</main>
+<footer id="fuss"></footer>
+<script>Linie.start();</script>
+</body>
+</html>

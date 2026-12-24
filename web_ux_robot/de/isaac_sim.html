@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digital Twin in NVIDIA Isaac Sim · UX Robot</title>
+<meta name="description" content="">
+<link rel="alternate" hreflang="en" href="../en/isaac_sim.html">
+<link rel="stylesheet" href="../css/linie.css">
+<script src="../js/linie.js" data-name="Digital Twin in NVIDIA Isaac Sim" data-aussage="" data-gruppe="1"></script>
+<style>
+.mitte h2 code, .mitte h3 code, .bahn code, .leiste code, .weiter code { font: inherit; }
+.mitte h1, .mitte h2, .mitte h3, .mitte h4 { overflow-wrap: break-word; hyphens: manual; }
+.mitte h3 { padding-top: .75rem; }
+.tafel > h3:first-child { padding-top: 0; }
+.mitte h4 { padding-top: .5rem; font-size: var(--t2); line-height: 1.3; }
+.anker { position: absolute; }
+.nw { white-space: nowrap; }
+.vorspann { display: grid; gap: 1rem; padding-top: 2.5rem; }
+.vorspann > *, .hinweis > *, details > * { min-width: 0; }
+.spalten { columns: 2 28em; column-gap: 2.5rem; }
+.art { display: inline-block; padding: .1rem .6rem; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--linie2); font-size: var(--t1); font-weight: 600; }
+.pfad { display: flex; flex-wrap: wrap; gap: .4rem .75rem; align-items: baseline; overflow-wrap: anywhere; }
+.punkte li { min-width: 0; }
+.mitte p a, .mitte li a, .mitte td a { overflow-wrap: anywhere; }
+.punkte li > .punkte, .punkte li > * + * { margin-top: .35rem; }
+/* lange Listen mit fettem Stichwort: Stichwort links, Text rechts */
+.paare { display: grid; list-style: none; padding: 0; border-bottom: 1px solid var(--linie); }
+.paare > li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: .25rem 2rem; padding-block: .85rem; border-top: 1px solid var(--linie); }
+.paare > li > * { min-width: 0; margin: 0 !important; }
+.tafel .paare > li { grid-template-columns: minmax(0, 1fr); }
+pre.fluss { white-space: pre-wrap; }
+.rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
+.rolle table { min-width: calc(var(--spalten) * 8.5rem); }
+.rolle td { overflow-wrap: break-word; }
+.rolle td:first-child, .rolle th:first-child { min-width: 7rem; }
+.hinweis { display: grid; gap: .75rem; padding: 1rem 1.25rem; border: 1px solid var(--linie2); border-radius: var(--r); background: var(--flaeche); }
+.hinweis .hn { font-weight: 700; }
+details { border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); }
+.tafel details { background: none; }
+summary { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: .6rem; align-items: center; min-height: 48px; padding: .6rem 1.25rem; cursor: pointer; list-style: none; line-height: 1.4; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: ""; width: 9px; height: 9px; margin: 0 0 3px 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s var(--aus); }
+details[open] > summary::before { transform: rotate(45deg); }
+summary:hover { background: var(--hauch); }
+.zu { display: grid; gap: 1rem; padding: .5rem 1.25rem 1.25rem; }
+.zu > * { min-width: 0; }
+.mitte img { border-radius: var(--r); }
+.mitte p > img:only-child { margin-block: .25rem; }
+.folge { display: flex; flex-wrap: wrap; gap: .75rem 2rem; justify-content: space-between; padding-block: 1.75rem; border-top: 1px solid var(--linie); }
+.folge a { font-weight: 600; }
+/* viele Abschnitte oder Teile: die Liste bleibt ganz erreichbar */
+.bahn, .teile > .leiste ol { max-height: calc(100vh - var(--kopf) - 3rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
+@media (max-width: 860px) {
+  .teile > .leiste ol { max-height: none; }
+  .paare > li { grid-template-columns: minmax(0, 1fr); }
+  .mitte h1, .mitte h2, .mitte h3, .mitte h4 { hyphens: auto; }
+  .mitte img[width$="%"] { width: 100%; }
+}
+@media print { .rolle { overflow: visible; } .rolle table { min-width: 0; } .folge { display: none; } }
+</style>
+</head>
+<body>
+<a class="sprung" href="#inhalt">Zum Inhalt</a>
+<header id="kopf"></header>
+<main id="inhalt" class="wrap blatt">
+<div class="bahn-s"></div>
+<div class="mitte">
+<div class="anfang"><div class="titel"><h1>Digital Twin in NVIDIA Isaac Sim</h1>
+<p class="satz"></p></div></div>
+<span class="anker" id="-digital-twin-in-nvidia-isaac-sim"></span><span class="anker" id="top"></span><section class="ab" id="37-funktion-digital-twin--simulation-nvidia-isaac-sim"><h2>Digital Twin &amp; Simulation (NVIDIA Isaac Sim)</h2>
+<p><em>Physischer und virtueller Arbeitsraum werden durch NVIDIA Isaac Sim als passiver, hochauflösender Digital Twin nahtlos synchronisiert.</em></p>
+</section>
+<section class="ab" id="-start_isaac_simsh--isaacsimstart_isaac_simsh-lokal-je-pc-nicht-im-git"><h2><span><code>start<wbr>_isaac<wbr>_sim.sh</code></span></h2>
+<p class="klein pfad"><span class="art">Bash Script</span><span><code>isaacsim/start_isaac_sim.sh</code> (lokal je PC, nicht im Git)</span></p>
+<p class="spalten"><strong>Zweck &amp; Aufgabe:</strong> Integriert eine lokal kompilierte NVIDIA Isaac Sim Umgebung (Startskript <code>isaacsim/start_isaac_sim.sh</code>). Anstatt aktiv Physik zu berechnen oder mit Hardware-Controllern zu konkurrieren, läuft Isaac Sim im <strong>Shadow Mode</strong>. Es abonniert das <code>/joint_states</code> Topic und überträgt die physischen (oder simulierten) Roboterbewegungen in Echtzeit auf ein extrem detailliertes USD-Asset.</p>
+<details>
+<summary><span><b>Details anzeigen</b></span></summary><div class="zu">
+<p></p>
+<ul class="punkte">
+<li><strong>Ablauf:</strong> 1. Der Nutzer startet <code>RUN DEV SETUP (Robot | Digital Twin)</code> oder <code>(Robot | Hardware)</code> über den <span class="nw">UX | Nexus</span> Launcher (früher „Nexus Webapp“).
+2. Der Nutzer startet Isaac Sim im Terminal: <code>bash ~/mk_dev/dev_ws/isaacsim/start_isaac_sim.sh</code> (die frühere Nexus-Sektion <code>NVIDIA Isaac Sim</code> gehörte zur entfernten Vollseite).
+3. Das eigene Skript startet die lokale <code>isaac-sim.sh</code> Datei mit <code>--allow-root</code> und öffnet automatisch die vorkonfigurierte Action Graph Szene (<code>lite6_isaac_ros2.usd</code>).</li>
+<li><strong>OmniGraph Architektur:</strong> Die Szene nutzt einen minimalistischen Action Graph, bestehend aus einem <code>On Playback Tick</code> Knoten, der in einen <code>ROS2 Subscribe Joint State</code> Knoten feuert (welcher <code>/joint_states</code> abonniert), der wiederum direkt in den <code>Articulation Controller</code> mündet, welcher das Roboter-Asset steuert.</li>
+<li><strong><code>COLCON_IGNORE</code> Integration:</strong> Da Isaac Sim tausende nicht-ROS Python Skripte in seinem <code>_build</code> Cache enthält, wurde eine <code>COLCON_IGNORE</code>-Datei im <code>isaacsim</code> Ordner platziert, um zu verhindern, dass <code>colcon build</code> bei der ROS 2 Workspace-Kompilierung abstürzt.</li>
+</ul>
+</div></details>
+</section>
+<nav class="folge" aria-label="Weitere Seiten"><a href="robot_control_ui.html">Zurück: UX | Control Interface &amp; Motion-Backend</a><a href="../readme-de.html">Übersicht</a><a href="vla.html">Weiter: VLA-M: Vision-Language-Action-Chat</a></nav>
+
+</div>
+<aside class="neben"></aside>
+</main>
+<footer id="fuss"></footer>
+<script>Linie.start();</script>
+</body>
+</html>

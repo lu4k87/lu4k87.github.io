@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Übersicht · UX Robot</title>
+<meta name="description" content="Der Mensch führt. Die KI assistiert. Assistive Robotik-Plattform für den xArm Lite 6 auf Basis von ROS 2 Jazzy.">
+<link rel="alternate" hreflang="en" href="readme-en.html">
+<link rel="stylesheet" href="css/linie.css">
+<script src="js/linie.js" data-name="Übersicht" data-aussage="Der Mensch führt. Die KI assistiert. Assistive Robotik-Plattform für den xArm Lite 6 auf Basis von ROS 2 Jazzy." data-gruppe="0"></script>
+<style>
+.mitte h2 code, .mitte h3 code, .bahn code, .leiste code, .weiter code { font: inherit; }
+.mitte h1, .mitte h2, .mitte h3, .mitte h4 { overflow-wrap: break-word; hyphens: manual; }
+.mitte h3 { padding-top: .75rem; }
+.tafel > h3:first-child { padding-top: 0; }
+.mitte h4 { padding-top: .5rem; font-size: var(--t2); line-height: 1.3; }
+.anker { position: absolute; }
+.nw { white-space: nowrap; }
+.vorspann { display: grid; gap: 1rem; padding-top: 2.5rem; }
+.vorspann > *, .hinweis > *, details > * { min-width: 0; }
+.spalten { columns: 2 28em; column-gap: 2.5rem; }
+.art { display: inline-block; padding: .1rem .6rem; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--linie2); font-size: var(--t1); font-weight: 600; }
+.pfad { display: flex; flex-wrap: wrap; gap: .4rem .75rem; align-items: baseline; overflow-wrap: anywhere; }
+.punkte li { min-width: 0; }
+.mitte p a, .mitte li a, .mitte td a { overflow-wrap: anywhere; }
+.punkte li > .punkte, .punkte li > * + * { margin-top: .35rem; }
+/* lange Listen mit fettem Stichwort: Stichwort links, Text rechts */
+.paare { display: grid; list-style: none; padding: 0; border-bottom: 1px solid var(--linie); }
+.paare > li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: .25rem 2rem; padding-block: .85rem; border-top: 1px solid var(--linie); }
+.paare > li > * { min-width: 0; margin: 0 !important; }
+.tafel .paare > li { grid-template-columns: minmax(0, 1fr); }
+pre.fluss { white-space: pre-wrap; }
+.rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
+.rolle table { min-width: calc(var(--spalten) * 8.5rem); }
+.rolle td { overflow-wrap: break-word; }
+.rolle td:first-child, .rolle th:first-child { min-width: 7rem; }
+.hinweis { display: grid; gap: .75rem; padding: 1rem 1.25rem; border: 1px solid var(--linie2); border-radius: var(--r); background: var(--flaeche); }
+.hinweis .hn { font-weight: 700; }
+details { border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); }
+.tafel details { background: none; }
+summary { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: .6rem; align-items: center; min-height: 48px; padding: .6rem 1.25rem; cursor: pointer; list-style: none; line-height: 1.4; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: ""; width: 9px; height: 9px; margin: 0 0 3px 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s var(--aus); }
+details[open] > summary::before { transform: rotate(45deg); }
+summary:hover { background: var(--hauch); }
+.zu { display: grid; gap: 1rem; padding: .5rem 1.25rem 1.25rem; }
+.zu > * { min-width: 0; }
+.mitte img { border-radius: var(--r); }
+.mitte p > img:only-child { margin-block: .25rem; }
+.folge { display: flex; flex-wrap: wrap; gap: .75rem 2rem; justify-content: space-between; padding-block: 1.75rem; border-top: 1px solid var(--linie); }
+.folge a { font-weight: 600; }
+/* viele Abschnitte oder Teile: die Liste bleibt ganz erreichbar */
+.bahn, .teile > .leiste ol { max-height: calc(100vh - var(--kopf) - 3rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
+@media (max-width: 860px) {
+  .teile > .leiste ol { max-height: none; }
+  .paare > li { grid-template-columns: minmax(0, 1fr); }
+  .mitte h1, .mitte h2, .mitte h3, .mitte h4 { hyphens: auto; }
+  .mitte img[width$="%"] { width: 100%; }
+}
+@media print { .rolle { overflow: visible; } .rolle table { min-width: 0; } .folge { display: none; } }
+</style>
+</head>
+<body>
+<a class="sprung" href="#inhalt">Zum Inhalt</a>
+<header id="kopf"></header>
+<main id="inhalt" class="wrap blatt">
+<div class="bahn-s"></div>
+<div class="mitte">
+<div class="anfang"><div class="titel"><h1>UX Robot</h1>
+<p class="satz"><b>Der Mensch führt. Die KI assistiert.</b> Assistive Robotik-Plattform für den xArm Lite 6 auf Basis von ROS 2 Jazzy.</p></div></div>
+<span class="anker" id="ux-robot"></span><span class="anker" id="top"></span><div class="vorspann"><p>
+  <span class="art">ROS 2 Jazzy</span>
+  &nbsp;&nbsp;&nbsp;
+  <span class="art">Ubuntu 24.04</span>
+  &nbsp;&nbsp;&nbsp;
+  <span class="art">Python 3.12</span>
+  &nbsp;&nbsp;&nbsp;
+  <span class="art">MoveIt 2</span>
+</p>
+<p>
+  <a href="readme-en.html">🇬🇧 <b>Read in English</b></a> &nbsp;·&nbsp;
+  <a href="project_docs.html">📚 <b>Projekt-Doku</b></a> &nbsp;·&nbsp;
+  <a href="operate_manual.html">📘 <b>Handbuch</b></a> &nbsp;·&nbsp;
+  <a href="operate_setup_guide.html">🛠️ <b>Setup-Guide</b></a> &nbsp;·&nbsp;
+  <a href="poster/poster_a2.pdf">🖼️ <b>Poster (A2)</b></a> &nbsp;·&nbsp;
+  🗺️ <b>TODOs</b>
+</p>
+<div class="hinweis"><p class=hn>Tipp</p><p><strong>📘 Handbuch:</strong> <a href="operate_manual.html"><code>docs/operate_manual.html</code></a> – Architektur, Sicherheitskette, Ports, Server/Client-Steuerung, VLA-M-Chat.
+<a href="https://lu4k87.github.io/web_ux_robot/operate_manual.html">Öffentliches Handbuch ansehen</a> · lokal über das Symbol <strong>Projekt-Doku</strong> (Ebenen-Symbol) im Fuß des Start-Popups des <span class="nw">UX | Nexus</span> Launcher (früher „Nexus Webapp“) → <em>Handbuch</em>; direkt: <code>http://localhost:8080/manuals/operate_manual.html</code>.
+<strong>🛠️ Setup-Guide (DE/EN):</strong> <a href="operate_setup_guide.html"><code>docs/operate_setup_guide.html</code></a> – Inbetriebnahme Schritt für Schritt, für einen vorinstallierten PC oder ab nacktem Ubuntu 24.04 (verlinkt in der Projekt-Doku, Footer-Knopf <strong>Projekt-Doku</strong> des <span class="nw">UX | Nexus</span> Launcher).</p>
+</div>
+<p class="spalten">Eine Forschungs- und Evaluationsplattform für die <strong>multimodale Teleoperation</strong> des UFactory xArm Lite 6. Blicksteuerung, Sprache, Gamepad, VR und Web-UIs – kombiniert mit assistiver Automatisierung – senken die Einstiegshürden der Robotersteuerung. Grundlage ist das <em>Shared-Control</em>-Prinzip (Industrie 5.0): Der Mensch bleibt im Regelkreis, das System plant kollisionsfreie Bewegungen im Hintergrund. Das System schlägt vor, der Mensch entscheidet (Human-in-the-Loop). Im Zentrum steht ein live mitlaufender <strong>Digital Twin</strong>: Jede Bewegung ist in 3D zu sehen, bevor der echte Arm fährt.</p>
+<p>
+  <img loading="lazy" src="imgs/robotsystem.jpg" width="90%" alt="xArm Lite 6 Arbeitsplatz im Einsatz">
+</p>
+<div class="hinweis"><p class=hn>Wichtig</p><p>Dies ist ein <strong>Erweiterungs-Workspace</strong> auf Basis des offiziellen <a href="https://github.com/xArm-Developer/xarm_ros2/tree/jazzy">xarm_ros2-Repositorys (Branch <code>jazzy</code>)</a> von UFactory. Dessen Struktur und Systemabhängigkeiten sind die zwingende Grundlage.</p>
+</div>
+</div>
+<section class="ab" id="-highlights"><h2>Highlights</h2>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th></th>
+<th>Funktion</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>🎮</td>
+<td><strong>Teleoperation</strong> – Gamepad über MoveIt Servo mit vorausschauendem Kollisionsschutz; Remote Control vom Laptop im Heimnetz (Control-Lock, Freigabe am Roboter-PC); Leap Motion 2: der TCP folgt der kneifenden Hand, oder – im freien Modus – die Hand ist ein Zeiger im 3D-Viewport (je Nutzer kalibrierbar)</td>
+<td><a href="de/teleoperation.html">Modi &amp; Gamepad</a> · <a href="de/teleoperation.html#33-funktion-leap-motion-2-handsteuerung">Leap Motion 2</a> · <a href="de/running.html#75-remote-control-server-client-kommunikation">Remote Control</a></td>
+</tr>
+<tr>
+<td>🥽</td>
+<td><strong>VR (Meta Quest 3)</strong> – 6-DoF-Teleoperation per WebXR, <span class="nw">UX | Control</span> Interface in der Brille, VR-Spiegel am PC</td>
+<td><a href="de/vr_quest3.html">VR-Teleoperation</a></td>
+</tr>
+<tr>
+<td>👁️</td>
+<td><strong>3D-Vision &amp; Greifen</strong> – ZED Mini + YOLOv8-3D-Boxen, MoveIt-Kollisionsobjekte, OctoMap, kollisionsfreier 3-Phasen-Griff, virtuelle Objekte für Tests ohne Kamera</td>
+<td><a href="de/vision_grasping.html">Vision &amp; Greifen</a></td>
+</tr>
+<tr>
+<td>🗣️</td>
+<td><strong>Sprache &amp; Blick</strong> – Whisper-Sprachbefehle (DE/EN), Tobii-Pro-Glasses-3-Blick-UI und Greifen per Verweildauer</td>
+<td><a href="de/voice_gaze.html">Sprache &amp; Blick</a></td>
+</tr>
+<tr>
+<td>🧊</td>
+<td><strong>Digital Twin</strong> – live mitlaufendes 3D-Modell von Arm und Arbeitszelle im Browser (three.js + URDF, <code>/joint_states</code>); im Digital Twin planen mit TCP-Gizmo und Ghost-Vorschau, dann bestätigen; erkannte und virtuelle Objekte, Schutzzonen, Szenen; Neues gefahrlos im Modus (<span class="nw">Robot | Digital</span> Twin) mit Physics-Sandbox testen; derselbe Digital Twin in VR und in bis zu 4 virtuellen Kameras; Isaac Sim als optionaler Schatten-Digital-Twin</td>
+<td><a href="de/concept.html#-digital-twin-erst-virtuell-dann-real">Konzept: Digital Twin</a> · <a href="de/robot_control_ui.html"><span class="nw">UX | Control</span> Interface</a></td>
+</tr>
+<tr>
+<td>🖥️</td>
+<td><strong><span class="nw">UX | Control</span> Interface</strong> (Port 8081) – WebGL-Digital-Twin, Jogging, MoveIt-Planung mit Ghost-Vorschau und TCP-Gizmo, Physics-Sandbox (Roboter-Simulation), Bewegungsabfolgen, andockbares HUD, Bereichsleiste je Arbeitsschritt (Bewegen / Jogging, Teach Robot, Vision, Assistant (VLA-M), Remote Teleop) mit Schritt-für-Schritt-Guides und Settings, Kamerakacheln und virtuelle Kameras (eigene Blickwinkel auf den Digital Twin) im Viewport, Befehlspalette (Strg+K), Diagnostics (Log) als Schublade; alle Web-UIs auf Deutsch oder Englisch (Wechsel live unten in der Theme-Liste, Alt+T)</td>
+<td><a href="de/robot_control_ui.html"><span class="nw">UX | Control</span> Interface</a></td>
+</tr>
+<tr>
+<td>🚀</td>
+<td><strong><span class="nw">UX | Nexus</span> Launcher</strong> (Port 8080) – Ein-Klick-Launcher mit Setups für Roboter-Simulation und echte Roboter-Hardware, Launch-Baum- und Config-Einsicht, Vorabprüfung vor EXECUTE, Bereitschafts-Checks je Schritt, Log je Start, Neustart eines Laufs, Config-Sicherungen, Setup-Info-Karte (Netzwerk, IPs, Ports, PDF-Export), <span class="nw">UX | Compact</span> Interface für ein Zusatz-Touch-Display</td>
+<td><a href="de/running.html">System starten</a></td>
+</tr>
+<tr>
+<td>🤖</td>
+<td><strong>VLA-M-Chat – Agentic ROS</strong> <em>(in Arbeit)</em> – Anweisung in Alltagssprache → KI-Agent (Ollama lokal, Claude oder Gemini Robotics-ER in der Cloud) plant Pick &amp; Place mit der Szene → Ausführung, Greifprüfung, Neuplanung; Diktat per Mikrofon, Ein-Klick <em>Grasp</em> / <em>Place here</em> im Objektmenü, Auto-Palettieren (Skill <code>palletize</code>), <em>Record demo</em> fürs Training; geplant LeRobot (SmolVLA / π0.5) und Reinforcement Learning in der Simulation</td>
+<td><a href="de/vla.html">VLA-M</a></td>
+</tr>
+<tr>
+<td>📊</td>
+<td><strong><span class="nw">UX | Monitoring</span></strong> (Port 8083) – Systemlast, ROS-2-Graph mit Live-Raten, Roboter-Nutzung, VLA-M-Aufträge mit Modellvergleich (Erfolgsquote, Zeit bis Plan, Korrekturen), Sessions und Auswertung von Nutzerstudien; <strong>Isaac Sim</strong> als Schatten-Digital-Twin</td>
+<td><a href="de/monitoring.html">Monitoring</a> · <a href="de/isaac_sim.html">Isaac Sim</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>
+  <img loading="lazy" src="img/robot_control_ui.png" width="49%" alt="UX | Control Interface">
+  <img loading="lazy" src="img/nexus_run_dev_setup.png" width="49%" alt="UX | Nexus Launcher – RUN DEV SETUP">
+</p>
+<p>
+  <img loading="lazy" src="img/vla_agent.png" width="32%" alt="VLA-M-Chat mit geplanter Pick-and-Place-Aufgabe">
+  <img loading="lazy" src="img/touch_panel.png" width="32%" alt="UX | Compact Interface – Ansicht Move">
+  <img loading="lazy" src="img/monitoring_dashboard.png" width="32%" alt="UX | Monitoring – Übersicht">
+</p>
+<p class="spalten"><em>Oben: <strong><span class="nw">UX | Control</span> Interface</strong> (früher „Robot Control UI“) (Bereich Bewegen / Jogging: Header mit E-STOP, Bereichs-Leiste, Digital-Twin-Viewport, kartesisches Jogging) und <strong><span class="nw">UX | Nexus</span> Launcher</strong> (Start-Popup RUN DEV SETUP, <span class="nw">Robot | Digital</span> Twin). Unten: <strong>VLA-M</strong> mit einem Plan aus vier Schritten, der auf <em>Execute</em> wartet, <strong><span class="nw">UX | Compact</span> Interface</strong> (früher „Touch Panel“) (Ansicht Move) und <strong><span class="nw">UX | Monitoring</span></strong> (früher „Monitoring Dashboard“) (Übersicht). Alles im Modus (<span class="nw">Robot | Digital</span> Twin) – weitere Screenshots direkt bei jeder Funktion in <code>docs/de/</code>.</em></p>
+</section>
+<section class="ab" id="-gebaut-auf"><h2>Gebaut auf</h2>
+<div class="rolle" tabindex="0" style="--spalten:2"><table>
+<thead>
+<tr>
+<th>Schicht</th>
+<th>Software</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Oberflächen</td>
+<td>three.js · Rapier · urdf-loader · WebXR · SortableJS · Flask · SQLite · GTK/WebKit · PyQt5 · pygame</td>
+</tr>
+<tr>
+<td>KI &amp; Sprache</td>
+<td>Ollama (Qwen 3.8) · Claude API · Gemini API · whisper.cpp · LeRobot</td>
+</tr>
+<tr>
+<td>Wahrnehmung</td>
+<td>ZED SDK 5.6 · CUDA 13 · PyTorch · YOLOv8 · OpenCV · OctoMap · web_video_server</td>
+</tr>
+<tr>
+<td>Bewegung</td>
+<td>MoveIt 2 · MoveIt Servo · OMPL · xarm_ros2 · ros2_control · joy · Nav2 · RViz 2</td>
+</tr>
+<tr>
+<td>Basis</td>
+<td>Ubuntu 24.04 · ROS 2 Jazzy · Cyclone DDS · rosbridge · roslibjs · rosbag2 · tf2</td>
+</tr>
+<tr>
+<td>Werkzeuge</td>
+<td>colcon · pytest · Headless Chrome · Blender · ffmpeg</td>
+</tr>
+</tbody>
+</table></div>
+<div class="rolle" tabindex="0" style="--spalten:2"><table>
+<thead>
+<tr>
+<th>Rolle</th>
+<th>Hardware</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bedienung</td>
+<td>Xbox Elite 2 · Meta Quest 3 · Leap Motion 2 · Touch-Display</td>
+</tr>
+<tr>
+<td>Sensorik</td>
+<td>ZED Mini · 2× Raspberry-Pi-Kamera · Tobii Pro Glasses 3 · Mikrofon</td>
+</tr>
+<tr>
+<td>Workstation</td>
+<td>Dell Precision 3660 · CPU Intel Core i9-12900K · GPU NVIDIA RTX A5000 · RAM 32 GB · VRAM 24 GB</td>
+</tr>
+<tr>
+<td>Roboter</td>
+<td>UFactory xArm Lite 6 · Vakuumgreifer</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section class="ab" id="-schnellstart-simulation-ohne-hardware"><h2>Schnellstart (Simulation, ohne Hardware)</h2>
+<div class="cmd"><pre><code>cd ~/mk_dev/dev_ws
+source tools/ros_env.sh                  # ROS 2 Jazzy + ~/venv
+colcon build --symlink-install
+source install/setup.bash
+./ros2_nexus/ros2_nexus_web_start.sh     # UX | Nexus Launcher auf http://localhost:8080
+</code></pre></div>
+<p class="spalten">Im Popup <strong>RUN DEV SETUP</strong> den Modus <strong><span class="nw">Robot | Digital</span> Twin</strong> wählen und <strong>EXECUTE</strong> drücken: simulierter Arm, MoveIt Servo + MoveGroup, RViz2 und das <span class="nw">UX | Control</span> Interface (<code>http://localhost:8081</code>) starten gemeinsam. Schritt für Schritt: <a href="de/running.html#11--5-minuten-quickstart-reine-simulation">1.1 Schnellstart</a>.</p>
+<div class="rolle" tabindex="0" style="--spalten:4"><table>
+<thead>
+<tr>
+<th>UI / Dienst</th>
+<th>Port</th>
+<th>UI / Dienst</th>
+<th>Port</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="nw">UX | Nexus</span> Launcher (+ <code>/touch</code>, <code>/manuals/…</code>)</td>
+<td><code>8080</code></td>
+<td><span class="nw">UX | Monitoring</span></td>
+<td><code>8083</code></td>
+</tr>
+<tr>
+<td><span class="nw">UX | Control</span> Interface</td>
+<td><code>8081</code></td>
+<td>rosbridge WS / WSS</td>
+<td><code>9090</code> / <code>9091</code></td>
+</tr>
+<tr>
+<td>Web Video Server</td>
+<td><code>8082</code></td>
+<td>VR WebXR (<span class="nw">UX | Control</span> Interface über HTTPS)</td>
+<td><code>8443</code></td>
+</tr>
+<tr>
+<td><span class="nw">UX | Cocktail</span> Tablet (Szene <em>Bar – cocktail mixer</em>, Tablet im LAN)</td>
+<td><code>8086</code></td>
+<td>rosbridge lokal (nur <code>127.0.0.1</code>, volle Whitelist)</td>
+<td><code>9092</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Alle Ports: <a href="de/running.html#74-netzwerk---port-architektur">7.4 Netzwerk &amp; Ports</a>.</p>
+</section>
+<section class="ab" id="-dokumentation"><h2>Dokumentation</h2>
+<div class="rolle" tabindex="0" style="--spalten:3"><table>
+<thead>
+<tr>
+<th>Seite</th>
+<th>Kapitel</th>
+<th>Inhalt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="de/concept.html">🔬 Konzept &amp; Architektur</a></td>
+<td>1, 2, 4</td>
+<td>Motivation, Shared Control, Leitprinzipien, Interaktionskonzepte</td>
+</tr>
+<tr>
+<td><a href="de/installation.html">📦 Installation</a></td>
+<td>6</td>
+<td>Voraussetzungen, Hardware-Stückliste, Tobii- und ZED-Setup, Build</td>
+</tr>
+<tr>
+<td><a href="de/running.html">🚀 System starten &amp; betreiben</a></td>
+<td>1.1, 7</td>
+<td>Schnellstart, <span class="nw">UX | Nexus</span> Launcher, Ports, Remote Control, DDS-Tuning, FAQ</td>
+</tr>
+<tr>
+<td><a href="de/teleoperation.html">🎮 Modi &amp; Gamepad</a></td>
+<td>3.1–3.3, 5</td>
+<td><span class="nw">Robot | Digital</span> Twin vs. <span class="nw">Robot | Hardware</span>, Kollisionsschutz, Leap-Motion-2-Handsteuerung, Gamepad-Pipeline im Detail</td>
+</tr>
+<tr>
+<td><a href="de/vision_grasping.html">👁️ Vision &amp; Greifen</a></td>
+<td>3.3</td>
+<td>ZED / IP-Kamera, YOLO 3D, MoveIt-Kollision, Greif-Executoren</td>
+</tr>
+<tr>
+<td><a href="de/voice_gaze.html">🗣️ Sprache &amp; Blick</a></td>
+<td>3.4</td>
+<td>Whisper-Pipeline, Sprach-Intents, Tobii-Blick-UI und Greifroutine</td>
+</tr>
+<tr>
+<td><a href="de/vr_quest3.html">🥽 VR Quest 3</a></td>
+<td>3.5</td>
+<td>WebXR-Teleoperation, VR-HUD, Einrichtung und Fehlersuche</td>
+</tr>
+<tr>
+<td><a href="de/mr_magicleap2.html">🕶 MR-Brille (Magic Leap 2)</a></td>
+<td>3.5b</td>
+<td>MR-Ansicht des echten Roboters, Ausrichten, Ebenen, nur E-STOP</td>
+</tr>
+<tr>
+<td><a href="de/robot_control_ui.html">🖥️ <span class="nw">UX | Control</span> Interface &amp; Motion</a></td>
+<td>3.6</td>
+<td>Web-UI-Funktionen, <span class="nw">UX | Compact</span> Interface, Motion Handler, RViz-Overlays und -Marker</td>
+</tr>
+<tr>
+<td><a href="de/isaac_sim.html">🧊 Isaac Sim</a></td>
+<td>3.7</td>
+<td>Digital Twin im Shadow Mode</td>
+</tr>
+<tr>
+<td><a href="de/vla.html">🤖 VLA-M-Chat</a></td>
+<td>4.3</td>
+<td>KI-Agent (Agentic ROS): Plan → Prüfung → Ausführung → Neuplanung, Sicherheit, Roadmap</td>
+</tr>
+<tr>
+<td><a href="de/monitoring.html">📊 Monitoring</a></td>
+<td>8</td>
+<td><span class="nw">UX | Monitoring</span>: System, Nutzung und Evaluierung</td>
+</tr>
+<tr>
+<td><a href="de/repository_structure.html">🗂️ Repository-Struktur</a></td>
+<td>9</td>
+<td>Kommentierter Verzeichnisbaum</td>
+</tr>
+<tr>
+<td><a href="de/archive.html">🗄️ Archiv</a></td>
+<td>10</td>
+<td>Verworfene Konzepte und warum</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section class="ab" id="️-repository-auf-einen-blick"><h2>Repository auf einen Blick</h2>
+<div class="rolle" tabindex="0" style="--spalten:2"><table>
+<thead>
+<tr>
+<th>Pfad</th>
+<th>Inhalt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/</code></td>
+<td>ROS-2-Pakete in sieben Ordnern: <code>robots/</code>, <code>control/</code> (Motion, Sicherheit, VLA, Blackbox- und Demo-Recorder), <code>input_devices/</code> (Teleoperation, Blick, Sprache), <code>web_ui/</code>, <code>vision/</code>, <code>scene/</code> und <code>third_party/</code> (eingebundenes <code>xarm_ros2</code>, <code>zed-ros2-*</code>, <code>ros2_whisper</code>)</td>
+</tr>
+<tr>
+<td><code>ros2_nexus/</code></td>
+<td><span class="nw">UX | Nexus</span> Launcher (Flask, kein ROS-Paket) und <code>launcher_config.json</code></td>
+</tr>
+<tr>
+<td><code>touch_panel/</code></td>
+<td><span class="nw">UX | Compact</span> Interface für ein Zusatz-Touch-Display (von der <span class="nw">UX | Nexus</span> Launcher unter <code>/touch</code> ausgeliefert)</td>
+</tr>
+<tr>
+<td><code>docs/</code></td>
+<td>Diese Dokumentation (DE / EN) mit ihren Screenshots</td>
+</tr>
+<tr>
+<td><code>docs/{project,present,operate,develop}_*.html</code> · <code>poster/</code></td>
+<td>Projektseiten mit Bereichs-Präfix (present_ · operate_ · develop_): Doku-Hub, Projektvorstellung, Steuerwege &amp; Sicherheitskette, Funktionsatlas, Setup-Guide, Bedienhandbuch, Arbeitsweise (HTML) · A2-Projektposter (HTML/PDF)</td>
+</tr>
+<tr>
+<td><code>config/</code> · <code>tools/</code> · <code>ui_shared/</code></td>
+<td>Zentrale Netzwerk-Adressen (<code>network.yaml</code>) · Prüfungen und Hilfsskripte (<code>ui_new_code_checker.py</code>, <code>grasp_e2e.py</code>, <code>vla_eval.py</code>, <code>check_ws.py</code>, <code>check_ports.py</code>, <code>make_diagrams.py</code>, Git-Hook <code>pre-commit</code>, <code>firewall_setup.sh</code>) · gemeinsame UI-Tokens</td>
+</tr>
+<tr>
+<td><code>_imgs/</code> · <code>sounds/</code> · <code>isaacsim/</code></td>
+<td>Bilder und Icons · UI-Sounds und Sprachansagen · NVIDIA-Isaac-Sim-Checkout mit <code>start_isaac_sim.sh</code> (lokal je PC, nicht in Git)</td>
+</tr>
+<tr>
+<td><code>video/</code> · <code>references/</code></td>
+<td>Präsentationsvideos (Vorlagen, Quellen) · externe Quellen: Datenblätter, Handbücher, Paper (Index <code>references/README.md</code>)</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section class="ab" id="-stand"><h2>Stand</h2>
+<ul class="punkte">
+<li><strong>Einsatzbereit:</strong> Teleoperation per Gamepad, VR und Web, MoveIt-Planung mit Vorschau, 3D-Vision und Greifen (ZED Mini), Sprachbefehle und Blicksteuerung, <span class="nw">UX | Nexus</span> Launcher, Remote Control im Heimnetz, Blackbox-Recorder (letzte 60 s als rosbag2 bei E-STOP/Kollision).</li>
+<li><strong>In Arbeit:</strong> VLA-M-Chat (KI-Agent, in der Roboter-Simulation mit der Physics-Sandbox getestet; Demos werden aufgenommen, Modelltraining geplant), Physics-Sandbox.</li>
+<li><strong>Offene Entscheidungen:</strong> TODOS.md.</li>
+</ul>
+</section>
+<section class="ab" id="️-lizenz"><h2>Lizenz</h2>
+<p class="spalten">Der Projekt-Code ist derzeit privat. Die Veröffentlichung der eigenen Pakete, des <span class="nw">UX | Nexus</span> Launcher, des <span class="nw">UX | Compact</span> Interface und der Werkzeuge unter der Apache License 2.0 ist geplant. Fremdcode (<code>xarm_ros2</code>, <code>zed-ros2-*</code>, <code>ros2_whisper</code>, <code>web_video_server</code>, Bibliotheken unter <code>lib/</code> und <code>vendor/</code>) behält seine eigene Lizenz.</p>
+</section>
+
+</div>
+<aside class="neben"></aside>
+</main>
+<footer id="fuss"></footer>
+<script>Linie.start();</script>
+</body>
+</html>

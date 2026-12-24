@@ -1,15 +1,75 @@
-<a name="top"></a>
-
-# 🗂️ Repository Structure
-
-[🏠 Overview](../readme-en.html) · [🇩🇪 Deutsch](../de/repository_structure.html) · Chapter 9
-
----
-
-## 9. 🗂️ Repository Structure
-
-```
-dev_ws/
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repository Structure · UX Robot</title>
+<meta name="description" content="">
+<link rel="alternate" hreflang="de" href="../de/repository_structure.html">
+<link rel="stylesheet" href="../css/linie.css">
+<script src="../js/linie.js" data-name="Repository Structure" data-aussage="" data-gruppe="1"></script>
+<style>
+.mitte h2 code, .mitte h3 code, .bahn code, .leiste code, .weiter code { font: inherit; }
+.mitte h1, .mitte h2, .mitte h3, .mitte h4 { overflow-wrap: break-word; hyphens: manual; }
+.mitte h3 { padding-top: .75rem; }
+.tafel > h3:first-child { padding-top: 0; }
+.mitte h4 { padding-top: .5rem; font-size: var(--t2); line-height: 1.3; }
+.anker { position: absolute; }
+.nw { white-space: nowrap; }
+.vorspann { display: grid; gap: 1rem; padding-top: 2.5rem; }
+.vorspann > *, .hinweis > *, details > * { min-width: 0; }
+.spalten { columns: 2 28em; column-gap: 2.5rem; }
+.art { display: inline-block; padding: .1rem .6rem; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--linie2); font-size: var(--t1); font-weight: 600; }
+.pfad { display: flex; flex-wrap: wrap; gap: .4rem .75rem; align-items: baseline; overflow-wrap: anywhere; }
+.punkte li { min-width: 0; }
+.mitte p a, .mitte li a, .mitte td a { overflow-wrap: anywhere; }
+.punkte li > .punkte, .punkte li > * + * { margin-top: .35rem; }
+/* lange Listen mit fettem Stichwort: Stichwort links, Text rechts */
+.paare { display: grid; list-style: none; padding: 0; border-bottom: 1px solid var(--linie); }
+.paare > li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: .25rem 2rem; padding-block: .85rem; border-top: 1px solid var(--linie); }
+.paare > li > * { min-width: 0; margin: 0 !important; }
+.tafel .paare > li { grid-template-columns: minmax(0, 1fr); }
+pre.fluss { white-space: pre-wrap; }
+.rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
+.rolle table { min-width: calc(var(--spalten) * 8.5rem); }
+.rolle td { overflow-wrap: break-word; }
+.rolle td:first-child, .rolle th:first-child { min-width: 7rem; }
+.hinweis { display: grid; gap: .75rem; padding: 1rem 1.25rem; border: 1px solid var(--linie2); border-radius: var(--r); background: var(--flaeche); }
+.hinweis .hn { font-weight: 700; }
+details { border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); }
+.tafel details { background: none; }
+summary { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: .6rem; align-items: center; min-height: 48px; padding: .6rem 1.25rem; cursor: pointer; list-style: none; line-height: 1.4; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: ""; width: 9px; height: 9px; margin: 0 0 3px 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s var(--aus); }
+details[open] > summary::before { transform: rotate(45deg); }
+summary:hover { background: var(--hauch); }
+.zu { display: grid; gap: 1rem; padding: .5rem 1.25rem 1.25rem; }
+.zu > * { min-width: 0; }
+.mitte img { border-radius: var(--r); }
+.mitte p > img:only-child { margin-block: .25rem; }
+.folge { display: flex; flex-wrap: wrap; gap: .75rem 2rem; justify-content: space-between; padding-block: 1.75rem; border-top: 1px solid var(--linie); }
+.folge a { font-weight: 600; }
+/* viele Abschnitte oder Teile: die Liste bleibt ganz erreichbar */
+.bahn, .teile > .leiste ol { max-height: calc(100vh - var(--kopf) - 3rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
+@media (max-width: 860px) {
+  .teile > .leiste ol { max-height: none; }
+  .paare > li { grid-template-columns: minmax(0, 1fr); }
+  .mitte h1, .mitte h2, .mitte h3, .mitte h4 { hyphens: auto; }
+  .mitte img[width$="%"] { width: 100%; }
+}
+@media print { .rolle { overflow: visible; } .rolle table { min-width: 0; } .folge { display: none; } }
+</style>
+</head>
+<body>
+<a class="sprung" href="#inhalt">Skip to content</a>
+<header id="kopf"></header>
+<main id="inhalt" class="wrap blatt">
+<div class="bahn-s"></div>
+<div class="mitte">
+<div class="anfang"><div class="titel"><h1>Repository Structure</h1>
+<p class="satz"></p></div></div>
+<span class="anker" id="️-repository-structure"></span><span class="anker" id="top"></span><section class="ab" id="9-️-repository-structure"><h2>Repository Structure</h2>
+<pre tabindex="0"><code>dev_ws/
 ├── .claude/                                                               # Claude Code helpers only (not needed to run the robot)
 │   ├── agents/                                                            # Project agents: ws-explorer, test-runner, ui-verifier, safety-reviewer, robustness-reviewer, showcase-reviewer, docs-auditor, coherence-reviewer, stack-diagnoser, teamwork-optimizer, ws-worker
 │   ├── hooks/                                                             # Checks before a command and after each edit
@@ -17,7 +77,7 @@ dev_ws/
 │   ├── mods/                                                              # Claude Code mods: ros-safety-status (Robot | Digital Twin / Robot | Hardware status line)
 │   ├── skills/                                                            # Skills with their scripts, e.g. preview/ (capture.py screenshots, build.py spec → page), answer-page/ (answer format)
 │   └── README.md                                                          # Overview of hooks, skills, agents, mods
-├── _imgs/                                                                 # System screenshots, architecture diagrams & assets
+├── _imgs/                                                                 # System screenshots, architecture diagrams &amp; assets
 │   ├── icons/                                                             # SVG icons of the UX | Nexus Launcher cards (e.g. icon_vla.svg, icon_touch_panel.svg)
 │   ├── robotsystem.jpg                                                    # Full system hardware setup overview
 │   └── gaze_control_interface.png                                         # Tobii Gaze Eye-Tracking GUI preview
@@ -35,7 +95,7 @@ dev_ws/
 │   ├── operate_manual.html                                                # Operator manual (German, self-contained HTML; Nexus: /manuals/operate_manual.html)
 │   ├── operate_setup_guide.html                                           # Setup guide DE/EN: commissioning checklist, pre-installed PC or bare Ubuntu (/manuals/operate_setup_guide.html)
 │   ├── present_presentation.html                                          # Project presentation: interactive page on shared control, AI/VLA, vision, UI/UX, evaluation (images: img/presentation/)
-│   ├── present_control_modes.html                                         # Control modes & safety chain: product page of the project
+│   ├── present_control_modes.html                                         # Control modes &amp; safety chain: product page of the project
 │   ├── present_function_atlas.html                                        # Redirect to the function atlas in project_docs_hub.html
 │   ├── en/ · de/                                                          # 14 pages each: concept, installation, running, teleoperation, …
 │   ├── brand/                                                             # Brand kit brand.yaml: name, claim, slogans, colours, fonts (checked by tools/check_showcase.py)
@@ -51,13 +111,13 @@ dev_ws/
 │   ├── poster_a2.pdf                                                      # Print-ready export (headless Chrome)
 │   ├── make_preview.py                                                    # Renders the key visual poster_preview.svg / .png (needs google-chrome)
 │   ├── poster_preview.svg / .png                                          # Key visual
-│   └── img/                                                               # Screenshots (Robot | Digital Twin mode, 2026-09-28) & lab photo
-├── ros2_nexus/                                                            # Central web launcher & desktop app integration
+│   └── img/                                                               # Screenshots (Robot | Digital Twin mode, 2026-09-28) &amp; lab photo
+├── ros2_nexus/                                                            # Central web launcher &amp; desktop app integration
 │   ├── ROS2_Nexus.desktop                                                 # Ubuntu application shortcut (.desktop entry)
-│   ├── install_app.sh                                                     # Setup script installing the .desktop shortcut & icon
-│   ├── kill_ros2.sh                                                       # Staged stop (SIGINT → SIGTERM → SIGKILL) of ros2 run/launch, rviz2 (own ROS_DOMAIN_ID only) & terminal wrappers, then stops the ROS 2 daemon
+│   ├── install_app.sh                                                     # Setup script installing the .desktop shortcut &amp; icon
+│   ├── kill_ros2.sh                                                       # Staged stop (SIGINT → SIGTERM → SIGKILL) of ros2 run/launch, rviz2 (own ROS_DOMAIN_ID only) &amp; terminal wrappers, then stops the ROS 2 daemon
 │   ├── cyclonedds.xml                                                     # Raises the CycloneDDS participant limit (unicast discovery)
-│   ├── launcher_config.json                                               # Master process & button configuration for Nexus
+│   ├── launcher_config.json                                               # Master process &amp; button configuration for Nexus
 │   ├── ros2_nexus_web_start.sh                                            # Starts the backend + Nexus window, closes both together
 │   ├── ros2_nexus_web.py                                                  # Flask backend (port 8080): launches, config, /api/launch_details
 │   ├── nexus_runs.py                                                      # Sequence start with readiness checks, run state, log files (capped: 50 MB/file, 2 GB)
@@ -72,15 +132,15 @@ dev_ws/
 │   ├── ros2_nexus_web.html                                                # UX | Nexus Launcher start page (start popup only)
 │   ├── ros2_nexus_popup_window.py                                         # Frameless WebKitGTK window for the start popup
 │   ├── ros2_nexus_styles.css                                              # Nexus responsive stylesheet
-│   ├── ros2_nexus_script.js                                               # Core frontend process manager & log viewer
+│   ├── ros2_nexus_script.js                                               # Core frontend process manager &amp; log viewer
 │   ├── js/                                                                # ES modules of the frontend (entry main.js): parameters, console, sequence popup
-│   └── vendor/                                                            # Fonts, Font Awesome & roslib, served locally (/vendor/…)
-├── sounds/                                                                # Acoustic notification & TTS feedback audio files
+│   └── vendor/                                                            # Fonts, Font Awesome &amp; roslib, served locally (/vendor/…)
+├── sounds/                                                                # Acoustic notification &amp; TTS feedback audio files
 │   ├── _voice_blue_cube.mp3 / _voice_green_cylinder.mp3 ...              # Pre-rendered voice feedback for objects
 │   └── ui_mouse_click.mp3                                                 # UI click sound effect
 ├── src/
-│   ├── robots/                                                            # Robot models, profiles & simulated axes/bases
-│   │   ├── fake_linear_axis/                                              # 🎚️ Python: Headless TF publisher & interactive marker
+│   ├── robots/                                                            # Robot models, profiles &amp; simulated axes/bases
+│   │   ├── fake_linear_axis/                                              # 🎚️ Python: Headless TF publisher &amp; interactive marker
 │   │   │   └── fake_linear_axis/fake_linear_axis_node.py
 │   │   ├── fake_mobile_base/                                              # 🚚 Python: simulated mobile base (AMR) with Nav2 + UI bridge (scenes AMR, tiling)
 │   │   ├── demining_rover/                                                # 🚙 Python: demining rover (Warthog W200 + xArm 6) for the scene Field – demining: simulated sensors, sensor fusion, mission; prepared for real sensors
@@ -94,15 +154,15 @@ dev_ws/
 │   │   │   ├── launch/remote_control_watchdog.launch.py                   # Included by http_robot_control_ui.launch.py
 │   │   │   └── remote_control_watchdog/remote_control_watchdog.py         # Control lock, approval, heartbeats, Robot | Hardware / Robot | Digital Twin limits, remote gamepad → /joy
 │   │   ├── robot_blackbox_recorder/                                       # Python: last 60 s of key topics, saved as rosbag2 on E-Stop / servo halt / collision
-│   │   ├── robot_motion_handler_movegroup/                                # 🤖 Python: Central MoveGroup Cartesian & Joint planner
+│   │   ├── robot_motion_handler_movegroup/                                # 🤖 Python: Central MoveGroup Cartesian &amp; Joint planner
 │   │   │   ├── launch/standalone_move_group.launch.py                     # MoveGroup included by both MoveIt Servo launches
 │   │   │   └── robot_motion_handler_movegroup/
 │   │   │       ├── robot_motion_handler_movegroup.py                      # UI motion services, collision-aware MoveTo, MoveIt progress
 │   │   │       └── moveit_floor_collision.py                              # Table surface as MoveIt collision object (toggleable)
 │   │   ├── servo_status/                                                  # 🖥️ Python: RViz2 2D text overlay HUDs
 │   │   │   └── servo_status/
-│   │   │       └── servo_status.py                                        # MoveIt Servo status & warning HUD overlay
-│   │   ├── teleop_pre_collision_checker/                                  # 🛡️ Python: Predictive collision guard & velocity scalar
+│   │   │       └── servo_status.py                                        # MoveIt Servo status &amp; warning HUD overlay
+│   │   ├── teleop_pre_collision_checker/                                  # 🛡️ Python: Predictive collision guard &amp; velocity scalar
 │   │   │   └── teleop_pre_collision_checker/teleop_pre_collision_checker.py
 │   │   ├── tf_control_tuner/                                              # 📐 Python: Interactive TF transform calibration utility
 │   │   │   └── tf_control_tuner/tf_control_tuner.py
@@ -130,8 +190,8 @@ dev_ws/
 │   │   │   ├── vla_bridge/session_log.py                                  # Agent rounds as JSON Lines (~/.ros/vla_logs, size-capped)
 │   │   │   └── vla_bridge/scene.py                                        # Scene from /zed/bboxes_3d (label, colour, grasp sphere, box)
 │   │   └── mixed_reality_guard/                                           # 🕶️ Python: server side of the Mixed Reality mode – merges /ui/mixed_reality_state of all clients into one fail-safe set of limits
-│   ├── input_devices/                                                     # Teleoperation & input: hand, VR, MR, gaze, voice
-│   │   ├── gaze_control_ui_tobii_glasses/                                 # 👁️ Python: PyQt5 gaze selection & calibration UI
+│   ├── input_devices/                                                     # Teleoperation &amp; input: hand, VR, MR, gaze, voice
+│   │   ├── gaze_control_ui_tobii_glasses/                                 # 👁️ Python: PyQt5 gaze selection &amp; calibration UI
 │   │   │   ├── gaze_control_ui_tobii_glasses/gaze_ui_core.py             # Shared core: buttons, dwell, gaze mapping, servo
 │   │   │   ├── gaze_control_ui_tobii_glasses/gaze_tracker.py              # Gaze capture: Tobii Pro Glasses 3 RTSP + 4 ArUco markers → homography → `/gaze/point` (no UI, no motion)
 │   │   │   ├── gaze_control_ui_tobii_glasses/gaze_ui_node_tobii_glasses.py # Gaze UI (`gaze_ui`)
@@ -139,17 +199,17 @@ dev_ws/
 │   │   ├── gaze_grasp_routine_tobii_glasses/                              # 👁️ Python: Tobii gaze control: gaze-to-3D grasp routine
 │   │   │   └── gaze_grasp_routine_tobii_glasses/gaze_grasp_routine_tobii_glasses.py # Dwell-time selection, homography localization, grasp
 │   │   ├── leap_hand_teleop/                                              # ✋ Python: Leap Motion 2 – the TCP follows the pinched hand (/remote/twist → watchdog twist gate)
-│   │   ├── voice_command_listener/                                        # 🗣️ Python: Natural language intent parser & action trigger
+│   │   ├── voice_command_listener/                                        # 🗣️ Python: Natural language intent parser &amp; action trigger
 │   │   │   ├── launch/voice_listener.launch.py
 │   │   │   └── voice_command_listener/voice_command_listener.py           # Voice command → robot action mapping
 │   │   ├── vr_quest3_teleop/                                              # 🥽 Meta Quest 3 WebXR Teleoperation bridge
-│   │   │   ├── https_vr_webxr_p8443/                                      # Secure WebXR browser interface & 3D controllers
+│   │   │   ├── https_vr_webxr_p8443/                                      # Secure WebXR browser interface &amp; 3D controllers
 │   │   │   │   └── https_vr_webxr_p8443.py                                # HTTPS server (port 8443) for the WebXR page
 │   │   │   ├── vr_quest3_teleop/rosapi_guard.py                           # Starts /rosapi only if none is running yet
 │   │   │   └── vr_quest3_teleop/vr_quest3_teleop_node.py                  # VR 6-DoF controller pose to MoveIt Servo bridge
 │   │   └── mr_magicleap2/                                                 # 🕶️ Python: MR headset (Magic Leap 2) – headset pose as TF + operator zone, stored alignment; view only
 │   ├── web_ui/                                                            # Web UIs (ROS packages with their own web server)
-│   │   ├── http_monitoring_dashboard_p8083/                                    # 📈 Python/JS: UX | Monitoring (port 8083) – system, usage & evaluation
+│   │   ├── http_monitoring_dashboard_p8083/                                    # 📈 Python/JS: UX | Monitoring (port 8083) – system, usage &amp; evaluation
 │   │   │   ├── http_monitoring_dashboard_p8083/monitoring_server.py                 # Web server + JSON API + ROS 2 monitor (graph, topic rates, usage, sessions)
 │   │   │   ├── http_monitoring_dashboard_p8083/store.py                        # SQLite store (minute averages, motions, sessions, events) + 1-h ring buffer
 │   │   │   ├── http_monitoring_dashboard_p8083/collectors.py              # System metrics (psutil, nvidia-smi) and port checks of the web UIs
@@ -158,18 +218,18 @@ dev_ws/
 │   │   │   ├── http_monitoring_dashboard_p8083/study.py                   # Usability study: tests, tasks, participants, runs, questionnaires
 │   │   │   ├── http_monitoring_dashboard_p8083/vla.py                     # VLA-M: tasks to `vla_bridge` (/vla/instruction, /vla/skill, /vla/response) for the model comparison
 │   │   │   ├── http_monitoring_dashboard_p8083/routines.py                # Recurring click sequences from the interactions table (analysis only, no playback)
-│   │   │   ├── index.html · js/ · css/                                    # Web UI (views: overview, system, processes, UIs & services, ROS graph, topics, robot usage, grasp & place, VLA-M, users & sessions, evaluation, event logs)
+│   │   │   ├── index.html · js/ · css/                                    # Web UI (views: overview, system, processes, UIs &amp; services, ROS graph, topics, robot usage, grasp &amp; place, VLA-M, users &amp; sessions, evaluation, event logs)
 │   │   │   └── launch/monitoring_dashboard.launch.py                           # ros2 launch … port:=8083 open_browser:=true db:=…
-│   │   ├── http_robot_control_ui_p8081/                                   # 🎮 HTML/JS: Standalone Robot Control & Jogging Web UI
+│   │   ├── http_robot_control_ui_p8081/                                   # 🎮 HTML/JS: Standalone Robot Control &amp; Jogging Web UI
 │   │   │   ├── index.html                                                 # Robot control interface (Port 8081)
 │   │   │   ├── vr_mirror.html                                             # PC window mirroring the Quest 3 view
-│   │   │   ├── install_desktop_icon.sh                                    # Installs the UX | Control Interface icon & .desktop entry
+│   │   │   ├── install_desktop_icon.sh                                    # Installs the UX | Control Interface icon &amp; .desktop entry
 │   │   │   ├── css/rcu/ · css/                                            # Stylesheets by area (NN_*.css, order = cascade); css/theme_light.gen.css generated by tools/gen_theme_light.py
-│   │   │   ├── partials/                                                  # HTML parts, inserted by server.py (<!--#include …-->)
+│   │   │   ├── partials/                                                  # HTML parts, inserted by server.py (&lt;!--#include …--&gt;)
 │   │   │   ├── launch/                                                    # http_robot_control_ui.launch.py: web server, rosbridge 9090, watchdog
 │   │   │   ├── js/                                                        # ES modules (main.js, ros.js, jog.js, motion.js, sequence.js, sandbox.js, remote.js, hud_dock.js, config.js …)
 │   │   │   │   └── twin/                                                  # digital_twin.js (three.js twin), lab_room.js, logistics_cell.js, vcam_render.js, reachability*.js, xr*.js (VR viewport, HUD, mirror)
-│   │   │   ├── lib/                                                       # three.js r186, urdf-loader & Rapier physics (vendored, offline-capable)
+│   │   │   ├── lib/                                                       # three.js r186, urdf-loader &amp; Rapier physics (vendored, offline-capable)
 │   │   │   ├── http_robot_control_ui_p8081/server.py                      # Web server port 8081 (no-cache + automatic ?v=)
 │   │   │   ├── http_robot_control_ui_p8081/rosapi_health.py               # Restarts a hanging /rosapi of the same launch (respawn)
 │   │   │   ├── http_robot_control_ui_p8081/rosapi_safe.py                 # rosapi_node wrapper: whitelisted params without crash (N20)
@@ -179,14 +239,14 @@ dev_ws/
 │   │   ├── web_video_server/                                              # 📹 ROS 2 HTTP/MJPEG streaming bridge (Port 8082)
 │   │   │   ├── CMakeLists.txt
 │   │   │   ├── package.xml
-│   │   │   └── launch/web_video_server.launch.py                          # Launches web_video_server & window_x11_streamer
-│   │   ├── robot_vision_cameras_bringup/                                  # 🌟 Vision pipeline, TF calibration & collision objects
+│   │   │   └── launch/web_video_server.launch.py                          # Launches web_video_server &amp; window_x11_streamer
+│   │   ├── robot_vision_cameras_bringup/                                  # 🌟 Vision pipeline, TF calibration &amp; collision objects
 │   │   │   ├── config/
 │   │   │   │   ├── perception_params.yaml                                 # YOLO model, confidence threshold, EMA smoothing, class overrides
 │   │   │   │   └── zed_override.yaml                                      # ZED camera overrides (HD720, NEURAL depth, 10 m range)
 │   │   │   ├── launch/
 │   │   │   │   ├── robot_vision_cameras_bringup.launch.py                 # Primary all-in-one vision launcher (ZED-M / IP Cam)
-│   │   │   │   └── zed_cam_eef_rviz_octomap_yolo.launch.py                # Hand-eye end-effector camera & OctoMap launcher
+│   │   │   │   └── zed_cam_eef_rviz_octomap_yolo.launch.py                # Hand-eye end-effector camera &amp; OctoMap launcher
 │   │   │   └── scripts/
 │   │   │       ├── pointcloud_optimizer.py                                # NaN-free cloud for OctoMap + thinned web cloud for the twin
 │   │   │       ├── yolo_3d_bbox_for_zed_m.py                              # YOLO 2D detections projected to 3D pointcloud clusters
@@ -195,17 +255,17 @@ dev_ws/
 │   │   │       └── virtual_object_detections.py                           # Virtual scene objects (Cube, Rectangle, Cylinder + 5 grasp items) as detections
 │   │   └── window_x11_streamer/                                           # 📹 Python/mss: X11 window capture (default: RViz2) → /window_capture/image_raw
 │   │       └── window_x11_streamer/window_capture_node.py
-│   ├── scene/                                                             # Scene objects & RViz markers
-│   │   ├── scene_objects/                                                 # 📍 Python: RViz2 markers for safe zones & workspace bounds
+│   ├── scene/                                                             # Scene objects &amp; RViz markers
+│   │   ├── scene_objects/                                                 # 📍 Python: RViz2 markers for safe zones &amp; workspace bounds
 │   │   │   ├── launch/scene_objects.launch.py
 │   │   │   └── scene_objects/
-│   │   │       ├── scene_objects.py                                       # Publishes table boundary & exclusion zone markers
+│   │   │       ├── scene_objects.py                                       # Publishes table boundary &amp; exclusion zone markers
 │   │   │       ├── scene_safety_zone.py                                   # Publishes unreachable zone (3D) + scan path clearance
-│   │   │       ├── scene_zedm_stand.py                                    # Publishes physical camera stand & ZED M mesh
+│   │   │       ├── scene_zedm_stand.py                                    # Publishes physical camera stand &amp; ZED M mesh
 │   │   │       ├── scene_table.py                                         # Publishes the table under the robot
 │   │   │       └── scene_grasp_items.py                                   # Publishes the grasp objects (bottle, balls, bowl, basket)
 │   │   ├── hci_figure/                                                   # 🧍 Python: ROS side of the HCI figure (3D person in the Digital Twin) – pose as TF, /hci/state, show/play services; display only
-│   │   ├── scene_objects_distance_to_tcp/                                 # 📏 Python: Dynamic gripper-to-object distance line & 2D HUD
+│   │   ├── scene_objects_distance_to_tcp/                                 # 📏 Python: Dynamic gripper-to-object distance line &amp; 2D HUD
 │   │   │   ├── CMakeLists.txt
 │   │   │   ├── package.xml
 │   │   │   └── scripts/
@@ -226,7 +286,7 @@ dev_ws/
 │   ├── check_showcase.py                                                  # README, docs/, project pages, poster against docs/brand/brand.yaml (names, dead links, en/de files)
 │   ├── make_diagrams.py                                                   # Generates the architecture diagrams docs/img/diagrams/*.svg
 │   ├── check_ports.py                                                     # Ports in config/network.yaml valid/unique, no fixed ws ports in JS
-│   ├── demos_to_lerobot.py                                                # Recorded demos (demo_recorder) -> LeRobotDataset (LeRobot venv); --check
+│   ├── demos_to_lerobot.py                                                # Recorded demos (demo_recorder) -&gt; LeRobotDataset (LeRobot venv); --check
 │   ├── check_ui_tokens.py                                                 # Checks ui_shared/ui_tokens.css against the UIs
 │   ├── check_ws.py                                                        # Consistency: setup.py/entry points, launch references, Nexus commands
 │   ├── monitoring_sim.py                                                  # Test data simulator for the UX | Monitoring (isolated domain only, e.g. 97)
@@ -244,17 +304,23 @@ dev_ws/
 │   └── web/                                                               # Page, CSS, JS modules, icon
 ├── ui_shared/                                                             # Shared by the web UIs
 │   ├── ui_tokens.css                                                      # Colours, axis colours, fonts, font-size scale (--ui-*, --fs-*)
-│   ├── ui_theme.{js,css}                                                  # Themes of all web UIs (THEMES, html[data-ui-theme], Alt+T); themes/<id>.css, fonts/
+│   ├── ui_theme.{js,css}                                                  # Themes of all web UIs (THEMES, html[data-ui-theme], Alt+T); themes/&lt;id&gt;.css, fonts/
 │   └── net_info.{js,css}                                                  # Info card "Setup" (system overview, networks, IPs, ports, HTTPS, touch display, VLA-M; DE/EN) for UX | Monitoring + Nexus
 ├── video/                                                                 # Presentation videos (not a ROS package)
 │   ├── reel/                                                              # reel.html (deterministic video page) + drehbuch.md (script), rendered by tools/reel_render.py
 │   └── vorlagen/ · vorlagen_src/                                          # Overlay images (badges, lower thirds); sources in vorlagen_src/ (templates.html, render.sh)
-├── AGENTS.md                                                              # Naming & UI guidelines for AI agents
-├── TODOS.md                                                               # Open optimizations & decisions (German)
+├── AGENTS.md                                                              # Naming &amp; UI guidelines for AI agents
+├── TODOS.md                                                               # Open optimizations &amp; decisions (German)
 ├── README.md                                                              # Overview (English) – details in docs/en/
 └── readme-de.md                                                           # Übersicht (Deutsch) – Details in docs/de/
-```
+</code></pre>
+</section>
+<nav class="folge" aria-label="More pages"><a href="monitoring.html">Previous: UX | Monitoring</a><a href="../readme-en.html">Overview</a><a href="archive.html">Next: Archive &amp; Deprecated Concepts</a></nav>
 
----
-
-[⬅ Previous: UX | Monitoring](monitoring.html) · [🏠 Overview](../readme-en.html) · [⬆ Top](#top) · [Next: Archive & Deprecated Concepts ➡](archive.html)
+</div>
+<aside class="neben"></aside>
+</main>
+<footer id="fuss"></footer>
+<script>Linie.start();</script>
+</body>
+</html>

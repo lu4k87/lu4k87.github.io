@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept &amp; Architecture · UX Robot</title>
+<meta name="description" content="">
+<link rel="alternate" hreflang="de" href="../de/concept.html">
+<link rel="stylesheet" href="../css/linie.css">
+<script src="../js/linie.js" data-name="Concept &amp; Architecture" data-aussage="" data-gruppe="1"></script>
+<style>
+.mitte h2 code, .mitte h3 code, .bahn code, .leiste code, .weiter code { font: inherit; }
+.mitte h1, .mitte h2, .mitte h3, .mitte h4 { overflow-wrap: break-word; hyphens: manual; }
+.mitte h3 { padding-top: .75rem; }
+.tafel > h3:first-child { padding-top: 0; }
+.mitte h4 { padding-top: .5rem; font-size: var(--t2); line-height: 1.3; }
+.anker { position: absolute; }
+.nw { white-space: nowrap; }
+.vorspann { display: grid; gap: 1rem; padding-top: 2.5rem; }
+.vorspann > *, .hinweis > *, details > * { min-width: 0; }
+.spalten { columns: 2 28em; column-gap: 2.5rem; }
+.art { display: inline-block; padding: .1rem .6rem; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--linie2); font-size: var(--t1); font-weight: 600; }
+.pfad { display: flex; flex-wrap: wrap; gap: .4rem .75rem; align-items: baseline; overflow-wrap: anywhere; }
+.punkte li { min-width: 0; }
+.mitte p a, .mitte li a, .mitte td a { overflow-wrap: anywhere; }
+.punkte li > .punkte, .punkte li > * + * { margin-top: .35rem; }
+/* lange Listen mit fettem Stichwort: Stichwort links, Text rechts */
+.paare { display: grid; list-style: none; padding: 0; border-bottom: 1px solid var(--linie); }
+.paare > li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: .25rem 2rem; padding-block: .85rem; border-top: 1px solid var(--linie); }
+.paare > li > * { min-width: 0; margin: 0 !important; }
+.tafel .paare > li { grid-template-columns: minmax(0, 1fr); }
+pre.fluss { white-space: pre-wrap; }
+.rolle { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
+.rolle table { min-width: calc(var(--spalten) * 8.5rem); }
+.rolle td { overflow-wrap: break-word; }
+.rolle td:first-child, .rolle th:first-child { min-width: 7rem; }
+.hinweis { display: grid; gap: .75rem; padding: 1rem 1.25rem; border: 1px solid var(--linie2); border-radius: var(--r); background: var(--flaeche); }
+.hinweis .hn { font-weight: 700; }
+details { border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); }
+.tafel details { background: none; }
+summary { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: .6rem; align-items: center; min-height: 48px; padding: .6rem 1.25rem; cursor: pointer; list-style: none; line-height: 1.4; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: ""; width: 9px; height: 9px; margin: 0 0 3px 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s var(--aus); }
+details[open] > summary::before { transform: rotate(45deg); }
+summary:hover { background: var(--hauch); }
+.zu { display: grid; gap: 1rem; padding: .5rem 1.25rem 1.25rem; }
+.zu > * { min-width: 0; }
+.mitte img { border-radius: var(--r); }
+.mitte p > img:only-child { margin-block: .25rem; }
+.folge { display: flex; flex-wrap: wrap; gap: .75rem 2rem; justify-content: space-between; padding-block: 1.75rem; border-top: 1px solid var(--linie); }
+.folge a { font-weight: 600; }
+/* viele Abschnitte oder Teile: die Liste bleibt ganz erreichbar */
+.bahn, .teile > .leiste ol { max-height: calc(100vh - var(--kopf) - 3rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linie2) transparent; }
+@media (max-width: 860px) {
+  .teile > .leiste ol { max-height: none; }
+  .paare > li { grid-template-columns: minmax(0, 1fr); }
+  .mitte h1, .mitte h2, .mitte h3, .mitte h4 { hyphens: auto; }
+  .mitte img[width$="%"] { width: 100%; }
+}
+@media print { .rolle { overflow: visible; } .rolle table { min-width: 0; } .folge { display: none; } }
+</style>
+</head>
+<body>
+<a class="sprung" href="#inhalt">Skip to content</a>
+<header id="kopf"></header>
+<main id="inhalt" class="wrap blatt">
+<div class="bahn-s"></div>
+<div class="mitte">
+<div class="anfang"><div class="titel"><h1>Concept &amp; Architecture</h1>
+<p class="satz"></p></div></div>
+<span class="anker" id="-concept--architecture"></span><span class="anker" id="top"></span><section class="ab" id="1--project-overview"><h2>Project Overview</h2>
+<h3 id="-concept-an-integrated-multimodal-teleoperation-platform">Concept: An Integrated, Multimodal Teleoperation Platform</h3>
+<p class="spalten">A modular control and interaction platform for the UFactory xArm Lite 6. It brings heterogeneous input methods together in one software environment with a consistent focus on usability: the system computes complex robot motion in the background, so the interface can translate the user's intention directly into robot actions.</p>
+<h3 id="-motivation-assistance-inclusion-and-participation-industry-50">Motivation: Assistance, Inclusion and Participation (Industry 5.0)</h3>
+<p class="spalten">Classic teleoperation is error-prone and demands fine motor control and expert knowledge – barriers that exclude many people. In line with Industry 5.0, which puts people, sustainability and resilience at the centre of production, the project aims at:</p>
+<ul class="punkte">
+<li><strong>Lower technical barriers:</strong> from low-level joint coordination to intuitive high-level commands.</li>
+<li><strong>Inclusion:</strong> productive, equal participation at work – also for people with different physical or cognitive abilities.</li>
+<li><strong>Human-machine synergy:</strong> the robot as an assistive tool that relieves people instead of replacing them.</li>
+</ul>
+<h3 id="️-operating-principle-shared-control--human-in-the-loop">Operating Principle: Shared Control &amp; Human-in-the-Loop</h3>
+<p>Human and machine act cooperatively. The user stays in the control loop as supervisor (<em>human-in-the-loop</em>) and works on three complementary levels:</p>
+<ul class="punkte">
+<li><strong>High-level commands:</strong> start actions or set targets via natural modalities such as gaze or voice.</li>
+<li><strong>Low-level corrections:</strong> switch without delay to manual devices (gamepad / MoveIt Servo) for fine adjustments.</li>
+<li><strong>Context-sensitive assistance:</strong> collision-free path planning in the background protects the operator during execution.</li>
+</ul>
+<h3 id="-objective-a-valid-cost-effective-proof-of-concept">Objective: A Valid, Cost-Effective Proof of Concept</h3>
+<p class="spalten">A fully functional, reproducible and affordable proof of concept for research and practical inclusion projects – an open evaluation platform on which new assistive robotics systems are developed, tested and validated empirically under realistic conditions.</p>
+<h3 id="-evaluation-logic-from-research-to-industrial-practice">Evaluation Logic: From Research to Industrial Practice</h3>
+<p>Beyond being a demonstrator, the system produces transferable knowledge about interaction quality:</p>
+<ul class="punkte">
+<li><strong>Evaluation logic:</strong> systematic measurement of usability, cognitive load and system performance.</li>
+<li><strong>Recommendations:</strong> standardized guidelines that help companies introduce modern robot systems.</li>
+<li><strong>Transformation question:</strong> <em>"How can processes and workplaces be designed to measurably meet the human-centred requirements of Industry 5.0?"</em></li>
+<li><strong>Service potential:</strong> the frameworks and guidelines can become a validated consulting offer for industry in times of digital and demographic change.</li>
+</ul>
+</section>
+<section class="ab" id="2--architecture--guiding-principles"><h2>Architecture &amp; Guiding Principles</h2>
+<h3 id="️-system-architecture--data-flow">System Architecture &amp; Data Flow</h3>
+<p><img loading="lazy" src="../img/diagrams/system_architecture.svg" width="100%" alt="System architecture and data flow"></p>
+<p><em>System architecture and data flow · source: <code>tools/make_diagrams.py</code></em></p>
+<h3 id="21-the-system-concept-an-integrated-development-evaluation-and-validation-platform">The System Concept: An Integrated Development, Evaluation and Validation Platform</h3>
+<p class="spalten">A modular software architecture for multimodal teleoperation and AI-assisted robotics. As an integration layer (middleware level) it unifies heterogeneous subsystems in one runtime environment. With a distributed server/client setup and a <strong>Digital Twin</strong> for live visualization (WebGL in the <span class="nw">UX | Control</span> Interface (formerly Robot Control UI), optionally NVIDIA Isaac Sim) it serves as development environment and as reproducible test environment – a closed loop of development and empirical validation:</p>
+<ul class="punkte">
+<li><strong>Sensors &amp; perception:</strong> depth cameras (YOLO object detection, marker tracking) and tactile or physiological sensors for state estimation.</li>
+<li><strong>Multimodal control:</strong> gaze control for target selection, voice commands (OpenAI Whisper) and classic controllers (gamepads, 3D mice) in parallel.</li>
+<li><strong>Cognitive robotics:</strong> Vision-Language-Action (VLA) models that turn abstract verbal and visual commands into robot action sequences.</li>
+<li><strong>Integrated data acquisition:</strong> time-synchronous logging of technical performance data and human interaction data.</li>
+</ul>
+<h3 id="-digital-twin-first-virtual-then-real">Digital Twin: First Virtual, Then Real</h3>
+<p>The <strong>Digital Twin</strong> is the live 3D model of the xArm Lite 6 and its workcell. It is the common picture for human, planner and AI: every motion appears in the Digital Twin before and while it happens.</p>
+<ul class="punkte">
+<li><strong>What it is:</strong> WebGL model (three.js + URDF of the xArm Lite 6) in the <span class="nw">UX | Control</span> Interface (port 8081), runs in any browser, offline-capable.</li>
+<li><strong>Live mirror:</strong> follows <code>/joint_states</code> and the linear axis in real time – in <span class="nw">Robot | Digital</span> Twin mode the simulated arm, in <span class="nw">Robot | Hardware</span> mode the physical arm.</li>
+<li><strong>Workcell in the Digital Twin:</strong> table, lab room, safety zones, camera stand, detected objects as 3D boxes with grasp spheres (<code>/zed/bboxes_3d</code>), virtual objects and five scenes (Standard, Logistics – auto palletizing, Intralogistics – AMR, Construction – tiling, Bar – cocktail mixer).</li>
+<li><strong>Plan in the Digital Twin:</strong> drag the target with the TCP gizmo → MoveIt plans → ghost preview of the path (<code>/ui/moveto_preview_path</code>) → human confirms → only then the arm moves.</li>
+<li><strong>Act in the Digital Twin:</strong> click an object → <em>Grasp</em>; click the table → <em>Place here</em>.</li>
+<li><strong>Test in the Digital Twin:</strong> <span class="nw">Robot | Digital</span> Twin mode + virtual objects + Physics-Sandbox → new functions are tried without risk, then run on the real arm with the same UI.</li>
+<li><strong>See from any angle:</strong> up to 4 virtual cameras = own views of the Digital Twin, used like real camera tiles.</li>
+<li><strong>Immersive:</strong> the same Digital Twin in the Meta Quest 3 (WebXR) for VR teleoperation.</li>
+<li><strong>High-fidelity:</strong> NVIDIA Isaac Sim runs optionally as a passive shadow Digital Twin (<a href="isaac_sim.html">Isaac Sim</a>).</li>
+<li><strong>Why it matters:</strong> transparency (no black box), safety (preview before execution), lower barrier for novices, reproducible tests and studies.</li>
+</ul>
+<h3 id="-custom-scenarios-your-use-case-in-the-digital-twin">Custom Scenarios: Your Use Case in the Digital Twin</h3>
+<p>Beyond the scenarios shipped with the platform, it adapts to individual use cases – developed in close exchange with you:</p>
+<ul class="punkte">
+<li><strong>Prepared to your needs:</strong> based on your requirements, the matching scene takes shape in the Digital Twin, together with you.</li>
+<li><strong>Test &amp; learn:</strong> you test and learn risk-free in simulation, before anything moves on the real robot.</li>
+<li><strong>Evaluate &amp; optimize:</strong> evaluation drives need-based optimization – iterating until the scene fits.</li>
+<li><strong>Transfer to hardware:</strong> only then does it move to the real robot – optimized for your requirements, accompanied by monitoring, evaluation, analysis and ongoing optimization.</li>
+</ul>
+<h3 id="-human-centred-automation">Human-Centred Automation</h3>
+<p>The operator is at the centre of the interaction design: the state of automation stays understandable and the next system action predictable – no black box.</p>
+<ul class="punkte">
+<li><strong>Cognitive transparency:</strong> system states stay comprehensible, also while gaze patterns and sensor feedback are processed in parallel.</li>
+<li><strong>Informed intervention:</strong> the operator can step in safely and precisely in critical or unforeseen situations.</li>
+<li><strong>Calibrated trust:</strong> a reliable basis for building <em>trust in automation</em>, evaluated in user studies.</li>
+</ul>
+<h3 id="-shared-control--cognitive-relief">Shared Control &amp; Cognitive Relief</h3>
+<p>Control authority moves with low latency between manual guidance, gaze interaction and AI-assisted, semi-automated functions:</p>
+<ul class="punkte">
+<li><strong>Control handover:</strong> between manual input (MoveIt Servo / gamepad) and autonomous actions (e.g. gaze-based grasping).</li>
+<li><strong>Less mental workload:</strong> during complex or long manipulation tasks.</li>
+<li><strong>Automatic error compensation:</strong> the system takes over error-prone low-level corrections and frees attention for supervising the process.</li>
+<li><strong>Empirical validation:</strong> the actual relief is measured throughout the project with standardized psychometric methods.</li>
+</ul>
+<h3 id="-hci-usability--empirical-evaluation">HCI, Usability &amp; Empirical Evaluation</h3>
+<p>The GUI follows established HCI principles: instead of coordinating single degrees of freedom or starting terminal processes by hand, users complete tasks by intention. Systematic user studies evaluate the interfaces:</p>
+<ul class="punkte">
+<li><strong>Intention-based control:</strong> abstract intents (voice, gaze target, high-level controller) become precise trajectories.</li>
+<li><strong>Usability metrics:</strong> subjective usability via the <em>System Usability Scale</em> (SUS).</li>
+<li><strong>Performance parameters:</strong> <em>task completion time</em>, error rates and gaze paths.</li>
+<li><strong>Load analysis:</strong> cognitive load via the <em>NASA-TLX</em> for iterative optimization.</li>
+</ul>
+<h3 id="-reproducible--publication-planned">Reproducible · Publication Planned</h3>
+<p>The documentation makes the architecture, configurations and data flows traceable. The project code is currently private; publication under Apache 2.0 is planned:</p>
+<ul class="punkte">
+<li><strong>Transparency:</strong> the docs and function atlas describe algorithms, modules and data flows.</li>
+<li><strong>Replication:</strong> the setup guide and manual document the reference setup.</li>
+<li><strong>Verifiability:</strong> recorded sensor data and control inputs can be traced and validated.</li>
+<li><strong>Outlook:</strong> the planned code release is intended to simplify independent replication.</li>
+</ul>
+<h3 id="-cost-effective-hardware">Cost-Effective Hardware</h3>
+<p>Mostly affordable off-the-shelf components (COTS) – without sacrificing precision or reliability:</p>
+<ul class="punkte">
+<li><strong>Wider access:</strong> lower investment barriers for multimodal robotics.</li>
+<li><strong>Transfer:</strong> into inclusion projects, schools and smaller research labs (e.g. via the xArm Lite 6 and consumer controllers).</li>
+<li><strong>Reliability check:</strong> scientific comparison of low-cost hardware with expensive industrial systems.</li>
+</ul>
+<h3 id="-modular--industry-standard">Modular &amp; Industry Standard</h3>
+<p>Fully integrated into ROS 2 Jazzy; standard communication primitives keep the platform interoperable with industrial ecosystems:</p>
+<ul class="punkte">
+<li><strong>Native ROS 2:</strong> nodes, topics, services and actions – compatible with MoveIt 2 and current sensor SDKs.</li>
+<li><strong>Encapsulated subsystems:</strong> modules such as VLA pipelines or gaze control drivers can be replaced or extended on their own.</li>
+<li><strong>Portability:</strong> easy migration to future ROS 2 LTS distributions.</li>
+</ul>
+</section>
+<section class="ab" id="4-️-multimodal-technologies--interaction-concepts"><h2>Multimodal Technologies &amp; Interaction Concepts</h2>
+<h3 id="41-robot-control-methods-inputs">Robot Control Methods (Inputs)</h3>
+<ul class="punkte">
+<li><strong>Gamepad:</strong> low-latency, continuous fine control with an Xbox One Elite Series 2 controller, including haptic feedback (vibration on collision risk) → <a href="teleoperation.html">Modes &amp; gamepad</a>.</li>
+<li><strong>VR (Meta Quest 3):</strong> immersive 6-DoF Cartesian control with the Quest 3 controllers via WebXR and ADB tunnelling → <a href="vr_quest3.html">VR teleoperation</a>.</li>
+<li><strong>Web UI:</strong> mouse or touch in the <span class="nw">UX | Control</span> Interface – on the robot PC, from a laptop or tablet in the home network, or on the <span class="nw">UX | Compact</span> Interface (formerly Touch Panel) → <a href="robot_control_ui.html"><span class="nw">UX | Control</span> Interface</a>.</li>
+<li><strong>Voice &amp; gaze:</strong> Whisper voice commands and Tobii gaze control → <a href="voice_gaze.html">Voice &amp; gaze</a>.</li>
+<li><strong>VLA-M chat:</strong> instructions in plain language → <a href="vla.html">VLA-M</a>.</li>
+</ul>
+<h3 id="42-perception--assistance">Perception &amp; Assistance</h3>
+<ul class="paare">
+<li><div><strong>Computer vision:</strong></div><div> 2D object detection with <em>YOLO</em> on the Raspberry Pi IP camera plus ArUco homography (<code>zed_m:=false ip_cams:=true</code>, <code>yolo_3d_bbox_for_ip_cam.py</code>) – the lightweight alternative without a ZED. The ZED Mini (default) detects natively in 3D.</div></li>
+<li><div><strong>Stereo vision:</strong></div><div> true 3D depth data from a <em>ZED Mini</em> (Stereolabs), mounted <strong>stationary</strong> (tripod) or <strong>on the end effector</strong>.</div></li>
+</ul>
+<h3 id="44-user-interfaces-uigui">User Interfaces (UI/GUI)</h3>
+<p>A central user interface bundles all system states to relieve the operator:</p>
+<ul class="punkte">
+<li><strong>Telemetry &amp; status:</strong> real-time telemetry of the robot arm.</li>
+<li><strong>System feedback &amp; intent recognition:</strong> visual and acoustic feedback for manual inputs and recognized voice commands.</li>
+<li><strong>Preventive collision warnings:</strong> as soon as a software safety measure triggers (e.g. the Z limit).</li>
+<li><strong>Visual monitoring &amp; object detection:</strong> video streams with live overlays of detected objects (YOLO boxes) and a synchronized 3D <strong>Digital Twin</strong>.</li>
+<li><strong>OBS Studio:</strong> combines all components into one GUI for teleoperation.</li>
+</ul>
+<p><strong>Gaze Control User Interface</strong> (<a href="voice_gaze.html">details</a>)</p>
+<ul class="punkte">
+<li><strong>Safety boundary:</strong> soft-landing brake zone from Z = 40.0 mm (quadratic slowdown), hard stop for downward motion at Z = 33.0 mm.</li>
+<li><strong>Layout:</strong> gaze direction = motion direction; all buttons flush with the screen edge, centre free for the scene.</li>
+<li><strong>Speed levels:</strong> slow / normal / fast = 50 / 100 / 150 % of the previous speed, switched by looking at SPEED; DOWN never faster than normal.</li>
+<li><strong>Gaze-loss stop:</strong> no gaze data for &gt; 300 ms → motion stops; status card shows tracking, Z height, speed, gripper.</li>
+<li><strong>Vacuum gripper:</strong> one toggle button (GRIPPER) via <code>/ui/gripper_cmd</code> (<code>joy_to_servo_node</code>); the state shown comes from <code>/ui/gripper_state</code> once the driver confirms it.</li>
+</ul>
+<p><img loading="lazy" src="../imgs/gaze_control_interface.png" alt="Gaze Control UI"></p>
+</section>
+<nav class="folge" aria-label="More pages"><a href="../readme-en.html">Overview</a><a href="installation.html">Next: Installation &amp; Requirements</a></nav>
+
+</div>
+<aside class="neben"></aside>
+</main>
+<footer id="fuss"></footer>
+<script>Linie.start();</script>
+</body>
+</html>
