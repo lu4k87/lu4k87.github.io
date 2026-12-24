@@ -83,6 +83,7 @@ dev_ws/
 │   │   ├── fake_linear_axis/                                              # 🎚️ Python: Headless TF-Publisher & interaktiver Marker
 │   │   │   └── fake_linear_axis/fake_linear_axis_node.py
 │   │   ├── fake_mobile_base/                                              # 🚚 Python: simulierte mobile Basis (AMR) mit Nav2 + UI-Brücke (Szenen AMR, Fliesenlegen)
+│   │   ├── demining_rover/                                                # 🚙 Python: Räum-Rover (Warthog W200 + xArm 6) für die Szene Field – demining: simulierte Sensoren, Sensorfusion, Einsatz; vorbereitet für echte Sensoren
 │   │   ├── robot_profiles/                                                # 🦾 Python: Roboter-Profile (ein YAML je Arm), aktives Profil, robot_bringup.launch.py, validate_profile
 │   │   │   └── profiles/                                                  # xarm_lite6 · xarm5 · xarm7 · abb_irb1100 · ur5e · franka_fr3 · kinova_gen3
 │   │   ├── abb_irb1100_support/                                           # 🏭 URDF, SRDF, MoveIt + Start (Robot | Digital Twin) des ABB IRB 1100

@@ -183,6 +183,7 @@ The table below illustrates which project modules can be evaluated in pure softw
 >> | **`/ui/moveit_collision_ground_enabled`** | `std_msgs/Bool` (latched) | *Follows the ground collision switch of the UX \| Control Interface: when it is OFF, downward motion is no longer blocked. Without a message (node not running) the block stays active.* |
 >> | **`/ui/ground_collision_level`** | `std_msgs/Float64` (latched) | *Z Collision Level in mm (TCP height) from `moveit_floor_collision`, set in the ground collision popup of the UX \| Control Interface → `Z_LIMIT`, caution zone starts 19 mm above. Clamped to 0–200 mm. Until the first message a strict fallback of 91 mm applies (without that node MoveIt Servo has no floor box either).* |
 >> | **`/ui/emergency_stop_active`** | `std_msgs/Bool` (latched) | *E-STOP latched → gamepad blocked; after the reset `/joy` passes only after 0.3 s in neutral (`NEUTRAL_HOLD`).* |
+>> | **`/ui/virtual_scene`** | `std_msgs/String` (latched) | *Scene `demining`: the gamepad drives the rover → nothing passes to the arm; after leaving the scene `/joy` passes only after the sticks were in neutral (`remote_control_watchdog/pad_scene.py`).* |
 >> | **`/ui/emergency_stop_topic`** | `std_msgs/Empty` | *E-STOP pressed → blocks at once, even if the motion handler hangs; released only after the reset (true → false).* |
 >
 >

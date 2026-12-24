@@ -184,6 +184,7 @@ Die folgende Übersicht zeigt auf einen Blick, welche Projektmodule in reiner So
 >> | **`/ui/moveit_collision_ground_enabled`** | `std_msgs/Bool` (latched) | *Folgt dem Boden-Kollisionsschalter der UX \| Control Interface: Ist er AUS, wird die Abwärtsbewegung nicht mehr gesperrt. Ohne Nachricht (Node läuft nicht) bleibt die Sperre aktiv.* |
 >> | **`/ui/ground_collision_level`** | `std_msgs/Float64` (latched) | *Z Collision Level in mm (TCP-Höhe) von `moveit_floor_collision`, eingestellt im Boden-Kollisions-Popup der UX \| Control Interface → `Z_LIMIT`, Vorsichtszone beginnt 19 mm darüber. Auf 0–200 mm geklemmt. Bis zur ersten Nachricht gilt streng 91 mm (ohne diesen Node fehlt auch die Bodenbox in MoveIt Servo).* |
 >> | **`/ui/emergency_stop_active`** | `std_msgs/Bool` (latched) | *E-STOP verriegelt → Gamepad gesperrt; nach dem Quittieren geht `/joy` erst nach 0,3 s Ruhelage durch (`NEUTRAL_HOLD`).* |
+>> | **`/ui/virtual_scene`** | `std_msgs/String` (latched) | *Szene `demining`: Das Gamepad fährt den Rover → nichts geht an den Arm; nach dem Verlassen der Szene lässt der Node `/joy` erst nach der Neutralstellung durch (`remote_control_watchdog/pad_scene.py`).* |
 >> | **`/ui/emergency_stop_topic`** | `std_msgs/Empty` | *E-STOP gedrückt → sperrt sofort, auch wenn der Motion Handler hängt; frei erst nach dem Quittieren (true → false).* |
 >
 >
