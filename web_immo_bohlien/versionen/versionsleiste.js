@@ -1,9 +1,10 @@
-/* Versionsleiste: oberste Zeile im Header jeder Seite, verlinkt V1 und alle früheren Entwürfe als Knöpfe.
+/* Versionsleiste: oberste Zeile im Header jeder Seite, verlinkt V2 und alle früheren Fassungen als Knöpfe.
    Eingebunden per <script src="…/versionen/versionsleiste.js" defer>; Links relativ zu dieser Datei. */
 (() => {
   const here = document.currentScript.src;
   const versions = [
-    ['../index.html', 'V1 Klinkerhaus'],
+    ['../index.html', 'V2 Rundflug'],
+    ['6-klinkerhaus.html', 'V1 Klinkerhaus'],
     ['4-modell.html', 'Modell'],
     ['1-atelier.html', 'Atelier'],
     ['2-uebersicht.html', 'Übersicht'],
