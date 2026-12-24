@@ -42,7 +42,11 @@
     kopie: '<rect x="8.5" y="8.5" width="12" height="12" rx="1.5"/><path d="M15.5 8.5V5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h3.5"/>' };
   const ico = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
   const link = (s, innen) => `<a href="${esc(url(je(s.u)))}"${s.i === HIER ? ' aria-current="page"' : ''}>${innen}</a>`;
-  const ich = SEITEN.find(s => s.i === HIER);
+  /* Textseiten (docs/de + docs/en, gebaut von bin/text_pages.py im globalen Repo): je Sprache eine Datei, die andere nennt
+     <link rel="alternate" hreflang> vor diesem Skript; Seiten ohne Eintrag in SEITEN bringen data-name, data-aussage, data-gruppe mit */
+  const ANDERE = $('link[rel="alternate"][hreflang]');
+  const ich = SEITEN.find(s => s.i === HIER)
+    || { g: +skript.dataset.gruppe, u: [location.pathname], n: [skript.dataset.name], a: [skript.dataset.aussage] };
 
   /* ── Hell/Dunkel + Sprache: für alle Seiten gemeinsam gespeichert, der alte Schlüssel der Seite zählt als Rückfall ── */
   const frage = new URLSearchParams(location.search);
@@ -172,7 +176,7 @@
     const [kopfzeile, ...rest] = a.split('\n');
     return { s, t: glatt(kopfzeile.replace(/^#+|[*`]/g, '')), x: glatt(rest.join(' ').replace(/[*`>|]/g, ' ')), u: adresse };
   });
-  const lade = () => (index ??= Promise.all(SEITEN.map(async s => {
+  const lade = () => (index ??= Promise.all([...new Set([ich, ...SEITEN])].map(async s => {
     const adresse = url(je(s.u)), selbst = { s, t: je(s.n), x: je(s.a), u: s === ich ? '#inhalt' : adresse, seite: true };
     if (!/\.(html|md)$/.test(adresse)) return [selbst];
     try {
@@ -235,7 +239,7 @@
   function start(neu) {
     if (neu) neuGemalt = neu;
     $$('.teile').forEach(auswahl); befehle();
-    sprache(gespeichert('lang', ['de', 'en']) || 'de');
+    sprache(ANDERE ? root.lang : gespeichert('lang', ['de', 'en']) || 'de');
     document.addEventListener('click', e => {
       const b = e.target.closest('button, a');
       if (!e.target.closest('#kopf')) menue(false);
@@ -243,6 +247,7 @@
       if (b.matches('.menu-k')) menue($('#menue').hidden);
       else if (b.dataset.tu === 'suche') { menue(false); suche(); }
       else if (b.dataset.tu === 'thema') { thema(root.dataset.theme === 'dark' ? 'light' : 'dark'); speichere('theme', root.dataset.theme); }
+      else if (b.dataset.tu === 'sprache' && ANDERE) { speichere('lang', ANDERE.hreflang); location.href = ANDERE.href; }
       else if (b.dataset.tu === 'sprache') { sprache(T('en', 'de')); speichere('lang', root.lang); $('[data-tu="sprache"]').focus(); }
       else if (b.hash && b.getAttribute('href').startsWith('#')) oeffne(b.hash);
     });
