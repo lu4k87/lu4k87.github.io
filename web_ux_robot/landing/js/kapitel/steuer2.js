@@ -74,6 +74,10 @@ const REIHE = ['fliegen', 'tafel', 'gehen', 'hud'], SAGT = {
   hud: ['Y: Anzeigen aus und an', 'Y: displays off and on'],
   stopp: ['Beide Griffe und<br> beide Abzüge: E-STOP', 'Both grips and<br> both triggers: E-STOP']
 };
+/** Anteil von Gehen und Fliegen, den Brille und Hände auf der Bühne mitmachen: der ganze Weg stünde vor dem Arm */
+const MIT = { geh: 0.4, flug: 0.2 }, HOCH = new V(0, 0, 1);
+/** Drehung des Modells, in der die Brille zum Arm schaut */
+const ZUM_ARM = 214 * rad;
 const nahVR = new V(0.77, -0.53, 0.2), nahGeste = new V(0.755, -0.525, 0.17);
 export const vr = {
   schmal: 1.28,
@@ -292,10 +296,16 @@ export const vr = {
           links = Math.abs(Z.l.y) > 0.1 ? 'gehen' : tippA > 0 || soll.tafel ? 'tafel' : tippB > 0 || !soll.hud ? 'hud' : null;
         sage(sR, sagtR = rechts);
         sage(sL, sagtL = F.stopp ? null : links);
-        // Brille: zeigt sich, dreht sich dann zum Arm und steht wie ein Kopf mittig zwischen den beiden Controllern, darüber
-        const dreh = blickt = stufe(u, 0.10, 0.42), schw = RUHIG ? 0 : Math.sin(t * 0.8) * 0.004;
+        // Brille: zeigt sich, dreht sich dann zum Arm und steht wie ein Kopf mittig zwischen den beiden Controllern, darüber; dreht und neigt sich genau wie der Blick im Fenster
+        const dreh = blickt = stufe(u, 0.10, 0.42), schw = RUHIG ? 0 : Math.sin(t * 0.8) * 0.004, kopf = fe.kopf(t, dt);
         Q.position.set(misch(0.02, 0.012, dreh), misch(-0.01, 0.138, dreh), misch(0.315, 0.435, dreh) + schw);
-        Q.rotation.set(misch(6, 10, dreh) * rad, 0, misch(82, 214, dreh) * rad, 'ZYX');
+        Q.rotation.set(-kopf.n, 0, ZUM_ARM + kopf.w, 'ZYX');
+        // gehen und fliegen: Brille und Hände zusammen, um die Achse des Roboters wie im Fenster
+        const um = Z.flug * MIT.flug, vor = Z.geh * MIT.geh;
+        P.innen.rotation.z = um;
+        P.innen.position.copy(P.g.worldToLocal(P.g.getWorldPosition(tv).applyAxisAngle(HOCH, um)));
+        P.innen.position.x += Math.sin(ZUM_ARM + um) * vor;
+        P.innen.position.y -= Math.cos(ZUM_ARM + um) * vor;
         // Controller: genau der Weg der Greiferspitze (1 : 1); gelöst treibt die Hand allein
         lose.set(Math.sin(t * 0.9) * 0.012, Math.sin(t * 0.67 + 1) * 0.018, Math.sin(t * 1.1) * 0.009).multiplyScalar(
           RUHIG ? 0 : 1 - kupp
