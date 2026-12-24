@@ -18,7 +18,7 @@
   <img src="../img/rcu_object_menu.png" width="52%" alt="Object menu of a library object in the viewport">
 </p>
 
-*Left: area **Vision › Detected Objects** in Robot | Digital Twin mode – source tiles *Camera (real)* (not running) and *Virtual* (8 objects), then each object with position in mm, distance, *Move to*, collision shield and menu. Right: object menu at the red grasp sphere of the cube – Quick setup (*Visible*, *Collision*, *Label*, *Lock*, *Ghost*), *Approach from above* (+2 mm), *Grasp* (approach · suction · lift), *Translate*, *Set approach gap*, *Settings*.*
+*Left: area **Vision** in Robot | Digital Twin mode – switches *Camera*, *Object detection* and *Keep virtual*, then each object with position in mm and distance; the chosen object at the bottom with *Move above*, *Grasp*, collision shield and menu. Right: object menu at the red grasp sphere of the cube – Quick setup (*Visible*, *Collision*, *Label*, *Lock*, *Ghost*), *Approach from above* (+2 mm), *Grasp* (approach · suction · lift), *Translate*, *Set approach gap*, *Settings*.*
 
 ---
 

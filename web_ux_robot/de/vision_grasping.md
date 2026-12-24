@@ -18,7 +18,7 @@
   <img src="../img/rcu_object_menu.png" width="52%" alt="Objektmenü eines Bibliotheks-Objekts im Viewport">
 </p>
 
-*Links: Bereich **Vision › Detected Objects** im Modus (Robot | Digital Twin) – Quellen-Kacheln *Camera (real)* (läuft nicht) und *Virtual* (8 Objekte), darunter jedes Objekt mit Position in mm, Abstand, *Move to*, Kollisionsschild und Menü. Rechts: Objektmenü an der roten Greifkugel des Würfels – Quick Setup (*Visible*, *Collision*, *Label*, *Lock*, *Ghost*), *Approach from above* (+2 mm), *Grasp* (approach · suction · lift), *Translate*, *Set approach gap*, *Settings*.*
+*Links: Bereich **Vision** im Modus Robot | Digital Twin – Schalter *Camera*, *Object detection* und *Keep virtual*, darunter jedes Objekt mit Position in mm und Abstand; unten das gewählte Objekt mit *Move above*, *Grasp*, Kollisionsschild und Menü. Rechts: Objektmenü an der roten Greifkugel des Würfels – Quick Setup (*Visible*, *Collision*, *Label*, *Lock*, *Ghost*), *Approach from above* (+2 mm), *Grasp* (approach · suction · lift), *Translate*, *Set approach gap*, *Settings*.*
 
 ---
 
