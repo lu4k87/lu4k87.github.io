@@ -11,9 +11,6 @@ Microsoft Rocketbox, Female_Adult_01            MIT                  m/figur/LIC
 UFACTORY xArm Lite 6 mit Greifern               BSD (3-Clause)       m/geraete/LICENSE-xarm
   (m/geraete/arm.bin / with grippers)
   https://github.com/xArm-Developer/xarm_ros2
-WebXR Input Profiles, generic-hand 1.0.20       MIT                  m/geraete/LICENSE-webxr-hand
-  (m/geraete/hand.bin davon abgeleitet / derived from it)
-  https://github.com/immersive-web/webxr-input-profiles
 Simple Icons 16, 26 Logos (m/logos/)             CC0 1.0              m/logos/LICENSE
   https://github.com/simple-icons/simple-icons
   Markenhinweis / trademark notice: m/logos/DISCLAIMER.md
