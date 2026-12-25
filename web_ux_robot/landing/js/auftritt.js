@@ -5,7 +5,10 @@ import { MASS, farbe } from './buehne.js';
 import { bauU } from './teile.js';
 import { textur } from './schirm.js';
 import { baueTastatur } from './tastatur.js';
-import { rad, klemm } from './hilfe.js';
+import { baueMaus } from './maus.js';
+import { rad, klemm, sanft } from './hilfe.js';
+/** Oberkante der Drehteller auf dem Ring */
+export const TELLER = 0.004;
 export const RUHE = -35 * rad, V = THREE.Vector3;
 export const PLATZ = new V(Math.cos(RUHE) * MASS.platz, Math.sin(RUHE) * MASS.platz, 0);
 const box = new THREE.Box3(), M4 = THREE.Matrix4;
@@ -20,6 +23,8 @@ export function podest(A, i) {
   A.B.plaetze[i].add(g);
   return g;
 }
+/** Arbeitsplatz auf einem Teller, in m ab dem Fuß des Monitors: Tastatur davor, Maus rechts daneben · tief = Mitte der Gruppe · kreis = Halbmesser, in den alles passt */
+export const TISCH = { tastatur: [-0.045, -0.166], maus: [0.18, -0.166], tief: -0.0535, kreis: 0.28 };
 export const winkelFuer = (i) => RUHE - i * Math.PI * 2 / MASS.plaetze;
 export class Auftritt {
   constructor(A, platz) {
@@ -40,6 +45,19 @@ export class Auftritt {
     if (o.mass) m.scale.setScalar(o.mass);
     (o.in || this.innen).add(m);
     return m;
+  }
+  /** UX | Control Interface: Monitor, Tastatur und Maus stehen zusammen auf dem Teller, der beim Aufbau so weit wächst, dass alles auf ihm liegt */
+  async arbeitsplatz(mass) {
+    const tisch = new THREE.Group(), mo = await this.lade('monitor', { in: tisch }), tb = baueTastatur(this.bau), ms = baueMaus(this.bau);
+    tb.position.set(...TISCH.tastatur, 0);
+    ms.position.set(...TISCH.maus, 0);
+    tisch.add(tb, ms);
+    tisch.scale.setScalar(mass);
+    tisch.position.set(0, -TISCH.tief * mass, 0);
+    this.innen.add(tisch);
+    this.innen.position.z = TELLER;
+    this.teller = TISCH.kreis * mass / 0.079;
+    return { tisch, mo, tb, ms };
   }
   /** Höhenbereich für die Aufbau-Welle aus der Lage bestimmen */
   spanne() {
@@ -87,15 +105,24 @@ export class Auftritt {
     this.k = k;
     this.bau.uBau.value = k;
     this.g.visible = k > 0.002;
+    if (this.teller) {
+      const w = 1 + (this.teller - 1) * sanft(k);
+      this.A.B.plaetze[this.platz].userData.teller.scale.set(w, w, 1);
+    }
   }
 }
-/** Oberkante der Drehteller auf dem Ring */
-const TELLER = 0.004;
-/** Kleine Geräte auf den zwölf Plätzen (ab der Übersicht sichtbar). Sie stehen mit ihrem tiefsten Punkt auf dem Teller, nur Brillen schweben: frei = Abstand */
+/** Kleine Geräte auf den elf Plätzen (ab der Übersicht sichtbar). Sie stehen mit ihrem tiefsten Punkt auf dem Teller, nur Brillen schweben: frei = Abstand */
 const LAPTOP = { an: 'glas', mass: [0.3044, 0.2012], ort: [0, -0.0030, 0.102] },
   MONITOR = { mass: [0.597, 0.336], ort: [0, -0.0034, 0.3315] };
 export const KLEIN = [
-  { n: 'monitor', mass: 0.27, dreh: [0, 0, 90], schirm: { ...MONITOR, bild: 'rcu' } },
+  {
+    n: 'monitor',
+    mass: 0.27,
+    dreh: [0, 0, 90],
+    mittig: true,
+    schirm: { ...MONITOR, bild: 'rcu' },
+    dazu: [{ baue: baueTastatur, ort: [...TISCH.tastatur, 0] }, { baue: baueMaus, ort: [...TISCH.maus, 0] }]
+  },
   { n: 'pad', mass: 0.95, dreh: [62, 0, 90] },
   {
     n: 'quest',
@@ -117,7 +144,6 @@ export const KLEIN = [
     dreh: [-18, 0, 90],
     schirm: { mass: [0.217, 0.136], ort: [0, -0.0022, 0], bild: 'touch' }
   },
-  { mass: 0.42, dreh: [0, 0, 90], baue: async (A, bau) => baueTastatur(bau, true) },
   { n: 'laptop', mass: 0.40, dreh: [0, 0, 90], schirm: { ...LAPTOP, bild: 'remote_a' } }
 ];
 /** Eingeschalteter Bildschirm eines kleinen Geräts: die echte Oberfläche als ruhiges Bild (freigestelltes 3D-Fenster dunkel hinterlegt) */
@@ -137,14 +163,12 @@ async function kleinerSchirm(A, g, { mass, ort, bild, an }) {
 }
 export async function ladeKlein(A) {
   await Promise.all(KLEIN.map(async (d, i) => {
-    if (!d.n && !d.baue) return;
-    const bau = bauU(0, 0.18, farbe('akzent')),
-      g = d.baue ? await d.baue(A, bau) : await ladeModell(A.basis + 'geraete/' + d.n + '_k', { bau });
-    for (const z of d.dazu || []) {
-      const h = await ladeModell(A.basis + 'geraete/' + z.n + '_k', { bau });
-      h.position.set(...z.ort);
-      h.rotation.set(...z.dreh.map((x) => x * rad), 'ZYX');
-      h.scale.set(z.spiegel ? -z.mass : z.mass, z.mass, z.mass);
+    const bau = bauU(0, 0.18, farbe('akzent')), g = await ladeModell(A.basis + 'geraete/' + d.n + '_k', { bau });
+    for (const { n, baue, ort, dreh = [0, 0, 0], mass = 1, spiegel } of d.dazu || []) {
+      const h = baue ? baue(bau, true) : await ladeModell(A.basis + 'geraete/' + n + '_k', { bau });
+      h.position.set(...ort);
+      h.rotation.set(...dreh.map((x) => x * rad), 'ZYX');
+      h.scale.set(spiegel ? -mass : mass, mass, mass);
       g.add(h);
     }
     g.scale.setScalar(d.mass);

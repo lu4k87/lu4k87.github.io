@@ -1,6 +1,6 @@
 // Technik, Teil 1: Wahl aus einer Liste und die fünf Oberflächen auf dem Drehtisch
 import * as THREE from 'three';
-import { farbe } from '../buehne.js';
+import { farbe, MASS } from '../buehne.js';
 import { ladeModell } from '../modell.js';
 import { Schirm } from '../schirm.js';
 import { bauU, rund } from '../teile.js';
@@ -36,7 +36,7 @@ export class Wahl {
 }
 
 // ── Fünf Oberflächen ──
-const ZEIGER = (i) => 2 + i * 1.12;
+const ZEIGER = (i) => 2 + i * 1.03;
 let ringSoll = ZEIGER(0);
 const NAMEN = [
   'UX | Control Interface',
@@ -58,7 +58,7 @@ export const apps = {
       B = new Ablauf(A, { orte: [[0.27, 0.12, 0.2], [0.19, 0.27, 0.9]], tempo: 0.18 }),
       D = [];
     const stand = (i) => {
-      const g = new THREE.Group(), w = ZEIGER(i) * Math.PI / 6;
+      const g = new THREE.Group(), w = ZEIGER(i) * Math.PI * 2 / MASS.plaetze;
       g.position.set(Math.cos(w) * 0.80, Math.sin(w) * 0.80, 0.004);
       g.rotation.z = w + Math.PI / 2 - 0.16;
       A.B.ring.add(g);

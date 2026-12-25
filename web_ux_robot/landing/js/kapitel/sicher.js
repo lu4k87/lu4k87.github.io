@@ -74,7 +74,7 @@ const W7 = Math.PI * 2 / 7,
 const pol = (r, w, z = 0.007) => new V(Math.cos(w) * r, Math.sin(w) * r, z);
 /** Weg eines Befehls: Gerät → Fuge → durch alle Tore → Arm; liefert Punkte, Längen und die Stelle jedes Tores */
 function befehlsweg(platz, ringW) {
-  let a = platz * Math.PI / 6 + ringW;
+  let a = platz * Math.PI * 2 / MASS.plaetze + ringW;
   const t0 = T0 + 0.012;
   while (a - t0 > Math.PI) a -= Math.PI * 2;
   while (a - t0 < -Math.PI) a += Math.PI * 2;
@@ -108,14 +108,14 @@ const NOT = new V(Math.cos(RUHE) * 0.912, Math.sin(RUHE) * 0.912, 0),
     ([x, y, z, w]) => ({ p: new V(x, y, z), w })
   );
 /** [Platz des Geräts, Tor, an dem der Befehl hängen bleibt] */
-const BEFEHLE = [[0, -1], [1, 2], [11, -1], [10, -1], [2, 0], [9, -1]];
+const BEFEHLE = [[0, -1], [1, 2], [10, -1], [8, -1], [2, 0], [9, -1]];
 export const kette = {
   kamera: [
     { c: [1.10, -1.42, 1.26], t: [-0.02, 0.0, 0.05], f: 37, b: 0.001, v: [0, -0.06] },
     { c: [1.42, -1.10, 1.06], t: [0.02, -0.03, 0.06], f: 37, b: 0.001, v: [0, -0.06] },
     { c: [1.36, -0.92, 0.42], t: [0.60, -0.40, 0.105], f: 34, b: 0.005, fo: 0.66, v: [0.07, 0] }
   ],
-  ring: 11.5,
+  ring: 10.5,
   haeltStopp: true,
   async bau(A, k) {
     const F = A.F, S = A.B.S, ak = farbe('akzent'), rot = farbe('rot'), g = new THREE.Group(), O = new THREE.Group();
@@ -560,7 +560,7 @@ export const sehen = {
     { c: [0.92, -0.80, 0.36], t: [0.23, -0.04, 0.17], f: 34, b: 0.004 },
     { c: [0.98, -0.88, 0.44], t: [0.20, -0.02, 0.205], f: 36.5, b: 0.003 }
   ],
-  ring: 11.5,
+  ring: 10.5,
   dauer: 24,
   zoom: [1, 2.3],
   nah: (c) => c.set(PLATZ.blau[0], PLATZ.blau[1], 0.05),

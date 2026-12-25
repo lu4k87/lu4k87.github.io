@@ -484,7 +484,7 @@ export const uebersicht = {
     const F = A.F,
       p = new V(),
       links = [...k.el.querySelectorAll('.wahl a')],
-      heb = new Float32Array(12),
+      heb = new Float32Array(links.length),
       W = document.documentElement;
     let an = -1, naechst = 0, reihe = 0;
     const zeige = (i) => {
@@ -513,7 +513,7 @@ export const uebersicht = {
     const unter = (e) => {
       let best = -1, d = 1;
       const r = Math.min(130, A.regie.Hv * 0.10);
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < links.length; i++) {
         if (!(A.klein[i].k > 0.5)) continue;
         A.B.plaetze[i].getWorldPosition(p);
         p.z = 0.09;
@@ -546,7 +546,7 @@ export const uebersicht = {
       },
       bild({ t, dt, e, aktiv }) {
         A.kleinWelle = e < 0.98;
-        for (let i = 0; i < 12; i++) {
+        for (let i = 0; i < links.length; i++) {
           heb[i] = nach(heb[i], an === i ? 1 : 0, 9, dt);
           const g = A.klein[i].g;
           if (g) g.position.z = (g.userData.z ??= g.position.z) + heb[i] * 0.045;
@@ -558,7 +558,7 @@ export const uebersicht = {
         naechst -= dt;
         if (naechst < 0 && !A.fluss.pulse.length) {
           naechst = an >= 0 ? 0.5 : 1.0;
-          const i = an >= 0 ? an : (reihe = (reihe + 5) % 12);
+          const i = an >= 0 ? an : (reihe = (reihe + 5) % links.length);
           A.B.plaetze[i].getWorldPosition(p);
           A.fluss.richte(Math.atan2(p.y, p.x));
           A.fluss.puls();

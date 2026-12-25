@@ -1,4 +1,4 @@
-// Steuerungskomponenten 9 bis 12: VLA-M · UX | Compact Interface · Tastatur · Remote Control
+// Steuerungskomponenten 9 bis 11: VLA-M · UX | Compact Interface · Remote Control
 import * as THREE from 'three';
 import { Auftritt } from '../auftritt.js';
 import { Ablauf } from '../ablauf.js';
@@ -6,10 +6,9 @@ import { Schirm, zahlenfeld } from '../schirm.js';
 import { Faden, kreis } from '../faden.js';
 import { rund, walze } from '../teile.js';
 import { farbe } from '../buehne.js';
-import { baueTastatur } from '../tastatur.js';
-import { geist, geistStoff } from './grund.js';
+import { geistStoff } from './grund.js';
 import { achsTasten, Halten, mauszeiger } from './steuer1.js';
-import { V, hand, Finger, Zielkreuz, schloss } from './helfer.js';
+import { V, hand, Finger, schloss } from './helfer.js';
 import { HEIM } from '../fuehrung.js';
 import { klemm, nach, stufe, misch, sanft, rad, RUHIG } from '../hilfe.js';
 
@@ -419,235 +418,6 @@ export const touch = {
   },
 };
 
-export const tastatur = {
-  schmal: 1.08,
-  kamera: [
-    { c: [1.24, -0.72, 0.36], t: [0.745, -0.520, 0.020], f: 25, b: 0.010, fo: 0.58 },
-    { c: [1.84, -0.67, 0.74], t: [0.45, -0.290, 0.185], f: 36, b: 0.003, fo: 1.25 }
-  ],
-  ring: 10,
-  haeltStopp: false,
-  async bau(A, k) {
-    const P = new Auftritt(A, 10),
-      F = A.F,
-      blau = farbe('twin'),
-      [G, H] = await Promise.all([geist(A, blau), hand(A)]),
-      tb = baueTastatur(P.bau);
-    P.innen.add(tb);
-    tb.position.z = 0.012;
-    tb.rotation.set(7 * rad, 0, 84 * rad, 'ZYX');
-    tb.scale.setScalar(0.92);
-    const g = new THREE.Group();
-    A.B.dinge.add(g);
-    g.add(G);
-    P.spanne();
-    const ZK = new Zielkreuz(A), bahn = new Faden(40, { farbe: blau, breite: 3, schweif: 0.09, grundk: 0.45 });
-    A.B.S.add(bahn);
-    const fi = new Finger(A, H, tb, { dreh: [-34 * rad, -6 * rad, 26 * rad], normal: new V(0, 0, 1), weg: 0.016 }),
-      z = new V(),
-      h = new V();
-    let modus = 't',
-      sicht = 1,
-      achse = 0,
-      wart = false,
-      dreh = 0,
-      skript = 0,
-      st = 0.6,
-      dr = 0,
-      gq = null,
-      faehrt = false,
-      kx = 0;
-    const ziel = new V(0.27, 0, 0.26),
-      start = new V(),
-      name = {
-        t: ['T: Ziel verschieben', 'T: move target'],
-        r: ['R: Ziel drehen', 'R: rotate target'],
-        g: ['G: Ziel ein- und ausblenden', 'G: show or hide target'],
-        enter: ['Enter: Bahn ausführen', 'Enter: run path'],
-        entf: ['Entf: Bahn verwerfen', 'Delete: discard path'],
-        esc: ['Esc: Ziel zurücksetzen', 'Esc: reset target'],
-        leer: ['Leertaste: E-STOP', 'Space bar: E-STOP']
-      };
-    const drueck = (n) => {
-      const q = tb.taste[n];
-      if (!q) return;
-      q.soll = 1;
-      q.t = 0.24;
-      kx = 1;
-      this_.letzt = n;
-    }, this_ = { letzt: 't' };
-    const verschiebe = () => {
-      const O = [[0.31, -0.13, 0.17], [0.23, 0.19, 0.20], [0.33, 0.05, 0.13], [0.20, -0.21, 0.26]], o = O[skript++ % 4];
-      start.copy(F.p);
-      ziel.set(...o);
-      achse = skript % 3;
-      wart = true;
-    }, tu = {
-      t() {
-        modus = 't';
-        sicht = 1;
-        if (!faehrt) verschiebe();
-      },
-      r() {
-        modus = 'r';
-        sicht = 1;
-        achse = 2;
-        if (!faehrt) {
-          start.copy(F.p);
-          ziel.copy(F.p);
-          dreh = F.w + (Math.abs(F.w) > 0.8 ? -F.w : 1.35);
-          wart = true;
-        }
-      },
-      g() {
-        sicht = sicht ? 0 : 1;
-      },
-      async enter() {
-        if (!wart || faehrt || F.stopp) return;
-        faehrt = true;
-        A.fluss.puls();
-        const ok = await F.fahre([{ warte: 0.25 }, { p: ziel, w: modus === 'r' ? dreh : F.zw, tempo: 0.26 }]);
-        faehrt = false;
-        if (ok) wart = false;
-      },
-      entf() {
-        wart = false;
-        ziel.copy(F.p);
-        dreh = F.w;
-      },
-      esc() {
-        wart = false;
-        ziel.copy(F.p);
-        dreh = F.w;
-      },
-      leer() {
-        A.stopp(!F.stopp);
-        faehrt = false;
-      }
-    };
-    const taste = (n) => {
-      A.beruehrt();
-      drueck(n);
-      tu[n]();
-    };
-    for (const n in name)
-      A.griffe.neu({
-        kap: k,
-        name: name[n],
-        art: 'leer',
-        mass: n === 'leer' ? 60 : 44,
-        ort: () => tb.taste[n].m.getWorldPosition(h),
-        an: () => P.k > 0.9,
-        klick: () => taste(n)
-      });
-    addEventListener('keydown', (e) => {
-      if (A.regie?.kap[A.regie.akt] !== k || k.te < 0.5 || e.ctrlKey || e.metaKey || e.altKey || e.repeat ||
-        e.target.closest?.('button,a,input,dialog'))
-        return;
-      const n = { t: 't', r: 'r', g: 'g', enter: 'enter', delete: 'entf', escape: 'esc' }[e.key.toLowerCase()];
-      if (n) {
-        e.preventDefault();
-        taste(n);
-      }
-    });
-    const s1 = A.schilder.neu({
-      kap: k,
-      text: ['<span></span>', '<span></span>'],
-      still: true,
-      seite: 'o',
-      ort: () => {
-        tb.taste[this_.letzt].m.getWorldPosition(h);
-        h.z += 0.03;
-        return h;
-      },
-      da: () => kx
-    });
-    s1.el.lastElementChild.removeAttribute('data-en');
-    let alt = '';
-    const FOLGE = ['t', 'enter', 'r', 'enter', 't', 'entf', 't', 'enter'];
-    return {
-      gruppe: P.g,
-      fuehrt: true,
-      teile: { gruen: [0.14, 0.30, 0] },
-      tu: Object.fromEntries(Object.keys(name).map((n) => ['t_' + n, () => taste(n)])),
-      an: () => {
-        skript = 0;
-        st = 0.5;
-        wart = faehrt = false;
-        modus = 't';
-        sicht = 1;
-        ziel.copy(F.p);
-        dreh = F.w;
-        this_.i = 0;
-      },
-      aus: () => {
-        faehrt = false;
-      },
-      bild({ e, aktiv, dt, t }) {
-        P.zeige(stufe(e, 0.1, 0.8));
-        const da = stufe(e, 0.65, 1);
-        g.visible = P.g.visible;
-        if (!P.g.visible) {
-          ZK.bild(F.p, 0, 0, 0, dt);
-          bahn.visible = false;
-          H.zeige(0);
-          return;
-        }
-        for (const m of tb.schrift) m.opacity = stufe(e, 0.55, 0.95);
-        H.zeige(da);
-        if (aktiv && A.selbst(4.5) && !F.stopp && !faehrt) {
-          st -= dt;
-          if (st < 0) {
-            const n = FOLGE[(this_.i = (this_.i || 0) + 1) % FOLGE.length];
-            drueck(n);
-            tu[n]();
-            st = n === 'enter' ? 1.0 : 1.7;
-          }
-        }
-        if (aktiv && A.selbst(6) && F.stopp) A.stopp(false);
-        let nd = 0;
-        for (const n in tb.taste) {
-          const q = tb.taste[n];
-          q.t = (q.t || 0) - dt;
-          if (q.t < 0) q.soll = 0;
-          q.k = nach(q.k, q.soll, q.soll ? 40 : 16, dt);
-          q.m.position.z = -q.k * 0.0034;
-          q.s?.color.set('#7ff5e2').multiplyScalar(1 + q.k * 1.6);
-          if (n === this_.letzt) nd = q.k;
-        }
-        kx = nach(kx, tb.taste[this_.letzt].t > -1.0 ? 1 : 0, 8, dt);
-        const L = tb.taste[this_.letzt];
-        z.set(L.x, L.y - 0.001, tb.oben - L.k * 0.0034);
-        dr = nach(dr, L.soll, 24, dt);
-        fi.bild(z, dr, dt || 1, RUHIG ? 0 : t);
-        void nd;
-        const tx = name[this_.letzt][document.documentElement.lang === 'en' ? 1 : 0];
-        if (tx !== alt) {
-          alt = tx;
-          s1.el.lastElementChild.textContent = tx;
-        }
-        const p = wart || faehrt ? ziel : F.p, w = modus === 'r' && (wart || faehrt) ? dreh : F.w;
-        ZK.bild(h.copy(p).setZ(p.z), w, aktiv ? sicht * da : 0, modus === 'r', dt, wart && !faehrt ? achse : -1);
-        const vor = wart && sicht ? (faehrt ? 0.35 : 1) : 0;
-        G.stoff.uniforms.uK.value = nach(G.stoff.uniforms.uK.value, vor * da * 0.9, 9, dt);
-        G.visible = G.stoff.uniforms.uK.value > 0.01;
-        if (G.visible) {
-          const l = klemm(((t * 0.55) % 1.35)),
-            kk = faehrt ? 1 : sanft(l),
-            q = new V().lerpVectors(faehrt ? ziel : start, ziel, kk);
-          G.stelle(gq = A.ik(q, gq || F.q, misch(F.w, w, kk)));
-        }
-        bahn.visible = vor > 0 && da > 0.1 && modus === 't';
-        if (bahn.visible) {
-          bahn.setze(bogen(start, ziel, 0));
-          bahn.U.uK.value = da * vor;
-          bahn.U.uKopf.value = (t * 0.55 % 1.35) * bahn.laenge;
-        }
-      }
-    };
-  },
-};
-
 const RJ = {
   'x+': [1206.9, 402.5, 108.1, 49.2],
   'x-': [1206.9, 514.9, 108.1, 49.2],
@@ -669,10 +439,10 @@ export const remote = {
     { c: [1.90, -0.42, 0.72], t: [0.74, -0.24, 0.10], f: 35, b: 0.002, fo: 1.1 },
     { c: [1.96, -0.31, 0.67], t: [0.73, -0.235, 0.105], f: 35, b: 0.002, fo: 1.15 }
   ],
-  ring: 11,
+  ring: 10,
   ruhe: 0.8,
   async bau(A, k) {
-    const P = new Auftritt(A, 11),
+    const P = new Auftritt(A, 10),
       F = A.F,
       B = new Ablauf(A, { tempo: 0.12 }),
       L = await laptop(
@@ -689,20 +459,17 @@ export const remote = {
     P.innen.rotation.z = 98 * rad;
     const S = A.B.S, ak = farbe('akzent');
     // zweiter Platz: der Arbeitsplatz-Monitor auf dem Nachbarteller
-    const wl = new THREE.Group(), PW = new Auftritt(A, 0), mo = await PW.lade('monitor', { mass: 0.46 });
+    const PW = new Auftritt(A, 0), { mo } = await PW.arbeitsplatz(0.46);
     PW.klein = null;
-    PW.g.rotation.z = -A.B.plaetze[0].rotation.z * 0;
-    mo.rotation.z = 86 * rad;
+    PW.innen.rotation.z = 86 * rad;
     const sw = await Schirm.lade(
       A,
       { mass: [0.597, 0.336], px: [1920, 1080], bilder: { a: 'rcu' }, blick: [91, 99, 1484, 896], kamera: 'ui' }
     );
     sw.m.position.set(0, -0.0034, 0.3315);
     mo.add(sw.m);
-    PW.innen.position.z = 0.004;
     P.spanne();
     PW.spanne();
-    void wl;
     const Sl = schloss();
     Sl.scale.setScalar(1.25);
     S.add(Sl);

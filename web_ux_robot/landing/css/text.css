@@ -475,6 +475,13 @@
   line-height: 1.25;
   text-align: left;
 }
+/* sieben feste Tasten: vier je Zeile, die Leertaste ist doppelt so breit */
+.sag.feste {
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+}
+.sag.feste > :last-child {
+  grid-column: span 2;
+}
 /* zwei Controller: je Hand eine Zeile, E-STOP darunter */
 .bedienung:has(> .haende) {
   display: grid;
@@ -570,10 +577,11 @@
   }
 }
 
-/* Übersicht: zwölf Namen am Ring, in der Mitte die gezeigte Komponente */
-.rad12 {
+/* Übersicht: elf Namen am Ring, links 1–6, rechts 7–11 (30 Zeilen = 6 × 5), in der Mitte die gezeigte Komponente */
+.rad-w {
   --ring: min(45cqw, 19rem);
-  grid-template-rows: repeat(6, 1fr);
+  grid-template-rows: repeat(30, 1fr);
+  row-gap: 0;
 }
 .wahl a {
   display: flex;
@@ -1468,7 +1476,7 @@ html:not(.js) #kreis .ersatz, .ohne3d #kreis .ersatz {
   .rad-e {
     --ring: min(54cqw, 18.5rem);
   }
-  .rad12 {
+  .rad-w {
     --ring: min(45cqw, 16.5rem);
   }
   .unten {
@@ -1523,13 +1531,13 @@ html:not(.js) #kreis .ersatz, .ohne3d #kreis .ersatz {
     .zreihe.zreihe li {
       grid-template-columns: minmax(0, 1fr);
     }
-    .rad12 .nenn:not(.gross) {
+    .rad-w .nenn:not(.gross) {
       font-size: calc(var(--ring) * .07);
     }
-    .rad12 .nenn:not(.gross) b {
+    .rad-w .nenn:not(.gross) b {
       font-size: 1em;
     }
-    .rad12 .nenn:not(.gross) span {
+    .rad-w .nenn:not(.gross) span {
       display: none;
     }
     .kreuz {
@@ -1636,6 +1644,16 @@ html:not(.js) #kreis .ersatz, .ohne3d #kreis .ersatz {
   }
   .wahl .l a {
     flex-direction: row;
+  }
+  /* auch hier links 1–6, rechts 7–11 */
+  .rad-w {
+    grid-auto-flow: dense;
+  }
+  .rad-w > .wahl > .l:nth-child(n) {
+    grid-column: 1;
+  }
+  .rad-w > .wahl > .r:nth-child(n) {
+    grid-column: 2;
   }
   .i-m .halt:only-child {
     width: 9rem;

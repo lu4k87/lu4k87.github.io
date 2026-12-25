@@ -1,4 +1,4 @@
-// Bühne: Innenscheibe (Arbeitsfläche) · Prüfring aus sieben Segmenten · drehbarer Außenring mit zwölf Plätzen · Spiegelboden · Licht hell/dunkel
+// Bühne: Innenscheibe (Arbeitsfläche) · Prüfring aus sieben Segmenten · drehbarer Außenring mit elf Plätzen · Spiegelboden · Licht hell/dunkel
 import * as THREE from 'three';
 import { Nach } from './nach.js';
 import { lichtkarte } from './studio.js';
@@ -10,7 +10,7 @@ export const MASS = {
   auB: 1.1,
   platz: 0.915,
   boden: -0.05,
-  plaetze: 12
+  plaetze: 11
 };
 const C = (h) => new THREE.Color(h), V3 = THREE.Vector3;
 /* Schattenrand: three.js streut 5 Proben je Bildpunkt zufällig; das Korn klebt am Bildschirm und krabbelt bei jeder Kamerafahrt über die Flächen.
@@ -442,15 +442,16 @@ export class Buehne {
       pr = new THREE.RingGeometry(0.0845, 0.0875, 96, 1),
       pm = metall({ f: 'metall2', r: 0.3 }, 0);
     for (let i = 0; i < M.plaetze; i++) {
-      const w = i * Math.PI * 2 / M.plaetze, p = new THREE.Group();
+      const w = i * Math.PI * 2 / M.plaetze, p = new THREE.Group(), teller = new THREE.Group();
       p.position.set(Math.cos(w) * M.platz, Math.sin(w) * M.platz, 0);
       p.rotation.z = w;
-      p.add(netz(puck, pm));
+      teller.add(netz(puck, pm));
       const l = new THREE.Mesh(pr, leuchtband());
       l.position.z = 0.0006;
       l.material.uniforms.uK.value = 0.12;
-      p.add(l);
-      p.userData = { l, w };
+      teller.add(l);
+      p.add(teller);
+      p.userData = { l, w, teller };
       r.add(p);
       this.plaetze.push(p);
     }

@@ -1,10 +1,11 @@
-// Steuerungskomponenten 1 und 2: UX | Control Interface am Bildschirm · Gamepad in zwei Händen
+// Steuerungskomponenten 1 und 2: UX | Control Interface mit Maus und Tastatur · Gamepad in zwei Händen
 import * as THREE from 'three';
 import { Auftritt } from '../auftritt.js';
 import { Schirm, zahlenfeld } from '../schirm.js';
 import { Ablauf } from '../ablauf.js';
 import { anGeraet, ladePosen } from '../hand.js';
 import { V, hand, sicht, halbiere, Achspfeil } from './helfer.js';
+import { tasten } from './tasten.js';
 import { klemm, nach, stufe, rad, RUHIG } from '../hilfe.js';
 
 const mm = (v) => {
@@ -77,20 +78,21 @@ export function mauszeiger() {
   return m;
 }
 
+const RUHT = { x: 0, y: 0, z: 0, w: 0 };
 export const ui = {
   schmal: 1.14,
   kamera: [
-    { c: [1.60, -0.42, 0.40], t: [0.745, -0.525, 0.215], f: 26, b: 0.010, fo: 0.87 },
-    { c: [1.72, -0.34, 0.58], t: [0.50, -0.34, 0.20], f: 33, b: 0.003, fo: 1.05 }
+    { c: [1.62, -0.41, 0.56], t: [0.790, -0.515, 0.130], f: 26, b: 0.006, fo: 0.92 },
+    { c: [1.76, -0.33, 0.70], t: [0.54, -0.35, 0.16], f: 33, b: 0.003, fo: 1.10 }
   ],
   ring: 0,
   async bau(A, k) {
     const P = new Auftritt(A, 0),
       F = A.F,
       B = new Ablauf(A, { tempo: 0.17 }),
-      mo = await P.lade('monitor', { mass: 0.66 });
+      { mo, tb, ms } = await P.arbeitsplatz(0.58),
+      T = await tasten(A, k, P, tb);
     P.innen.rotation.z = 97 * rad;
-    P.innen.position.z = 0.004;
     const s = await Schirm.lade(
       A,
       {
@@ -113,7 +115,9 @@ export const ui = {
     mo.add(z);
     P.spanne();
     const H = new Halten(), pf = new Achspfeil(A), zp = new V(), hm = new V();
-    let druck = null, zi = 'x+';
+    /* die Maus auf dem Teller fährt mit, was der Zeiger auf dem Bildschirm macht; Ruhelage = Mitte des Fahrkreuzes */
+    const ruhe = ms.position.clone(), mitte = [(1725 / 1920 - 0.5) * 0.597, 0.3315 + (0.5 - 489 / 1080) * 0.336];
+    let druck = null, zi = 'x+', bis = 9;
     const G = s.knoepfe(
       k,
       Object.keys(RCU).map((n) => ({ n, name: NAME[n], rect: RCU[n], halt: (an) => H.setze(n, an) })),
@@ -127,23 +131,40 @@ export const ui = {
       teile: B.teile,
       an: () => B.an(),
       halt: (id, an) => H.setze(id, an),
+      tu: T.tu,
       aus: () => {
         H.t = {};
+        T.ende();
       },
-      bild({ e, aktiv, dt, x, t }) {
+      bild({ e, aktiv, dt, t }) {
         P.zeige(stufe(e, 0.1, 0.8));
         if (!P.g.visible && e < 0.01) {
           pf.bild(dt, B.v, false);
+          T.bild({ e: 0, aktiv: false, dt, t });
           return;
         }
-        if (aktiv) B.schritt(dt, H.wert());
-        const a = B.achse(0.10);
+        if (aktiv) {
+          const w = H.wert();
+          if (w && !F.stopp) T.ende();
+          /* ohne Besucher wechseln sich Maus und Tastatur ab */
+          else if (!w && !T.dran && A.selbst(3.2) && !F.plan && !F.stopp) {
+            bis -= dt;
+            if (bis < 0) {
+              bis = 9;
+              T.zeige();
+            }
+          }
+          B.frei = T.dran;
+          B.schritt(dt, w);
+        }
+        T.bild({ e, aktiv, dt, t });
+        const a = T.dran ? RUHT : B.achse(0.10);
         s.bild(dt, stufe(e, 0.62, 1));
         for (const n in RCU) {
           const w = a[n[0]] * (n[1] === '+' ? 1 : -1);
           s.druck(n, H.t[n] ? 1 : aktiv && !B.nutzer && w > 0.22 ? 1 : 0);
         }
-        pf.bild(dt, a, aktiv && e > 0.6);
+        pf.bild(dt, a, aktiv && e > 0.6 && !T.dran);
         // Mauszeiger geht zur stärksten Taste
         let b = 0.25, w = null;
         for (const n in RCU) {
@@ -165,8 +186,8 @@ export const ui = {
         z.position.copy(zp);
         z.visible = s.m.visible && s.U.uAn.value > 0.9;
         z.scale.setScalar(0.0125 * (1 - 0.14 * druck));
-        void x;
-        void t;
+        ms.position.set(ruhe.x + klemm((zp.x - mitte[0]) * 0.3, -0.014, 0.014), ruhe.y + klemm((zp.z - mitte[1]) * 0.3, -0.014, 0.014), 0);
+        ms.druck(druck);
       }
     };
   },

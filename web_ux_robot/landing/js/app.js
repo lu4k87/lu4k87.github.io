@@ -1,6 +1,6 @@
 // UX Robot – Scroll-Seite: Start, Bildschleife, Bedienung (Licht, Sprache, Kapitel)
 import * as THREE from 'three';
-import { Buehne, uni, farbe, setzeAlarm } from './buehne.js';
+import { Buehne, MASS, uni, farbe, setzeAlarm } from './buehne.js';
 import { ladeArm, armStoffe, ik } from './arm.js';
 import { Fuehrung, HEIM } from './fuehrung.js';
 import { baueTeile, bauU } from './teile.js';
@@ -30,7 +30,7 @@ const A = {
   RUHIG,
   T,
   maus: { x: 0, y: 0, ex: 0, ey: 0, da: false },
-  klein: Array.from({ length: 12 }, () => ({ soll: 1, k: 0 })),
+  klein: Array.from({ length: MASS.plaetze }, () => ({ soll: 1, k: 0 })),
   kleinDa: 0,
   letzte: -99,
   zeit: 0,
@@ -678,7 +678,7 @@ for (const n of ['pointerdown', 'pointerup', 'click', 'keydown', 'input', 'resiz
   const bedient = n === 'keydown'
     ? (e.key !== 'Tab' && z?.closest('.griff, .text input')) ||
     (/^(Enter| )$/.test(e.key) && z?.closest('.text button')) ||
-    (kap[A.akt]?.id === 'tastatur' && /^(t|r|g|enter|escape|delete)$/i.test(e.key))
+    (kap[A.akt]?.id === 'ui' && /^(t|r|g|enter|escape|delete)$/i.test(e.key))
     : z?.closest('.griff, .text button, .text input');
   if (!bedient) {
     A.schmutz = true;

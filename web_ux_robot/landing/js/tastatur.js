@@ -1,6 +1,6 @@
 // Tastatur (75 %, deutsches Layout) und Laptop-Tasten aus Tastenkappen: Reihen → Netze, Beschriftung als Aufdrucke
 import * as THREE from 'three';
-import { machStoff } from './stoffe.js';
+import { machStoff, bauTiefe } from './stoffe.js';
 import { rund } from './teile.js';
 const R = 0.01905, V = THREE.Vector3;
 const REIHEN = [
@@ -231,7 +231,7 @@ export function baueTastatur(bau, klein) {
       const q = { k: kappe(w, hoch * R), x: cx, y: cy };
       if (name && !klein) einzeln[name] = { ...q, t, b: w, h: hoch * R };
       else fest.push(q);
-      if (t) schrift.push({ t, x: cx, y: cy, b: w, name: klein ? null : name });
+      if (t) schrift.push({ t, x: cx, y: cy, b: w, name });
     }
     y -= z ? R : R * 1.2;
   });
@@ -257,7 +257,13 @@ export function baueTastatur(bau, klein) {
     tas.add(m);
     g.taste[n] = { m, x: e.x, y: e.y, b: e.b, k: 0, soll: 0 };
   }
-  for (const m of [bod, wanne, alles, ...Object.values(g.taste).map((t) => t.m)]) m.castShadow = m.receiveShadow = true;
+  for (const m of [bod, wanne, alles, ...Object.values(g.taste).map((t) => t.m)]) {
+    m.castShadow = m.receiveShadow = true;
+    if (bau) m.customDepthMaterial = bauTiefe(bau);
+  }
+  g.mass = [B, T];
+  g.oben = 0.0145 + 0.0079;
+  if (klein) return g; /* auf dem Ring sind die Aufdrucke unlesbar und flimmern */
   // Aufdrucke; breite Tasten tragen ihr Zeichen links
   const { mach, druck } = aufdruck(schrift, 0.0066, 0.00925);
   for (const s of schrift) {
@@ -277,8 +283,6 @@ export function baueTastatur(bau, klein) {
     g.taste[s.name].s = m.material;
     g.schrift.push(m.material);
   }
-  g.mass = [B, T];
-  g.oben = 0.0145 + 0.0079;
   return g;
 }
 void V;
