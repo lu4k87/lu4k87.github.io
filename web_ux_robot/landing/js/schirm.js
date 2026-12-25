@@ -1,6 +1,6 @@
 // Bildschirm mit echter Oberfläche: Aufnahme mit durchsichtigem 3D-Fenster (dahinter der Twin live), gedrückte Tasten, laufende Zahlen
 import * as THREE from 'three';
-import { klemm, nach, stufe, KNOPF } from './hilfe.js';
+import { klemm, misch, nach, stufe, KNOPF } from './hilfe.js';
 const V = THREE.Vector3,
   lader = new THREE.TextureLoader(),
   speicher = new Map(),
@@ -23,7 +23,7 @@ export const textur = (A, url) => {
 };
 const FELDER = 20, ZAHLEN = 6;
 export class Schirm {
-  /** o: mass [b,h] in m · px [b,h] der Oberfläche · bilder {name: Datei} · start · an {datei, feld:[x,y,b,h]} · blick [x,y,b,h] + kamera (Twin-Kamera) */
+  /** o: mass [b,h] in m · px [b,h] der Oberfläche · bilder {name: Datei} · start · an {datei, feld:[x,y,b,h]} · blick [x,y,b,h] + kamera (Twin-Kamera) · scharf = Tiefenunschärfe beginnt erst hinter diesem Bildschirm */
   static async lade(A, o) {
     const s = new Schirm(A, o), N = Object.keys(o.bilder);
     const t = await Promise.all(N.map((n) => textur(A, A.basis + 'ui/' + o.bilder[n] + '.webp')));
@@ -173,6 +173,7 @@ export class Schirm {
     if (!this.m.visible) return;
     U.uAn.value = an;
     U.uKraft.value = 1.02;
+    if (this.o.scharf) this.stelleScharf(an);
     if (this.misch) {
       U.uMisch.value = Math.min(1, U.uMisch.value + dt * 4.5);
       if (U.uMisch.value >= 1) {
@@ -194,6 +195,13 @@ export class Schirm {
       this.zt = 0.07;
       this.zeichneZahlen();
     }
+  }
+  /** Schärfepunkt bis hinter die fernste Ecke schieben: Ein fester Abstand passt nicht mehr, sobald der Nutzer zoomt oder dreht */
+  stelleScharf(an) {
+    const { K, nach: N } = this.A.B, [b, h] = this.px;
+    let tief = 0;
+    for (const x of [0, b]) for (const y of [0, h]) tief = Math.max(tief, -this.punkt(x, y, h3).applyMatrix4(K.matrixWorldInverse).z);
+    N.fokus = Math.max(N.fokus, misch(N.fokus, tief + 0.02, an));
   }
   /** Weltpunkt eines Oberflächen-Pixels */
   punkt(x, y, aus = new V()) {

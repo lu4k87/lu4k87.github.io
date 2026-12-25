@@ -563,12 +563,14 @@ const FN = {
   home: ['Home-Pose', 'Move to home'],
   grip: ['Greifer an / aus', 'Gripper on / off']
 };
+/** Brille – Bildschirm in m (0,66-fach verkleinert wie der Monitor: rund 55 cm am Schreibtisch) */
+const ABSTAND = 0.36;
 export const gazeui = {
   zeiger: true,
   schmal: 1.12,
   kamera: [
-    { c: [1.66, -0.56, 0.44], t: [0.80, -0.535, 0.205], f: 25, b: 0.008, fo: 0.92 },
-    { c: [1.80, -0.44, 0.60], t: [0.50, -0.34, 0.19], f: 33, b: 0.002, fo: 1.1 }
+    { c: [1.72, -0.66, 0.50], t: [0.84, -0.455, 0.185], f: 25, b: 0.008 },
+    { c: [1.78, -0.62, 0.62], t: [0.58, -0.355, 0.175], f: 32, b: 0.002 }
   ],
   ring: 7,
   async bau(A, k) {
@@ -577,11 +579,13 @@ export const gazeui = {
       B = new Ablauf(A, { frei: true }),
       mo = await P.lade('monitor', { mass: 0.66 }),
       O = new THREE.Group();
-    mo.rotation.z = 93 * rad;
+    /* schräg zur Kamera: So steht die Brille genau auf der Achse vor der Bildmitte und verdeckt den Bildschirm trotzdem nicht */
+    mo.rotation.z = 114 * rad;
     mo.position.z = 0.004;
     const s = await Schirm.lade(
       A,
       {
+        scharf: true,
         mass: [0.597, 0.336],
         px: [1600, 900],
         bilder: { a: 'gaze' },
@@ -616,7 +620,10 @@ export const gazeui = {
     });
     const m = await P.lade('tobii', { in: O });
     O.scale.setScalar(0.72);
-    O.position.set(0.28, 0.12, 0.155);
+    /* mittig vor dem Bildschirm, Gläser zu ihm: Beide Modelle zeigen nach −y */
+    mo.updateMatrix();
+    O.position.set(0, -ABSTAND / mo.scale.x, 0.3315).applyMatrix4(mo.matrix);
+    O.rotation.z = mo.rotation.z + Math.PI;
     P.innen.add(O);
     P.spanne();
     P.bau.uVon.value = 0;
