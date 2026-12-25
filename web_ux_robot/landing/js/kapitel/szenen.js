@@ -933,7 +933,6 @@ export const sz_bau = {
         da: () => (weg < 0.02 && k.u < 0.42 ? 1 : 0)
       });
     sb(['Roboter: 30 Fliesen', 'Robot: 30 tiles'], 4.25, 2.64);
-    sb(['Zuschnitt von Hand: 18', 'Cut by hand: 18'], 3.3448, 2.34);
     /** Werkzeugwechsel unterwegs: der Sauger zieht sich in den Flansch zurück, dann kommt die Pistole heraus */
     const werkzeug = (w) => {
       const S = A.arm.glied.sauger, a = 1 - stufe(w, 0.36, 0.42), b = stufe(w, 0.42, 0.48);
