@@ -2,9 +2,9 @@
    strömt ihr Inhalt daraus und baut sich im Raum als Motiv des Projekts auf (motive.js), beim Zurückstellen fließt er wieder hinein.
    Jeder Punkt ist ein Texel: Ort und Tempo rechnet die Grafikkarte, Ziele kommen aus zwei Datensätzen A → B. */
 import * as THREE from './three/three.module.min.js';
-import {tint} from './geist.js?v=bcb32391';
-import {RW,CZ,FLOOR,PW,PH,TOP} from './buehne.js?v=bcb32391';
-import {Knochen,TICK,NEIGE,PLATZ,FARBE,MOTIV,FOLGE,TAKT,LIEGT,NB,RUNDE,ANLAUF,torZeit,pendel} from './regie.js?v=bcb32391';
+import {tint} from './geist.js?v=d9c1e940';
+import {RW,CZ,FLOOR,PW,PH,TOP} from './buehne.js?v=d9c1e940';
+import {Knochen,TICK,NEIGE,PLATZ,FARBE,MOTIV,FOLGE,TAKT,LIEGT,NB,RUNDE,ANLAUF,torZeit,pendel} from './regie.js?v=d9c1e940';
 const PI=Math.PI,rad=PI/180,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 const BR=384;
 
@@ -82,8 +82,8 @@ export function zwilling({scene,U,teile,rig,panels,bodies,view,schmal}){
   /* ---------- Datensätze aus dem Worker ---------- */
   const satz={},wartet=new Set();let werk=null;
   const nimm=({name,pos,inf,seg})=>{const t=(a,typ)=>{const x=new THREE.DataTexture(a,BR,NZ,THREE.RGBAFormat,typ);x.needsUpdate=true;return x};satz[name]={p:t(pos,THREE.FloatType),i:t(inf,THREE.UnsignedByteType),l:seg.map(s=>{const g=new THREE.BufferGeometry();g.setIndex(new THREE.BufferAttribute(s,1));return g})};wartet.delete(name);if(!wartet.size&&werk){werk.terminate();werk=null}wecker?.()};
-  const hol=name=>{if(satz[name]||wartet.has(name))return;wartet.add(name);if(werk)werk.postMessage({name,N});else import('./motive.js?v=bcb32391').then(m=>{m.modellteile(teile);nimm({name,...m.baue(name,N)})})};
-  let wecker=null;try{werk=new Worker(new URL('./motive.js?v=bcb32391',import.meta.url),{type:'module'});werk.onmessage=e=>nimm(e.data);werk.onerror=()=>{werk=null;const l=[...wartet];wartet.clear();l.forEach(hol)};werk.postMessage({teile})}catch(e){werk=null}
+  const hol=name=>{if(satz[name]||wartet.has(name))return;wartet.add(name);if(werk)werk.postMessage({name,N});else import('./motive.js?v=d9c1e940').then(m=>{m.modellteile(teile);nimm({name,...m.baue(name,N)})})};
+  let wecker=null;try{werk=new Worker(new URL('./motive.js?v=d9c1e940',import.meta.url),{type:'module'});werk.onmessage=e=>nimm(e.data);werk.onerror=()=>{werk=null;const l=[...wartet];wartet.clear();l.forEach(hol)};werk.postMessage({teile})}catch(e){werk=null}
   const SAETZE={kosmos:['kosmos1','kosmos2'],kohle:['kohle1','kohle2']},saetze=b=>SAETZE[b]||[b],da=b=>saetze(b).every(s=>satz[s]);
   for(const b of['zwilling','zelle','kosmos','kohle','buero','karte','blick','welle','haken','accredo','kreislauf','kalender','stele','hirn','kurse','radial','ablauf'])saetze(b).forEach(hol);
 
@@ -136,7 +136,8 @@ export function zwilling({scene,U,teile,rig,panels,bodies,view,schmal}){
   /* Knochen, Lage und Rollen einer Seite für dieses Bild */
   function stelleSeite(k,x){const f=fig[k],b=f.b,B=K[k],hoch=x.narrow;let l,w,rx=0,ry=0;B.leer();
     // Seitenende: ohne Zeiger läuft die Runde von selbst, über einem Schritt fährt das Licht zu dessen Tor (nach dem letzten Tor erst die Runde zu Ende)
-    if(b==='ablauf'&&f.o==='e'){const ph=(f.t-ANLAUF)%RUNDE;f.tv=lerp(f.tv??1,x.tor<0?1:clamp((torZeit(x.tor)*RUNDE+(ph>torZeit(4)*RUNDE+.1?RUNDE:0)-ph)*3,-6,9),1-Math.exp(-x.dt*12));f.t+=f.tv*x.dt}else f.t+=x.dt;
+    if(b==='ablauf'&&f.o==='e'){const ph=(f.t-ANLAUF)%RUNDE;f.tv=lerp(f.tv??1,x.tor<0?1:clamp((torZeit(x.tor)*RUNDE+(ph>torZeit(4)*RUNDE+.1?RUNDE:0)-ph)*3,-6,9),1-Math.exp(-x.dt*12));f.t+=f.tv*x.dt}else f.t+=x.dt*.6; // Figuren leben ruhiger als die Punkte fliegen (User 2026-12-25)
+   
     const z={o:f.o,t:x.t,dt:x.dt,a:f.a??.5,seit:f.t,m:{x:0,y:0,z:0,w:0},gier,nick,welt:{rig,panels,bodies,held:x.held,aim:x.aim,greift:x.greift,P:x.P,vq}};
     if(b==='zwilling'){// steht hinter dem Roboter, von jeder Kamera aus gesehen; am Start rechts, unterwegs links im freien Bild
       const q=ss(.15,.95,1-x.start)*(1-x.ende);w=x.sicht;l={fx:hoch?.5:lerp(.8,.27,q),fy:hoch?.62:lerp(.86,.97,q),tief:1.05,s:hoch?.9:lerp(1.36,1.62,q),welt:1}}
@@ -157,7 +158,7 @@ export function zwilling({scene,U,teile,rig,panels,bodies,view,schmal}){
     welle(p){welle=0;wo.copy(p)},stoss(s){welle=0;wo.copy(s.origin).addScaledVector(s.direction,tiefM)},
     update(x){const{dt,t,night,calm}=x;if(!satz.zwilling){gruppe.visible=false;return true}gruppe.visible=true;zeit+=dt;let an=false;
       if(u.tA1.value===leer){seite(0,'zwilling');seite(1,'zwilling')}
-      {const j=rig.j;for(let i=0;i<6;i++){const q=j[i].rotation.z;vq[i]=lerp(vq[i],(q-qp[i])/Math.max(dt,.004),1-Math.exp(-dt*6));qp[i]=q}}
+      {const j=rig.j;for(let i=0;i<6;i++){const q=j[i].rotation.z;vq[i]=lerp(vq[i],(q-qp[i])/Math.max(x.echt,.004),1-Math.exp(-dt*6));qp[i]=q}}
       /* Wechsel */
       let w=wunsch(x);if(!da(w.b))w={b:'zwilling',o:w.o,k:null};const gl=(f,g)=>f.b===g.b&&(f.b==='zwilling'||f.o===g.o&&f.j===g.j),setz=(k,g)=>{fig[k]={b:g.b,o:g.o,j:g.j,a:g.a,t:0};seite(k,g.b)};
       if(w.k!==null&&w.k!==undefined){if(fig[0].b!=='zwilling'||!gl(fig[1],w)){if(gl(fig[0],w))fig[0].b==='zwilling';setz(0,{b:'zwilling',o:'t'});setz(1,w)}mp=w.k;ka=lerp(ka,.9,1-Math.exp(-dt*8))}
@@ -175,11 +176,11 @@ export function zwilling({scene,U,teile,rig,panels,bodies,view,schmal}){
       // Schärfe: in der Fahrt offen, bei der Ankunft zieht sie weich auf das Motiv; wer am Tisch etwas anfasst, dem folgt der Blick
       {const f=calm?0:Math.max(x.fahrt*.85,x.nah*.6);fokus=lerp(fokus,f,1-Math.exp(-dt*(f>fokus?4.5:2.1)));u.uFok.value=x.d+lerp(1.15,.12,fokus);u.uBl.value=1+fokus*1.9}
       // Lichtspuren: Blick des letzten Bildes, bei Sprüngen aus
-      {const c=x.cam,sprung=vorP.distanceTo(c.position)>.45||calm;if(sprung)vorM.copy(c.matrixWorldInverse);u.uVor.value.copy(vorM);u.uSi.value.set(dt,sprung?0:.0115/Math.max(dt,.006));vorM.copy(c.matrixWorldInverse);vorP.copy(c.position)}
+      {const c=x.cam,sprung=vorP.distanceTo(c.position)>.45||calm;if(sprung)vorM.copy(c.matrixWorldInverse);u.uVor.value.copy(vorM);u.uSi.value.set(dt,sprung?0:.00575/Math.max(x.echt,.006));vorM.copy(c.matrixWorldInverse);vorP.copy(c.position)}
       glanz.material.uniforms.uGl.value=calm?.5:lerp(.34,.95,night)*(1-ss(.5,.95,x.tauch?.e||0));glanz.visible=u.uStufe.value<2;
       u.uTief.value=x.d-.12;u.uMl.value=calm?0:x.ml[2];
       // Tempo der Maus in der Tiefe des Motivs
-      u.uRo.value.copy(x.ray.origin);u.uRd.value.copy(x.ray.direction);pc.copy(x.ray.origin).addScaledVector(x.ray.direction,tiefM);if(rOk&&dt>0)u.uMv.value.lerp(pa.subVectors(pc,rA).divideScalar(dt).clampLength(0,6),1-Math.exp(-dt*18));rA.copy(pc);rOk=true;
+      u.uRo.value.copy(x.ray.origin);u.uRd.value.copy(x.ray.direction);pc.copy(x.ray.origin).addScaledVector(x.ray.direction,tiefM);if(rOk&&dt>0)u.uMv.value.lerp(pa.subVectors(pc,rA).divideScalar(x.echt).clampLength(0,6),1-Math.exp(-dt*18));rA.copy(pc);rOk=true;
       if(welle<1.7){an=true;welle+=dt;u.uS.value.set(wo.x,wo.y,wo.z,.04+welle*1.75);u.uSa.value=calm?0:Math.pow(1-clamp(welle/1.7),1.6)}else u.uSa.value=0;
       u.uZd.value=x.vs*dt*.05;zug+=u.uZd.value;u.uZug.value=zug;u.uDt.value+=dt;
       if(an||Math.abs(x.vs)>.01||x.play)liegend=0;else liegend+=dt;return an||liegend<1.2},

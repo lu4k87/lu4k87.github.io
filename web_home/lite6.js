@@ -1,18 +1,21 @@
 import * as THREE from './three/three.module.min.js';
-import {Rig,ik as ikR,decode} from './rig.js?v=bcb32391';
-import {trail,HINTER,kartenmaske,ghostRig,ghostBody,landelicht,plumb,tone,tint} from './geist.js?v=bcb32391';
-import {zwilling} from './zwilling.js?v=bcb32391';
-import {backdrop,studioEnv,table,rack,props,panel,signs,wallHit,PW,PH,TOP} from './buehne.js?v=bcb32391';
-import {filme,flug} from './kino.js?v=bcb32391';
-import {faeden} from './finale.js?v=bcb32391';
-import {TOR} from './motive.js?v=bcb32391';
-import {wende} from './wende.js?v=bcb32391';
-import {klang} from './klang.js?v=bcb32391';
-import {schilder} from './schild.js?v=bcb32391';
-import {FARBE,TON,MOTIV} from './regie.js?v=bcb32391';
+import {Rig,ik as ikR,decode} from './rig.js?v=d9c1e940';
+import {trail,HINTER,kartenmaske,ghostRig,ghostBody,landelicht,plumb,tone,tint} from './geist.js?v=d9c1e940';
+import {zwilling} from './zwilling.js?v=d9c1e940';
+import {backdrop,studioEnv,table,rack,props,panel,signs,wallHit,PW,PH,TOP} from './buehne.js?v=d9c1e940';
+import {filme,flug} from './kino.js?v=d9c1e940';
+import {faeden} from './finale.js?v=d9c1e940';
+import {TOR} from './motive.js?v=d9c1e940';
+import {wende} from './wende.js?v=d9c1e940';
+import {klang} from './klang.js?v=d9c1e940';
+import {schilder} from './schild.js?v=d9c1e940';
+import {FARBE,TON,MOTIV} from './regie.js?v=d9c1e940';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],root=document.documentElement;
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)},rad=Math.PI/180;
-const calm=matchMedia('(prefers-reduced-motion:reduce)'),FOV=26,WEIT=5,FERN=.18; // Öffnungswinkel, in der Fahrt bis WEIT Grad mehr · FERN = Anteil, um den die Kamera beim Scrollen zwischen zwei Halten weiter weg steht
+const calm=matchMedia('(prefers-reduced-motion:reduce)'),FOV=26,WEIT=1.5,FERN=.18; // Öffnungswinkel, in der Fahrt bis WEIT Grad mehr · FERN = Anteil, um den die Kamera beim Scrollen zwischen zwei Halten weiter weg steht
+/* Ruhe beim Scrollen (User 2026-12-25): VMAX = Höchsttempo der Fahrt (1 = Echtzeit), ANFAHRT = so schnell nimmt sie Tempo auf (je Sekunde), DIREKT = Tempo der
+   direkten Fahrt · SCHWENK = Anteil der Kamerawinkel aus SHOT und VIEW · TAKT Punkte und Wellen, LEBEN alles, was von selbst läuft */
+const VMAX=1.6,ANFAHRT=2.2,DIREKT=1.2,SCHWENK={blick:.55,fahrt:.5,hoehe:.55},TAKT=.75,LEBEN=.5;
 /* Projekte, Bilder und Leiste kommen aus der Seite. i = Platz im Regal (Kachel mit data-i), j = Karte (.card[data-j]): erst die Halte der Fahrt, dahinter
    die Gäste (.gast), h = Halt beim Scrollen. BEL sagt, welche Karte an welchem Halt steht: ein Gast löst dort die eigene ab, bis man weiterscrollt */
 const A=u=>new URL(u,import.meta.url).href,tiles=$$('.tile[data-i]'),PROJ=tiles.map(a=>({i:a.dataset.i,t:a.querySelector('.nm').textContent,u:a.href,b:a.querySelector('img').src}));
@@ -26,7 +29,7 @@ const GO=.0089,GC=.0053,GRIPZ=.1945,LIFT=.236,RR=.335,slotA=i=>(-20+13*i)*rad;
 const slot=(i,dz=0,g=GO)=>({th:slotA(i),r:dz>.1?.265:RR,z:GRIPZ+dz,phi:slotA(i),tilt:0,g});
 const home=()=>({th:-124*rad,r:.29,z:.165,phi:56*rad,tilt:0,g:.0045});
 /* Endblick je Projekt: Kamera steht jedes Mal anders, die Tafel dreht sich ihr zu */
-const VIEW=[{a:-11,b:3,e:6,f:9},{a:27,b:14,e:12,f:8},{a:-2,b:-14,e:3.5,f:6},{a:17,b:30,e:14,f:10},{a:6,b:-9,e:5,f:9}];
+const VIEW=[{a:-11,b:3,e:6,f:9},{a:27,b:14,e:12,f:8},{a:-2,b:-14,e:3.5,f:6},{a:17,b:30,e:14,f:10},{a:6,b:-9,e:5,f:9}].map(v=>({a:v.a*SCHWENK.blick,b:v.b*SCHWENK.blick,e:7+(v.e-7)*SCHWENK.hoehe,f:7+(v.f-7)*SCHWENK.hoehe}));
 /* Fahrt je Wechsel: rel = Tafel zurückstellen, get = nächste greifen (Kamerawinkel, Höhe, Bildbreite in m) */
 const SHOT=[{get:{az:30,el:13,W:1.5,sx:.62}},{rel:{az:-34,el:8,W:1.45,sx:.6},get:{az:-54,el:19,W:1.6,sx:.56}},{rel:{az:44,el:30,W:1.6,sx:.58},get:{az:66,el:42,W:1.55,sx:.56}},{rel:{az:-26,el:5,W:1.5,sx:.6},get:{az:-42,el:7,W:1.4,sx:.58}},{rel:{az:74,el:12,W:1.55,sx:.58},get:{az:112,el:20,W:1.6,sx:.55}}],OUT={rel:{az:-38,el:27,W:1.8,sx:.55}};
 /* Gäste: Endblick reihum aus den drei Blicken, in denen die Körper frei über der Projektleiste stehen, Fahrt aus dem Platz im Regal – die Kamera steht schräg vor der Außenkante der Tafel. Zurückgestellt wird ein Gast aus dem Blick, aus dem er geholt wurde */
@@ -40,7 +43,7 @@ const PK=['th','r','z','phi','tilt','g'],CK=['tx','ty','tz','W','H','az','el','s
 let narrow=false;
 const cHero=()=>narrow?{tx:0,ty:.2,tz:0,W:1.12,H:.5,az:-8,el:15,sx:.5,sy:.7}:{tx:0,ty:.225,tz:0,W:2.3*clamp(1250/root.clientWidth,1,1.2),H:1.1,az:-10,el:9.5,sx:.795,sy:.555};
 const cShow=(j,k)=>{const p=show(j),v=VIEW[j],b={tx:Math.cos(p.th)*p.r,ty:.232,tz:-Math.sin(p.th)*p.r};return narrow?{...b,W:.44,H:.56,az:lerp(v.a,v.b,k)*.45,el:lerp(v.e,v.f,k),sx:.5,sy:.33}:{...b,W:1.1,H:.645,az:lerp(v.a,v.b,k),el:lerp(v.e,v.f,k),sx:.55,sy:.535}};
-const cGrip=(i,c)=>{const a=slotA(i);return{tx:Math.cos(a)*.17,ty:.25-c.el*.0012,tz:-Math.sin(a)*.17,W:narrow?c.W*.55:c.W,H:narrow?.8:c.W/1.745,az:c.az,el:c.el,sx:narrow?.5:c.sx,sy:narrow?.42:.52}};
+const cGrip=(i,c)=>{c={...c,az:c.az*SCHWENK.fahrt,el:10+(c.el-10)*SCHWENK.hoehe};const a=slotA(i);return{tx:Math.cos(a)*.17,ty:.25-c.el*.0012,tz:-Math.sin(a)*.17,W:narrow?c.W*.55:c.W,H:narrow?.8:c.W/1.745,az:c.az,el:c.el,sx:narrow?.5:c.sx,sy:narrow?.42:.52}};
 const cEnd=()=>narrow?{...cHero(),sy:.32}:{...cHero(),az:17,el:11,W:1.95,H:.98,sx:.625,sy:.47};
 
 /* ---------- Bahn: Stützpunkte → gleichmäßige Fahrt, Ecken weich verschliffen ---------- */
@@ -50,7 +53,7 @@ class Track{
   P(t,v){this.p.push([t,PK.map(k=>v[k])]);return this}C(t,v){this.c.push([t,CK.map(k=>v[k])]);return this}H(t,i,v){this.h.push([t,i,v]);return this}
   bake(){const n=Math.ceil(this.T/DT)+1,line=(K,m)=>{if(K.length<2)K=[K[0],[1e9,K[0][1]]];const o=new Float32Array(n*m);let j=0;for(let i=0;i<n;i++){const t=i*DT;while(j<K.length-2&&t>K[j+1][0])j++;const a=K[j],b=K[Math.min(j+1,K.length-1)],f=b[0]>a[0]?clamp((t-a[0])/(b[0]-a[0])):1;for(let q=0;q<m;q++)o[i*m+q]=lerp(a[1][q],b[1][q],f)}return o};
     const soft=(o,m,q,s)=>{const r=Math.ceil(s*3/DT),w=[];let S=0;for(let i=-r;i<=r;i++){const v=Math.exp(-.5*(i*DT/s)**2);w.push(v);S+=v}const src=new Float32Array(n);for(let i=0;i<n;i++)src[i]=o[i*m+q];for(let i=0;i<n;i++){let a=0;for(let k=-r;k<=r;k++)a+=src[clamp(i+k,0,n-1)]*w[k+r];o[i*m+q]=a/S}};
-    this.bp=line(this.p,6);if(!this.c.length)this.C(0,cHero());this.bc=line(this.c,9);for(let q=0;q<6;q++)soft(this.bp,6,q,q===5?.05:.15);for(let q=0;q<9;q++)soft(this.bc,9,q,.5);
+    this.bp=line(this.p,6);if(!this.c.length)this.C(0,cHero());this.bc=line(this.c,9);for(let q=0;q<6;q++)soft(this.bp,6,q,q===5?.05:.15);for(let q=0;q<9;q++)soft(this.bc,9,q,.85);
     // beim Schließen und Öffnen der Backen exakt am Platz, davor und danach weich
     for(const[th,,v]of this.h)if(v)for(let i=Math.max(0,Math.floor((th-.25)/DT));i<=Math.min(n-1,(th+.25)/DT);i++){const w=1-ss(.06,.24,Math.abs(i*DT-th));for(let q=0;q<5;q++)this.bp[i*6+q]=lerp(this.bp[i*6+q],v[PK[q]],w)}
     this.n=n;return this}
@@ -168,21 +171,20 @@ async function start(){
   if(!smooth||calm.matches){scrollTo({top:y,behavior:'instant'});s=toT(y);vs=0;play=null;wake();return}
   if(da){glide(y);return}
   const T=new Track(),cur={};PK.forEach((k,i)=>cur[k]=P[i]);const cc={};CK.forEach((k,i)=>cc[k]=K[i]);const a=held,auf=a<0?{...cur,g:GO}:cur;T.P(0,cur).P(.27,auf).C(0,cc).C(.05,cc).H(0,a);
-  let t=.27;const J=()=>Math.random()*2-1,vary=c=>c&&{...c,az:c.az+J()*16,el:clamp(c.el+J()*6,2,46),W:c.W*(1+J()*.08)},S0=schuss(IDX.indexOf(a),j); // jede Fahrt etwas anders
+  let t=.27;
   if(a<0&&cur.z<KZ)T.P(t+=.2+(.265-cur.z)/1.1,{...auf,z:.265,th:Math.min(cur.th,KA)});
-  if(a===IDX[j]){T.P(t+=1.1,show(j)).C(t,cShow(j,.5))}else t=exchange(T,t,a,IDX[j],cShow(j,.5),{rel:vary(S0.rel),get:vary(S0.get)},j);T.T=t+.5;T.P(T.T,show(j)).C(T.T,cShow(j,.5));T.bake();
-  play={T,t:0,j,geist:nx===IDX[j]?nx:-1,dur:T.T,from:zeigt[0],fv:zeigt[1],c0:Float32Array.from(K),d0:rest(T,P),v0:Pv.map(v=>v/1.75)};scrollTo({top:y,behavior:'instant'});s=toT(y);vs=0;wake()}
+  if(a===IDX[j]){T.P(t+=1.1,show(j)).C(t,cShow(j,.5))}else t=exchange(T,t,a,IDX[j],cShow(j,.5),schuss(IDX.indexOf(a),j),j);T.T=t+.5;T.P(T.T,show(j)).C(T.T,cShow(j,.5));T.bake();
+  play={T,t:0,j,geist:nx===IDX[j]?nx:-1,dur:T.T,from:zeigt[0],fv:zeigt[1],c0:Float32Array.from(K),d0:rest(T,P),v0:Pv.map(v=>v/DIREKT)};scrollTo({top:y,behavior:'instant'});s=toT(y);vs=0;wake()}
  const Pv=new Float32Array(6),Po=new Float32Array(6);let PoOk=false;
  // Abstand der geglätteten Bahn zur jetzigen Haltung am Start
  const rest=(T,p)=>{const a=new Float32Array(6);T.pose(0,a);return a.map((v,i)=>p[i]-v)};
  let gl=null;const cancel=()=>{gl=null};
- function glide(y,d){const y0=scrollY,D=y-y0;if(Math.abs(D)<2)return;gl={y0,D,t:0,d:d||clamp(.7+Math.abs(D)/H*2.1,.8,3.6)};wake()}
+ function glide(y,d){const y0=scrollY,D=y-y0;if(Math.abs(D)<2)return;gl={y0,D,t:0,d:d||clamp(1.05+Math.abs(D)/H*3.15,.8,5.5)};wake()}
  let idle=0;addEventListener('scroll',()=>{if(!gl){clearTimeout(idle);idle=setTimeout(settle,170)}wake()},{passive:true});
  let dir=1,yl=scrollY,touch=false;addEventListener('touchstart',()=>{touch=true;cancel();clearTimeout(idle)},{passive:true});addEventListener('touchend',()=>{touch=false;clearTimeout(idle);idle=setTimeout(settle,260)},{passive:true});
  for(const e of['wheel','keydown','pointerdown'])addEventListener(e,()=>{cancel();clearTimeout(idle);if(e==='wheel')idle=setTimeout(settle,190)},{passive:true});
  function settle(){if(touch||calm.matches||play||gl)return;const y=scrollY,hw=HALF*H;if(y<stops[0]-hw){if(y>scn.getBoundingClientRect().top+scrollY-H*.55&&dir>0)glide(stops[0]);return}
   for(let j=0;j<N-1;j++){const a=stops[j]+hw,b=stops[j+1]-hw;if(y>a&&y<b){const f=(y-a)/(b-a);glide(f>(dir>0?.12:.88)?stops[j+1]:stops[j]);return}}}
- const roll=()=>({a:(Math.random()<.5?-1:1)*(7+Math.random()*13),e:(Math.random()*2-1)*8,w:Math.random()*.16-.04,u:false}),jit=[...Array(N+1)].map(roll);let bank=0,azOld=null;
  let active=-1,cardV=0,heroU=0;
  /* ---------- Körper umsetzen: anklicken → greifen → an freier Stelle ablegen ---------- */
  const tcpW=new THREE.Vector3(),tcpV=new THREE.Vector3();let spurOn=false,task=null,carry=null,pulse=1,lastTask=-9,sweeps=PROJ.map(()=>({on:false,v:1})),heldOld=-1,ml=[0,.6,0],mlv=[0,0,0],over=false;
@@ -215,7 +217,7 @@ async function start(){
    if(h){an=true;h.t+=dt;if(h.t>0){const f=clamp(h.t/HT),b=clamp((h.t-HT)/.15),w=Math.sin(Math.PI*f);o.position.y=h.H*4*(f*(1-f)+.055*b*(1-b));tq.setFromAxisAngle(h.ax,h.a*w);o.quaternion.setFromAxisAngle(YA,lerp(h.y0,h.y1,ss(0,1,f))).premultiply(tq);
      hell=w*h.k;geister=ss(0,.3,f)*(1-ss(.68,.95,f))*.75*h.k;if(f>=1&&!h.l){h.l=true;l.u.uW.value=1-h.k*.98;kl('holz',i,h.k,ortX(o))}g.group.rotation.y=h.y1;if(b>=1)landed(o)}}
    const w=!h&&fall&&fall.o===o&&fall.v?fall:null,ort=w?w.p1:o.position;if(w){const n=clamp(o.position.y/.04);hell=n*.9;geister=n*.75*ss(0,.3,w.t);g.group.rotation.y=w.y}
-   l.u.uA.value=hell;if(l.u.uW.value<1){an=true;l.u.uW.value=Math.min(1,l.u.uW.value+dt/1.05)}l.m.visible=hell>.004||l.u.uW.value<1;if(l.m.visible){l.m.position.x=ort.x;l.m.position.z=ort.z;l.m.rotation.y=w?w.y:h?lerp(h.y0,h.y1,ss(0,1,clamp(h.t/HT))):o.rotation.y}
+   l.u.uA.value=hell;if(l.u.uW.value<1){an=true;l.u.uW.value=Math.min(1,l.u.uW.value+dt*TAKT/1.05)}l.m.visible=hell>.004||l.u.uW.value<1;if(l.m.visible){l.m.position.x=ort.x;l.m.position.z=ort.z;l.m.rotation.y=w?w.y:h?lerp(h.y0,h.y1,ss(0,1,clamp(h.t/HT))):o.rotation.y}
    g.u.uA.value=geister;g.group.visible=geister>.004;if(g.group.visible){g.group.position.set(ort.x,0,ort.z);g.u.uPx.value=SG.u.uPx.value}
    if(mir.visible){o.updateWorldMatrix(true,false);spiegel[i].matrix.copy(o.matrixWorld)}});return an}
  const ortX=o=>pvec.setFromMatrixPosition(o.matrixWorld).project(cam).x;
@@ -262,7 +264,7 @@ async function start(){
   const src=play?[play.T,play.t,play.dur]:task?[task.T,task.t,task.T.T]:hw<.5?[main,s,main.T]:null;let a=0;if(src){const[T,t,E]=src,n=SG.N,p=SG.pos.array,d=SG.dir.array;let len=0;for(let i=0;i<n;i++){T.pose(clamp(t+i/(n-1)*2.1,0,E),Q);const x=Math.cos(Q[0])*Q[1],z=-Math.sin(Q[0])*Q[1];for(const k of[0,3]){p[i*6+k]=x;p[i*6+k+1]=Q[2]+.0025;p[i*6+k+2]=z}}
    for(let i=0;i<n;i++){const a=Math.max(0,i-1)*6,b=Math.min(n-1,i+1)*6;for(let k=0;k<3;k++){const v=p[b+k]-p[a+k];d[i*6+k]=d[i*6+3+k]=v;len+=Math.abs(v)}}SG.pos.needsUpdate=SG.dir.needsUpdate=true;a=play||task?1:ss(.02,.35,Math.min(1,len))*(dw.some(w=>s>w[0]-.25&&s<w[1]+.1)?0:1)}
   const A=SG.u.uA;A.value=calm.matches?0:lerp(A.value,a*lerp(.62,.72,night),1-Math.exp(-dt*6));SG.line.visible=A.value>.01;SG.u.uPx.value=tf()/H;
-  PROJ.forEach((_,i)=>{const lit=i===held&&P[2]>.27&&Math.abs(P[0]-slotA(i))>1.3||hw>.5&&!task&&(hov===i||hov3===i)||nx===i||FADEN.blitz[i]>.45;if(lit&&!sweeps[i].on){sweeps[i]={on:true,v:0};if(FADEN.blitz[i]>.45)kl('funke',i,ortX(pans[0][i]))}else if(!lit&&sweeps[i].on)sweeps[i]={on:false,v:1};if(sweeps[i].on&&sweeps[i].v<1)sweeps[i].v=Math.min(1,sweeps[i].v+dt/1.3);pans[0][i].userData.im.userData.uS.value=sweeps[i].on&&!calm.matches?sweeps[i].v:-1});
+  PROJ.forEach((_,i)=>{const lit=i===held&&P[2]>.27&&Math.abs(P[0]-slotA(i))>1.3||hw>.5&&!task&&(hov===i||hov3===i)||nx===i||FADEN.blitz[i]>.45;if(lit&&!sweeps[i].on){sweeps[i]={on:true,v:0};if(FADEN.blitz[i]>.45)kl('funke',i,ortX(pans[0][i]))}else if(!lit&&sweeps[i].on)sweeps[i]={on:false,v:1};if(sweeps[i].on&&sweeps[i].v<1)sweeps[i].v=Math.min(1,sweeps[i].v+dt*TAKT/1.3);pans[0][i].userData.im.userData.uS.value=sweeps[i].on&&!calm.matches?sweeps[i].v:-1});
   tcpV.copy(tcpW);rigs[0].tcp.getWorldPosition(tcpW);tcpV.subVectors(tcpW,tcpV).divideScalar(Math.max(dt,.004));spurOn=!calm.matches&&SP.update(tcpW.x,tcpW.y,tcpW.z,dt);spur.visible=spurOn;SP.u.uPx.value=SG.u.uPx.value;
   const kq=1-Math.exp(-dt*(place?26:8)),kf=1-Math.exp(-dt*7);ziele.forEach(g=>{const a=g.u.uA;a.value=lerp(a.value,g.on&&hw>.4?1:0,kf);g.group.visible=a.value>.004;if(!g.group.visible||!g.to)return;g.u.uPx.value=SG.u.uPx.value;const p=g.group.position;p.x=lerp(p.x,g.to[0],kq);p.z=lerp(p.z,g.to[1],kq);g.group.rotation.y=lerp(g.group.rotation.y,g.to[2],kq)});
   {const a=lot.u.uA;a.value=lerp(a.value,lead&&!lead.rel?1:0,kf);lot.group.visible=a.value>.01;if(lot.group.visible)lot.set(tcpW,cam)}if(lead&&drag&&drag.grip)tipText(place3());
@@ -272,14 +274,17 @@ async function start(){
   const d=Math.hypot(Math.cos(gp[0])*gp[1]-Math.cos(P[0])*P[1],Math.sin(gp[0])*gp[1]-Math.sin(P[0])*P[1],gp[2]-P[2]),to=goal&&!calm.matches?hw*ss(.03,.1,d):0;ga=lerp(ga,to,1-Math.exp(-dt*(to>ga?6:7)));const on=ga>.012;geist.rig.root.visible=on;if(on){geist.rig.set(ik(gp[0],gp[1],gp[2],gp[3],gp[4],gq),gp[5]);geist.u.uA.value=ga}}
  const fig=v=>(v<0?'−':'')+Math.abs(v),place3=()=>`X ${fig(Math.round(Math.cos(P[0])*P[1]*1000))}  Y ${fig(Math.round(Math.sin(P[0])*P[1]*1000))}  Z ${fig(Math.round(P[2]*1000))} mm`;
  const leiste=$('.leiste'),lauf=$('.lauf'),bar=$('.bar');let dotX=0,kopf=0,tor=-1;const ray=new THREE.Raycaster(),nd=new THREE.Vector2(),pvec=new THREE.Vector3();
+ let weit=0; // größter Abstand zum Ziel seit dem letzten Stillstand
  function frame(dt){
   if(gl){gl.t+=dt;const f=clamp(gl.t/gl.d),e=.5-Math.cos(f*Math.PI)/2;scrollTo({top:gl.y0+gl.D*e,behavior:'instant'});if(f>=1)gl=null}
   const y=scrollY;if(Math.abs(y-yl)>1)dir=y>yl?1:-1;yl=y;
-  let to=tauch?s:toT(y);if(calm.matches){let b=0,bd=1e9;[0,...dw.map(d=>(d[0]+d[1])/2),main.T].forEach(v=>{if(Math.abs(v-to)<bd){bd=Math.abs(v-to);b=v}});s=b;vs=0}else[s,vs]=spring(s,vs,to,7,dt);
+  let to=tauch?s:toT(y);if(calm.matches){let b=0,bd=1e9;[0,...dw.map(d=>(d[0]+d[1])/2),main.T].forEach(v=>{if(Math.abs(v-to)<bd){bd=Math.abs(v-to);b=v}});s=b;vs=0}else{const s0=s,v0=vs;[s,vs]=spring(s,vs,to,6,dt);
+   // Tempolimit: starkes Drehen am Mausrad beschleunigt nichts. Ein Sprung über mehrere Projekte dauert so lange wie der über eines, sonst liefe die Szene ewig nach
+   weit=Math.abs(to-s)<.05?0:Math.max(weit,Math.abs(to-s));const x=Math.max(1,weit/9.5),m=VMAX*x;let v=clamp((s-s0)/Math.max(dt,.001),-m,m);if(v*v0>=0&&Math.abs(v)>Math.abs(v0))v=v0+clamp(v-v0,-ANFAHRT*x*dt,ANFAHRT*x*dt);if(Math.abs(v)<Math.abs(vs)||Math.abs(vs)>m){s=s0+v*dt;vs=v}}
   // Weitergescrollt: am nächsten Halt bekommt der Halt des Gastes sein eigenes Projekt zurück. Im Stand ändert das nichts am Bild, nur die Zeiten danach verschieben sich
   if(!play&&BEL.some((b,h)=>b!==h)){const g=BEL.findIndex((b,h)=>b!==h),w=dw.findIndex(d=>s>d[0]+.2&&s<d[1]-.2),ende=s>main.T-.3;if(s<.05||ende||w>=0&&w!==g){const o=()=>ende?main.T:w>=0?dw[w][0]:0,a=o();belege(-1);s+=o()-a;to=tauch?s:toT(y)}}
   const k=calm.matches?1:1-Math.exp(-dt*5);px=lerp(px,mx,k);py=lerp(py,my,k);
-  if(play){play.t+=dt*1.75;held=play.T.at(play.t,P,K);const f=ss(0,.6,play.t),g=ss(play.dur-.7,play.dur,play.t);main.at(s,P2,K2);for(let i=0;i<6;i++)P[i]=lerp(P[i]+play.d0[i]*(1-f)+play.v0[i]*play.t*Math.exp(-play.t/.13),P2[i],g);for(let i=0;i<9;i++)K[i]=lerp(lerp(play.c0[i],K[i],f),K2[i],g);if(play.t>=play.dur){play=null}}
+  if(play){play.t+=dt*DIREKT;held=play.T.at(play.t,P,K);const f=ss(0,.6,play.t),g=ss(play.dur-.7,play.dur,play.t);main.at(s,P2,K2);for(let i=0;i<6;i++)P[i]=lerp(P[i]+play.d0[i]*(1-f)+play.v0[i]*play.t*Math.exp(-play.t/.13),P2[i],g);for(let i=0;i<9;i++)K[i]=lerp(lerp(play.c0[i],K[i],f),K2[i],g);if(play.t>=play.dur){play=null}}
   else held=main.at(s,P,K);
   // Startbereich: Arm folgt Maus und berührter Kachel
   const hero0=play?0:1-ss(.05,1.1,s),hs=hwNow(),hz=play?0:Math.min(hs,hwAt(to)),aim=hs>.5?(hov>=0?hov:hov3):-1;
@@ -327,14 +332,13 @@ async function start(){
   if(held!==heldOld){if(vs||play){ping();kl(held>=0?'greifen':'ablegen',xs)}heldOld=held;maske.visible=held>=0;if(held>=0)pans[0][held].add(maske)}
   marks(dt,hw);const hu=hops(dt,hw);
   if(!drag){for(const i of[0,1]){orb[i]+=orbV[i]*dt;orbV[i]*=Math.exp(-dt*3.2)}const back=Math.exp(-dt*(Math.abs(vs)>.05||play?3.5:0));orb[0]*=back;orb[1]*=back}orb[0]=clamp(orb[0],-55,55);orb[1]=clamp(orb[1],-9,34);
-  // jede Durchfahrt weicht etwas ab: neu gewürfelt, sobald ein Projekt steht
-  let jz=0,je=0,jw=0,jf=0;if(!play&&!calm.matches)for(let j=0;j<=N;j++){const a=j?dw[j-1][1]:1.1,b=j<N?dw[j][0]:main.T-.4;if(s>a&&s<b){const w=Math.sin((s-a)/(b-a)*Math.PI)**2,c=jit[j];jz=c.a*w;je=c.e*w;jw=c.w*w;jf=FERN*ss(0,1.2,s-a)*ss(0,1.2,b-s);c.u=true}else if(jit[j].u)jit[j]=roll()}
-  K[5]+=jz;K[6]=Math.max(3.5,K[6]+je);K[3]*=1+jw;K[4]*=1+jw;
+  let jf=0;if(!play&&!calm.matches)for(let j=0;j<=N;j++){const a=j?dw[j-1][1]:1.1,b=j<N?dw[j][0]:main.T-.4;if(s>a&&s<b)jf=FERN*ss(0,1.2,s-a)*ss(0,1.2,b-s)}
+  K[6]=Math.max(3.5,K[6]);
   const asp=cam.aspect,Wr=root.clientWidth,weite=()=>Math.max(K[4],K[3]*Math.pow(Wr/cb.w,.55)/asp)/tf(),az=(K[5]+orb[0]+px*1.6+Math.sin(life*.21)*.5)*rad,el=(K[6]+orb[1]-py*1.1)*rad;
   // FERN nur, soweit hinter der Kamera Platz ist: 3,3 m um die Raummitte, ab 3,35 m öffnet sich die Wand (uCut)
   if(jf){const ce=Math.cos(el),z=K[2]-1.5,b=(K[0]*Math.sin(az)+z*Math.cos(az))*ce,q=b*b-ce*ce*(K[0]*K[0]+z*z-3.3*3.3),f=1+clamp((Math.sqrt(Math.max(0,q))-b)/(ce*ce*weite())-1,0,jf);K[3]*=f;K[4]*=f}
   const d=weite();
-  cam.position.set(K[0]+Math.sin(az)*Math.cos(el)*d,K[1]+Math.sin(el)*d,K[2]+Math.cos(az)*Math.cos(el)*d);cam.lookAt(K[0],K[1],K[2]);{const da=azOld===null||calm.matches?0:(az-azOld)/Math.max(dt,.004);azOld=az;bank=lerp(bank,clamp(da*.045,-.042,.042)*(1-hw),1-Math.exp(-dt*3));cam.rotateZ(bank)}
+  cam.position.set(K[0]+Math.sin(az)*Math.cos(el)*d,K[1]+Math.sin(el)*d,K[2]+Math.cos(az)*Math.cos(el)*d);cam.lookAt(K[0],K[1],K[2]);
   // Tempo der Kamera steuert Objektiv, Schärfe und Lichtspuren. Gemessen am Weg bei festem Objektiv, sonst schaukelt es sich auf; träge, damit es zwischen zwei Mausrad-Rasten nicht pumpt
   {const d0=d*tf()/(2*Math.tan(FOV*rad/2));zielP.set(K[0]+Math.sin(az)*Math.cos(el)*d0,K[1]+Math.sin(el)*d0,K[2]+Math.cos(az)*Math.cos(el)*d0);const v=kamAlt.y<-9||calm.matches?0:kamAlt.distanceTo(zielP)/Math.max(dt,.004)/d0;kamAlt.copy(zielP);const f=tauch?0:ss(.1,.5,v);tempo=lerp(tempo,f,1-Math.exp(-dt*(f>tempo?2.6:.95)));fahrt=lerp(fahrt,tempo,1-Math.exp(-dt*3));fov=calm.matches||tauch?lerp(FOV,fov,Math.exp(-dt*6)):FOV+WEIT*fahrt;cam.fov=fov}
   if(tauch)eintauchen(te,pr0);
@@ -346,9 +350,9 @@ async function start(){
   // Lichtstimmung folgt dem Projekt
   let m=0;if(play)m=play.t>play.dur*.42?play.j+1:Math.max(0,play.from+1);else for(let j=0;j<N;j++)if(s>(j?(dw[j-1][1]+dw[j][0])/2:dw[0][0]-2.4))m=BEL[j]+1;if(!play&&s>dw[N-1][1]+2.2)m=0;
   // Der neue Lichtton breitet sich als weiche Welle von der Karte über die Wand aus
-  if(mA<0||calm.matches){mA=mB=m;mp=1}else if(mp<1){mp=Math.min(1,mp+dt/1.9*(m!==mB?2.6:1));if(mp>=1)mA=mB}else if(m!==mB){mB=m;mp=0;kl('akkord',m);const c=cam.position,w=wallHit(c,pvec.set(tcpW.x-c.x,tcpW.y-c.y,tcpW.z-c.z).normalize());if(w)U.uO.value.set(w[0],clamp(w[1],.15,1.4))}
+  if(mA<0||calm.matches){mA=mB=m;mp=1}else if(mp<1){mp=Math.min(1,mp+dt/3.8*(m!==mB?2.6:1));if(mp>=1)mA=mB}else if(m!==mB){mB=m;mp=0;kl('akkord',m);const c=cam.position,w=wallHit(c,pvec.set(tcpW.x-c.x,tcpW.y-c.y,tcpW.z-c.z).normalize());if(w)U.uO.value.set(w[0],clamp(w[1],.15,1.4))}
   const nt=root.dataset.theme==='dark'?1:0;night=Math.abs(night-nt)<.003||calm.matches?nt:lerp(night,nt,1-Math.exp(-dt*5));paint();
-  cards(s);SCHILD.update({cam,dt,held,akt:nx>=0?nx:aim,night,calm:calm.matches,hoch:i=>slots[0][i].position.z+lift[i][0]});const endeV=ss(main.T-1.3,main.T-.3,s),hgAn=HG.update({tf:tf(),fahrt,nah:hovO||carry||lead||place||drag&&drag.body?1:drag&&drag.wend&&drag.moved?.8:hinten*.8,tauch:tauch&&{i:tauch.i,j:tauch.j,e:te},dt,t:life,P,held,mA,mB,mp,night,calm:calm.matches,narrow,start:hero0,leise:[leisteH/H,leiste.style.opacity*.96],karte:cardV,ende:endeV,s,vs,play,dw,BEL,IDX,aim,kach,kopf,tor,greift:carry||hovO,orb,px,py,cam,d,ml,ray:ray.ray,cb,W:Wr,unten:heroU,sicht:{tf:tf(),az:K[5],el:K[6],x:K[0],y:K[1],z:K[2],sx,sy,asp,d}});root.style.setProperty('--pe',ss(main.T-2.6,main.T-.5,s).toFixed(3));moveTip(dt);
+  cards(s);SCHILD.update({cam,dt,held,akt:nx>=0?nx:aim,night,calm:calm.matches,hoch:i=>slots[0][i].position.z+lift[i][0]});const endeV=ss(main.T-1.3,main.T-.3,s),hgAn=HG.update({echt:dt,tf:tf(),fahrt,nah:hovO||carry||lead||place||drag&&drag.body?1:drag&&drag.wend&&drag.moved?.8:hinten*.8,tauch:tauch&&{i:tauch.i,j:tauch.j,e:te},dt:dt*TAKT,t:life,P,held,mA,mB,mp,night,calm:calm.matches,narrow,start:hero0,leise:[leisteH/H,leiste.style.opacity*.96],karte:cardV,ende:endeV,s,vs,play,dw,BEL,IDX,aim,kach,kopf,tor,greift:carry||hovO,orb,px,py,cam,d,ml,ray:ray.ray,cb,W:Wr,unten:heroU,sicht:{tf:tf(),az:K[5],el:K[6],x:K[0],y:K[1],z:K[2],sx,sy,asp,d}});root.style.setProperty('--pe',ss(main.T-2.6,main.T-.5,s).toFixed(3));moveTip(dt);
   // Motoren: Tempo der Gelenke, Ort des Greifers im Bild
   if(tonAn){xs=pvec.copy(tcpW).project(cam).x;const neu=!qAlt.length;for(let i=0;i<6;i++){vj[i]=neu?0:clamp((q[i]-qAlt[i])/Math.max(dt,.004),-3,3);qAlt[i]=q[i]}kl('arm',vj,xs)}
   const da=endeV>.5&&!calm.matches,von=da?HG.ort('ablauf',torP.set(TOR(4)+.06,0,0)):null,fa=FADEN.tick(dt,da,HG.zeitImBild,von,(i,v)=>v.set(0,PH/2+.02,0).applyMatrix4(pans[0][i].matrixWorld),tf()/H);schritte(da&&von?FADEN.stand(HG.zeitImBild):null);rundfahrt(dt,pr0);
@@ -389,7 +393,7 @@ async function start(){
  function schritte(z){flowL.classList.toggle('an',!!z);if(z)flowL.style.setProperty('--pf',z.x.toFixed(4));const n=z?z.schritt:-1;if(n!==schrittAlt){schrittAlt=n;if(n>=0)kl('tor',n);flowP.forEach((l,i)=>l.toggleAttribute('data-an',i===n))}}
  // Unter Last ist der Zeitstempel des Bildes älter als das Aufwecken (gemessen bis 1,7 s): nie rückwärts rechnen, sonst laufen Federn und Kamera auseinander
  function tick(now){const raw=Math.max(0,now-last)/1000,dt=Math.min(.04,raw);last=now;
-  const awake=!calm.matches&&(now-lastIn<(filmAn?45000:16000)||tour||tauch);lifeV=lerp(lifeV,awake?1:0,1-Math.exp(-dt*1.5));life+=dt*lifeV;
+  const awake=!calm.matches&&(now-lastIn<(filmAn?45000:16000)||tour||tauch);lifeV=lerp(lifeV,awake?1:0,1-Math.exp(-dt*1.5));life+=dt*lifeV*LEBEN;
   auto(now);if(tauch)tauch.dt=dt;const more=frame(dt);HG.schritt(r,calm.matches);r.shadowMap.needsUpdate=true;r.render(scene,cam);
   if(raw<.2){slow+=raw;if(++cnt===50){if(slow/50>.0225&&tier<3){tier++;size()}slow=cnt=0}}
   if((more||lifeV>.02)&&!document.hidden)requestAnimationFrame(tick);else{running=false;slow=cnt=0;KINO.ruhe();kl('arm',[0,0,0,0,0,0],xs)}}
