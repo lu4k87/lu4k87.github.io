@@ -1,0 +1,305 @@
+/* Textspalte neben dem 3D-Bild (User 2026-12-25, Vorschau „Texte links: Anordnung Kapitel für Kapitel“): Text bleibt links, Kernsatz und Erklärung
+   stehen nebeneinander, Grafik, Tasten und Kacheln stehen mittig; die Technik-Kapitel lesen sich zeilenweise. Fließtext hat 1,5 Zeilenabstand.
+   Geräte: breit.css. Schmale Fenster behalten den Aufbau aus text.css. */
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
+  html.live {
+    /* ---------- Kopf ---------- */
+    .kap:not(#held, #kreis) h2 {
+      font-size: calc(var(--t-h2) * .9);
+      line-height: 1.12;
+    }
+    .kern, .rest {
+      line-height: 1.5;
+    }
+    .bau:not(.b-geraet, .b-szene) > .kk > .kern {
+      font-size: 1.06em;
+    }
+    #uebersicht .grund span {
+      max-width: calc(var(--ring) * .42); /* „Steuerungs-komponenten“ bleibt vom Ring weg */
+    }
+    @container (min-width: 34rem) {
+      .bau:not(.b-szene, .b-kreis) > .kk:has(> .kern + .rest) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 2rem;
+        > * {
+          grid-column: 1 / -1;
+        }
+        > .kern {
+          grid-column: 1;
+        }
+        > .rest {
+          grid-column: 2;
+        }
+        > .kern:has(+ .rest + .rest) {
+          grid-row: span 2;
+        }
+      }
+    }
+
+    /* ---------- Mittige Kacheln und Hinweise ---------- */
+    :is(.bau > .tipp, .unten > .tipp, .stapelfeld > .tipp) {
+      justify-content: center;
+      > span {
+        flex: 0 1 auto;
+      }
+    }
+    #uebersicht .tipp {
+      max-width: 33rem;
+      margin-inline: auto;
+    }
+    .zreihe {
+      gap: .5rem;
+      padding: 0;
+      border: 0;
+      li {
+        padding: .5rem .7rem;
+        border-radius: var(--radius-karte);
+        background: var(--hauch);
+      }
+    }
+    .sag .taste {
+      justify-content: center;
+      text-align: center;
+    }
+    .themen .taste {
+      padding-inline: .7rem;
+      white-space: nowrap;
+    }
+    .tore li {
+      text-align: center;
+    }
+
+    /* ---------- Einstieg und Kreislauf ---------- */
+    .vorschlag {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: .5rem;
+      > li > * {
+        display: grid;
+        justify-items: center;
+        gap: .4rem;
+        width: 100%;
+        padding: .8rem .5rem;
+        text-align: center;
+      }
+    }
+    .st-band button {
+      justify-items: center;
+      text-align: center;
+    }
+
+    /* ---------- Evaluierung und Schluss ---------- */
+    .tafeln li {
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      text-align: center;
+    }
+    .tafeln i {
+      justify-content: center;
+      width: 100%;
+    }
+    .tafeln p {
+      text-wrap: balance;
+    }
+    .seiten {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      a {
+        justify-content: center;
+        text-align: center;
+      }
+    }
+
+    /* ---------- Szenen: Kennzahlen als Kacheln ---------- */
+    .b-szene .zband {
+      gap: .5rem;
+      li:nth-child(n) {
+        padding: .8rem .6rem;
+        border: 0;
+        border-radius: var(--radius-karte);
+        background: color-mix(in srgb, var(--fg) 9%, transparent);
+        text-align: center;
+      }
+      b {
+        font-size: min(2.1rem, 1.9vw);
+        line-height: 1.25;
+      }
+    }
+
+    /* ---------- Technik: Gruppen und Oberflächen in Zeilen ---------- */
+    @container (min-width: 34rem) {
+      .schichten button {
+        grid-template-columns: 3rem 9.4rem minmax(0, 1fr);
+        gap: .6rem;
+      }
+      .schichten .mehr {
+        grid-column: 3;
+        line-height: 1.5;
+      }
+      .platten {
+        grid-template-columns: 6rem minmax(0, 1fr);
+      }
+    }
+  }
+}
+/* genug Höhe: kleinere Schrift, 1,5 Zeilenabstand überall, klare Abstände zwischen den Gruppen, Zeichen über den Kennzahlen */
+@media (min-width: 900px) and (min-height: 860px) and (min-aspect-ratio: 1/1) {
+  html.live {
+    .bau:not(.b-geraet) {
+      gap: clamp(.8rem, 2.4svh, 1.5rem);
+      font-size: max(.95rem, 14.5px);
+      line-height: 1.5;
+    }
+    .bau:not(.b-geraet, .b-szene) > .kk > .rest {
+      font-size: 1em;
+    }
+    .bau:not(.b-geraet) :is(.zreihe, .werte-k, .rad-z li, .nenn, .st-w) span {
+      line-height: 1.5;
+    }
+    .st-w {
+      justify-content: center;
+      padding: 1rem 1.2rem;
+      border-radius: var(--radius-karte);
+      background: var(--hauch);
+    }
+    .werte-k li {
+      grid-template-columns: minmax(0, 1fr);
+      > .mini {
+        grid-area: 1 / 1;
+        margin-inline: auto;
+      }
+      > div {
+        display: block;
+      }
+    }
+    .zreihe li:nth-child(n) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: .3rem;
+      justify-items: center;
+      padding: .75rem .6rem .85rem;
+      text-align: center;
+    }
+    .b-szene .zband span, .b-szene .ff dd, .wofuer, .apps button {
+      line-height: 1.5;
+    }
+    .rad-w {
+      --ring: min(46cqw, 18.5rem);
+    }
+    .rad7 {
+      --ring: min(44cqw, 18rem);
+    }
+    .rad6 {
+      --ring: min(44cqw, 18rem);
+    }
+    .rad-z {
+      --ring: min(43cqw, 17.5rem);
+    }
+    @container (min-width: 34rem) {
+      .psys.psys {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: .6rem;
+        .stapel {
+          display: grid;
+          border-bottom: 1px solid var(--linie);
+          > li {
+            display: grid;
+            grid-template-columns: 6.9rem minmax(0, 1fr);
+            align-items: center;
+            gap: .5rem;
+            padding-block: clamp(.2rem, .55svh, .4rem);
+            border-top: 1px solid var(--linie);
+          }
+          ul {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: .2rem;
+          }
+        }
+        .rolle {
+          padding: 0;
+          border: 0;
+          background: none;
+          font-size: 1em;
+          line-height: 1.35;
+        }
+        .an .rolle {
+          color: var(--akzent);
+        }
+        .wofuer {
+          grid-column: 1;
+        }
+      }
+      #stapel :is(.marke-t, .wofuer) {
+        min-height: clamp(2.5rem, 4.3svh, 3rem);
+        padding-block: .15rem;
+      }
+      #stapel .marke-t {
+        padding-inline: 0;
+      }
+      #stapel .name {
+        font-size: max(12px, .74rem);
+        letter-spacing: -.03em;
+      }
+      #hardware .psys {
+        grid-template-columns: minmax(0, 1fr);
+        .stapel ul {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        .wofuer {
+          grid-column: 1;
+        }
+      }
+      .apps {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+        border-bottom: 1px solid var(--linie);
+        li:nth-child(n) {
+          grid-column: 1;
+        }
+        button {
+          grid-template-columns: 1.6rem 12.5rem minmax(0, 1fr);
+          align-items: center;
+          gap: 1rem;
+          min-height: 0;
+          padding: .5rem;
+          border: 0;
+          border-top: 1px solid var(--linie);
+          border-radius: 0;
+          background: none;
+        }
+        button:hover {
+          background: var(--hauch);
+        }
+        button[aria-pressed="true"] {
+          background: color-mix(in srgb, var(--akzent) 15%, transparent);
+        }
+      }
+    }
+    #zwilling .b-geraet {
+      --ring: min(42cqw, 16.5rem);
+      gap: 1.5rem;
+      font-size: max(.95rem, 14.5px);
+    }
+  }
+}
+/* knapp genug Höhe (Laptop): Bausteine der Software flacher */
+@media (min-width: 900px) and (min-height: 860px) and (max-height: 1000px) and (min-aspect-ratio: 1/1) {
+  html.live #stapel {
+    .psys .stapel > li {
+      padding-block: .1rem;
+    }
+    .marke-t {
+      gap: .1rem;
+      min-height: 2.4rem;
+      padding-block: .05rem;
+    }
+    .name {
+      line-height: 1.1;
+    }
+    .marke-t .z {
+      width: 1.05rem;
+      height: 1.05rem;
+    }
+  }
+}
