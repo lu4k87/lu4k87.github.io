@@ -26,27 +26,41 @@ const umArm = (w, h, r) => ({
   c: [0.105 + Math.cos(w * rad) * Math.cos(h * rad) * r, Math.sin(w * rad) * Math.cos(h * rad) * r, 0.265 + Math.sin(h * rad) * r],
   t: [0.105, 0, 0.265], f: 27, b: 0.004
 });
-/** Weg der Greiferspitze: gerade Strecken bis p in s Sekunden, abgestimmt auf die Kamerafahrt (von der Seite hoch, von vorn quer).
- *  kipp = Neigung des Greifers nach x, y; ohne Angabe lehnt er sich mit zur Seite (lehn). So drehen alle sechs Gelenke. */
+/** Weg der Greiferspitze, eine Runde ohne Halt (User 2026-12-26: „noch freier“): erst gerade nach oben wie im Text, dann frei in weiten Bögen
+ *  auf beide Seiten, vor und zurück. p = Ort nach s Sekunden, v = Fahrt dort (m/s, sonst aus den Nachbarn), kipp = Neigung des Greifers nach x, y, w = seine Drehung.
+ *  Durchgerechnet: alle Gelenke in den Grenzen des xArm Lite 6 und unter 60 °/s, J5 nie gestreckt (sonst wirbeln J4 und J6),
+ *  kein Gelenk höher als 0,45 m (sonst ragt der Arm oben aus dem Bild). */
 const WEG = [
-  { p: [0.29, 0, 0.087], s: 4.8 },
-  { p: [0.29, 0, 0.315], s: 4.5 },
-  { p: [0.25, 0.2, 0.24], s: 4.5 },
-  { p: [0.25, -0.2, 0.24], s: 6.4 },
-  { p: [0.25, -0.2, 0.24], s: 3.6, kipp: [0.3, 0.2] }
+  { p: [0.29, 0, 0.09], s: 3.4, v: [0, 0, 0.066], kipp: [0, 0], w: 0 },
+  { p: [0.29, 0, 0.3], s: 3.5, v: [0, 0, 0.066], kipp: [0, 0], w: 0 },
+  { p: [0.239, 0.242, 0.24], s: 3.3, kipp: [0.67, 0.26], w: 0.38 },
+  { p: [0.059, 0.279, 0.22], s: 3.4, kipp: [-0.11, 0.66], w: 0.99 },
+  { p: [0.166, 0.131, 0.105], s: 3, kipp: [-0.03, 0.48], w: 0.64 },
+  { p: [0.389, -0.004, 0.293], s: 3.6, kipp: [-0.14, 0.17], w: 0.67 },
+  { p: [0.218, -0.176, 0.337], s: 3.8, kipp: [1.01, -0.64], w: 0.09 },
+  { p: [0.131, -0.32, 0.245], s: 2.7, kipp: [0.16, -0.49], w: -0.67 }
 ];
-const lehn = (y) => klemm(1.75 * y, -0.4, 0.4), RUNDE = WEG.reduce((s, w) => s + w.s, 0);
-for (const w of WEG) {
-  w.kipp ||= [0, lehn(w.p[1])];
-  w.p = new V(...w.p);
-}
-/** Stand t (s) auf dem Weg: i = Ziel der Strecke, k = Anteil darauf */
+const lehn = (y) => klemm(1.75 * y, -0.4, 0.4), RUNDE = WEG.reduce((s, w) => s + w.s, 0),
+  LAGE = WEG.map((w) => [...w.p, ...w.kipp, w.w]),
+  FAHRT = WEG.map(({ s, v }, i) => {
+    const a = LAGE.at(i - 1), j = (i + 1) % WEG.length;
+    return LAGE[i].map((_, n) => (n < 3 && v ? v[n] : (LAGE[j][n] - a[n]) / (s + WEG[j].s)));
+  });
+/** Lage zur Zeit t (s): [x, y, z, Neigung x, Neigung y, Drehung], überall ohne Knick und ohne Halt */
 const aufWeg = (t) => {
-  for (let i = 1; ; i = (i + 1) % WEG.length) {
-    if (t < WEG[i].s || !i) return { i, k: sanft(klemm(t / WEG[i].s)) };
-    t -= WEG[i].s;
-  }
+  let i = 1;
+  for (t %= RUNDE; t >= WEG[i].s; i = (i + 1) % WEG.length) t -= WEG[i].s;
+  const a = (i || WEG.length) - 1, s = WEG[i].s, k = t / s, k2 = k * k, k3 = k2 * k;
+  return LAGE[i].map((x, n) => (2 * k3 - 3 * k2 + 1) * LAGE[a][n] + (k3 - 2 * k2 + k) * s * FAHRT[a][n] + (3 * k2 - 2 * k3) * x + (k3 - k2) * s * FAHRT[i][n]);
 };
+/** derselbe Weg als Punkte im gleichen Abstand (halber Strich der Linie), dazu je Punkt die Zeit */
+const STRICH = 0.012, SPUR = [];
+for (let t = 0, l = 0, alt = new V(...aufWeg(0)), neu = new V(); t < RUNDE; t += 0.01) {
+  l += neu.set(...aufWeg(t)).distanceTo(alt);
+  alt.copy(neu);
+  if (l >= SPUR.length * STRICH / 2) SPUR.push({ t, p: neu.clone() });
+}
+if (SPUR.length % 2) SPUR.pop(); // gerade Zahl: Das Strichmuster läuft über das Ende der Runde weiter
 
 export const gelenke = {
   /* langsamer Bogen vorn um den Roboter herum: von seiner einen Seite zur anderen (User 2026-12-25) */
@@ -59,7 +73,7 @@ export const gelenke = {
     A.B.S.add(g);
     const F = A.F,
       f = farbe('akzent'),
-      lot = new Faden(2, { farbe: f, breite: 1.6, strich: 0.012, grundk: 0.75, scharf: true }),
+      lot = new Faden(64, { farbe: f, breite: 1.6, strich: STRICH, weich: 0.05, grundk: 0.75, scharf: true }),
       bogen = [],
       ganz = [],
       zeiger = [],
@@ -136,34 +150,30 @@ export const gelenke = {
       } else {
         if (auto) uhr = (uhr + d) % RUNDE;
         an = RUHIG ? 1 : Math.min(1, an + d / 1.6);
-        const { i, k } = aufWeg(uhr), a = WEG[(i || WEG.length) - 1], b = WEG[i], g = sanft(an);
-        L.p.lerpVectors(ab.p, tv.lerpVectors(a.p, b.p, k), g);
-        L.n = [0, 1].map((j) => misch(ab.n[j], misch(a.kipp[j], b.kipp[j], k), g));
-        L.w = misch(ab.w, 0, g);
+        const W = aufWeg(uhr), g = sanft(an);
+        L.p.lerpVectors(ab.p, tv.set(W[0], W[1], W[2]), g);
+        L.n = [misch(ab.n[0], W[3], g), misch(ab.n[1], W[4], g)];
+        L.w = misch(ab.w, W[5], g);
       }
       F.zw = L.w;
       return ikLage(L.p, achse.set(...L.n, -1).normalize(), q, L.w);
     };
-    /* gestrichelt: die Gerade, auf der die Spitze gerade fährt; beim Ziehen das Lot durch die Spitze */
-    let lotI = 1, lotK = 0;
+    /* gestrichelt: der Weg kurz hinter und vor der Spitze; beim Ziehen das Lot durch die Spitze */
+    let lotFrei = false, lotK = 0;
     const lotA = new V(), lotB = new V();
     const zeigeLot = (e, dt) => {
-      const i = frei ? -1 : aufWeg(uhr).i;
-      if (i !== lotI) {
+      const wechsel = frei !== lotFrei;
+      if (wechsel) {
         lotK = nach(lotK, 0, 9, dt);
-        if (lotK < 0.03) lotI = i;
-      }
-      if (lotI < 0) {
+        if (lotK < 0.03) lotFrei = frei;
+      } else lotK = nach(lotK, 1, 5, dt);
+      if (lotFrei) {
         lotA.copy(A.arm.spitze).setZ(0.05);
-        lotB.copy(lotA).setZ(0.38);
+        lot.setze([lotA, lotB.copy(lotA).setZ(0.38)]);
       } else {
-        const a = WEG[(lotI || WEG.length) - 1].p, b = WEG[lotI].p;
-        tv.subVectors(b, a).normalize().multiplyScalar(0.04);
-        lotA.copy(a).sub(tv);
-        lotB.copy(b).add(tv);
+        const j = SPUR.findLastIndex((x) => x.t <= uhr) & ~1; // nur ganze Striche weiterrücken, sonst wandert das Muster
+        lot.setze(Array.from({ length: 64 }, (_, n) => SPUR[(j - 16 + n + SPUR.length) % SPUR.length].p));
       }
-      if (i === lotI) lotK = nach(lotK, +(lotA.distanceTo(lotB) > 0.01), 5, dt);
-      lot.setze([lotA, lotB]);
       lot.U.uK.value = e * 0.8 * lotK;
     };
     A.griffe.neu({
