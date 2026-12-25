@@ -838,6 +838,21 @@ html.ruht .bau * {
   line-height: 1.35;
   text-wrap: balance;
 }
+@media (max-width: 600px) {
+  .zband {
+    display: grid;
+    grid-auto-columns: auto;
+    grid-auto-flow: column;
+    justify-content: space-between;
+  }
+  .zband li {
+    min-width: 0;
+    padding-inline: .8rem .4rem;
+  }
+  .zband b {
+    font-size: 1.35rem;
+  }
+}
 
 /* Architektur: Stapel aus sieben Platten neben den Zeilen */
 .platten {

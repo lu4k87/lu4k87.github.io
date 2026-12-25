@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Auftritt, PLATZ } from '../auftritt.js';
 import { Ablauf } from '../ablauf.js';
+import { START } from '../schablone.js';
 import { Faden, kreis } from '../faden.js';
 import { anGeraet, ladePosen } from '../hand.js';
 import { farbe, uni, PAL } from '../buehne.js';
@@ -11,7 +12,7 @@ import { vrFenster, gestenFenster } from '../einblick.js';
 import { MrBild, setzeMaske } from '../mrbild.js';
 import { ladeTouch, RUHEND } from '../touch.js';
 
-const MITTE = new V(0.28, 0.0, 0.12), NAH = [[0.325, -0.065, 0.2], [0.245, 0.07, 0.9]];
+const MITTE = new V(0.28, 0.0, 0.12), NAH = { blau: [0.325, -0.065, 0.2, 0] }; /* in Reichweite der Hand am Teller */
 /** Zug am Bildschirm → Weg im Raum: rechts/links quer zur Kamera, hoch/runter = Höhe; m je px in der Tiefe des Geräts */
 class Zug {
   constructor(A) {
@@ -89,10 +90,11 @@ export const vr = {
     { c: [1.72, -0.26, 0.64], t: [0.44, -0.29, 0.20], f: 34, b: 0.003, fo: 1.0 }
   ],
   ring: 2,
+  schablone: true,
   async bau(A, k) {
     const P = new Auftritt(A, 2),
       F = A.F,
-      B = new Ablauf(A, { orte: NAH, hoch: 0.17 }),
+      B = new Ablauf(A, { start: NAH, quer: true, hoch: 0.17 }),
       O = await ladePosen(A.basis),
       Q = new THREE.Group(),
       C = new THREE.Group(),
@@ -208,7 +210,7 @@ export const vr = {
     return {
       gruppe: P.g,
       fuehrt: true,
-      teile: B.teile,
+      teile: B.satz,
       an: () => {
         B.an();
       },
@@ -254,7 +256,7 @@ export const vr = {
           let ein = null;
           if (halt) {
             A.beruehrt();
-            F.folge(F.klemme(tv.copy(z.ziel())), F.zw);
+            B.folge(tv.copy(z.ziel()), F.zw, dt, null, z.r);
           } else if (tast) {
             const a = A.regie.pose.w + Math.PI;
             ein = tv.set(Math.sin(a) * tast[0], -Math.cos(a) * tast[0], tast[1]).multiplyScalar(0.12);
@@ -439,9 +441,10 @@ export const mr = {
     { c: [0.63, -1.96, 0.88], t: [0.125, 0.0, 0.165], f: 27, b: 0.0, fo: 2.1 }
   ],
   ring: 3,
+  schablone: true,
   ruhe: 0.28,
   async bau(A, k) {
-    const P = new Auftritt(A, 3), F = A.F, B = new Ablauf(A), G = new THREE.Group(), O = new THREE.Group();
+    const P = new Auftritt(A, 3), F = A.F, B = new Ablauf(A, { start: { blau: START.blau } }), G = new THREE.Group(), O = new THREE.Group();
     A.B.S.add(G);
     A.B.dinge.add(O);
     const m = await P.lade('ml2', { in: O });
@@ -457,7 +460,7 @@ export const mr = {
     m.add(glas);
     let regler = +k.el.querySelector('[data-regler]').value / 100; /* die Brille ist entweder davor oder am Auge: dazwischen läuft das Aufsetzen als Bewegung ab, nie als Standbild */
     const weg = (r) => (r < 0.74 ? r / 0.74 * 0.67 : misch(0.96, 1, (r - 0.74) / 0.26));
-    let zeigt = weg(regler);
+    let zeigt = weg(regler), davor = false; /* davor: Der Besucher hat die Brille selbst bewegt */
     const ZF = { k: zeigt };
     // Einblendungen der echten Oberfläche; sichtbar nur, wo ein Glas davor liegt
     setzeMaske(maskiere);
@@ -488,11 +491,13 @@ export const mr = {
     return {
       gruppe: G,
       fuehrt: true,
-      teile: { ...B.teile, rot: [0.36, 0.05, 0.5], gruen: [0.19, 0.31, 0] },
+      teile: B.satz,
       an: () => B.an(),
       regler: (v) => {
         regler = v;
+        davor = true;
       },
+      mit: () => davor && regler > 0.6,
       bild({ e, aktiv, dt }) {
         P.zeige(stufe(e, 0.1, 0.8));
         const an = e > 0.004;
@@ -603,11 +608,12 @@ export const geste = {
     { c: [1.70, -0.32, 0.60], t: [0.44, -0.33, 0.18], f: 34, b: 0.003, fo: 1.0 }
   ],
   ring: 4,
+  schablone: true,
   ohneDreh: true,
   async bau(A, k) {
     const P = new Auftritt(A, 4),
       F = A.F,
-      B = new Ablauf(A, { orte: NAH }),
+      B = new Ablauf(A, { start: NAH, quer: true }),
       O = await ladePosen(A.basis),
       [m, H] = await Promise.all([P.lade('leap', { mass: 1.35, ort: [0, 0, 0.004], dreh: [0, 0, 55 * rad] }), hand(A)]);
     void O;
@@ -663,7 +669,7 @@ export const geste = {
     return {
       gruppe: P.g,
       fuehrt: true,
-      teile: B.teile,
+      teile: B.satz,
       an: () => B.an(),
       aus: () => {
         stop();
@@ -687,7 +693,7 @@ export const geste = {
           let ein = null;
           if (halt) {
             A.beruehrt();
-            F.folge(F.klemme(tv.copy(z.ziel())), F.zw);
+            B.folge(tv.copy(z.ziel()), F.zw, dt, null, z.r);
           } else if (tast) {
             const a = A.regie.pose.w + Math.PI;
             ein = tv.set(Math.sin(a) * tast[0], -Math.cos(a) * tast[0], tast[1]).multiplyScalar(0.12);

@@ -144,7 +144,7 @@ export const vla = {
       if (bild) s.setze(auf + bild);
       zust();
     };
-    const los = async () => {
+    const los = async (taste) => {
       if (ph !== 'b') return;
       const l = ++lauf, ok = () => l === lauf;
       A.fluss.puls();
@@ -168,6 +168,7 @@ export const vla = {
       if (!await F.fahre([{ p: HEIM, w: 0, tempo: 0.3 }]) || !ok()) return;
       schritt = 9;
       setzePh('f', 'f');
+      if (taste) A.auftrag.gut(k);
     };
     /* „No, change it“: der Satz steht wieder im Eingabefeld · „Abort“: die Fahrt hält an */
     const ab = () => {
@@ -271,6 +272,7 @@ export const touch = {
     { c: [1.71, -0.52, 0.73], t: [0.47, -0.320, 0.21], f: 35, b: 0.003, fo: 1.11 }
   ],
   ring: 9,
+  schablone: true,
   async bau(A, k) {
     const P = new Auftritt(A, 9),
       F = A.F,
@@ -345,7 +347,7 @@ export const touch = {
     return {
       gruppe: P.g,
       fuehrt: true,
-      teile: B.teile,
+      teile: B.satz,
       an: () => B.an(),
       halt: (id, an) => HT.setze(id, an),
       tu: {
@@ -440,11 +442,12 @@ export const remote = {
     { c: [1.96, -0.31, 0.67], t: [0.73, -0.235, 0.105], f: 35, b: 0.002, fo: 1.15 }
   ],
   ring: 10,
+  schablone: true,
   ruhe: 0.8,
   async bau(A, k) {
     const P = new Auftritt(A, 10),
       F = A.F,
-      B = new Ablauf(A, { tempo: 0.12 }),
+      B = new Ablauf(A, { tempo: 0.17 }),
       L = await laptop(
         A,
         P,
@@ -487,7 +490,7 @@ export const remote = {
       h = new V(),
       zp = new V(0, -0.0036, 0.10),
       hm = new V();
-    let ph = 'a', pt = 0, tok = 0, riss = 0, halt = 0;
+    let ph = 'a', pt = 0, tok = 0, riss = 0, halt = 0, eigen = false; /* eigen: Der Besucher hat die Übergabe erlaubt */
     const sagt = A.schilder.neu({
       kap: k,
       text: ['Halt nach 0,4&nbsp;s', 'Stopped after 0.4&nbsp;s'],
@@ -552,8 +555,10 @@ export const remote = {
           geh('b', 'b');
         }
       },
-      erlauben() {
-        if (ph === 'b') geh('c', 'c');
+      erlauben(taste) {
+        if (ph !== 'b') return;
+        eigen = !!taste;
+        geh('c', 'c');
       },
       trennen() {
         if (ph === 'c') {
@@ -565,7 +570,7 @@ export const remote = {
     return {
       gruppe: P.g,
       fuehrt: true,
-      teile: B.teile,
+      teile: B.satz,
       an: () => {
         B.an();
         s.setze('a', true);
@@ -577,6 +582,7 @@ export const remote = {
         F.faktor = 1;
       },
       tu,
+      mit: () => eigen,
       bild({ e, aktiv, dt, t }) {
         P.zeige(stufe(e, 0.1, 0.7));
         PW.zeige(stufe(e, 0.3, 0.9));
@@ -599,7 +605,7 @@ export const remote = {
           if (auto) {
             if (ph === 'a' && pt > 1.8) tu.anfragen();
             else if (ph === 'b' && pt > 2.0) tu.erlauben();
-            else if (ph === 'c' && pt > 7.5) tu.trennen();
+            else if (ph === 'c' && pt > 7.5 && !(eigen && A.schablone.fehlt().length)) tu.trennen(); /* erlaubt der Besucher, darf der Laptop erst fertig einsetzen */
           }
           if (ph === 'r' && pt > 0.4 && !halt) {
             F.abbruch();

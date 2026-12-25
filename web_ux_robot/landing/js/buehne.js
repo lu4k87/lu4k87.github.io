@@ -78,7 +78,7 @@ export const uni = {
   uDa: { value: 1e3 }
 };
 /** Bühne gibt den Raum frei: innerhalb uWeg (Szene wächst) und außerhalb uDa (Bühne kehrt zurück) wird nichts gezeichnet */
-const LOCH = (v) => `{ float rw=length(${v}); if(rw<uWeg||rw>uDa) discard; }`;
+export const LOCH = (v) => `{ float rw=length(${v}); if(rw<uWeg||rw>uDa) discard; }`;
 export const HIMMEL = `uniform vec3 uGrund,uSchein,uScheinRicht; uniform float uHell; vec3 himmel(vec3 d){ float h=clamp(d.z,-1.,1.); float k=pow(max(dot(normalize(d+vec3(0,0,.02)),uScheinRicht),0.),5.); float s=exp(-abs(h-.03)*5.5)*k; return mix(uGrund*(1.-.35*smoothstep(.0,.9,h)*(1.-uHell)),uSchein,s*mix(.95,.8,uHell)); }`;
 
 const mische = () => {
@@ -129,7 +129,7 @@ const nk = (p) => {
   return p;
 };
 /** Gravur in Polarkoordinaten: Teilstriche + Kreise, kantenglatt aus fwidth; uGravur = Strichplan je Fläche */
-function metall(o, muster) {
+export function metall(o, muster) {
   const m = new THREE.MeshPhysicalMaterial({
     color: farbe(o.f || 'metall'),
     metalness: 0.92,

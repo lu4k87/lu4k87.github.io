@@ -86,6 +86,7 @@ export const ui = {
     { c: [1.76, -0.33, 0.70], t: [0.54, -0.35, 0.16], f: 33, b: 0.003, fo: 1.10 }
   ],
   ring: 0,
+  schablone: true,
   async bau(A, k) {
     const P = new Auftritt(A, 0),
       F = A.F,
@@ -128,7 +129,7 @@ export const ui = {
       ...s.lupe(k, [0.614, 0.356]),
       gruppe: P.g,
       fuehrt: true,
-      teile: B.teile,
+      teile: B.satz,
       an: () => B.an(),
       halt: (id, an) => H.setze(id, an),
       tu: T.tu,
@@ -147,7 +148,7 @@ export const ui = {
           const w = H.wert();
           if (w && !F.stopp) T.ende();
           /* ohne Besucher wechseln sich Maus und Tastatur ab */
-          else if (!w && !T.dran && A.selbst(3.2) && !F.plan && !F.stopp) {
+          else if (!w && !T.dran && !F.teil && A.selbst(B.geduld()) && !F.plan && !F.stopp) {
             bis -= dt;
             if (bis < 0) {
               bis = 9;
@@ -201,6 +202,7 @@ export const pad = {
     { c: [1.62, -0.28, 0.58], t: [0.40, -0.27, 0.22], f: 34, b: 0.004, fo: 0.90 }
   ],
   ring: 1,
+  schablone: true,
   async bau(A, k) {
     const P = new Auftritt(A, 1),
       F = A.F,
@@ -298,7 +300,7 @@ export const pad = {
     return {
       gruppe: P.g,
       fuehrt: true,
-      teile: B.teile,
+      teile: B.satz,
       an: () => B.an(),
       halt: (id, an) => {
         faehrt = an ? new V().setComponent('xyz'.indexOf(id[0]), id[1] === '+' ? 1 : -1) : null;

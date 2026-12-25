@@ -216,6 +216,18 @@
   .leiste a:active i {
     background: var(--akzent);
   }
+  /* Auftrag in diesem Kapitel geschafft (js/auftrag.js) */
+  .leiste a.gut::before {
+    content: "";
+    position: absolute;
+    bottom: calc(100% - .5rem);
+    left: 50%;
+    width: .6rem;
+    height: .6rem;
+    margin-left: -.3rem;
+    border-radius: 50%;
+    background: var(--akzent);
+  }
   .leiste a:focus-visible {
     outline: 2px solid var(--akzent);
     outline-offset: -1px;

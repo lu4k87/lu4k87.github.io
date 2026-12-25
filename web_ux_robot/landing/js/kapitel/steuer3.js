@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Auftritt } from '../auftritt.js';
 import { Ablauf } from '../ablauf.js';
+import { SITZ, START } from '../schablone.js';
 import { Schirm, zahlenfeld } from '../schirm.js';
 import { Faden, kreis } from '../faden.js';
 import { farbe, uni } from '../buehne.js';
@@ -18,7 +19,6 @@ export const SAGT = {
   s_schnell: ['„Schneller“', '“Faster”', 'Speed: faster'],
   s_aus: ['„Not-Aus“', '“Emergency stop”', 'E-Stop']
 };
-const HEIM = { blau: [0.30, -0.14, 0.2], rot: [0.345, 0.05, 0.5], gruen: [0.24, 0.20, 0] };
 export const sprache = {
   schmal: 1.05,
   kamera: [
@@ -26,6 +26,7 @@ export const sprache = {
     { c: [1.72, -0.36, 0.60], t: [0.42, -0.31, 0.19], f: 34, b: 0.003, fo: 1.05 }
   ],
   ring: 5,
+  schablone: true,
   haeltStopp: false,
   async bau(A, k) {
     const P = new Auftritt(A, 5),
@@ -90,18 +91,26 @@ export const sprache = {
       if (hoerbar) ton.still();
       const laut = hoerbar && ton.wecke() && (ton.spiel('klick', { laut: 0.8 }), ton.spiel((istEn() ? 'en_' : 'de_') + KLANG[n][0], { nach: 0.22, sprache: true, laut: 1.3 }));
       /* mit Ton laufen Wörter, Pegel und Befehl im Takt der Stimme */
-      L = { n, t: 0, w, D: laut ? 0.24 + laut : 0.34 + w * 0.26, je: laut ? laut * 0.86 / w : 0.26, laut: !!laut, en: istEn() };
+      L = { n, eigen: !!hoerbar, t: 0, w, D: laut ? 0.24 + laut : 0.34 + w * 0.26, je: laut ? laut * 0.86 / w : 0.26, laut: !!laut, en: istEn() };
       satz.setze(t);
       satz.bis(0);
       bef.setze(SAGT[n][2]);
       bef.bis(0);
+    };
+    /** Teil aus der Hand löst sich auf und steckt wieder in seinem Ausschnitt */
+    const zurueck = () => {
+      const x = F.teil;
+      if (!x) return;
+      F.loese();
+      x.nach(...SITZ[A.schablone.name.get(x)]);
     };
     const tue = {
       s_start: () => {
         F.faktor = 1;
         return B.heim();
       },
-      s_zu: () => (F.teil ? null : B.hole()),
+      /* alle Teile sitzen in ihren Ausschnitten: Der Greifer holt eines heraus */
+      s_zu: (eigen) => (F.teil ? null : B.hole().then((ok) => ok && eigen && A.auftrag.gut(k))),
       s_schnell: () => {
         F.faktor = 1.9;
         return F.fahre([
@@ -128,7 +137,7 @@ export const sprache = {
     return {
       gruppe: P.g,
       fuehrt: true,
-      teile: HEIM,
+      teile: SITZ,
       an: () => {
         B.an();
         reihe = 0;
@@ -159,18 +168,10 @@ export const sprache = {
             if (warte < 0) {
               start(['s_start', 's_scan', 's_zu', 's_schnell'][reihe++ % 4]);
               warte = 1.1;
-              if (reihe % 4 === 0 && F.teil) {
-                const x = F.teil;
-                F.loese();
-                x.nach(...HEIM[Object.keys(A.teile).find((n) => A.teile[n] === x)]);
-              }
+              if (reihe % 4 === 0) zurueck();
             }
           }
-          if (!L && F.teil && reihe % 4 === 1 && A.selbst(4) && !F.plan) {
-            const x = F.teil;
-            F.loese();
-            x.nach(...HEIM[Object.keys(A.teile).find((n) => A.teile[n] === x)]);
-          }
+          if (!L && reihe % 4 === 1 && A.selbst(4) && !F.plan) zurueck();
         }
         const st = F.stopp;
         if (st + '' + istEn() !== ausAlt) {
@@ -193,7 +194,7 @@ export const sprache = {
           bef.k = nach(bef.k, L.ab ? 1 : 0, 16, dt);
           if (L.ab && !L.los && L.t > L.D + 0.5) {
             L.los = true;
-            if (L.n !== 's_aus') tue[L.n]?.();
+            if (L.n !== 's_aus') tue[L.n]?.(L.eigen);
             if (L.laut) {
               if (KLANG[L.n][1]) ton.spiel(KLANG[L.n][1], { laut: 0.8 });
               faehrt = 1;
@@ -303,7 +304,6 @@ export const sprache = {
 
 /** gesprochene Rückfrage je Objekt: „Do you want to grasp object: blue cube?“ (m/ton/) */
 const FRAGE = { blau: 'frage_blau', rot: 'frage_rot', gruen: 'frage_gruen' };
-const PLAETZE = [[0.315, -0.15, 0.2], [0.35, 0.045, 0.5], [0.255, 0.215, 0], [0.15, -0.29, 0.35]];
 export const blick = {
   zeiger: true,
   schmal: 1.1,
@@ -315,6 +315,7 @@ export const blick = {
     { c: [1.56, 0.02, 0.60], t: [0.40, -0.14, 0.15], f: 36, b: 0.002, fo: 1.15 }
   ],
   ring: 6,
+  schablone: true,
   async bau(A, k) {
     const P = new Auftritt(A, 6), F = A.F, B = new Ablauf(A, { frei: true }), O = new THREE.Group();
     P.innen.add(O);
@@ -337,9 +338,7 @@ export const blick = {
     ton.lade(A.basis, ['klick', ...Object.values(FRAGE)]);
     tonTaste(k);
     let ziel = null, zeit = 0, fr = null, frT = 0, lenk = -9, plan = 0, planT = 0, wunsch = null, nk = null;
-    const belegt = { blau: 0, rot: 1, gruen: 2 },
-      schau = [[0.36, -0.05], 'gruen', [0.22, 0.05], 'rot', 'blau'],
-      frei = () => [0, 1, 2, 3].find((i) => !Object.values(belegt).includes(i));
+    const schau = [[0.36, -0.05], 'gruen', [0.22, 0.05], 'rot', 'blau'];
     let eigen = false;
     const stell = (n, e) => {
       if (n !== fr || !n) for (const x in FRAGE) ton.still(FRAGE[x]);
@@ -352,18 +351,18 @@ export const blick = {
       k.frage = frage;
       k.hol = eigen ? frage : null;
       if (n) wort.textContent = NAMEN[n];
-    }, ja = async () => {
-      const n = fr;
+    }, ja = async (taste) => {
+      const n = fr, S = A.schablone;
       if (!n || F.teil) return;
       stell(null);
       zeit = 0;
-      const z = frei();
-      if (await B.hole(A.teile[n])) {
-        belegt[n] = z;
-        await B.lege(PLAETZE[z]);
-      }
+      S.vor = !taste;
+      /* vom Start in den Ausschnitt, ein eingesetztes Teil wieder zurück */
+      const wohin = S.sitzt(n) ? START[n] : SITZ[n];
+      if (await B.hole(A.teile[n])) await B.lege(wohin);
+      S.vor = true;
       wunsch = null;
-      planT = 0.6;
+      planT = S.fehlt().length ? 0.6 : 3;
     };
     const tipp = () => ton.wecke() && ton.spiel('klick', { laut: 0.8 });
     const nein = () => {
@@ -413,10 +412,9 @@ export const blick = {
     return {
       gruppe: P.g,
       fuehrt: true,
-      teile: { blau: PLAETZE[0], rot: PLAETZE[1], gruen: PLAETZE[2] },
+      teile: START,
       an: () => {
         B.an();
-        Object.assign(belegt, { blau: 0, rot: 1, gruen: 2 });
         stell(null);
         zeit = 0;
         plan = 0;
@@ -473,7 +471,10 @@ export const blick = {
           } else if (!fr) {
             planT -= dt;
             if (planT < 0) {
-              const s = schau[plan++ % schau.length];
+              const S = A.schablone, offen = S.fehlt().length;
+              if (!offen) S.zurueck(START);
+              let s;
+              do s = schau[plan++ % schau.length]; while (offen && S.sitzt(s)); // eingesetzte Teile sind erledigt
               nk = typeof s === 'string' ? s : null;
               if (!nk) Z.set(s[0], s[1], 0.005);
               planT = nk ? (plan % schau.length === 0 || plan % 3 === 1 ? 2.6 : 0.65) : 0.5;
@@ -569,10 +570,11 @@ export const gazeui = {
     { c: [1.78, -0.62, 0.62], t: [0.58, -0.355, 0.175], f: 32, b: 0.002 }
   ],
   ring: 7,
+  schablone: true,
   async bau(A, k) {
     const P = new Auftritt(A, 7),
       F = A.F,
-      B = new Ablauf(A, { frei: true }),
+      B = new Ablauf(A, { frei: true, start: { blau: START.blau } }),
       mo = await P.lade('monitor', { mass: 0.66 }),
       O = new THREE.Group();
     /* schräg zur Kamera: So steht die Brille genau auf der Achse vor der Bildmitte und verdeckt den Bildschirm trotzdem nicht */
@@ -629,8 +631,16 @@ export const gazeui = {
       bogen = new Faden(48, { farbe: farbe('safe'), breite: 4 });
     A.B.S.add(ring, bogen);
     const g = [790, 500], z = [790, 500], G = new V(), ex = new V(), ez = new V(), h = new V(), v = new V();
-    let feld = null, zeit = 0, lenk = -9, taste = null, i = 0, planT = 0.3, war = null, still = 0;
-    const WEG = ['fwd', 'left', 'down', 'right', 'back', 'up'];
+    let feld = null, zeit = 0, lenk = -9, taste = null, i = 0, planT = 0.3, plan = null, war = null, still = 0;
+    const S = A.schablone;
+    /** Vorführung: Welches Feld bringt die Spitze zur nächsten Station? Erst anheben, dann quer, zuletzt senken. Ein Feld gilt, bis seine Achse stimmt */
+    const naechstesFeld = () => {
+      const q = A.auftrag.ziel();
+      if (!q) return null;
+      const x = q.x - F.ziel.x, y = q.y - F.ziel.y, w = Math.hypot(x, y), rest = { fwd: x, back: -x, left: y, right: -y, up: w > 0.03 ? 0.11 - F.ziel.z : -1 };
+      if (plan && rest[plan] > 0.006) return plan;
+      return rest.up > 0.015 ? 'up' : w < 0.014 ? 'down' : ['fwd', 'back', 'left', 'right'].sort((a, b) => rest[b] - rest[a])[0];
+    };
     const unter = (x, y) => {
       for (const n in RF) {
         const r = RF[n];
@@ -650,7 +660,7 @@ export const gazeui = {
     return {
       gruppe: P.g,
       fuehrt: true,
-      teile: { blau: [0.31, -0.14, 0.2], gruen: [0.24, 0.2] },
+      teile: B.satz,
       halt: (id, an) => {
         taste = an ? { 'x+': 'fwd', 'x-': 'back', 'y+': 'left', 'y-': 'right', 'z+': 'up', 'z-': 'down' }[id] : null;
         lenk = A.zeit;
@@ -659,6 +669,7 @@ export const gazeui = {
         B.an();
         zeit = 0;
         i = 0;
+        plan = null;
         planT = 0.4;
       },
       aus: () => {
@@ -682,23 +693,29 @@ export const gazeui = {
           if (tr) lenk = A.zeit;
           if (taste) [z[0], z[1]] = mitte(taste);
           else if (tr) [z[0], z[1]] = tr;
-          else if (A.zeit - lenk > 2) {
+          else if (A.zeit - lenk > (B.half ? B.geduld() : 2)) {
+            B.half = false;
+            S.vor = true;
             planT -= dt;
-            if (planT < 0) {
-              const n = i % 2 ? null : WEG[(i / 2) % WEG.length];
+            const n = naechstesFeld();
+            if (plan && n !== plan) {
+              /* Ziel erreicht: Der Blick wandert zurück ins Bild, der Arm hält */
+              plan = null;
+              planT = S.fehlt().length ? 0.55 : 2.8;
+              z[0] = 700 + (++i * 53) % 190;
+              z[1] = 420 + (i * 37) % 130;
+            } else if (planT < 0 && !plan) {
               if (n) {
-                const q = mitte(n);
+                const q = mitte(plan = n);
                 z[0] = q[0] + 12;
                 z[1] = q[1] - 6;
-                planT = 2.7;
               } else {
-                z[0] = 700 + (i * 53) % 190;
-                z[1] = 420 + (i * 37) % 130;
-                planT = 0.55;
+                if (!S.fehlt().length) S.zurueck(B.start);
+                planT = 1;
               }
-              i++;
             }
           } else if (lenk > 0) {
+            plan = null;
             z[0] = 790;
             z[1] = 500;
           } /* Blick verlässt das Feld: sofort Halt */
@@ -727,13 +744,12 @@ export const gazeui = {
             if (r[2] || r[3] || r[4]) {
               ein = v.set(r[2], r[3], r[4]).normalize().multiplyScalar(0.075);
               const w = F.ziel;
-              if ((r[4] < 0 && w.z < 0.075) || Math.hypot(w.x + ein.x * 0.1, w.y + ein.y * 0.1) > 0.40 ||
-                (r[2] < 0 && w.x < 0.17))
+              if (Math.hypot(w.x + ein.x * 0.1, w.y + ein.y * 0.1) > 0.40 || (r[2] < 0 && w.x < 0.17))
                 ein = null;
             }
             dw = (r[5] || 0) * 0.5;
           }
-          B.schritt(dt, ein, dw);
+          B.schritt(dt, ein, dw, !(A.zeit - lenk < 2));
           still = Math.max(0, still - dt);
         }
         O.updateWorldMatrix(true, true);

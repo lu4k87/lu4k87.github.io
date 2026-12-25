@@ -90,6 +90,25 @@ const schleife = (Z, P, zeit, dt) => {
     v: P.v.map((x, j) => f('v' + j, x))
   };
 };
+/** Standort der Kamera einer Lage (m, Welt) */
+const standort = (P) => [P.t[0] + Math.cos(P.w) * P.r, P.t[1] + Math.sin(P.w) * P.r, P.t[2] + P.z];
+/** Winkel eines Schwenks von A nach B: Standort um den Arm (Tischmitte) und Blickrichtung. Der Blick dreht mit dem Standort, nie andersherum */
+const bogen = (A, B) => {
+  const p = standort(A), q = standort(B), wp = Math.atan2(p[1], p[0]), um = winkelnah(Math.atan2(q[1], q[0]), wp) - wp;
+  return { p, q, wp, um, rp: Math.hypot(p[0], p[1]), rq: Math.hypot(q[0], q[1]), dw: winkelnah(B.w - A.w, um), hA: Math.atan2(A.z, A.r), hB: Math.atan2(B.z, B.r) };
+};
+/** Schwenk von A nach B: Die Kamera läuft auf einem Kreis um den Arm, Abstand, Höhe und Blickrichtung ändern sich gleichmäßig. So dreht sich das Bild ruhig, und die Fahrt schneidet nie quer über den Tisch */
+const schwenk = (A, B, k) => {
+  const G = bogen(A, B), o = G.wp + G.um * k, d = misch(G.rp, G.rq, k), w = A.w + G.dw * k, h = misch(G.hA, G.hB, k), L = misch(weite(A), weite(B), k), r = L * Math.cos(h), z = L * Math.sin(h);
+  return { ...mischLage(A, B, k), r, w, z, t: [Math.cos(o) * d - Math.cos(w) * r, Math.sin(o) * d - Math.sin(w) * r, misch(G.p[2], G.q[2], k) + Math.sin(Math.PI * k) ** 2 * 0.06 - z] };
+};
+/** Dauer eines Schwenks (s): In der Mitte dreht sich das Bild mit höchstens 33 Grad je Sekunde, die Kamera fährt höchstens 1 m/s (1,875 = Spitze von sanft) */
+const schwenkdauer = (A, B) => {
+  const G = bogen(A, B);
+  return klemm(1.875 * Math.max(Math.hypot(G.dw, G.hB - G.hA) / rad / 33, Math.hypot(G.rq - G.rp, G.um * Math.max(G.rp, G.rq), G.q[2] - G.p[2])), 2.2, 5.4);
+};
+/** Kapitel mit eigenem Raum (Halle, Labor): Dort gilt der Bogen um den Blickpunkt, ein Kreis um den Arm führte durch Wände */
+const imSaal = (k) => /^(szenen|mensch)$/.test(k.el.dataset.gruppe);
 /** Anfangszustand des Endfilters: Lage P mit Tempo V */
 const ansatz = (P, V) => {
   const Z = { r: P.r, w: P.w, z: P.z, f: P.f, fo: P.fo };
@@ -162,23 +181,58 @@ export class Regie {
       lb = band ? 20 : leiste.offsetWidth ? 52 : 0;
     const luft = Math.max(20, b * 0.022), li = r.right + luft; // Abstand Text – Gerät
     this.kopf = kopf;
-    this.frei = quer
+    /* platz: Fläche neben bzw. über dem Text · frei: was das Kapitel davon übrig lässt, darin steht das Geschehen (rahmen) */
+    this.platz = quer
       ? { x: li, y: kopf * 0.4, w: b - li - lb, h: H - kopf * 0.4 - band }
       : { x: 0, y: kopf * 0.8, w: b, h: this.Hv - kopf * 0.8 };
+    for (const k of this.kap) {
+      const l = band && k.el.querySelector('.wegband');
+      k.fuss = l ? this.Hv - band - l.getBoundingClientRect().top + 8 : 0; /* Leiste mit dem Weg des Befehls */
+    }
     /* gleiche Maße (z. B. nur andere Bildfeinheit): eine laufende Fahrt nicht abschneiden */
     if (w && !alt?.every((s, i) => Math.abs(s - this.kap[i].s) < 1e-4)) Object.assign(w, { ziel: this.anf(w.i) + (this.end(w.i) - this.anf(w.i)) * stand, t: 1 });
+    this.enger();
+    /* andere Maße: sofort umstellen; gleiche Maße (nur andere Bildfeinheit): der Übergang läuft weiter */
+    const masse = Object.values(this.platz).join();
+    if (this.masse !== masse) this.frei = { ...this.platzVon(this.kap[this.weiter?.i ?? this.akt ?? 0]) };
+    this.masse = masse;
+  }
+  /** Passt der Text eines Geräts nicht in die Höhe des Fensters, rückt er in zwei Stufen zusammen (steuerung.css: .eng, .eng2) */
+  enger() {
+    const G = this.kap.filter((k) => k.fuss || k.el.matches('.eng'));
+    for (const k of G) k.el.classList.remove('eng', 'eng2');
     this.spalten();
+    for (const s of ['eng', 'eng2']) {
+      const Z = G.filter((k) => k.ueber > 0);
+      if (!Z.length) return;
+      for (const k of Z) k.el.classList.add(s);
+      this.spalten();
+    }
+  }
+  /** Freie Bildfläche eines Kapitels: Geräte haben unten die Leiste mit dem Weg des Befehls, Szenen das Textband über die ganze Breite */
+  platzVon(k) {
+    const P = this.platz;
+    if (this.band && k.el.dataset.gruppe === 'szenen') return { x: 24, y: P.y, w: innerWidth - 48, h: this.Hv - this.band - P.y - k.hoch * 0.62 };
+    return k.fuss ? { ...P, h: P.h - k.fuss } : P;
+  }
+  /** Die freie Fläche geht weich in die des nächsten Kapitels über */
+  rahmen(dt) {
+    const Z = this.platzVon(this.kap[this.weiter?.i ?? this.akt]), k = RUHIG || this.A.pause || (!this.start && this.neuerSchnitt) ? 1 : 1 - Math.exp(-dt * 2.6);
+    this.neuerSchnitt = false;
+    this.hart = k === 1; // auch die Schärfe springt nur bei einem Schnitt
+    for (const n in Z) this.frei[n] += (Z[n] - this.frei[n]) * k;
   }
   /** Breit: Wie weit ragt ein Text über das Fenster hinaus? */
   spalten() {
     for (const k of this.kap) {
       const t = k.text ||= k.el.querySelector('.text'), h = t.parentElement;
       k.ueber = 0;
+      k.hoch = t.offsetHeight;
       if (this.quer) {
         const c = getComputedStyle(h);
         k.oben = parseFloat(c.paddingTop);
         k.unten = this.Hv - parseFloat(c.paddingBottom);
-        const u = Math.ceil(t.offsetHeight - k.unten + k.oben);
+        const u = Math.ceil(k.hoch - k.unten + k.oben);
         k.ueber = u > 2 ? u : 0;
       }
       h.classList.toggle('lang', k.ueber > 0);
@@ -212,11 +266,12 @@ export class Regie {
       d = Math.sign(i - (this.weiter?.i ?? this.akt)), n = this.kap[i];
     if (d) n.schub = 0; // ein zu hoher Text beginnt oben
     if (d && !(n.te > 0.01)) n.lauf = 0;
-    this.start = steht || !weich ? null : this.abflug(this.poseVon(this.kap[i], zurueck ? 1 : 0));
+    this.start = steht || !weich ? null : this.abflug(this.poseVon(n, zurueck ? 1 : 0), !imSaal(n) && !imSaal(this.kap[this.akt]));
     this.nahWeg();
     this.zoomAuf(0);
     this.zoomU = null;
     this.gerade(true);
+    this.eilt = false;
     if (steht || !weich) this.sprung();
     if (steht) {
       const k = this.kap[i], z = k.s + (i ? misch(this.anf(i) - k.s, k.xb, k.ruhe ?? 0.5) : 0);
@@ -232,17 +287,18 @@ export class Regie {
   }
   /** Läuft gerade eine Kapitelfahrt? 1 = vorwärts, -1 = rückwärts, 0 = steht (das letzte Ausrollen zählt schon als Stehen) */
   unterwegs() { return this.weiter && !this.weiter.fertig && this.weiter.t < 0.85 ? this.weiter.d || 0 : 0; }
-  /** Losfahren, wo die Kamera gerade steht, samt Drehung des Nutzers und dem Tempo, das sie noch hat; die Dauer richtet sich nach dem Weg bis Z */
-  abflug(Z) {
+  /** Losfahren, wo die Kamera gerade steht, samt Drehung des Nutzers und dem Tempo, das sie noch hat; die Dauer richtet sich nach dem Weg bis Z. rund: Schwenk um den Arm */
+  abflug(Z, rund) {
     const Q = this.pose;
     if (!Q) return null;
     const h = Math.atan2(Q.z, Q.r), L = weite(Q), n = this.neig, hh = n ? klemm(h + n, Math.min(h, 0.06), Math.max(h, 1.35)) : h;
     const P = { ...Q, w: Q.w + this.dreh, r: L * Math.cos(hh), z: L * Math.sin(hh), t: [...Q.t], v: [...Q.v] };
     const V = this.tempo ? { ...this.tempo, w: this.tempo.w + (this.drehV || 0) } : null;
     this.filter = ansatz(P, V);
-    if (!Z) return { P, V, t: 0, dauer: 1.6 };
+    if (!Z) return { P, V, t: 0, rund, dauer: rund ? schwenkdauer(P, Q) : klemm(1.6 + 0.6 * Math.abs(this.dreh), 1.6, 3.4) }; // weit gedreht: länger, sonst reißt der Rückweg
+    if (rund) return { P, V, t: 0, rund, dauer: schwenkdauer(P, Z) };
     const dw = Math.abs(winkelnah(Z.w, P.w) - P.w), weg = Math.hypot(Z.r - P.r, Z.z - P.z, ...Z.t.map((x, j) => x - P.t[j]));
-    return { P, V, t: 0, dauer: klemm(1.5 + 0.5 * weg + 0.45 * dw, 1.7, 3), hub: (Z.hub ?? 0.1) * klemm((weg + dw) / 0.6) }; // kein Bogen, wenn die Kamera schon dort steht
+    return { P, V, t: 0, dauer: klemm(1.6 + 0.8 * weg + 0.7 * dw, 1.8, 4.2), hub: (Z.hub ?? 0.1) * klemm((weg + dw) / 0.6) }; // kein Bogen, wenn die Kamera schon dort steht
   }
   /** Nachlauf des Endfilters (s): am Finger knapp, sonst lang */
   filterzeit() { return this.zZeit < 0.2 || !this.quer ? 0.1 : 0.2; }
@@ -250,6 +306,7 @@ export class Regie {
   sprung() {
     this.alt = this.tempo = this.schub = this.filter = null;
     this.gV = 0;
+    this.neuerSchnitt = true;
   }
   /** Im laufenden Kapitel zum Stand u vor- oder zurückspulen; danach läuft es weiter oder bleibt dort stehen (halt) */
   spule(u, halt = false) {
@@ -291,7 +348,8 @@ export class Regie {
       return;
     }
     w.spiel = Math.min(1, w.spiel + dt / 1.4); // weich anlaufen, schon während die Kamera ausrollt
-    w.ziel = Math.min(b, w.ziel + (b - a) / s * dt * w.spiel * klemm((b - w.ziel) / (b - a) * 9 + 0.12));
+    this.eil = nach(this.eil || 1, this.eilt ? 3.2 : 1, 1.6, dt); // der Besucher fährt den Arm: zügig zur Übersicht über den Tisch
+    w.ziel = Math.min(b, w.ziel + (b - a) / s * dt * w.spiel * this.eil * klemm((b - w.ziel) / (b - a) * 9 + 0.12));
   }
   /** Zoom ohne Fahrt setzen */
   zoomAuf(z) {
@@ -354,7 +412,7 @@ export class Regie {
   }
   /** Ansicht des Kapitels wiederherstellen */
   heim() {
-    this.start = this.abflug(null);
+    this.start = this.abflug(null, !imSaal(this.kap[this.akt]));
     this.nahWeg();
     this.zoomAuf(0);
     this.zoomU = null;
@@ -444,26 +502,27 @@ export class Regie {
     }
     return this.zumGeraet(k, { ...P, r: P.r * f, z: P.z * f, fo: P.fo * f, b: P.b / Math.max(1, f * f) }, d / (W.nah * (k.zoom || ZOOM)[0]));
   }
+  /** Mitte des vorgestellten Geräts in der Welt; false, wenn das Kapitel keins zeigt */
+  mitteVon(k, aus) {
+    const lo = this.nahLo ||= new V(), hi = this.nahHi ||= new V(), q = this.nahQ ||= new V();
+    lo.setScalar(1e9);
+    hi.setScalar(-1e9);
+    for (const { kind, E } of k.vorn?.punkte || []) if (kind.visible) for (const p of E) {
+      q.copy(p).applyMatrix4(kind.matrixWorld);
+      lo.min(q);
+      hi.max(q);
+    }
+    if (lo.x > hi.x) return false;
+    aus.addVectors(lo, hi).multiplyScalar(0.5);
+    return true;
+  }
   /** Ganz nah (naehe 1 = Anschlag) führt der Zoom auf das vorgestellte Gerät zu (Kapitel-Feld nah(ziel) nennt einen anderen Punkt) */
   zumGeraet(k, P, naehe) {
     const s = sanft(anteil(-Math.log(naehe), -0.75, 0));
     if (s <= 0 || (!k.vorn?.punkte && !k.nah)) return P;
-    const c = this.nahP ||= new V(), q = this.nahQ ||= new V();
+    const c = this.nahP ||= new V();
     if (k.nah) k.nah(c);
-    else {
-      const lo = this.nahLo ||= new V(), hi = this.nahHi ||= new V();
-      lo.setScalar(1e9);
-      hi.setScalar(-1e9);
-      for (const { kind, E } of k.vorn.punkte)
-        if (kind.visible)
-          for (const p of E) {
-            q.copy(p).applyMatrix4(kind.matrixWorld);
-            lo.min(q);
-            hi.max(q);
-          }
-      if (lo.x > hi.x) return P;
-      c.addVectors(lo, hi).multiplyScalar(0.5);
-    }
+    else if (!this.mitteVon(k, c)) return P;
     return { ...P, t: P.t.map((x, i) => misch(x, c.getComponent(i), s)), fo: misch(P.fo, Math.hypot(P.r, P.z), s) };
   }
   /** Scrollhöhe, an der Kapitel i ruhig steht */
@@ -648,8 +707,32 @@ export class Regie {
     const M = (f) => ({ ...P, r: P.r * f, z: P.z * f, fo: P.fo * f }), klein = Math.exp(-this.zoom), f = this.bis((x) => this.drinnen(M(misch(klein, 1, x)), this.dreh, this.neig));
     return f < 1 ? M(misch(klein, 1, f)) : P;
   }
+  /** Schärfe: liegt auf dem Gerät des Kapitels. Bewegt der Besucher den Arm, bekommt der sie mit; in Ruhe bleibt er erkennbar */
+  schaerfe(P, dt, cam) {
+    const { A } = this, N = A.B.nach, k = this.kap[this.weiter?.i ?? this.akt], S = this.sch ||= { arm: 0, fern: 0 }, m = this.sm ||= new V(), n = this.sn ||= new V(), r = this.sr ||= new V(),
+      geraet = P.b > 0 && !!A.F && !imSaal(k) && this.mitteVon(k, m), faehrt = geraet && A.F.v > 0.02 && A.zeit - A.letzte < 3 && !this.start ? 1 : 0, sofort = this.hart || S.f == null;
+    let f = P.fo, tief = 0, arm = 0;
+    if (sofort) Object.assign(S, { arm: faehrt, armV: 0, fern: 0, fernV: 0 });
+    feder(S, 'arm', faehrt, faehrt ? 0.45 : 0.9, dt);
+    feder(S, 'fern', +!!this.start, 0.35, dt);
+    if (geraet) {
+      cam.getWorldDirection(r);
+      tief = n.subVectors(m, cam.position).dot(r);
+      arm = n.subVectors(A.arm.spitze, cam.position).dot(r);
+      /* Entfernung, in der beide gleich scharf sind: 2·a·b / (a + b) */
+      f = misch(tief, 2 * tief * arm / (tief + arm), S.arm);
+    }
+    if (sofort) Object.assign(S, { f, fV: 0 });
+    N.fokus = feder(S, 'f', f, 0.3, dt);
+    /* in Ruhe ist der Arm höchstens 30 % weich, beim Fahren ganz scharf; unterwegs ist die Blende fast zu: Nichts verschwimmt, während das Bild sich dreht */
+    let b = geraet ? Math.min(P.b, 0.0012 * arm / Math.max(0.05, Math.abs(arm - S.f))) * misch(1, 0.12, klemm(S.arm)) : P.b;
+    b *= misch(1, geraet ? 0.45 : 0.12, klemm(S.fern));
+    if (sofort) Object.assign(S, { b, bV: 0 });
+    N.blende = Math.max(0, feder(S, 'b', b, 0.25, dt));
+  }
   kamera(dt) {
     const K = this.kap, g = this.g, B = this.A.B, cam = B.K;
+    this.rahmen(dt);
     let P = null;
     for (let i = 0; i < K.length; i++) {
       const k = K[i], a = k.s + k.xa, b = k.s + k.xb;
@@ -676,7 +759,7 @@ export class Regie {
         const s = S.t * S.dauer, bogen = Math.sin(Math.PI * fahrt(S.t)) ** 2 * (S.hub || 0);
         /* Der Endfilter hinkt nach: Sein Ziel eilt um genau so viel voraus, dass die Kamera ihr Tempo ohne Ruck behält */
         const n = Math.exp(-3 * s), T = this.filterzeit();
-        P = mischLage(S.V ? auslauf(S.P, S.V, (1 - n) / 3 + T * n * (1 - 0.75 * T)) : S.P, P, fahrt(S.t));
+        P = (S.rund ? schwenk : mischLage)(S.V ? auslauf(S.P, S.V, (1 - n) / 3 + T * n * (1 - 0.75 * T)) : S.P, P, fahrt(S.t));
         P.r *= 1 + bogen;
         P.z += bogen * 0.5;
       }
@@ -723,8 +806,7 @@ export class Regie {
     if (this.schub == null || RUHIG) this.schub = sch;
     else feder(this, 'schub', sch, 0.4, dt);
     if (this.schub > 0.01) cam.setViewOffset(W, H, W / 2 - mx - this.schub, H / 2 - my, W, H);
-    B.nach.blende = P.b;
-    B.nach.fokus = P.fo;
+    this.schaerfe(P, dt, cam);
     /* Tempo der Kamera merken: ein Kapitelwechsel mitten in der Bewegung nimmt es mit */
     const Q = this.alt, d = 1 / dt;
     this.tempo = Q && dt > 0 ? {

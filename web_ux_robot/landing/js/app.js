@@ -4,6 +4,8 @@ import { Buehne, MASS, uni, farbe, setzeAlarm } from './buehne.js';
 import { ladeArm, armStoffe, ik } from './arm.js';
 import { Fuehrung, HEIM } from './fuehrung.js';
 import { baueTeile, bauU } from './teile.js';
+import { Schablone } from './schablone.js';
+import { Auftrag } from './auftrag.js';
 import { Regie, RASTE } from './regie.js';
 import { Rolle } from './rolle.js';
 import { Griffe, Schilder } from './griff.js';
@@ -565,6 +567,9 @@ async function start() {
   A.F = new Fuehrung(A.arm);
   A.teile = baueTeile(farbe('akzent'));
   for (const t of Object.values(A.teile)) A.S.add(t.m);
+  A.schablone = new Schablone(A);
+  await A.schablone.waerme();
+  A.auftrag = new Auftrag(A, kap);
   A.fluss = new Fluss(A);
   A.twin = new Twin(A);
   if (B.guete > 1) A.kegel = kegel(A); // Handy: ein Licht weniger je Bildpunkt
@@ -760,6 +765,8 @@ function schritt(dt, zeichne = true) {
     A.person = null;
   }
   for (const t of Object.values(A.teile)) t.schritt(dt, 0);
+  A.schablone.bild(dt);
+  A.auftrag.bild(dt);
   // Ring + kleine Geräte
   let rw = null;
   for (const k of kap) if (k.ring != null) {
@@ -810,6 +817,10 @@ function schritt(dt, zeichne = true) {
       t.style.opacity = k.te.toFixed(3);
       t.style.translate = `0 ${((RUHIG ? 0 : (1 - k.te) * (k.x < k.L / 2 ? 22 : -22)) - p).toFixed(2)}px`;
       t.classList.toggle('da', k.te > 0.5);
+      if (k.leiste ??= $('.wegband', k.el)) {
+        k.leiste.style.opacity = t.style.opacity;
+        k.leiste.style.visibility = k.te > 0.01 ? '' : 'hidden';
+      }
     }
   });
   else if (A.warQuer) for (const t of text) {
