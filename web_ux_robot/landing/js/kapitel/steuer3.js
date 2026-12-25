@@ -5,13 +5,13 @@ import { Ablauf } from '../ablauf.js';
 import { Schirm, zahlenfeld } from '../schirm.js';
 import { Faden, kreis } from '../faden.js';
 import { farbe, uni } from '../buehne.js';
-import { V, sicht, sichtfeld, schein, Worte, Marke, Blick, Spurbild, NAMEN } from './helfer.js';
-import { klemm, nach, stufe, misch, rad, RUHIG, T, istEn, sprachlich } from '../hilfe.js';
+import { V, sicht, sichtfeld, schein, Worte, Marke, Blick, Spurbild, NAMEN, tonTaste } from './helfer.js';
+import { klemm, nach, stufe, misch, rad, RUHIG, T, istEn } from '../hilfe.js';
 import { ton } from '../ton.js';
 
 /** Datei des Befehls (de_…, en_…) · Ansage der Oberfläche danach */
-const KLANG = { s_start: ['start', 'antwort_start'], s_scan: ['scan', 'antwort_scan'], s_zu: ['zu'], s_schnell: ['schnell'], s_aus: ['aus'] };
-const SAGT = {
+export const KLANG = { s_start: ['start', 'antwort_start'], s_scan: ['scan', 'antwort_scan'], s_zu: ['zu'], s_schnell: ['schnell'], s_aus: ['aus'] };
+export const SAGT = {
   s_start: ['„Fahre zur Startposition“', '“Go to the start position”', 'MoveTo: initial'],
   s_scan: ['„Szene scannen“', '“Scan the scene”', 'MoveTo: scan'],
   s_zu: ['„Greifer schließen“', '“Close the gripper”', 'Gripper: close'],
@@ -19,26 +19,6 @@ const SAGT = {
   s_aus: ['„Not-Aus“', '“Emergency stop”', 'E-Stop']
 };
 const HEIM = { blau: [0.30, -0.14, 0.2], rot: [0.345, 0.05, 0.5], gruen: [0.24, 0.20, 0] };
-/** Schalter „Ton an/aus“ neben der Überschrift der Bedienung; alle Schalter der Seite zeigen denselben Stand */
-const tonTasten = [];
-function tonTaste(k) {
-  const tk = document.createElement('button'), zeig = () => {
-    tk.setAttribute('aria-checked', ton.an);
-    tk.innerHTML = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="${ton.an ? 'M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11' : 'M16 9.5l5 5M21 9.5l-5 5'}"/></svg><span data-en="${ton.an ? 'Sound on' : 'Sound off'}">${ton.an ? 'Ton an' : 'Ton aus'}</span>`;
-    sprachlich(tk.lastElementChild);
-  };
-  tk.type = 'button';
-  tk.className = 'taste ton';
-  tk.setAttribute('role', 'switch');
-  tk.addEventListener('click', () => {
-    ton.schalte(!ton.an);
-    for (const f of tonTasten) f();
-    if (ton.wecke()) ton.spiel('klick', { laut: 0.8 });
-  });
-  tonTasten.push(zeig);
-  zeig();
-  k.el.querySelector('.s-k')?.append(tk);
-}
 export const sprache = {
   schmal: 1.05,
   kamera: [

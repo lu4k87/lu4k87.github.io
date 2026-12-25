@@ -1,8 +1,9 @@
-// Person im Labor: die HCI-Figur aus UX Robot (Gesicht, Gang, Blick unverändert) mit einfachen Aufträgen: gehen, ansehen, zeigen, Hand hinhalten, Teil nehmen
+// Person im Labor: die HCI-Figur aus UX Robot (Gesicht, Gang, Blick unverändert) mit einfachen Aufträgen: gehen, ansehen, sprechen, zeigen, Hand hinhalten, Teil nehmen
 import * as THREE from 'three';
 import { loadHciFigure } from './hci_figure.js';
 import { createHciGaze } from './hci_gaze.js';
 import { createStepper, planSteps, standFoot, travel, turnTo } from './hci_walk.js';
+import { Brille } from './brille.js';
 import { klemm, RUHIG } from '../hilfe.js';
 const V = THREE.Vector3, sm = (x) => {
   const c = klemm(x);
@@ -13,6 +14,11 @@ const TEMPO = 0.62, SCHRITT = 0.56, RAMPE = 0.6;
 let lauf = null;
 /** einmal laden, danach dieselbe Person */
 export const person = (A) => (lauf ||= loadHciFigure(undefined, A.B.R).then((f) => (A.person = new Person(A, f))));
+/** Buchstabe → Lippenform der Figur; was fehlt (h, Satzzeichen), lässt den Mund, wie er ist */
+const LIPPE = Object.fromEntries(
+  Object.entries({ aa: 'a', E: 'eä', I: 'ijy', O: 'oö', U: 'uü', PP: 'mbp', FF: 'fvw', DD: 'dt', nn: 'nl', SS: 'szßc', RR: 'r', kk: 'kgqx' })
+    .flatMap(([n, z]) => [...z].map((c) => [c, n]))
+);
 const HAND = { palme: { f: [0, -1, 0.04], h: [0, 0, 1], c: 0.16 }, rein: { f: [0, -1, -0.3], h: [0, 0, -1], c: 0.2 } };
 export class Person {
   constructor(A, fig) {
@@ -118,7 +124,24 @@ export class Person {
     a.soll = 1;
     a.quelle = ziel;
   }
+  /** Lippen zu einem Satz bewegen: dauer in s, nach = Pause davor, pegel() = Lautstärke der Stimme 0…1 (ohne Ton weglassen) */
+  sprich(text, dauer, nach = 0, pegel = null) {
+    const L = [...text.toLowerCase().replace(/s?ch/g, 'C')].map((c) => (c === 'C' ? 'CH' : c === ' ' ? 'sil' : LIPPE[c])).filter(Boolean);
+    this.rede = { L, dauer, pegel, t: -nach };
+  }
+  lippen(dt) {
+    const r = this.rede, f = this.fig.face;
+    if (!r) return;
+    r.t += dt;
+    const n = r.t < 0 ? null : r.L[Math.floor(r.t / r.dauer * r.L.length)];
+    f.viseme = n || null;
+    f.visemeW = !n || n === 'sil' ? 0 : ('aaEIOU'.includes(n) ? 0.62 : 0.5) * (r.pegel ? 0.45 + 0.75 * r.pegel() : 1);
+    if (r.t > r.dauer) this.rede = f.viseme = null;
+  }
+  /** Eye-Tracking-Brille auf- oder absetzen; geladen wird sie beim ersten Mal */
+  async holeBrille() { return (this.brille ||= await (this.brilleLaedt ||= Brille.lade(this.A, this.fig))); }
   ruhe() {
+    this.rede = this.fig.face.viseme = null;
     this.arm('Right', null);
     this.arm('Left', null);
     this.beugeSoll = 0;
@@ -253,6 +276,7 @@ export class Person {
       f.curl(seite, 0.28 + (a.c + (this.teil && this.seite === seite ? 0.2 : 0) - 0.28) * g, a.art === 'zeig');
     }
     f.gaze(eyes.w > 0.01 ? eyes.pos : null, eyes.w);
+    this.lippen(dt);
     f.animate(dt);
     f.update();
     if (this.teil) {
@@ -270,5 +294,6 @@ export class Person {
     if (dt > 0.2) dt = 0.05;
     this.zeit += dt;
     this.pose(dt);
+    this.brille?.bild(dt);
   }
 }

@@ -1,12 +1,14 @@
-// Mensch im Digital Twin: Übergabe, Zeigen und Annäherung mit der HCI-Figur; danach der Guide
+// Mensch im Digital Twin: Übergabe, Blick (Eye-Tracking-Brille), Sprache und Annäherung mit der HCI-Figur; danach der Guide
 import * as THREE from 'three';
 import { farbe, uni } from '../buehne.js';
-import { Faden } from '../faden.js';
+import { Faden, kreis } from '../faden.js';
 import { klemm, stufe, nach, misch, T, istEn, RUHIG } from '../hilfe.js';
-import { V, schein, Marke, NAMEN, LABOR } from './helfer.js';
+import { V, schein, Marke, Spurbild, Worte, NAMEN, LABOR, tonTaste } from './helfer.js';
 import { Ablauf } from '../ablauf.js';
 import { welten, warte, Lauf } from './szenen.js';
 import { netz } from './sicher.js';
+import { SAGT, KLANG } from './steuer3.js';
+import { ton } from '../ton.js';
 import { Schirm, textur } from '../schirm.js';
 import { ladeModell } from '../modell.js';
 import { bauU, rund } from '../teile.js';
@@ -27,12 +29,17 @@ const tasten = (k, wahl) => {
 
 // ── 3D-Figur ──
 const UEB = new V(0.205, 0.315, 0.235);
+const BLICK = 1, SPRACHE = 2, NAH = 3;
+/** So lange muss der Blick auf einem Teil ruhen, bis die Frage kommt (s, wie gaze_grasp_routine) · Aufnahme je Tastendruck (s) */
+const RUHT = 2, AUFNAHME = 5;
+const MIKRO = [0.52, 0.17, 0.004], BEFEHLE = ['s_scan', 's_zu', 's_start'];
 export const figur = {
   raum: LABOR,
   ohneKlein: true,
   kamera: [
     { c: [1.42, -1.62, 0.78], t: [0.20, 0.26, 0.34], f: 42, b: 0.013, hub: 0.0 },
-    { c: [1.10, -1.45, 0.55], t: [0.24, 0.30, 0.40], f: 40, b: 0.013 },
+    { c: [1.06, -1.28, 0.72], t: [0.27, 0.24, 0.40], f: 42, b: 0.006 },
+    { c: [1.10, -1.30, 0.66], t: [0.31, 0.26, 0.40], f: 42, b: 0.006 },
     { c: [1.95, -1.75, 1.25], t: [0.48, 0.36, 0.0], f: 50, b: 0 }
   ],
   async bau(A, k) {
@@ -120,28 +127,80 @@ export const figur = {
         misch(UEB.y + 0.087, 0.44, nk),
         misch(UEB.z - 0.04 - 0.027, 0.30, nk)
       );
-    /** Zeigen: sie wählt ein Teil, der Arm hebt es an */
-    let zn = 0;
-    const REIHE = ['rot', 'gruen', 'blau'], zeigen = async (da) => {
-      const n = teilWahl || REIHE[zn++ % 3], t = A.teile[n];
+    const sprech = new V(),
+      mund = () => P.fig.pos('Head', sprech).add(A.regie.quer ? MUND : UEBER),
+      MUND = new V(0.13, -0.04, 0.06),
+      UEBER = new V(0, 0, 0.24), // schmal steht der Satz über dem Kopf, nie vor dem Gesicht
+      satz = new Worte(A, k, { ort: mund, seite: 'r', schmal: 'o' });
+    /** Sie spricht einen Satz: Wörter und Lippen im selben Takt; laut = Dauer der Aufnahme oder 0 */
+    const sage = (text, laut = 0) => {
+      const w = text.split(' ').length, D = laut || 0.2 + w * 0.32;
+      satz.setze(text);
+      satz.bis(0);
+      P.sprich(text, D, 0.22, laut ? () => ton.pegel() : null);
+      rede = { t: -0.22, je: D * 0.86 / w, D };
+      return D + 0.22;
+    };
+    let rede = null, satzAn = 0;
+    // Blick: Wer ein Teil 2 s ansieht, wird gefragt; erst das gesprochene Ja lässt den Arm greifen
+    const brille = await P.holeBrille(),
+      strahl = [-1, 1].map(() => {
+        const f = new Faden(2, { farbe: farbe('akzent'), breite: 2.6, schweif: 0.09, grundk: 0.85 });
+        A.B.S.add(f);
+        return f;
+      }),
+      spur = new Spurbild(A, 5),
+      auge = new V(),
+      von = new V(),
+      frage = A.schilder.neu({
+        kap: k,
+        text: ['„Do you want to grasp object?“', '“Do you want to grasp object?”'],
+        still: true,
+        seite: 'r',
+        schmal: 'o',
+        ort: () => {
+          const t = A.teile[gemeint || 'blau'];
+          return np2.set(t.p.x, t.p.y, t.p.z + t.h * 0.6);
+        },
+        rand: -14,
+        da: () => fragt
+      });
+    void frage;
+    let zn = 0, ruht = 0, fragt = 0, gefragt = false, blickK = 0;
+    const REIHE = ['rot', 'gruen', 'blau'], zuTeil = (n) => {
+      const t = A.teile[n];
+      return new V(t.p.x, t.p.y, t.p.z + t.h * 0.7);
+    }, schauen = async (da) => {
+      const wunsch = teilWahl, n = wunsch || REIHE[zn++ % 3], t = A.teile[n];
       teilWahl = null;
-      if (t.da < 0.95 || t.wohin || P.weg) return warte(A, 0.15, da);
-      gemeint = n;
-      const ziel = new V(t.p.x, t.p.y, t.p.z + t.h * 0.6);
-      P.schau(ziel);
+      if (t.da < 0.95 || t.wohin || P.weg || brille.k < 0.98) {
+        if (wunsch) teilWahl = wunsch;
+        else zn--;
+        return warte(A, 0.15, da);
+      }
       F.fahre([{ p: WEG, w: 0, tempo: 0.34 }]);
-      await warte(A, 0.45, da);
+      if (!wunsch) { // erst umsehen: Ein kurzer Blick löst nichts aus
+        P.schau(zuTeil(REIHE[zn % 3]));
+        await warte(A, 0.9, da);
+        if (!da()) return;
+      }
+      P.schau(zuTeil(n));
+      await warte(A, 0.35, da);
       if (!da()) return;
-      P.beugeSoll = 0.1;
-      P.arm('Right', 'zeig', ziel);
-      await warte(A, 1.7, da);
+      gemeint = n;
+      await warteBis(A, () => ruht >= RUHT, RUHT + 1, da);
       if (!da()) return;
+      gefragt = true;
+      A.fluss.puls(5);
+      await warte(A, 1.5, da);
+      if (!da()) return;
+      await warte(A, sage(T('„Ja“', '“Yes”')) + 0.5, da);
+      if (!da()) return;
+      gefragt = false;
       const auf = oben(t), o = auf.clone().setZ(0.22), x = t.p.x, y = t.p.y, w = t.w;
       if (!await F.fahre([{ p: o, w, tempo: 0.34 }, { p: auf, tempo: 0.17, tu: () => F.greife(t), warte: 0.2 }]) ||
         !da())
         return;
-      P.arm('Right', null);
-      P.beugeSoll = 0;
       gemeint = null;
       P.schau(() => A.arm.spitze);
       if (!await F.fahre([{ p: o, tempo: 0.2, warte: 0.9 }, {
@@ -155,6 +214,83 @@ export const figur = {
         warte: 0.18
       }, { p: o, tempo: 0.24 }]) || !da()) return;
       await warte(A, 0.7, da);
+    };
+    // Sprache: Tischmikrofon hört fünf Sekunden zu; dieselben Befehle und Aufnahmen wie im Kapitel „Sprache“
+    const mBau = bauU(0, 0.12, farbe('akzent')), mik = await ladeModell(A.basis + 'geraete/mikro', { bau: mBau });
+    mik.position.set(...MIKRO);
+    mik.rotation.z = 160 * Math.PI / 180;
+    mik.visible = false;
+    A.B.S.add(mik);
+    {
+      const x = new THREE.Box3().setFromObject(mik);
+      mBau.uVon.value = x.min.z - 0.004;
+      mBau.uBis.value = x.max.z + 0.004;
+    }
+    const mitte = new V(MIKRO[0], MIKRO[1], 0.002),
+      kopfM = new V(MIKRO[0], MIKRO[1], mBau.uBis.value - 0.01),
+      hoerRing = new Faden(72, { farbe: farbe('akzent'), breite: 1.6 }),
+      hoerZeit = new Faden(72, { farbe: farbe('akzent'), breite: 4 }),
+      befehl = new Worte(A, k, { ort: () => np2.set(MIKRO[0] + 0.05, MIKRO[1], 0.05), seite: 'r', schmal: 'u' }),
+      funde = REIHE.map((n) => new Marke(A, k, n, { farbe: 'vis' }));
+    befehl.S.el.classList.add('fest');
+    A.B.S.add(hoerRing, hoerZeit);
+    ton.lade(A.basis, ['klick', ...BEFEHLE.flatMap((n) => [KLANG[n][1], 'de_' + KLANG[n][0], 'en_' + KLANG[n][0]]).filter(Boolean)]);
+    tonTaste(k);
+    let si = 0, hoert = 0, hoerT = 0, hoerK = 0, mikK = 0, befehlAn = 0, hoerbar = 0, sucht = false, gefunden = {};
+    const TUN = {
+      s_scan: async () => {
+        gefunden = {};
+        sucht = true;
+        await F.fahre([
+          { p: new V(0.25, -0.20, 0.335), w: 0, tempo: 0.34 },
+          { p: new V(0.27, 0.0, 0.345), w: 0, tempo: 0.14 },
+          { p: new V(0.22, 0.20, 0.335), w: 0, tempo: 0.14, warte: 0.2 }
+        ]);
+        sucht = false;
+      },
+      s_zu: async () => {
+        const t = A.teile.blau, auf = oben(t), o = auf.clone().setZ(0.22);
+        await F.fahre([
+          { p: o, w: t.w, tempo: 0.3 },
+          { p: auf, tempo: 0.17, tu: () => F.greife(t), warte: 0.2 },
+          { p: o, tempo: 0.2 }
+        ]);
+      },
+      s_start: () => F.fahre([{ p: new V(0.27, 0, 0.26), w: 0, tempo: 0.3 }])
+    }, sprechen = async (da) => {
+      if (P.weg || mikK < 0.98 || A.teile.blau.da < 0.95 || A.teile.blau.wohin) return warte(A, 0.15, da);
+      const n = BEFEHLE[si++ % BEFEHLE.length];
+      P.schau(kopfM);
+      hoerT = 0;
+      hoert = 1;
+      const an = hoerbar > 0 && ton.wecke() && ton.spiel('klick', { laut: 0.8 });
+      await warte(A, 0.7, da);
+      if (!da()) return;
+      P.schau(() => A.arm.spitze); // zum Arm sprechen: Gesicht und Lippen bleiben sichtbar
+      const laut = an ? ton.spiel((istEn() ? 'en_' : 'de_') + KLANG[n][0], { nach: 0.22, sprache: true, laut: 1.3 }) : 0;
+      if (hoerbar) hoerbar--;
+      await warte(A, sage(T(SAGT[n][0], SAGT[n][1]), laut) + 0.15, da);
+      if (!da()) return;
+      hoert = 0;
+      befehl.setze(SAGT[n][2]);
+      befehl.bis(9);
+      befehlAn = 1;
+      A.fluss.puls();
+      await warte(A, 0.5, da);
+      if (!da()) return;
+      if (laut && KLANG[n][1]) ton.spiel(KLANG[n][1], { laut: 0.8 });
+      await TUN[n]();
+      if (!da()) return;
+      await warte(A, 0.9, da);
+      befehlAn = 0;
+      if (!da() || si % BEFEHLE.length) return;
+      const t = F.teil;
+      if (t) {
+        F.loese();
+        t.nach(...HEIMAT.blau);
+      }
+      gefunden = {};
+      await warte(A, 1.2, da);
     };
     /** Annäherung: Tempo folgt dem Abstand */
     const L = new Ablauf(A, { orte: [HEIMAT.blau, [0.33, 0.10, 0.6]], tempo: 0.34, pause: 0.35 }),
@@ -217,7 +353,7 @@ export const figur = {
       mass: 52,
       zeichen: ZUG,
       ort: () => zugP.set(P.k.x + 0.27, P.k.y - 0.05, 0.235),
-      an: () => modus === 2 && !P.teil && P.sichtbar(),
+      an: () => modus === NAH && !P.teil && P.sichtbar(),
       beginn: (e) => {
         const p = A.griffe.aufEbene(e, 0.20, zv);
         start = p ? [p.x - P.k.x, p.y - P.k.y] : [0, 0];
@@ -251,8 +387,8 @@ export const figur = {
     for (const n of REIHE) A.griffe.neu({
       kap: k,
       name: [
-        `Auf ${{ blau: 'den blauen Würfel', rot: 'das rote Rechteck', gruen: 'den grünen Zylinder' }[n]} zeigen`,
-        `Point at the ${NAMEN[n]}`
+        `${{ blau: 'Den blauen Würfel', rot: 'Das rote Rechteck', gruen: 'Den grünen Zylinder' }[n]} ansehen`,
+        `Look at the ${NAMEN[n]}`
       ],
       art: 'leer',
       mass: 52,
@@ -260,38 +396,93 @@ export const figur = {
         const t = A.teile[n];
         return np2.set(t.p.x, t.p.y, t.p.z + t.h / 2);
       },
-      an: () => modus === 1 && A.teile[n].da > 0.9 && A.F.teil !== A.teile[n],
+      an: () => modus === BLICK && A.teile[n].da > 0.9 && A.F.teil !== A.teile[n],
       klick: () => {
-        teilWahl = n;
-        wahl = 1;
+        wahl = BLICK;
         wahlU = k.u;
-        starte(1);
+        starte(BLICK);
+        teilWahl = n;
       }
     });
-    const ABL = [uebergabe, zeigen, annaehern], NAME = ['f_hand', 'f_zeig', 'f_nah'];
+    const ABL = [uebergabe, schauen, sprechen, annaehern], NAME = ['f_hand', 'f_blick', 'f_sprache', 'f_nah'];
     let lauf = null;
-    const starte = (m) => {
+    const leer = () => {
+      gemeint = teilWahl = rede = null;
+      gefragt = sucht = false;
+      gefunden = {};
+      ruht = si = hoert = befehlAn = 0;
+    }, starte = (m) => {
       lauf?.halt();
       heim();
       P.ruhe();
       nah = 0;
-      gemeint = null;
+      leer();
       modus = m;
+      brille.soll = m === BLICK ? 1 : 0;
       tasten(k, NAME[m]);
-      if (m !== 2) {
+      if (m !== NAH) {
         P.zug = null;
         P.geh(PLATZ.x, PLATZ.y, 0);
       }
       P.schau(() => A.arm.spitze);
       lauf = new Lauf(A, ABL[m]);
       lauf.start();
-      if (m === 2) L.an();
+      if (m === NAH) L.an();
     };
     const tu = Object.fromEntries(NAME.map((n, i) => [n, () => {
       wahl = i;
-      wahlU = k.u;
+      wahlDa = !A.regie.quer;
+      wahlU = wahlDa ? k.u : (i + 0.5) / NAME.length;
+      if (!wahlDa) A.regie.spule(wahlU, true); // jede Taste bringt ihre eigene Kamera mit
+      ton.still();
+      hoerbar = i === SPRACHE && ton.wecke() ? BEFEHLE.length : 0;
       starte(i);
     }]));
+    let wahlDa = true;
+    const blickBild = (dt, aktiv) => {
+      const x = P.blick.parts.eyes, an = modus === BLICK && aktiv && P.sichtbar() && brille.k > 0.98;
+      blickK = nach(blickK, an ? x.w : 0, an ? 7 : 14, dt);
+      const da = blickK > 0.02;
+      if (da) auge.copy(x.pos);
+      strahl.forEach((f, i) => {
+        f.visible = da;
+        if (!da) return;
+        brille.glas(i ? 1 : -1, von);
+        f.setze([von.clone(), auge.clone()]);
+        f.U.uK.value = blickK * 0.8;
+        f.U.uKopf.value = RUHIG ? -1 : (A.zeit * 0.9 % 1.25) * f.laenge;
+      });
+      if (!an) spur.leer();
+      spur.bild(auge, blickK * 0.7, dt);
+      const ziel = gemeint && !F.teil;
+      if (ziel && !gefragt && ruht < RUHT && auge.distanceTo(zuTeil(gemeint)) < 0.03) ruht = Math.min(RUHT, ruht + dt);
+      else if (!gemeint) ruht = 0;
+      fragt = nach(fragt, gefragt && aktiv ? 1 : 0, 12, dt);
+      if (gemeint && mk.n !== gemeint) mk.n = gemeint;
+      mk.bild(dt, ziel && aktiv ? 1 : 0, ruht / RUHT);
+    }, spracheBild = (dt, aktiv, e) => {
+      const an = modus === SPRACHE && aktiv;
+      mikK = nach(mikK, an ? 1 : 0, an ? 3 : 6, dt);
+      if (an && mikK > 0.995) mikK = 1;
+      mik.visible = mikK > 0.01;
+      mBau.uBau.value = Math.min(mikK, e);
+      hoerK = nach(hoerK, an && hoert ? 1 : 0, 10, dt);
+      if (hoert) hoerT = Math.min(AUFNAHME, hoerT + dt);
+      hoerRing.visible = hoerZeit.visible = hoerK > 0.02;
+      if (hoerK > 0.02) {
+        const laut = P.rede && P.rede.t > 0 ? (P.rede.pegel ? ton.pegel() : 0.4 + 0.4 * Math.abs(Math.sin(A.zeit * 11))) : 0,
+          r = 0.062 + 0.012 * laut;
+        hoerRing.setze(kreis(r, 0, 72, 0, Math.PI * 2, mitte));
+        hoerZeit.setze(kreis(r, 0, 72, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.004, hoerT / AUFNAHME), mitte));
+        hoerRing.U.uK.value = hoerK * 0.6;
+        hoerZeit.U.uK.value = hoerK;
+      }
+      befehl.k = nach(befehl.k, an && befehlAn ? 1 : 0, 12, dt);
+      if (sucht)
+        for (const n of REIHE)
+          if (Math.hypot(A.teile[n].p.x - A.arm.spitze.x, A.teile[n].p.y - A.arm.spitze.y) < 0.12) gefunden[n] = true;
+      for (const m of funde) m.bild(dt, an && gefunden[m.n] && A.teile[m.n] !== F.teil ? 1 : 0);
+    };
     return {
       fuehrt: true,
       gruppe: P.g,
@@ -300,19 +491,24 @@ export const figur = {
       an() {
         an = true;
         modus = -1;
+        wahl = null;
       },
       aus() {
         an = false;
         lauf?.halt();
         lauf = null;
+        leer();
+        brille.soll = hoerbar = 0;
+        ton.still();
         heim();
         P.zug = null;
         P.ruhe();
         modus = -1;
       },
       bild({ u, e, te, aktiv, dt }) {
-        const soll = u < 0.36 ? 0 : u < 0.68 ? 1 : 2;
-        if (wahl != null && Math.abs(u - wahlU) > 0.14) wahl = null;
+        const soll = Math.min(NAME.length - 1, Math.floor(u * NAME.length));
+        if (Math.abs(u - wahlU) < 0.03) wahlDa = true;
+        else if (wahl != null && wahlDa && Math.abs(u - wahlU) > 0.125) wahl = null;
         if (aktiv && an && dt && dt < 1 && e > 0.7) {
           const m = wahl ?? soll;
           if (m !== modus) starte(m);
@@ -323,7 +519,7 @@ export const figur = {
           losgelassen = A.zeit;
         } else if (P.zug && A.zeit - losgelassen > 0.7 && losgelassen > 0 && !k.el.querySelector('.griff.zieht'))
           P.zug = null;
-        const in2 = modus === 2 && aktiv && P.sichtbar();
+        const in2 = modus === NAH && aktiv && P.sichtbar();
         zk = nach(zk, in2 ? 1 : 0, 6, dt || 0.016);
         ringU.uAuf.value = zk;
         for (const r of ringe) r.visible = zk > 0.02;
@@ -336,7 +532,7 @@ export const figur = {
           F.faktor = tempo < 0.01 ? 0 : tempo;
           L.schritt(dt, null);
           ringU.uAn.value = zone;
-        } else if (modus !== 2 && aktiv) F.faktor = 1;
+        } else if (modus !== NAH && aktiv) F.faktor = 1;
         lot.visible = zk > 0.05;
         if (lot.visible) {
           l1.set(np.x, np.y, 0.012);
@@ -352,8 +548,16 @@ export const figur = {
           st.textContent = t;
           sch.el.dataset.zone = zone;
         }
-        if (gemeint && mk.n !== gemeint) mk.n = gemeint;
-        mk.bild(dt || 0.016, gemeint && aktiv ? 1 : 0);
+        const d = dt || 0.016;
+        blickBild(d, aktiv);
+        spracheBild(d, aktiv, stufe(e, 0.3, 0.9));
+        satzAn = nach(satzAn, rede && aktiv ? 1 : 0, 12, d);
+        satz.k = satzAn;
+        if (rede) {
+          rede.t += d;
+          satz.bis(rede.t < 0 ? 0 : Math.floor(rede.t / rede.je) + 1);
+          if (rede.t > rede.D + 0.9) rede = null;
+        }
         void te;
         void ende;
         void stufe;

@@ -22,7 +22,7 @@ const LINIE = 40;
 export async function tasten(A, k, P, tb) {
   const F = A.F, blau = farbe('twin'), [G, H] = await Promise.all([geist(A, blau), hand(A)]);
   A.B.dinge.add(G);
-  G.visible = false;
+  G.stoff.uniforms.uK.value = 0; // erst ausgeblendet: Das erste Bild nach dem Laden (Zeitschritt 0) schaltet ihn sonst sichtbar, auch in Kapiteln davor und danach
   const ZK = new Zielkreuz(A), bahn = new Faden(LINIE, { farbe: blau, breite: 3, schweif: 0.09, grundk: 0.45 });
   A.B.S.add(bahn);
   const fi = new Finger(A, H, tb, { dreh: [-34 * rad, -6 * rad, 26 * rad], normal: new V(0, 0, 1), weg: 0.016 }),
