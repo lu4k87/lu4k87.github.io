@@ -49,7 +49,7 @@ export class Fuehrung {
     this.ziel.copy(this.klemme(p));
     if (w != null) this.zw = w;
   }
-  /** liste: {p, w, tempo, bogen, warte, tu, eben = gleichmäßig statt an- und auslaufen} nacheinander; Zusage = true, wenn alles gefahren wurde */
+  /** liste: {p, w, tempo, bogen, warte, tu} nacheinander; Zusage = true, wenn alles gefahren wurde */
   fahre(liste, tempo) {
     this.abbruch();
     return new Promise((ok) => {
@@ -109,7 +109,7 @@ export class Fuehrung {
         s.z = 0;
       }
       s.t += dt * this.faktor;
-      const x = klemm(s.t / s.T), k = s.eben ? x : sanft(x);
+      const k = sanft(klemm(s.t / s.T));
       if (s.bahn) s.bahn(k, this.ziel);
       else this.ziel.lerpVectors(s.a, s.p, k);
       if (s.bogen) this.ziel.z += Math.sin(Math.PI * k) * s.bogen;
