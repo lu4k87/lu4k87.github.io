@@ -37,6 +37,12 @@ export class Zoomleiste {
   bild() {
     const R = this.A.regie, k = R.kap[R.akt], z = R.zSoll, stand = `${R.akt} ${z.toFixed(3)}`;
     if (stand === this.stand || !k.poses?.length) return;
+    if (this.akt === R.akt) { /* Kapitel mit Live-Fenster zeigen den Wert nur beim Zoomen (breit.css) */
+      this.el.classList.add('zoomt');
+      clearTimeout(this.aus);
+      this.aus = setTimeout(() => this.el.classList.remove('zoomt'), 1200);
+    }
+    this.akt = R.akt;
     this.stand = stand;
     const [nah, fern] = R.grenzen(k), wert = `${Math.round(Math.exp(-z) * 100)}\u00a0%`;
     this.skala.style.transform = `translateY(${(z / JE_PX).toFixed(1)}px)`;

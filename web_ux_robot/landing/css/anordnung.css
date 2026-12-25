@@ -36,6 +36,57 @@
       }
     }
 
+    /* ---------- Übersicht als Wählscheibe (js/luft.js setzt .scheibe und --d): Jeder Name steht an seinem Zeichen, die Mitte nennt Gerät und Zweck ---------- */
+    .rad-w.scheibe {
+      position: relative;
+      display: block;
+      height: var(--d);
+      > .i-r {
+        position: absolute;
+        inset: 0;
+        width: calc(var(--d) * .8);
+        height: calc(var(--d) * .8);
+        margin: auto;
+      }
+      .wahl {
+        display: block;
+      }
+      .wahl a {
+        position: absolute;
+        z-index: 1;
+        top: calc(50% + var(--d) * .456 * var(--y));
+        width: max-content;
+        translate: 0 -50%;
+      }
+      .l a {
+        right: calc(50% - var(--d) * .425 * var(--x));
+        max-width: calc(50% + var(--d) * .425 * var(--x));
+      }
+      .r a {
+        left: calc(50% + var(--d) * .425 * var(--x));
+        max-width: calc(50% - var(--d) * .425 * var(--x));
+      }
+      .nenn {
+        gap: calc(var(--d) * .012);
+        > .z {
+          display: block;
+          width: calc(var(--d) * .085);
+          height: calc(var(--d) * .085);
+          color: var(--akzent);
+        }
+        b {
+          font-size: max(13px, calc(var(--d) * .04));
+        }
+        span {
+          max-width: calc(var(--d) * .44);
+          font-size: max(12px, calc(var(--d) * .03));
+        }
+      }
+      .nenn.gross b {
+        font-size: calc(var(--d) * .1);
+      }
+    }
+
     /* ---------- Mittige Kacheln und Hinweise ---------- */
     :is(.bau > .tipp, .unten > .tipp, .stapelfeld > .tipp) {
       justify-content: center;
@@ -90,14 +141,20 @@
 
     /* ---------- Evaluierung und Schluss ---------- */
     .tafeln li {
+      text-align: center;
+    }
+    :is(.werte-k, .felder) li {
       display: grid;
       align-content: center;
       justify-items: center;
-      text-align: center;
     }
-    .tafeln i {
-      justify-content: center;
-      width: 100%;
+    .werte-k b {
+      font-size: min(2rem, 7cqw, 3.4svh);
+    }
+    @container (max-width: 30rem) {
+      .werte-k .mini {
+        display: none;
+      }
     }
     .tafeln p {
       text-wrap: balance;

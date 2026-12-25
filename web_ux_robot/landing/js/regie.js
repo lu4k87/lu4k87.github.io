@@ -3,6 +3,7 @@
 // Rechenmaß g = Weg in Bildschirmhöhen; die Seite scrollt breit unsichtbar mit, damit Text, Sprungmarken und Tastaturfokus stimmen.
 import * as THREE from 'three';
 import { klemm, anteil, sanft, stufe, misch, nach, feder, rad, winkelnah, RUHIG } from './hilfe.js';
+import { entzerren, luftWeg } from './luft.js';
 const V = THREE.Vector3;
 /** Kameralage: c Ort · t Ziel · f Bildwinkel° · b Unschärfe · fo Schärfeabstand (sonst bis Ziel) · v Versatz im Bild (Anteil der freien Fläche) · vs zusätzlicher Versatz quer, nur wenn der Text unter der Bühne läuft · s weiter aufziehen, wenn der Text unter der Bühne läuft (Kapitel: schmal) */
 const lage = (o) => {
@@ -145,6 +146,7 @@ export class Regie {
   }
   /** Maße in Bildschirmhöhen; breit = haftender Text neben der Bühne, schmal = Text läuft unter der festen Bühne durch */
   messen() {
+    const neu = luftWeg(this);
     const w = this.weiter, alt = this.kap[0].L ? this.kap.map((k) => k.s) : null, stand = w && this.kap[0].L ? klemm((w.ziel - this.anf(w.i)) / (this.end(w.i) - this.anf(w.i))) : 0;
     const E = this.kap.map((k) => k.el),
       quer = this.quer = getComputedStyle(E[0]).getPropertyValue('--lage').trim() !== 'hoch',
@@ -192,6 +194,12 @@ export class Regie {
     /* gleiche Maße (z. B. nur andere Bildfeinheit): eine laufende Fahrt nicht abschneiden */
     if (w && !alt?.every((s, i) => Math.abs(s - this.kap[i].s) < 1e-4)) Object.assign(w, { ziel: this.anf(w.i) + (this.end(w.i) - this.anf(w.i)) * stand, t: 1 });
     this.enger();
+    if (quer && neu) entzerren(this);
+    /* Felder des Textbands der Szenen (links, oben, rechts, unten): Dort steht kein Schild der Szene (griff.js) */
+    for (const k of this.kap) k.felder = band && k.el.dataset.gruppe === 'szenen' ? [...k.text.querySelectorAll('.b-szene > *')].map((e) => {
+      const r = e.getBoundingClientRect(), y = k.unten - k.hoch + r.top - k.text.getBoundingClientRect().top;
+      return [r.left, y, r.right, y + r.height];
+    }) : null;
     /* andere Maße: sofort umstellen; gleiche Maße (nur andere Bildfeinheit): der Übergang läuft weiter */
     const masse = Object.values(this.platz).join();
     if (this.masse !== masse) this.frei = { ...this.platzVon(this.kap[this.weiter?.i ?? this.akt ?? 0]) };

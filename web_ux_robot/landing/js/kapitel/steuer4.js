@@ -438,8 +438,8 @@ export const remote = {
       b: 0.006,
       fo: 0.72
     }, /* ab der Mitte beide Rechner im Bild: das Schloss wandert sichtbar zwischen ihnen */
-    { c: [1.90, -0.42, 0.72], t: [0.74, -0.24, 0.10], f: 35, b: 0.002, fo: 1.1 },
-    { c: [1.96, -0.31, 0.67], t: [0.73, -0.235, 0.105], f: 35, b: 0.002, fo: 1.15 }
+    { c: [1.90, -0.42, 0.72], t: [0.74, -0.24, 0.175], f: 41, b: 0.002, fo: 1.1 },
+    { c: [1.96, -0.31, 0.67], t: [0.73, -0.235, 0.180], f: 41, b: 0.002, fo: 1.15 }
   ],
   ring: 10,
   schablone: true,

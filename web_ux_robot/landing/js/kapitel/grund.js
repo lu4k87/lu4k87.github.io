@@ -491,7 +491,11 @@ export const uebersicht = {
       if (i === an) return;
       an = i;
       links.forEach((a, j) => a.classList.toggle('stark', j === i));
+      naechst = i < 0 ? 1.5 : Math.min(naechst, 0.3);
+      if (i >= 0) dran(-1);
     };
+    /** Gerät, das gerade seinen Befehl schickt: Die Mitte des Rings nennt es mit seinem Zweck (textbild.js) */
+    const dran = (i) => links.forEach((a, j) => a.classList.toggle('an', j === i));
     links.forEach((a, i) => {
       for (const [ev, x] of [['pointerenter', i], ['focus', i], ['pointerleave', -1], ['blur', -1]])
         a.addEventListener(ev, () => zeige(x));
@@ -541,6 +545,7 @@ export const uebersicht = {
       },
       aus() {
         zeige(-1);
+        dran(-1);
         W.classList.remove('zeigt');
         A.fluss.richte();
       },
@@ -557,8 +562,9 @@ export const uebersicht = {
         /* reihum schickt jedes Gerät einen Befehl zum Arm; liegt der Zeiger auf einem, kommt er von dort */
         naechst -= dt;
         if (naechst < 0 && !A.fluss.pulse.length) {
-          naechst = an >= 0 ? 0.5 : 1.0;
-          const i = an >= 0 ? an : (reihe = (reihe + 5) % links.length);
+          naechst = an >= 0 ? 0.5 : 2.6;
+          const i = an >= 0 ? an : reihe++ % links.length;
+          if (an < 0 && !RUHIG) dran(i);
           A.B.plaetze[i].getWorldPosition(p);
           A.fluss.richte(Math.atan2(p.y, p.x));
           A.fluss.puls();

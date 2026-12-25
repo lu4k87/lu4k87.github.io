@@ -504,14 +504,14 @@ const baue = (k) => (k.bauen ||= (async () => {
     k.neu = H.neu.map((x) => x[0]);
     await A.B.waerme(k.neu);
     await A.welten?.lichtkarten();
-    const sichtbar = A.gestartet && A.regie.akt === k.i && !RUHIG && !A.sprung;
+    const sichtbar = A.gestartet && A.regie.akt === k.i && !RUHIG && A.sprung == null;
     if (sichtbar) {
       /* Das Kapitel steht schon im Bild (Sprung während des Ladens): einblenden statt aufspringen */
       W.classList.add('schnitt', 'geschnitten');
       await pausiere(150);
     }
     H.los(true);
-    if (sichtbar) {
+    if (sichtbar && A.sprung == null) { // ein Klick während der Pause hat schon einen neuen Sprung geplant: der blendet selbst auf
       requestAnimationFrame(() => W.classList.remove('schnitt'));
       clearTimeout(A.schnitt);
       A.schnitt = setTimeout(() => W.classList.remove('geschnitten'), 600);

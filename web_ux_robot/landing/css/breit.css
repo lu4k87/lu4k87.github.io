@@ -15,6 +15,10 @@
   .live .kk .skala {
     margin-bottom: 0;
   }
+  /* Rechts steht das Live-Fenster: Der Wert der Zoomleiste erscheint dort nur beim Zoomen (Platz bleibt messbar) */
+  .live:is([data-kapitel="vr"], [data-kapitel="geste"]) .zoomleiste:not(.zieht, .zoomt, :hover, :focus-visible) output {
+    visibility: hidden;
+  }
   .live .kk > .paarwahl:first-child {
     margin-top: -.5rem;
   }
