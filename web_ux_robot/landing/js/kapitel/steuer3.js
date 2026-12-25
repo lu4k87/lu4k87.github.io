@@ -19,6 +19,26 @@ const SAGT = {
   s_aus: ['„Not-Aus“', '“Emergency stop”', 'E-Stop']
 };
 const HEIM = { blau: [0.30, -0.14, 0.2], rot: [0.345, 0.05, 0.5], gruen: [0.24, 0.20, 0] };
+/** Schalter „Ton an/aus“ neben der Überschrift der Bedienung; alle Schalter der Seite zeigen denselben Stand */
+const tonTasten = [];
+function tonTaste(k) {
+  const tk = document.createElement('button'), zeig = () => {
+    tk.setAttribute('aria-checked', ton.an);
+    tk.innerHTML = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="${ton.an ? 'M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11' : 'M16 9.5l5 5M21 9.5l-5 5'}"/></svg><span data-en="${ton.an ? 'Sound on' : 'Sound off'}">${ton.an ? 'Ton an' : 'Ton aus'}</span>`;
+    sprachlich(tk.lastElementChild);
+  };
+  tk.type = 'button';
+  tk.className = 'taste ton';
+  tk.setAttribute('role', 'switch');
+  tk.addEventListener('click', () => {
+    ton.schalte(!ton.an);
+    for (const f of tonTasten) f();
+    if (ton.wecke()) ton.spiel('klick', { laut: 0.8 });
+  });
+  tonTasten.push(zeig);
+  zeig();
+  k.el.querySelector('.s-k')?.append(tk);
+}
 export const sprache = {
   schmal: 1.05,
   kamera: [
@@ -75,21 +95,7 @@ export const sprache = {
     let ausAlt = null;
     // Ton: beim Klick auf einen Befehl zu hören, abschaltbar; im Selbstlauf bleibt es still
     ton.lade(A.basis, ['klick', 'fahrt', 'antwort_start', 'antwort_scan', ...Object.values(KLANG).flatMap(([n]) => ['de_' + n, 'en_' + n])]);
-    const tk = document.createElement('button'), zeigTon = () => {
-      tk.setAttribute('aria-checked', ton.an);
-      tk.innerHTML = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="${ton.an ? 'M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11' : 'M16 9.5l5 5M21 9.5l-5 5'}"/></svg><span data-en="${ton.an ? 'Sound on' : 'Sound off'}">${ton.an ? 'Ton an' : 'Ton aus'}</span>`;
-      sprachlich(tk.lastElementChild);
-    };
-    tk.type = 'button';
-    tk.className = 'taste ton';
-    tk.setAttribute('role', 'switch');
-    tk.addEventListener('click', () => {
-      ton.schalte(!ton.an);
-      zeigTon();
-      if (ton.wecke()) ton.spiel('klick', { laut: 0.8 });
-    });
-    zeigTon();
-    k.el.querySelector('.s-k')?.append(tk);
+    tonTaste(k);
     let faehrt = 0;
     const start = (n, hoerbar) => {
       if (F.stopp && n !== 's_aus') {
@@ -315,6 +321,8 @@ export const sprache = {
   },
 };
 
+/** gesprochene Rückfrage je Objekt: „Do you want to grasp object: blue cube?“ (m/ton/) */
+const FRAGE = { blau: 'frage_blau', rot: 'frage_rot', gruen: 'frage_gruen' };
 const PLAETZE = [[0.315, -0.15, 0.2], [0.35, 0.045, 0.5], [0.255, 0.215, 0], [0.15, -0.29, 0.35]];
 export const blick = {
   zeiger: true,
@@ -345,12 +353,17 @@ export const blick = {
       frage = k.el.querySelector('[data-frage]'),
       wort = k.el.querySelector('[data-objekt]');
     frage.setAttribute('aria-live', 'polite');
+    // Ton: Das System fragt auf Englisch, sobald der Blick des Besuchers lange genug auf einem Objekt ruht; im Selbstlauf bleibt es still
+    ton.lade(A.basis, ['klick', ...Object.values(FRAGE)]);
+    tonTaste(k);
     let ziel = null, zeit = 0, fr = null, frT = 0, lenk = -9, plan = 0, planT = 0, wunsch = null, nk = null;
     const belegt = { blau: 0, rot: 1, gruen: 2 },
       schau = [[0.36, -0.05], 'gruen', [0.22, 0.05], 'rot', 'blau'],
       frei = () => [0, 1, 2, 3].find((i) => !Object.values(belegt).includes(i));
     let eigen = false;
     const stell = (n, e) => {
+      if (n !== fr || !n) for (const x in FRAGE) ton.still(FRAGE[x]);
+      if (n && e && !eigen) ton.spiel(FRAGE[n], { sprache: true, laut: 1.3 });
       fr = n;
       frT = 0;
       eigen = !!(n && e);
@@ -372,6 +385,7 @@ export const blick = {
       wunsch = null;
       planT = 0.6;
     };
+    const tipp = () => ton.wecke() && ton.spiel('klick', { laut: 0.8 });
     const nein = () => {
       stell(null);
       zeit = -0.8;
@@ -389,6 +403,7 @@ export const blick = {
       },
       an: () => A.teile[n].da > 0.8 && A.teile[n] !== F.teil,
       klick: () => {
+        tipp();
         wunsch = n;
         lenk = A.zeit;
         if (fr && fr !== n) stell(null);
@@ -432,10 +447,11 @@ export const blick = {
         stell(null);
       },
       tu: {
-        ja,
-        nein,
+        ja: () => (tipp(), ja()),
+        nein: () => (tipp(), nein()),
         ...Object.fromEntries(['blau', 'rot', 'gruen'].map((n) => ['o_' + n, () => {
           if (A.teile[n] === F.teil) return;
+          tipp();
           wunsch = n;
           lenk = A.zeit;
           if (fr && fr !== n) stell(null);

@@ -1,7 +1,7 @@
 // Ring um den Mauszeiger: sagt auf der Bühne, was hier geht, und rastet an Tasten und Bedienpunkten ein
 import { T, RUHIG } from './hilfe.js';
 const TASTEN = ['.griff.da', '.taste', '.blatt', '.rundgang', '.leiste a', '.marke', 'main a', 'main button'].map((s) => s + ':not(:disabled)').join(),
-  FREI = '.text, .kopf, .leiste, .werte', // hier geht auf der Bühne nichts: nur ein kleiner Punkt
+  FREI = '.text, .kopf, .leiste, .werte, .zoomleiste', // hier geht auf der Bühne nichts: nur ein kleiner Punkt
   BILD = {
     dreh: 'M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4',
     klick: 'M9 11.5V5.2a1.7 1.7 0 0 1 3.4 0V10m0 0V8.8a1.6 1.6 0 0 1 3.2 0V11m0-.6a1.6 1.6 0 0 1 3.2 0v3.9c0 3.7-2.3 6.2-5.8 6.2-2.6 0-4-1-5.3-3l-2.5-4a1.6 1.6 0 0 1 2.6-1.8L9 13',

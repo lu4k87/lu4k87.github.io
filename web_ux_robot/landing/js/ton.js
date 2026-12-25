@@ -1,4 +1,4 @@
-// Klänge zum Kapitel Sprachsteuerung: gesprochener Befehl, Ansage und Fahrgeräusch der Oberfläche. Es klingt nur, was jemand anklickt.
+// Klänge der Kapitel Sprachsteuerung (gesprochener Befehl, Ansage, Fahrgeräusch) und Eye-Tracking (Rückfrage vor dem Greifen). Es klingt nur, was jemand anklickt.
 const MERK = 'ux_ton', roh = new Map();
 let AC = null, summe = null, wort = null, feld = null;
 const lies = () => { try { return localStorage.getItem(MERK) !== '0'; } catch { return true; } };

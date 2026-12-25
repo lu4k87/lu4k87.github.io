@@ -154,6 +154,8 @@ export class Regie {
     this.ringVor = quer ? 0.3 : 0.18; /* schmal: Gerät bleibt, solange seine Tasten im Bild sind */
     const hd = document.querySelector('.werte'), hr = quer && hd ? hd.getBoundingClientRect() : null;
     this.hud = hr?.width ? { x: hr.left, y: hr.top, w: hr.width } : null;
+    const zl = document.querySelector('.zoomleiste output'), zr = quer && zl ? zl.getBoundingClientRect() : null;
+    this.zoomFeld = zr?.width ? [zr.left, zr.top, b, zr.bottom] : null; // Wert der Zoomleiste: Schilder weichen ihm aus
     const r = E[1].querySelector('.text').getBoundingClientRect(),
       leiste = document.querySelector('.leiste'),
       band = this.band = quer && leiste.offsetWidth > b / 2 ? leiste.offsetHeight : 0, // Zeitband unten; in flachen Fenstern stehen rechts nur zwei Tasten

@@ -199,7 +199,7 @@ export class Schilder {
   versatz(G, x) {
     const F = this.A.regie.frei,
       li = F.x + 10,
-      re = F.x + F.w - 10,
+      re = F.x + F.w - (this.A.regie.zoomFeld ? 34 : 10), // rechts steht die Skala der Zoomleiste
       a = G.jetzt === 'l' ? x - 14 - G.w : G.jetzt === 'r' ? x + 14 : x - G.w / 2;
     return a < li ? li - a : a + G.w > re ? re - a - G.w : 0;
   }
@@ -295,7 +295,7 @@ export class Schilder {
     G.el.style.visibility = k > 0.01 ? 'visible' : 'hidden';
   }
   bild() {
-    const R = this.A.regie, H = R.hud, F = R.frei, still = RUHIG || this.A.pause, belegt = [];
+    const R = this.A.regie, H = R.hud, F = R.frei, still = RUHIG || this.A.pause, belegt = R.zoomFeld ? [R.zoomFeld] : [];
     for (const G of this.liste) {
       let k = G.kap.te > 0.01 ? G.kap.te * (G.da ? G.da() : 1) : 0;
       /* nie dauerhaft halb durchsichtig: ab der Schwelle blendet ein Schild von selbst ganz ein oder aus; matt = gewolltes Zurücktreten */
