@@ -218,13 +218,112 @@
     padding: .2rem .5rem .25rem;
   }
 
-  /* ---------- Weg des Befehls ---------- */
+  html.live .eng2 .b-geraet .technik {
+    min-height: 1.85rem;
+    padding-block: .1rem;
+  }
+  /* mit „Technik dahinter“ stehen Kennzahlen und Gerätedaten zusätzlich in der Spalte: Der Ring gibt Höhe ab, die Fahrtasten zeigen nur noch Pfeile (wie in niedrigen Fenstern, unten) */
+  html.live[data-technik] .eng2 .b-geraet {
+    gap: .4rem;
+  }
+  html.live[data-technik] .eng2 .b-geraet .inst.gang.gang {
+    --ring: clamp(8.6rem, 19.5svh, 38cqw);
+  }
+  html.live[data-technik] .eng2 .b-geraet .inst.gang.gang:has(.i-r button) {
+    --ring: clamp(9rem, 22svh, 42cqw);
+  }
+  html.live[data-technik] .eng2 .b-geraet .kreuz {
+    grid-template-columns: repeat(3, calc(var(--ring) * .19));
+    grid-template-rows: repeat(6, calc(var(--ring) * .088));
+    gap: .15rem;
+  }
+  html.live[data-technik] .eng.eng2 .b-geraet .kreuz [data-halt^="z"] .ico {
+    display: block;
+  }
+  html.live[data-technik] .eng2 .b-geraet .kreuz .taste span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  /* ---------- Untertitel und Weg des Befehls ---------- */
   .live .wegband {
-    --spitze: 1.4rem;
+    display: block;
     position: absolute;
     right: 1.5rem;
     bottom: calc(var(--band) + 3.6rem);
     left: calc(var(--rand) + var(--spalte) + 3.5rem);
+    opacity: 0;
+  }
+  .live:not([data-technik]) .wegkette, .live[data-technik] .untertitel {
+    display: none;
+  }
+  .untertitel {
+    display: grid;
+    justify-items: center;
+    gap: 1.1rem;
+    isolation: isolate;
+  }
+  /* weicher Schatten statt Kasten: Das 3D-Bild bleibt frei, die Schrift lesbar */
+  .untertitel::before {
+    content: "";
+    position: absolute;
+    inset: -6.5rem -1.5rem -6rem -2rem;
+    z-index: -1;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 96%, transparent) 35%, color-mix(in srgb, var(--bg) 78%, transparent) 62%, transparent);
+    pointer-events: none;
+  }
+  .untertitel p {
+    margin: 0;
+  }
+  .untertitel > p:first-child {
+    font-size: clamp(1.7rem, 1.62vw, 3.4rem);
+    font-weight: var(--g-kern);
+    line-height: 1.2;
+    letter-spacing: -.015em;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .spur {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: min(94%, 62rem);
+    font-size: 1.15rem;
+    white-space: nowrap;
+  }
+  .spur > span {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+  }
+  .wegband .spur .z {
+    width: 1.7rem;
+    height: 1.7rem;
+  }
+  .spur i {
+    position: relative;
+    flex: 1;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--linie-stark);
+  }
+  .spur i::after {
+    content: "";
+    position: absolute;
+    top: -4px;
+    left: -5px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--akzent);
+    box-shadow: 0 0 14px 3px var(--akzent);
+    opacity: 0;
+  }
+  .wegkette {
+    --spitze: 1.4rem;
     display: grid;
     grid-auto-columns: 1fr;
     grid-auto-flow: column;
@@ -234,7 +333,6 @@
     background: color-mix(in srgb, var(--bg) 88%, transparent);
     box-shadow: inset 0 0 0 1px var(--linie);
     list-style: none;
-    opacity: 0;
   }
   .wegband li {
     display: flex;
@@ -273,7 +371,13 @@
     line-height: 1.4;
     text-wrap: balance;
   }
-  /* solange der Arm fährt, läuft das Licht mit dem Befehl durch die Leiste (Klasse an: strecke.js) */
+  /* solange der Arm fährt, läuft das Licht mit dem Befehl vom Menschen zum Roboter (Klasse an: strecke.js) */
+  .kap:has(.b-geraet.an) .spur i::after {
+    animation: spur 1.8s linear infinite;
+  }
+  .kap:has(.b-geraet.an) .spur i:nth-of-type(2)::after {
+    animation-delay: .9s;
+  }
   .kap:has(.b-geraet.an) .wegband li {
     animation: station 2.4s linear calc(var(--i) * .5s) infinite;
   }
@@ -423,9 +527,18 @@
 }
 @media (min-width: 900px) and (max-width: 1700px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
   .live .wegband {
-    --spitze: .8rem;
     right: 1rem;
     left: calc(var(--rand) + var(--spalte) + 1.5rem);
+  }
+  .wegkette {
+    --spitze: .8rem;
+  }
+  .untertitel {
+    gap: .7rem;
+  }
+  .spur {
+    gap: .7rem;
+    font-size: 1rem;
   }
   .live .wegband li {
     align-items: flex-start;
@@ -438,8 +551,12 @@
   .live .wegband li:last-child {
     margin-right: 0;
   }
-  .wegband .z {
+  .wegkette .z {
     display: none;
+  }
+  .wegband .spur .z {
+    width: 1.4rem;
+    height: 1.4rem;
   }
   .wegband b {
     font-size: 1rem;
@@ -449,6 +566,11 @@
     font-size: .9375rem;
     line-height: 1.3;
   }
+}
+@keyframes spur {
+  0% { left: -5px; opacity: 0; }
+  8%, 42% { opacity: 1; }
+  50%, 100% { left: calc(100% - 5px); opacity: 0; }
 }
 @keyframes station {
   0%, 20% { background-color: var(--akzent); color: var(--auf-akzent); }
@@ -474,7 +596,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wegband li, .wegband .z {
+  .wegband li, .wegband .z, .spur i::after {
     animation: none !important;
   }
 }

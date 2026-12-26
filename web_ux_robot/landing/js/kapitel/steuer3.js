@@ -13,11 +13,11 @@ import { ton } from '../ton.js';
 /** Datei des Befehls (de_…, en_…) · Ansage der Oberfläche danach */
 export const KLANG = { s_start: ['start', 'antwort_start'], s_scan: ['scan', 'antwort_scan'], s_zu: ['zu'], s_schnell: ['schnell'], s_aus: ['aus'] };
 export const SAGT = {
-  s_start: ['„Fahre zur Startposition“', '“Go to the start position”', 'MoveTo: initial'],
-  s_scan: ['„Szene scannen“', '“Scan the scene”', 'MoveTo: scan'],
-  s_zu: ['„Greifer schließen“', '“Close the gripper”', 'Gripper: close'],
-  s_schnell: ['„Schneller“', '“Faster”', 'Speed: faster'],
-  s_aus: ['„Not-Aus“', '“Emergency stop”', 'E-Stop']
+  s_start: ['„Fahre zur Startposition“', '“Go to the start position”', 'fährt zum Start', 'moves to the start'],
+  s_scan: ['„Szene scannen“', '“Scan the scene”', 'schaut sich um', 'looks around'],
+  s_zu: ['„Greifer schließen“', '“Close the gripper”', 'greift zu', 'grips'],
+  s_schnell: ['„Schneller“', '“Faster”', 'fährt schneller', 'moves faster'],
+  s_aus: ['„Not-Aus“', '“Emergency stop”', 'hält sofort', 'stops at once']
 };
 export const sprache = {
   schmal: 1.05,
@@ -94,7 +94,7 @@ export const sprache = {
       L = { n, eigen: !!hoerbar, t: 0, w, D: laut ? 0.24 + laut : 0.34 + w * 0.26, je: laut ? laut * 0.86 / w : 0.26, laut: !!laut, en: istEn() };
       satz.setze(t);
       satz.bis(0);
-      bef.setze(SAGT[n][2]);
+      bef.setze(T(SAGT[n][2], SAGT[n][3]));
       bef.bis(0);
     };
     /** Teil aus der Hand löst sich auf und steckt wieder in seinem Ausschnitt */
@@ -350,7 +350,7 @@ export const blick = {
       frage.classList.toggle('eigen', eigen);
       k.frage = frage;
       k.hol = eigen ? frage : null;
-      if (n) wort.textContent = NAMEN[n];
+      if (n) wort.textContent = T(...NAMEN[n]);
     }, ja = async (taste) => {
       const n = fr, S = A.schablone;
       if (!n || F.teil) return;
@@ -373,7 +373,7 @@ export const blick = {
     };
     for (const n of ['blau', 'rot', 'gruen']) A.griffe.neu({
       kap: k,
-      name: [`${NAMEN[n]} ansehen`, `Look at ${NAMEN[n]}`],
+      name: [`${NAMEN[n][0]} ansehen`, `Look at ${NAMEN[n][1]}`],
       art: 'leer',
       mass: 64,
       ort: () => {
@@ -390,7 +390,7 @@ export const blick = {
     });
     const f1 = A.schilder.neu({
       kap: k,
-      text: ['„Do you want to grasp object?“', '“Do you want to grasp object?”'],
+      text: ['„Soll ich greifen?“', '“Do you want to grasp object?”'],
       ort: () => {
         const t = A.teile[fr || nk || 'blau'];
         return h.set(t.p.x, t.p.y, t.p.z + t.h + 0.075);
@@ -557,7 +557,7 @@ const FN = {
   back: ['Zurück, X−', 'Back, X−'],
   br: ['Zurück rechts', 'Back right'],
   stop: ['STOPP', 'STOP'],
-  home: ['Home-Pose', 'Move to home'],
+  home: ['Startposition', 'Move to the start position'],
   grip: ['Greifer an / aus', 'Gripper on / off']
 };
 /** Brille – Bildschirm in m (0,66-fach verkleinert wie der Monitor: rund 55 cm am Schreibtisch) */

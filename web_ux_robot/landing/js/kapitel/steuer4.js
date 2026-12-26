@@ -337,7 +337,7 @@ export const touch = {
       }
     }, {
       n: 'heim',
-      name: ['Home-Pose', 'Home'],
+      name: ['Startposition', 'Start position'],
       rect: TK.heim,
       klick: () => {
         tipp('heim');
@@ -517,7 +517,7 @@ export const remote = {
       }),
       n3 = A.schilder.neu({
         kap: k,
-        text: ['Control-Lock'],
+        text: ['Nur einer steuert', 'Only one controls'],
         still: true,
         art: 'weit',
         seite: 'r',
@@ -526,7 +526,7 @@ export const remote = {
       }),
       n4 = A.schilder.neu({
         kap: k,
-        text: ['„Allow“ oder „Deny“?', '“Allow” or “Deny”?'],
+        text: ['Erlauben oder ablehnen?', 'Allow or deny?'],
         still: true,
         seite: 'r',
         ort: () => h.copy(pW).setZ(pW.z - 0.06),

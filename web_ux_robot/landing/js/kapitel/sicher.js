@@ -684,7 +684,7 @@ export const sehen = {
       const mm = (v) => String(Math.round(v * 1000)).replace('-', '−'), P0 = PLATZ[n];
       o.s = A.schilder.neu({
         kap: k,
-        text: [`<b>${NAMEN[n]}</b><br> <span class="mono">x ${mm(P0[0])} · y ${mm(P0[1])} mm</span>`],
+        text: NAMEN[n].map((name) => `<b>${name}</b><br> <span class="mono">x ${mm(P0[0])} · y ${mm(P0[1])} mm</span>`),
         still: true,
         seite: 'o',
         ort: () => new V(t.p.x, t.p.y, t.p.z + z + 0.012),

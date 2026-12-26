@@ -194,7 +194,7 @@ export class Worte {
 }
 /** Raum des UX-Labors, in dem die Kamera bleibt: x0, x1, y0, y1, z1 */
 export const LABOR = [-2.1, 3.2, -3.2, 2.3, 1.95];
-export const NAMEN = { blau: 'blue cube', rot: 'red rectangle', gruen: 'green cylinder' };
+export const NAMEN = { blau: ['Blauer Würfel', 'Blue cube'], rot: ['Rotes Rechteck', 'Red rectangle'], gruen: ['Grüner Zylinder', 'Green cylinder'] };
 /** Ring um ein Teil (mit Fortschritt) und sein Name */
 export class Marke {
   constructor(A, k, n, o = {}) {
@@ -207,7 +207,7 @@ export class Marke {
     this.p = new V();
     this.s = A.schilder.neu({
       kap: k,
-      text: [NAMEN[n]],
+      text: NAMEN[n],
       still: true,
       rand: -14,
       seite: o.seite || 'r',

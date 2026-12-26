@@ -154,7 +154,7 @@ export const figur = {
       von = new V(),
       frage = A.schilder.neu({
         kap: k,
-        text: ['„Do you want to grasp object?“', '“Do you want to grasp object?”'],
+        text: ['„Soll ich greifen?“', '“Do you want to grasp object?”'],
         still: true,
         seite: 'r',
         schmal: 'o',
@@ -272,7 +272,7 @@ export const figur = {
       await warte(A, sage(T(SAGT[n][0], SAGT[n][1]), laut) + 0.15, da);
       if (!da()) return;
       hoert = 0;
-      befehl.setze(SAGT[n][2]);
+      befehl.setze(T(SAGT[n][2], SAGT[n][3]));
       befehl.bis(9);
       befehlAn = 1;
       A.fluss.puls();
@@ -388,7 +388,7 @@ export const figur = {
       kap: k,
       name: [
         `${{ blau: 'Den blauen Würfel', rot: 'Das rote Rechteck', gruen: 'Den grünen Zylinder' }[n]} ansehen`,
-        `Look at the ${NAMEN[n]}`
+        `Look at the ${NAMEN[n][1].toLowerCase()}`
       ],
       art: 'leer',
       mass: 52,

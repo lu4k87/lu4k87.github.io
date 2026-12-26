@@ -294,3 +294,34 @@ html.zeigt.nah, html.zeigt.nah main {
     color: var(--akzent);
   }
 }
+
+/* ---------- Technik dahinter (js/technik.js): Laien sehen den Weg in einfachen Worten, erst die Taste zeigt Fachnamen, Kennzahlen und Gerätedaten ---------- */
+.b-geraet .einfach {
+  display: none;
+}
+.live:not([data-technik]) .b-geraet .i-w .einfach {
+  display: block;
+}
+html.live:not([data-technik]) .kap .b-geraet :is(.fach, .ff, .i-z, .fz) {
+  display: none;
+}
+.taste.technik {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+}
+.technik .z {
+  width: 1.4rem;
+  height: 1.4rem;
+  color: var(--akzent);
+}
+:root:not([data-technik]) .technik .weg-damit, [data-technik] .technik .zeig {
+  display: none;
+}
+/* Architektur: erst der einfache Satz, darunter die Fachnamen */
+.schichten .fach {
+  display: block;
+  font-style: normal;
+  font-weight: var(--g-kern);
+}

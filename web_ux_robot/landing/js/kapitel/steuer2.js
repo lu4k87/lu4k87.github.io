@@ -626,7 +626,7 @@ export const geste = {
     });
     const s = A.schilder.neu({
       kap: k,
-      text: ['Kneifen kuppelt', 'Pinch couples'],
+      text: ['Kneifen verbindet', 'Pinching connects'],
       ort: () => tv.copy(wp).setZ(wp.z - 0.018),
       seite: 'u',
       still: true,
