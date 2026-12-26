@@ -789,6 +789,15 @@ function schritt(dt, zeichne = true) {
   B.ring.rotation.z = A.ringW;
   const ks = kap.find((k) => k.kleinAb);
   const kz = ks && ks.e > 0 ? 1 : ks && R.g > ks.s ? 1 : 0;
+  /* Kreisflächen nur dort, wo die Steuerungskomponenten darauf stehen (User 2026-12-26); sonst ist der Ring glatt */
+  const kreise = nach(A.kreise ?? 0, kz && !n.ohneKlein ? 1 : 0, 5, dt);
+  if (kreise !== A.kreise) {
+    A.kreise = Math.abs(kreise - Math.round(kreise)) < 0.002 ? Math.round(kreise) : kreise;
+    for (const { userData: { kreis } } of B.plaetze) {
+      kreis.visible = A.kreise > 0;
+      kreis.scale.set(A.kreise || 1, A.kreise || 1, 1);
+    }
+  }
   A.klein.forEach((o, i) => {
     if (!o.g) return;
     if (R.quer) {

@@ -550,6 +550,7 @@ function kasten(x, y, z) {
 const TASSE = { x: 0.325, y: 0.035, r: 0.040, h: 0.095 }, START = new V(0.13, 0.27, 0.20), SW = 0.9, UEBER = 0.070;
 const SCHRITTE = 7, sch = (u, i, a = 0.0, b = 0.45) => stufe(u * SCHRITTE - i, a, b);
 export const sehen = {
+  ohneKlein: true,
   kamera: [
     { c: [0.92, -0.56, 0.46], t: [0.42, -0.02, 0.265], f: 27, b: 0.006 },
     { c: [0.62, -0.96, 0.54], t: [0.26, 0, 0.16], f: 35, b: 0.001 },

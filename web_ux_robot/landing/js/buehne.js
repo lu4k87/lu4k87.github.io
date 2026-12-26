@@ -456,16 +456,17 @@ export class Buehne {
       pr = new THREE.RingGeometry(0.0845, 0.0875, 96, 1),
       pm = metall({ f: 'metall2', r: 0.3 }, 0);
     for (let i = 0; i < M.plaetze; i++) {
-      const w = i * Math.PI * 2 / M.plaetze, p = new THREE.Group(), teller = new THREE.Group();
+      const w = i * Math.PI * 2 / M.plaetze, p = new THREE.Group(), teller = new THREE.Group(), kreis = new THREE.Group();
       p.position.set(Math.cos(w) * M.platz, Math.sin(w) * M.platz, 0);
       p.rotation.z = w;
-      teller.add(netz(puck, pm));
+      teller.add(kreis);
+      kreis.add(netz(puck, pm));
       const l = new THREE.Mesh(pr, leuchtband());
       l.position.z = 0.0006;
       l.material.uniforms.uK.value = 0.12;
-      teller.add(l);
+      kreis.add(l);
       p.add(teller);
-      p.userData = { l, w, teller };
+      p.userData = { l, w, teller, kreis };
       r.add(p);
       this.plaetze.push(p);
     }

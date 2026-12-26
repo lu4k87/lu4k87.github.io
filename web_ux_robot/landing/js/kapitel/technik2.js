@@ -54,7 +54,7 @@ export const messen = {
         uniforms: { ...U, uJ: { value: j }, uF: { value: new THREE.Color() }, uK: { value: 0.5 }, uHell: uni.uHell },
         vertexShader: `uniform sampler2D tD; uniform float uKopf,uRest,uAuf,uJ; varying float vS,vA,vH; float hol(float a){ float n=mod(uKopf-a+${NP * 4}.,${NP}.); return texture2D(tD,vec2((n+.5)/${NP}.,(uJ+.5)/6.)).r; }
         void main(){ float a=position.x; float h=mix(hol(a),hol(a+1.),1.-uRest); if(a<.5) h=hol(0.); float z=(.018+${HOCH}*h)*uAuf; vS=position.y; vA=a/${NP - 3}.; vH=z; gl_Position=projectionMatrix*modelViewMatrix*vec4(${XA}+vA*${XL},${YV}+uJ*${YD},.002+position.y*z,1.); }`,
-        fragmentShader: `uniform vec3 uF,uR; uniform float uK,uHell,uRot; varying float vS,vA,vH; void main(){ float d=(1.-vS)/fwidth(vS); float l=1.-smoothstep(1.3+uK*1.1,2.3+uK*1.3,d); float weg=1.-smoothstep(.62,1.,vA); float a=(l*.95+(.10+.26*uK)*pow(vS,1.5)+.07*(1.-vS))*weg; vec3 c=mix(uF,uR,uRot*smoothstep(.02,0.,vA)); gl_FragColor=vec4(c*mix(.75+.9*l*uK,1.,uHell),a);
+        fragmentShader: `uniform vec3 uF,uR; uniform float uK,uHell,uRot; varying float vS,vA,vH; void main(){ float d=(1.-vS)/fwidth(vS); float l=1.-smoothstep(1.3+uK*1.1,2.3+uK*1.3,d); float weg=1.-smoothstep(.62,1.,vA); float a=(l*.95+(.10+.26*uK)*pow(max(vS,0.),1.5)+.07*(1.-vS))*weg; vec3 c=mix(uF,uR,uRot*smoothstep(.02,0.,vA)); gl_FragColor=vec4(c*mix(.75+.9*l*uK,1.,uHell),a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         }`
@@ -564,6 +564,7 @@ const lichtschein = (r, ort) => {
   return m;
 };
 export const ende = {
+  ohneKlein: true,
   ring: -0.6,
   kamera: [
     { c: [0.98, -1.02, 0.98], t: [0.10, -0.075, 0.105], f: 33, b: 0.003, hub: 0.04 },

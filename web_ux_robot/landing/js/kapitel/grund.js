@@ -64,6 +64,7 @@ for (let t = 0, l = 0, alt = new V(...aufWeg(0)), neu = new V(); t < RUNDE; t +=
 if (SPUR.length % 2) SPUR.pop(); // gerade Zahl: Das Strichmuster läuft über das Ende der Runde weiter
 
 export const gelenke = {
+  ohneKlein: true,
   /* langsamer Bogen vorn um den Roboter herum: von seiner einen Seite zur anderen (User 2026-12-25) */
   kamera: [umArm(-48, 4, 1.3), umArm(-24, 9, 1.34), umArm(3, 12, 1.38), umArm(30, 8, 1.34), umArm(55, 1, 1.3)],
   dauer: 22,
@@ -324,6 +325,7 @@ export const anStrecke = (P, k, aus) => {
 };
 
 export const zwilling = {
+  ohneKlein: true,
   kamera: [
     { c: [1.00, -1.05, 0.74], t: [0.12, 0, 0.19], f: 28, b: 0.004 },
     { c: [1.17, -0.76, 0.68], t: [0.12, 0, 0.19], f: 27, b: 0.004 }
