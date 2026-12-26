@@ -4,7 +4,7 @@ import { farbe, uni } from '../buehne.js';
 import { Faden, kreis } from '../faden.js';
 import { klemm, stufe, nach, misch, T, istEn, RUHIG } from '../hilfe.js';
 import { V, schein, Marke, Spurbild, Worte, NAMEN, LABOR, tonTaste } from './helfer.js';
-import { Tisch, HEIMAT, UEB, oben, warteBis } from './tisch.js';
+import { Tisch, HEIMAT, UEB, DARUEBER, VOR, ablage, oben, warteBis } from './tisch.js';
 import { Ablauf } from '../ablauf.js';
 import { welten, warte, Lauf } from './szenen.js';
 import { netz } from './sicher.js';
@@ -55,7 +55,7 @@ export const figur = {
       const t = A.teile.blau;
       if (t.da < 0.95 || t.wohin) return warte(A, 0.15, da);
       if (P.weg) return warte(A, 0.2, da);
-      const auf = oben(t), o = auf.clone().setZ(0.24), u = UEB.clone(), uo = UEB.clone().setZ(0.325);
+      const auf = oben(t), o = auf.clone().setZ(0.24), u = ablage(t), uo = UEB.clone().setZ(DARUEBER);
       P.schau(t.p.clone());
       if (!await F.fahre([
         { p: o, w: t.w, tempo: 0.34 },
@@ -67,8 +67,8 @@ export const figur = {
       P.schau(UEB);
       await warte(A, 0.6, da);
       if (!da()) return;
-      P.beugeSoll = 0.2;
-      P.arm('Right', 'palme', hand);
+      P.beugeSoll = VOR;
+      P.empfange('blau', hand);
       if (!await F.fahre([{ p: uo, w: 0, tempo: 0.25 }]) || !da()) return;
       await warteBis(A, () => P.handDa(), 2.5, da);
       if (!da() || !await F.fahre([{
@@ -81,18 +81,20 @@ export const figur = {
         warte: 0.35
       }, { p: uo, tempo: 0.16 }]) || !da()) return;
       F.fahre([{ p: WEG, w: 0, tempo: 0.26 }]);
+      P.auf = false;
       am.nah = 1;
       P.beugeSoll = 0.05;
       P.schau(() => t.m.position);
       await warte(A, 3.2, da);
       if (!da()) return;
       am.nah = 0;
-      P.beugeSoll = 0.2;
+      P.auf = true;
+      P.beugeSoll = VOR;
       P.schau(() => A.arm.spitze);
       await warte(A, 1.3, da);
       if (!da()) return;
       const zu = () => new V(t.m.position.x, t.m.position.y, t.m.position.z + t.h + 0.001);
-      if (!await F.fahre([{ p: zu().setZ(0.325), w: 0, tempo: 0.27 }]) || !da() || !await F.fahre([{
+      if (!await F.fahre([{ p: zu().setZ(DARUEBER), w: 0, tempo: 0.27 }]) || !da() || !await F.fahre([{
         p: zu(),
         tempo: 0.07,
         tu: () => {

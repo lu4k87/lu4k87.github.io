@@ -4,6 +4,8 @@ import { loadHciFigure } from './hci_figure.js';
 import { createHciGaze } from './hci_gaze.js';
 import { createStepper, planSteps, standFoot, travel, turnTo } from './hci_walk.js';
 import { Brille } from './brille.js';
+import { unterarme } from './unterarm.js';
+import { GRIFFE, greife } from './griffe.js';
 import { klemm, RUHIG } from '../hilfe.js';
 const V = THREE.Vector3, sm = (x) => {
   const c = klemm(x);
@@ -27,6 +29,7 @@ export class Person {
     this.g = new THREE.Group();
     this.g.name = 'person';
     this.g.add(fig.group);
+    this.unterarme = unterarme(fig.group);
     A.B.S.add(this.g);
     this.g.visible = false;
     this.k = { ...PLATZ };
@@ -60,6 +63,9 @@ export class Person {
       )
     );
     this.teil = null;
+    this.griff = null; // Griff der rechten Hand um ein Teil (griffe.js)
+    this.zu = 0;
+    this.auf = true; // Hand bleibt offen, solange der Greifer am Teil ist
     this.rel = new THREE.Matrix4();
     const sx = 1;
     this.pol = { Right: new V(-0.4 * sx, 0.3, -1), Left: new V(0.4 * sx, 0.3, -1) };
@@ -145,6 +151,13 @@ export class Person {
     this.arm('Right', null);
     this.arm('Left', null);
     this.beugeSoll = 0;
+  }
+  /** rechte Hand offen unter das Teil halten; ort() = Mitte seiner Unterseite */
+  empfange(n, ort) {
+    const g = GRIFFE[n], z = new V();
+    this.griff = g;
+    this.auf = true;
+    this.arm('Right', 'palme', () => z.copy(ort()).sub(this.t3.set(...g.p)));
   }
   handDa(seite = 'Right') {
     const a = this.a[seite];
@@ -241,6 +254,7 @@ export class Person {
     this.blick.step(dt);
     const { eyes, head, body } = this.blick.parts;
     f.look(head.pos, head.w, body.pos, body.w);
+    this.zu = klemm(this.zu + (this.teil && !this.auf ? dt : -dt) / 0.55);
     const c = Math.cos(k.yaw), s = Math.sin(k.yaw), dreh = (v) => v.set(v.x * c - v.y * s, v.x * s + v.y * c, v.z);
     for (const seite of ['Right', 'Left']) {
       const a = this.a[seite];
@@ -274,11 +288,13 @@ export class Person {
       f.arm(seite, a.p, g, pol);
       f.hand(seite, a.f, a.h, g);
       f.curl(seite, 0.28 + (a.c + (this.teil && this.seite === seite ? 0.2 : 0) - 0.28) * g, a.art === 'zeig');
+      if (seite === 'Right' && a.art === 'palme' && this.griff) greife(f.bones, this.griff, sm(this.zu), g);
     }
     f.gaze(eyes.w > 0.01 ? eyes.pos : null, eyes.w);
     this.lippen(dt);
     f.animate(dt);
     f.update();
+    this.unterarme();
     if (this.teil) {
       const H = f.bones[this.seite + 'Hand'];
       H.updateWorldMatrix(true, false);
