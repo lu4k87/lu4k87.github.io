@@ -89,6 +89,7 @@ export class Nach {
     this.fokus = 1;
     this.glueh = 0.1;
     this.vig = 0.32;
+    this.fahrt = 0; // 0…1: Kamera wechselt gerade das Kapitel (regie.js)
     this.korn = 0.016;
     this.rot = 0;
     this.dof = true;
@@ -152,7 +153,7 @@ export class Nach {
     E.w.value = unscharf ? this.glatt.texture : this.halb.texture;
     E.b.value = this.auf[0].texture;
     E.glueh.value = this.glueh;
-    E.vig.value = this.vig;
+    E.vig.value = this.vig + 0.14 * this.fahrt;
     E.korn.value = this.korn;
     E.zeit.value = zeit;
     E.rot.value = this.rot;

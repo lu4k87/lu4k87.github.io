@@ -23,7 +23,7 @@ export const textur = (A, url) => {
 };
 const FELDER = 20, ZAHLEN = 6;
 export class Schirm {
-  /** o: mass [b,h] in m · px [b,h] der Oberfläche · bilder {name: Datei} · start · an {datei, feld:[x,y,b,h]} · blick [x,y,b,h] + kamera (Twin-Kamera) · scharf = Tiefenunschärfe beginnt erst hinter diesem Bildschirm */
+  /** o: mass [b,h] in m · px [b,h] der Oberfläche · bilder {name: Datei} · start · an {datei, feld:[x,y,b,h]} · blick [x,y,b,h] + kamera (Twin-Kamera) · Die Tiefenunschärfe beginnt immer erst hinter dem Bildschirm (stelleScharf) */
   static async lade(A, o) {
     const s = new Schirm(A, o), N = Object.keys(o.bilder);
     const t = await Promise.all(N.map((n) => textur(A, A.basis + 'ui/' + o.bilder[n] + '.webp')));
@@ -76,11 +76,13 @@ export class Schirm {
       );
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         varying vec2 vS; uniform sampler2D tA,tB,tAn,tAn2,tTwin,tZahl; uniform float uFg[${FELDER}]; uniform float uMisch,uAn,uKraft,uDunkel,uForm,uFk[${FELDER}]; uniform vec4 uAnFeld,uBlick,uFeld[${FELDER}],uZr[${ZAHLEN}],uZt[${ZAHLEN}];
+        /* Oberfläche in vier Teilproben je Bildpunkt aus der nächstfeineren Stufe: Kleine Schrift bleibt lesbar und flimmert nicht */
+        vec4 ui(sampler2D t,vec2 p,vec2 a,vec2 b){ return .25*(textureGrad(t,p+a+3.*b,a*4.,b*4.)+textureGrad(t,p-a-3.*b,a*4.,b*4.)+textureGrad(t,p+3.*a-b,a*4.,b*4.)+textureGrad(t,p-3.*a+b,a*4.,b*4.)); }
         float drin(vec4 r,vec2 p){ vec2 q=(p-r.xy)/max(r.zw,vec2(1e-6)); vec2 w=fwidth(p)/max(r.zw,vec2(1e-6))*.5; vec2 a=smoothstep(-w,w,q)*(1.-smoothstep(1.-w,1.+w,q)); return a.x*a.y*step(1e-5,r.z); }
         float sekt(vec4 r,vec2 p,float form){ vec2 q=(p-r.xy)*vec2(form,1.); float l=length(q),w=fwidth(l); float a=(1.-smoothstep(-r.z-w,-r.z+w,l)); vec2 e=r.w<.5?vec2(1.,0.):r.w<1.5?vec2(0.,1.):r.w<2.5?vec2(-1.,0.):vec2(0.,-1.); return a*step(.7071*l,dot(q,e)); }`)
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectSpecular/=1.+reflectedLight.indirectSpecular/.018; reflectedLight.directSpecular/=1.+reflectedLight.directSpecular/.08;') // entspiegelt: ein Schimmer, kein heller Streifen
-        .replace('#include <emissivemap_fragment>', `{ vec4 u=mix(texture2D(tA,vS),texture2D(tB,vS),uMisch); vec3 tw=vec3(.004,.008,.016); if(uBlick.z>0.){ vec2 q=(vS-uBlick.xy)/uBlick.zw; tw=min(texture2D(tTwin,clamp(q,0.,1.)).rgb*1.12,vec3(1.)); } vec3 c=mix(tw,u.rgb,u.a);
-          float f=0.,g2=0.; for(int i=0;i<${FELDER};i++){ if(uFk[i]<=0.) continue; float d=(uFeld[i].z<0.?sekt(uFeld[i],vS,uForm):drin(uFeld[i],vS))*uFk[i]; if(d>f){ f=d; g2=uFg[i]; } } if(f>0.) { vec2 q=(vS-uAnFeld.xy)/uAnFeld.zw; vec4 an=mix(texture2D(tAn,q),texture2D(tAn2,q),g2); c=mix(c,mix(tw,an.rgb,an.a),f); }
+        .replace('#include <emissivemap_fragment>', `{ vec2 da=dFdx(vS)*.125,db=dFdy(vS)*.125; vec4 u=ui(tA,vS,da,db); if(uMisch>0.) u=mix(u,ui(tB,vS,da,db),uMisch); vec3 tw=vec3(.004,.008,.016); if(uBlick.z>0.){ vec2 q=(vS-uBlick.xy)/uBlick.zw; tw=min(texture2D(tTwin,clamp(q,0.,1.)).rgb*1.12,vec3(1.)); } vec3 c=mix(tw,u.rgb,u.a);
+          float f=0.,g2=0.; for(int i=0;i<${FELDER};i++){ if(uFk[i]<=0.) continue; float d=(uFeld[i].z<0.?sekt(uFeld[i],vS,uForm):drin(uFeld[i],vS))*uFk[i]; if(d>f){ f=d; g2=uFg[i]; } } if(f>0.) { vec2 q=(vS-uAnFeld.xy)/uAnFeld.zw; vec2 qa=da/uAnFeld.zw,qb=db/uAnFeld.zw; vec4 an=mix(ui(tAn,q,qa,qb),ui(tAn2,q,qa,qb),g2); c=mix(c,mix(tw,an.rgb,an.a),f); }
           for(int i=0;i<${ZAHLEN};i++){ float d=drin(uZr[i],vS); if(d>0.){ vec4 z=texture2D(tZahl,uZt[i].xy+(vS-uZr[i].xy)/uZr[i].zw*uZt[i].zw); c=mix(c,z.rgb,d*z.a); } }
           float an=smoothstep(0.,.35,uAn*1.35-abs(vS.y-.5)*.9)*smoothstep(0.,.12,uAn); totalEmissiveRadiance=c*uKraft*an*(1.-uDunkel); }`);
     };
@@ -173,7 +175,7 @@ export class Schirm {
     if (!this.m.visible) return;
     U.uAn.value = an;
     U.uKraft.value = 1.02;
-    if (this.o.scharf) this.stelleScharf(an);
+    this.stelleScharf(an);
     if (this.misch) {
       U.uMisch.value = Math.min(1, U.uMisch.value + dt * 4.5);
       if (U.uMisch.value >= 1) {

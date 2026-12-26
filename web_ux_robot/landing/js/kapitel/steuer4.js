@@ -41,14 +41,10 @@ const BLAU = [0.300, -0.140, 0],
 export const vla = {
   schmal: 1.14,
   kamera: [
-    {
-      c: [1.42, -0.56, 0.40],
-      t: [0.752, -0.515, 0.115],
-      f: 26,
-      b: 0.006,
-      fo: 0.72
-    }, /* so weit zurück, dass alle nummerierten Punkte des Plans neben dem Laptop im Bild sind */
-    { c: [2.00, -0.47, 0.75], t: [0.46, -0.300, 0.20], f: 34, b: 0.003, fo: 1.35 }
+    { c: [1.42, -0.56, 0.40], t: [0.752, -0.515, 0.115], f: 26, b: 0.006, fo: 0.72 },
+    /* so weit zurück, dass alle nummerierten Punkte des Plans neben dem Laptop im Bild sind */
+    { c: [1.70, -0.48, 0.55], t: [0.50, -0.33, 0.195], f: 37, b: 0.003, fo: 1.35 },
+    { c: [1.74, -0.41, 0.57], t: [0.48, -0.32, 0.195], f: 36, b: 0.003, fo: 1.35 }
   ],
   ring: 8,
   async bau(A, k) {
@@ -268,8 +264,9 @@ const TN = {
 export const touch = {
   schmal: 1.06,
   kamera: [
-    { c: [1.22, -0.70, 0.34], t: [0.752, -0.520, 0.120], f: 25, b: 0.010, fo: 0.53 },
-    { c: [1.71, -0.52, 0.73], t: [0.47, -0.320, 0.21], f: 35, b: 0.003, fo: 1.11 }
+    { c: [1.24, -0.68, 0.34], t: [0.752, -0.52, 0.112], f: 24, b: 0.010, fo: 0.53 },
+    { c: [1.54, -0.52, 0.52], t: [0.52, -0.36, 0.20], f: 39, b: 0.003, fo: 1.11 },
+    { c: [1.58, -0.44, 0.54], t: [0.50, -0.35, 0.20], f: 37.5, b: 0.003, fo: 1.11 }
   ],
   ring: 9,
   schablone: true,
@@ -431,15 +428,10 @@ const RJ = {
 export const remote = {
   schmal: 1.1,
   kamera: [
-    {
-      c: [1.44, -0.50, 0.42],
-      t: [0.752, -0.515, 0.120],
-      f: 27,
-      b: 0.006,
-      fo: 0.72
-    }, /* ab der Mitte beide Rechner im Bild: das Schloss wandert sichtbar zwischen ihnen */
-    { c: [1.90, -0.42, 0.72], t: [0.74, -0.24, 0.175], f: 41, b: 0.002, fo: 1.1 },
-    { c: [1.96, -0.31, 0.67], t: [0.73, -0.235, 0.180], f: 41, b: 0.002, fo: 1.15 }
+    { c: [1.44, -0.50, 0.42], t: [0.752, -0.515, 0.12], f: 27, b: 0.006, fo: 0.72 },
+    /* ab der Mitte beide Rechner im Bild: das Schloss wandert sichtbar zwischen ihnen */
+    { c: [1.74, -0.42, 0.56], t: [0.66, -0.27, 0.215], f: 37, b: 0.002, fo: 1.10 },
+    { c: [1.78, -0.32, 0.56], t: [0.64, -0.26, 0.215], f: 35.5, b: 0.002, fo: 1.15 }
   ],
   ring: 10,
   schablone: true,

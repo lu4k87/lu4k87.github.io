@@ -118,8 +118,8 @@ const zuKapitel = (i, weich = true) => {
         A.regie.fahre(i, false);
         A.regie.start = null;
         requestAnimationFrame(() => W.classList.remove('schnitt'));
-        A.schnitt = setTimeout(() => W.classList.remove('geschnitten'), 600);
-      }, 150);
+        A.schnitt = setTimeout(() => W.classList.remove('geschnitten'), 800);
+      }, 240);
     }
     return;
   }
@@ -466,7 +466,7 @@ const neuMessen = () => {
   }
   A.breite = innerWidth;
   A.dpr = Math.min(devicePixelRatio || 1, 2) * A.feinheit;
-  const px = r.width * r.height * A.dpr * A.dpr, max = 5.2e6 * (A.B.guete > 1 ? 1 : 0.4);
+  const px = r.width * r.height * A.dpr * A.dpr, max = 5.2e6 * ((G.max ?? A.B.guete) > 1 ? 1 : 0.4); // Handy: weniger Bildpunkte
   if (px > max) A.dpr *= Math.sqrt(max / px);
   A.B.masse(Math.round(r.width), Math.round(r.height), A.dpr);
   fadenBild.uBild.value.set(r.width, r.height);
@@ -514,7 +514,7 @@ const baue = (k) => (k.bauen ||= (async () => {
     if (sichtbar && A.sprung == null) { // ein Klick während der Pause hat schon einen neuen Sprung geplant: der blendet selbst auf
       requestAnimationFrame(() => W.classList.remove('schnitt'));
       clearTimeout(A.schnitt);
-      A.schnitt = setTimeout(() => W.classList.remove('geschnitten'), 600);
+      A.schnitt = setTimeout(() => W.classList.remove('geschnitten'), 800);
     }
     o.bild?.({ x: -1, u: 0, e: 0, te: 0, aktiv: false, dt: 0, t: A.zeit });
     k.o = o;
@@ -868,12 +868,14 @@ A.stopp = (an) => {
   W.classList.toggle('estop', an);
 };
 A.pruefeKlein = () => A.kleinFertig;
-/** Bildrate halten: erst Feinheit, dann Spiegel + Tiefenunschärfe. Läuft es nach einem Rückgang wieder flüssig, geht es stufenweise hoch
+/** Bildrate halten: erst Tiefenunschärfe, dann Spiegel, zuletzt Feinheit: Schrift auf den Bildschirmen und Kanten bleiben scharf.
+ *  Macht weniger Feinheit das Bild nicht schneller, bremst etwas anderes: Dann gilt gleich wieder die volle. Läuft es nach einem Rückgang wieder flüssig, geht es stufenweise hoch
  *  (nach jedem Rückfall wartet der nächste Versuch doppelt so lange). Hilft auch die kleinste Stufe nicht, bremst entweder der
  *  Bildschirmtakt (30 Hz, Energiesparen; alle Bilder gleich lang): Dann gilt wieder die volle Qualität. Oder andere Programme
- *  belasten den Rechner (Bilder ungleich lang): Dann bleibt eine mittlere Stufe, nach einer Minute wird neu gemessen. */
-const STUFEN = [[1, 3], [0.84, 3], [0.71, 3], [0.6, 3], [0.6, 2], [0.6, 1]],
-  G = { stufe: 0, seit: 0, warten: 8, hoch: false, erst: 0, ruhe: 0 };
+ *  belasten den Rechner (Bilder ungleich lang): Dann bleibt eine mittlere Stufe mit voller Feinheit, nach einer Minute wird neu gemessen. */
+const STUFEN = [[1, 3], [1, 2], [1, 1], [0.86, 1], [0.74, 1]],
+  VOLL = 2, // letzte Stufe mit voller Feinheit
+  G = { stufe: 0, vorher: 0, pause: 30, seit: 0, warten: 8, hoch: false, erst: 0, ruhe: 0 };
 function setzeStufe(i) {
   const B = A.B;
   G.max ??= B.guete;
@@ -894,14 +896,20 @@ function guete(dt) {
   zeiten = [];
   if (A.festeGuete || A.zeit < 4 || A.zeit < G.ruhe) return;
   if (m > (A.alles ? 0.0245 : 0.045)) { // beim Laden stockt es kurz: Dafür die Schärfe nicht hin und her schalten
+    if (G.stufe > VOLL && m > G.vorher * 0.9) {
+      G.ruhe = A.zeit + (G.pause = Math.min(600, G.pause * 2));
+      setzeStufe(VOLL);
+      return;
+    }
     if (G.stufe === STUFEN.length - 1) {
       if (A.alles && m > G.erst * 0.85) {
         A.festeGuete = takt;
         G.ruhe = A.zeit + 60;
-        setzeStufe(takt ? 0 : 2);
+        setzeStufe(takt ? 0 : 1);
       }
       return;
     }
+    G.vorher = m;
     if (!G.stufe) G.erst = m;
     if (G.hoch) {
       G.hoch = false;

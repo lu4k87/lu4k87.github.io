@@ -101,12 +101,22 @@ const bogen = (A, B) => {
 /** Schwenk von A nach B: Die Kamera läuft auf einem Kreis um den Arm, Abstand, Höhe und Blickrichtung ändern sich gleichmäßig. So dreht sich das Bild ruhig, und die Fahrt schneidet nie quer über den Tisch */
 const schwenk = (A, B, k) => {
   const G = bogen(A, B), o = G.wp + G.um * k, d = misch(G.rp, G.rq, k), w = A.w + G.dw * k, h = misch(G.hA, G.hB, k), L = misch(weite(A), weite(B), k), r = L * Math.cos(h), z = L * Math.sin(h);
-  return { ...mischLage(A, B, k), r, w, z, t: [Math.cos(o) * d - Math.cos(w) * r, Math.sin(o) * d - Math.sin(w) * r, misch(G.p[2], G.q[2], k) + Math.sin(Math.PI * k) ** 2 * 0.06 - z] };
+  /* Luft holen: Unterwegs tritt die Kamera etwas zurück (weiter Schwenk: 12 %), so kommt das nächste Gerät schon früh ins Bild */
+  const s = Math.sin(Math.PI * k) ** 2, luft = 1 + 0.12 * s * klemm(Math.hypot(G.um, G.dw) / 1.2);
+  return { ...mischLage(A, B, k), r: r * luft, w, z: z * luft, t: [Math.cos(o) * d - Math.cos(w) * r, Math.sin(o) * d - Math.sin(w) * r, misch(G.p[2], G.q[2], k) + s * 0.06 - z] };
 };
-/** Dauer eines Schwenks (s): In der Mitte dreht sich das Bild mit höchstens 33 Grad je Sekunde, die Kamera fährt höchstens 1 m/s (1,875 = Spitze von sanft) */
+/** Weg zwischen zwei Lagen in Grad: Drehung des Blicks oder Bahn um das Motiv, was im Bild stärker auffällt */
+const bildweg = (A, B) => {
+  const p = standort(A), q = standort(B), a = [0, 1, 2].map((i) => A.t[i] - p[i]), b = [0, 1, 2].map((i) => B.t[i] - q[i]);
+  const cos = (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (Math.hypot(...a) * Math.hypot(...b));
+  return Math.max(Math.acos(klemm(cos, -1, 1)), Math.hypot(...p.map((x, i) => q[i] - x)) / Math.min(weite(A), weite(B))) / rad;
+};
+/** In der Mitte einer Fahrt zwischen zwei Kapiteln dreht sich das Bild höchstens so schnell (Grad je Sekunde; 1,875 = Spitze von sanft) */
+const WECHSELTEMPO = 25, wegdauer = (grad) => 1.875 * grad / WECHSELTEMPO;
+/** Dauer eines Schwenks (s); die Kamera fährt dabei höchstens 0,8 m/s */
 const schwenkdauer = (A, B) => {
   const G = bogen(A, B);
-  return klemm(1.875 * Math.max(Math.hypot(G.dw, G.hB - G.hA) / rad / 33, Math.hypot(G.rq - G.rp, G.um * Math.max(G.rp, G.rq), G.q[2] - G.p[2])), 2.2, 5.4);
+  return klemm(Math.max(wegdauer(Math.hypot(G.dw, G.hB - G.hA) / rad), wegdauer(bildweg(A, B)), 1.875 * Math.hypot(G.rq - G.rp, G.um * Math.max(G.rp, G.rq), G.q[2] - G.p[2]) / 0.8), 2.6, 6);
 };
 /** Kapitel mit eigenem Raum (Halle, Labor): Dort gilt der Bogen um den Blickpunkt, ein Kreis um den Arm führte durch Wände */
 const imSaal = (k) => /^(szenen|mensch)$/.test(k.el.dataset.gruppe);
@@ -122,6 +132,12 @@ const ansatz = (P, V) => {
   }
   return Z;
 };
+/** So schnell darf sich das Bild innerhalb eines Kapitels höchstens drehen (Grad je Sekunde) */
+const RUHETEMPO = 9;
+/** Schweben: Ist das Kapitel erzählt, bleibt die Kamera nicht starr stehen, sondern pendelt kaum merklich weiter (Grad quer, Anteil des Abstands, Sekunden je Runde) */
+const SCHWEBEN = [1.1, 0.012, 24];
+/** Ankunft nach einem Schnitt: Die Kamera beginnt so viel weiter weg und rollt in dieser Zeit (s) in die Ansicht des Kapitels */
+const ANKUNFT = [0.1, 2.8];
 /** Fahrt: zügig los, lang ausrollen */
 const fahrt = (t) => sanft(Math.pow(t, 0.82));
 export class Regie {
@@ -132,6 +148,7 @@ export class Regie {
     this.aktiv = -1;
     this.mx = this.my = 0;
     this.dreh = this.neig = this.dSoll = this.nSoll = this.schwung = 0;
+    this.schwebK = this.schwebT = 0; // Schweben: Stärke 0…1 und Stelle im Umlauf
     this.dFolge = this.nFolge = this.zugK = 0; // Zwischenstufe der Drehung und 0…1 = Hand an der Kamera: beides nimmt Anfassen und Loslassen den Ruck
     this.vSoll = new V(); // vom Nutzer verschoben: Kamera samt Blickpunkt (m, Welt); versatz folgt vSoll
     this.versatz = new V();
@@ -169,6 +186,8 @@ export class Regie {
       k.L = (i < n - 1 ? this.kap[i + 1].s : this.ende) - k.s;
       k.xa = i ? 0.17 : 0;
       k.xb = i < n - 1 ? Math.max(k.xa + 0.05, k.L - (quer ? 0.36 : 0.16)) : Math.max(k.L, 0.3);
+      k.u0 = quer && i ? klemm((Math.max(k.xa, 0.2) - k.xa) / (k.xb - k.xa), 0, 0.5) : 0; // bis hier läuft noch die Anfahrt (anf): Die Kamera bleibt so lange in der ersten Lage
+      k.weiten = null;
     });
     this.weg = quer ? [0.34, 0.17] : [0.26, 0.1];
     this.her = quer ? 0.26 : 0.17;
@@ -281,6 +300,7 @@ export class Regie {
     this.gerade(true);
     this.eilt = false;
     if (steht || !weich) this.sprung();
+    this.ankunft = steht || weich ? null : { t: 0 };
     if (steht) {
       const k = this.kap[i], z = k.s + (i ? misch(this.anf(i) - k.s, k.xb, k.ruhe ?? 0.5) : 0);
       this.weiter = { i, ziel: z, fertig: true };
@@ -291,7 +311,7 @@ export class Regie {
     const nach = zurueck ? this.end(i) : this.anf(i);
     if (!weich) this.g = nach - (i ? 0.16 : 0);
     const von = weich ? g : this.g;
-    this.weiter = { i, von, nach, ziel: von, t: 0, dauer: this.start ? this.start.dauer * 0.8 : 0.7, spiel: 0, d };
+    this.weiter = { i, von, nach, ziel: von, t: 0, dauer: this.start ? this.start.dauer * 0.8 : 1.4, spiel: 0, d };
   }
   /** Läuft gerade eine Kapitelfahrt? 1 = vorwärts, -1 = rückwärts, 0 = steht (das letzte Ausrollen zählt schon als Stehen) */
   unterwegs() { return this.weiter && !this.weiter.fertig && this.weiter.t < 0.85 ? this.weiter.d || 0 : 0; }
@@ -306,7 +326,7 @@ export class Regie {
     if (!Z) return { P, V, t: 0, rund, dauer: rund ? schwenkdauer(P, Q) : klemm(1.6 + 0.6 * Math.abs(this.dreh), 1.6, 3.4) }; // weit gedreht: länger, sonst reißt der Rückweg
     if (rund) return { P, V, t: 0, rund, dauer: schwenkdauer(P, Z) };
     const dw = Math.abs(winkelnah(Z.w, P.w) - P.w), weg = Math.hypot(Z.r - P.r, Z.z - P.z, ...Z.t.map((x, j) => x - P.t[j]));
-    return { P, V, t: 0, dauer: klemm(1.6 + 0.8 * weg + 0.7 * dw, 1.8, 4.2), hub: (Z.hub ?? 0.1) * klemm((weg + dw) / 0.6) }; // kein Bogen, wenn die Kamera schon dort steht
+    return { P, V, t: 0, dauer: klemm(wegdauer(bildweg(P, Z)), 2.4, 6), hub: (Z.hub ?? 0.1) * klemm((weg + dw) / 0.6) }; // kein Bogen, wenn die Kamera schon dort steht
   }
   /** Nachlauf des Endfilters (s): am Finger knapp, sonst lang */
   filterzeit() { return this.zZeit < 0.2 || !this.quer ? 0.1 : 0.2; }
@@ -330,7 +350,7 @@ export class Regie {
     this.g = g;
     this.nahWeg();
     this.zoomAuf(0);
-    this.zoomU = this.start = null;
+    this.zoomU = this.start = this.ankunft = null;
     this.sprung();
   }
   ablauf(dt) {
@@ -357,7 +377,14 @@ export class Regie {
     }
     w.spiel = Math.min(1, w.spiel + dt / 1.4); // weich anlaufen, schon während die Kamera ausrollt
     this.eil = nach(this.eil || 1, this.eilt ? 3.2 : 1, 1.6, dt); // der Besucher fährt den Arm: zügig zur Übersicht über den Tisch
-    w.ziel = Math.min(b, w.ziel + (b - a) / s * dt * w.spiel * this.eil * klemm((b - w.ziel) / (b - a) * 9 + 0.12));
+    const schritt = (b - a) / s * klemm((b - w.ziel) / (b - a) * 9 + 0.12);
+    w.ziel = Math.min(b, w.ziel + schritt * dt * w.spiel * this.eil * this.zuegel(k, (w.ziel - k.s - k.xa) / (k.xb - k.xa), schritt / (k.xb - k.xa)));
+  }
+  /** Weite Wege langsamer erzählen: Anteil 0…1 des Tempos du (u je Sekunde), mit dem das Bild an der Stelle u ruhig bleibt */
+  zuegel(k, u, du) {
+    if (k.poses.length < 2) return 1;
+    const g = this.weiten(k).weg(u) * du;
+    return g > RUHETEMPO ? RUHETEMPO / g : 1;
   }
   /** Zoom ohne Fahrt setzen */
   zoomAuf(z) {
@@ -486,7 +513,15 @@ export class Regie {
       const x = klemm(u) * 24, i = Math.min(23, Math.floor(x));
       return misch(T[i], T[i + 1], x - i);
     };
-    return k.weiten = { poses: k.poses, T, steigt, bei, nah: Math.min(...T), fern: Math.max(...T) };
+    /* Bildweg in Grad je u; das Maximum der Nachbarn, danach geglättet: Das Tempo sinkt schon vor der schnellen Stelle, ohne Knick */
+    const N = 48, L = Array.from({ length: N + 1 }, (_, i) => this.poseVon(k, i / N)), roh = Array.from({ length: N }, (_, i) => bildweg(L[i], L[i + 1]) * N);
+    let G = roh.map((_, i) => Math.max(...roh.slice(Math.max(0, i - 2), i + 3)));
+    for (let n = 0; n < 3; n++) G = G.map((x, i) => ((G[i - 1] ?? x) + 2 * x + (G[i + 1] ?? x)) / 4);
+    const weg = (u) => {
+      const x = klemm(klemm(u) * N - 0.5, 0, N - 1), i = Math.min(N - 2, Math.floor(x));
+      return misch(G[i], G[i + 1], x - i);
+    };
+    return k.weiten = { poses: k.poses, T, steigt, bei, weg, nah: Math.min(...T), fern: Math.max(...T) };
   }
   /** Kameralage von Kapitel k beim Stand u, mit dem Zoom des Nutzers */
   gezoomt(k, u, zoom = this.zoom) {
@@ -542,7 +577,7 @@ export class Regie {
     const P = typeof k.o?.kamera === 'function' ? null : k.poses;
     if (!P.length) return null;
     if (P.length === 1) return P[0];
-    const x = klemm(u) * (P.length - 1);
+    const x = klemm((u - (k.u0 || 0)) / (1 - (k.u0 || 0))) * (P.length - 1);
     return kurve(P, x);
   }
   /** Drehung durch den Nutzer: auf der Bühne ganz herum (dreh: 'rund', mit Nachlauf), in Räumen mit Wänden höchstens ±dreh.
@@ -738,14 +773,36 @@ export class Regie {
     if (sofort) Object.assign(S, { b, bV: 0 });
     N.blende = Math.max(0, feder(S, 'b', b, 0.25, dt));
   }
+  /** Nach einem Schnitt: aus etwas größerem Abstand in die Ansicht rollen, die Bewegung läuft schon beim Aufblenden */
+  ankommen(P, dt) {
+    const S = this.ankunft;
+    if (!S) return P;
+    S.t += dt / ANKUNFT[1];
+    if (S.t >= 1 || this.weiter?.fertig) {
+      this.ankunft = null;
+      return P;
+    }
+    const f = 1 + ANKUNFT[0] * (1 - S.t) ** 3;
+    return { ...P, r: P.r * f, z: P.z * f, fo: P.fo * f };
+  }
+  /** Kaum merkliches Pendeln, sobald das Kapitel erzählt ist; Hand an der Kamera, Zoom und Bildschirm-Ansicht halten es weich an. Nicht in Räumen mit Wänden: Dort steht die Kamera oft dicht davor */
+  schwebe(P, dt) {
+    const frei = this.quer && this.weiter?.fertig && !Array.isArray(this.kap[this.akt].raum) && !this.start && !this.zieht && !this.nah && Math.abs(this.zoom) < 0.02 && !RUHIG && !this.A.pause && !this.A.anhalten;
+    this.schwebK = nach(this.schwebK, frei ? 1 : 0, frei ? 0.5 : 2.5, dt);
+    if (this.schwebK < 1e-3) return P;
+    this.schwebT = (this.schwebT + dt * this.schwebK / SCHWEBEN[2]) % 1;
+    const x = this.schwebT * 2 * Math.PI, f = 1 - SCHWEBEN[1] * this.schwebK * (1 - Math.cos(x)) / 2;
+    return { ...P, w: P.w + SCHWEBEN[0] * rad * this.schwebK * Math.sin(x), r: P.r * f, z: P.z * f, fo: P.fo * f };
+  }
   kamera(dt) {
+    this.A.B.nach.fahrt = this.start && !RUHIG ? Math.sin(Math.PI * klemm(this.start.t)) ** 2 * klemm(this.start.dauer / 4) : 0; // Rand dunkelt unterwegs leicht ab, der Blick bleibt in der Mitte
     const K = this.kap, g = this.g, B = this.A.B, cam = B.K;
     this.rahmen(dt);
     let P = null;
     for (let i = 0; i < K.length; i++) {
       const k = K[i], a = k.s + k.xa, b = k.s + k.xb;
       if (g <= b || i === K.length - 1) {
-        if (g >= a || i === 0 || RUHIG) P = this.gezoomt(k, RUHIG ? k.ruhe ?? 0.5 : (g - a) / Math.max(0.01, b - a));
+        if (g >= a || i === 0 || RUHIG || this.ankunft) P = this.gezoomt(k, RUHIG ? k.ruhe ?? 0.5 : klemm((g - a) / Math.max(0.01, b - a)));
         else {
           const v = K[i - 1], vb = v.s + v.xb, t = (g - vb) / (a - vb), h = k.poses[0]?.hub ?? 0.1;
           P = mischLage(this.poseVon(v, 1), this.poseVon(k, 0), sanft(t));
@@ -772,6 +829,7 @@ export class Regie {
         P.z += bogen * 0.5;
       }
     }
+    P = this.schwebe(this.ankommen(P, dt), dt);
     if (RUHIG || !this.filter) this.filter = ansatz(P);
     else P = schleife(this.filter, P, this.filterzeit(), dt);
     const m = this.A.maus, ruhig = RUHIG ? 0 : 1;

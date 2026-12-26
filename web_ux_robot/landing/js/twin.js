@@ -48,7 +48,7 @@ export class Twin {
   bild(name, form = 1.6) {
     let b = this.bilder.get(name);
     if (!b) {
-      const h = 660,
+      const h = this.A.handy ? 660 : 900, // so hoch wie das 3D-Fenster, wenn der Bildschirm vergrößert wird
         rt = new THREE.WebGLRenderTarget(
           Math.round(h * form),
           h,

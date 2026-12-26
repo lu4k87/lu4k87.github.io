@@ -66,10 +66,10 @@ html.zeigt.nah, html.zeigt.nah main {
 /* Kapitelsprung über mehrere Kapitel: kurzer Schnitt statt Zeitraffer */
 .live.bereit.schnitt .buehne {
   opacity: 0;
-  transition: opacity .14s linear;
+  transition: opacity .22s cubic-bezier(.4, 0, .8, .6);
 }
 .live.bereit.geschnitten .buehne {
-  transition: opacity .5s var(--aus);
+  transition: opacity .7s var(--aus);
 }
 
 /* Schritte einer Liste direkt anwählen */

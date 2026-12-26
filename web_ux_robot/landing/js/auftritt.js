@@ -152,7 +152,7 @@ async function kleinerSchirm(A, g, { mass, ort, bild, an }) {
   m.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader.replace(
       '#include <map_fragment>',
-      'vec4 b=texture2D(map,vMapUv); diffuseColor.rgb*=mix(vec3(.012,.028,.055),b.rgb,b.a);'
+      'vec4 b=texture2D(map,vMapUv,-.7); diffuseColor.rgb*=mix(vec3(.012,.028,.055),b.rgb,b.a);'
     );
   };
   const f = new THREE.Mesh(new THREE.PlaneGeometry(...mass).rotateX(Math.PI / 2), m);
