@@ -94,10 +94,6 @@
         flex: 0 1 auto;
       }
     }
-    #uebersicht .tipp {
-      max-width: 33rem;
-      margin-inline: auto;
-    }
     .zreihe {
       gap: .5rem;
       padding: 0;

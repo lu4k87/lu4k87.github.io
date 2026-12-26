@@ -418,10 +418,14 @@ export class Buehne {
       return m;
     })(), false);
     g.add(tief);
-    this.fuge1 = new THREE.Mesh(new THREE.RingGeometry(M.innen + 0.004, M.prA - 0.004, 256, 1), leuchtband());
-    this.fuge1.position.z = -0.0085;
-    this.fuge2 = new THREE.Mesh(new THREE.RingGeometry(M.prB + 0.004, M.auA - 0.004, 256, 1), leuchtband());
-    this.fuge2.position.z = -0.0085;
+    /* feine Linie mitten in der Fuge (User 2026-12-26: dünner und dezenter); knapp unter der Kante, sonst verdeckt sie bei flachem Blick der Rand der Scheibe */
+    const fuge = (a, b) => {
+      const o = new THREE.Mesh(new THREE.RingGeometry((a + b) / 2 - 0.0014, (a + b) / 2 + 0.0014, 256, 1), leuchtband());
+      o.position.z = -0.0015;
+      return o;
+    };
+    this.fuge1 = fuge(M.innen, M.prA);
+    this.fuge2 = fuge(M.prB, M.auA);
     g.add(this.fuge1, this.fuge2);
     this.pruef = [];
     for (let i = 0; i < 7; i++) {
@@ -433,7 +437,7 @@ export class Buehne {
         k = netz(sektor(M.prA, M.prB, a, b, 0, 0.024), m);
       s.add(k);
       const l = new THREE.Mesh(
-        new THREE.RingGeometry(M.prB - 0.012, M.prB - 0.008, 48, 1, a + 0.03, b - a - 0.06),
+        new THREE.RingGeometry(M.prB - 0.011, M.prB - 0.009, 48, 1, a + 0.03, b - a - 0.06),
         leuchtband()
       );
       l.position.z = 0.0004;

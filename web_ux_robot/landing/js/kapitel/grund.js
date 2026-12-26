@@ -563,7 +563,7 @@ export const uebersicht = {
     };
     return {
       fuehrt: true,
-      teile: { blau: [0.27, -0.17, 0.5], rot: [0.33, 0.05, 1.2], gruen: [0.17, 0.25, 0] },
+      teile: { blau: [0.24, -0.215, 0.8], rot: [0.33, 0.125, 1.5], gruen: [0.17, 0.25, 0] }, // zwischen den Leitungen, auch wenn sich der Ring dreht
       ueber(e) {
         const i = unter(e);
         zeige(i);

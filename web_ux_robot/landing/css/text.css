@@ -601,13 +601,16 @@
 .wahl .l a {
   flex-direction: row-reverse;
 }
+.wahl span > span {
+  white-space: nowrap;
+}
+@media (min-width: 2200px) {
+  .wahl [href="#mr"] {
+    white-space: nowrap; /* „MR – Mixed Reality“ in einer Zeile; schmaler kostet das den Ring zu viel Größe */
+  }
+}
 .wahl .zahl {
   color: var(--akzent);
-}
-.wahl small {
-  white-space: nowrap;
-  font-size: 1em;
-  font-weight: var(--g-text);
 }
 .wahl a:is(:hover, :focus-visible, .stark, .an) {
   color: var(--akzent);
