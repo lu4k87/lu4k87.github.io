@@ -1,6 +1,6 @@
 // Pfeil am Rand des Inhalts (breite Fenster): klappt ihn nach links ein und wieder aus, in den Szenen nach unten; gilt für alle Kapitel, bis er wieder ausgeklappt wird
 import { T, beiSprache } from './hilfe.js';
-const BREIT = matchMedia('(min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1)'); // wie klappe.css
+export const BREIT = matchMedia('(min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1)'); // wie klappe.css und band.css
 export class Klappe {
   constructor(A) {
     const b = this.el = document.createElement('button');

@@ -1,6 +1,8 @@
-// Zeitband unten: Kapitel mit Fortschritt, Vorschaubild beim Zeigen, Rundgang. Flache Fenster zeigen davon nur die Tasten vor und zurück
+// Zeitband unten: Kapitel mit Fortschritt, Vorschaubild beim Zeigen, Rundgang; klappt nach 5 s ohne Benutzung bis auf die Striche ein. Flache Fenster zeigen davon nur die Tasten vor und zurück
 import { T, beiSprache, klemm } from './hilfe.js';
+import { BREIT } from './klappe.js';
 const HALT = 1.1; // so lange steht ein fertiges Kapitel, bevor der Rundgang weitergeht (s)
+const OFFEN = 5000; // so lange bleibt das Band nach der letzten Benutzung stehen (ms)
 export class Zeitband {
   /** blaettern(d): d Kapitel vor oder zurück */
   constructor(A, kap, blaettern) {
@@ -36,6 +38,49 @@ export class Zeitband {
     nav.addEventListener('pointerover', (e) => this.blick(e.target.closest('a, .blatt')));
     nav.addEventListener('focusin', (e) => { if (e.target.matches('a:focus-visible, .blatt:focus-visible')) this.blick(e.target); });
     for (const n of ['pointerleave', 'focusout']) nav.addEventListener(n, () => this.blick(null));
+
+    /* Einklappen (breite Fenster, User 2026-12-26): Zeigen, Antippen oder Tab holt das Band zurück; solange Zeiger oder Tastatur darin sind, bleibt es stehen */
+    let drin = false, uhr = 0, tipp = false;
+    const teile = $$('.rundgang, .blatt, [data-gruppe] > span, a');
+    const spaeter = () => {
+      clearTimeout(uhr);
+      uhr = setTimeout(() => {
+        if (drin || nav.querySelector(':focus-visible')) spaeter();
+        else if (BREIT.matches) {
+          nav.classList.remove('auf');
+          nav.classList.add('zu');
+        }
+      }, OFFEN);
+    };
+    /** x: Ort des Zeigers, von dort läuft das Licht nach außen */
+    const auf = (x = innerWidth / 2) => {
+      spaeter();
+      if (!nav.classList.contains('zu')) return;
+      const orte = teile.map((e) => e.getBoundingClientRect());
+      orte.forEach((r, i) => teile[i].style.setProperty('--ab', `${(Math.abs(r.x + r.width / 2 - x) / innerWidth * 0.45).toFixed(3)}s`));
+      nav.classList.replace('zu', 'auf');
+    };
+    for (const n of ['pointerenter', 'pointermove', 'pointerdown']) nav.addEventListener(n, (e) => {
+      if (n === 'pointerdown') tipp = nav.classList.contains('zu');
+      else if (e.buttons) return; // jemand zieht gerade am 3D-Bild
+      if (!drin) auf(e.clientX);
+      drin = true;
+    });
+    nav.addEventListener('pointerleave', () => {
+      drin = false;
+      spaeter();
+    });
+    nav.addEventListener('focusin', () => auf());
+    nav.addEventListener('focusout', spaeter);
+    /* Finger: Das erste Antippen klappt nur aus, die Tasten waren noch nicht zu sehen */
+    nav.addEventListener('click', (e) => {
+      if (!tipp || !e.detail) return;
+      tipp = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+    BREIT.addEventListener('change', () => auf());
+    this.auf = auf;
 
     /* Rundgang: Kapitel laufen von selbst weiter; wer selbst eingreift, übernimmt. Der Pfeil am Inhalt (klappe.js) hält ihn nicht an */
     this.rund = $('.rundgang');
@@ -75,6 +120,10 @@ export class Zeitband {
     }
   }
   bild(dt) {
+    if (!this.da) {
+      this.da = true;
+      this.auf(); // ab dem ersten Bild zählen, nicht schon beim Laden
+    }
     const R = this.A.regie, stand = klemm(this.kap[this.i].u || 0).toFixed(3);
     if (stand !== this.stand) this.marken[this.i].lastElementChild.style.setProperty('--k', this.stand = stand);
     if (!this.spielt) return;

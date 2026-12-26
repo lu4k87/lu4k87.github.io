@@ -91,6 +91,13 @@
     inset: auto 0 0;
     height: var(--band);
     padding: 0 var(--a5) 0 var(--rand);
+  }
+  .leiste::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transform-origin: bottom;
     background: linear-gradient(0deg, var(--bg) 35%, color-mix(in srgb, var(--bg) 82%, transparent) 72%, transparent);
   }
   .live .kap > .halt {
@@ -233,6 +240,35 @@
     outline-offset: -1px;
     border-radius: var(--radius);
   }
+  /* Eingeklappt (band.js): Nur die Striche bleiben, 7 px über dem Rand; beim Ausklappen läuft vom Zeiger aus ein Licht nach außen (--ab je Teil) */
+  .leiste::before, .leiste > ol, .rundgang, .leiste > .blatt, .leiste > ol > li > span {
+    transition: opacity .45s var(--aus) var(--ab, 0s), translate .45s var(--aus) var(--ab, 0s), scale .45s var(--aus);
+  }
+  .leiste.zu::before, .leiste.zu > ol, .leiste.zu :is(.rundgang, .blatt, li > span) {
+    transition-duration: .32s;
+    transition-delay: 0s;
+  }
+  .leiste.zu::before {
+    scale: 1 .38; /* schmaler Saum: Die Striche bleiben auch vor dunklem Boden lesbar */
+  }
+  .leiste.zu :is(.rundgang, .blatt, li > span) {
+    opacity: 0;
+  }
+  .leiste.zu :is(.rundgang, .blatt) {
+    translate: 0 .5rem;
+  }
+  .leiste.zu > ol {
+    translate: 0 var(--tief);
+  }
+  .leiste.auf a i {
+    animation: lichtlauf .6s var(--aus) var(--ab, 0s);
+  }
+  /* reicht bis zum Rand: Wer auf einen Strich zeigt, bleibt beim Ausklappen auf ihm */
+  .leiste a::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 -1.5rem;
+  }
   .blick {
     position: fixed;
     bottom: calc(var(--band) + .15rem);
@@ -272,9 +308,24 @@
     text-wrap: balance;
   }
 }
+@keyframes lichtlauf {
+  40% {
+    background-color: var(--akzent);
+    transform: scaleY(3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .leiste::before, .leiste > ol, .rundgang, .leiste > .blatt, .leiste > ol > li > span {
+    transition: none;
+  }
+  .leiste.auf a i {
+    animation: none;
+  }
+}
 @media (min-width: 900px) and (min-height: 560px) and (max-height: 960px) and (min-aspect-ratio: 1/1) {
   :root {
     --band: 3.2rem;
+    --tief: .6rem;
   }
   .leiste a {
     height: 1.4rem;
@@ -287,6 +338,7 @@
 @media (min-width: 900px) and (min-height: 560px) and (max-height: 700px) and (min-aspect-ratio: 1/1) {
   :root {
     --band: 2.75rem;
+    --tief: .95rem;
   }
   .leiste > ol > li {
     min-width: 0;

@@ -37,6 +37,7 @@
   --radius-tafel: 8px;
   --kopf: 3.5rem;
   --band: 4.1rem;
+  --tief: 1.05rem;
   --rand: clamp(1.25rem, 5vw, 9.5rem);
   --spalte: min(39rem, 41vw);
   --sicht: 47svh;
