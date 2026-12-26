@@ -1,18 +1,19 @@
 // Einstieg: Gespräch am Tisch. Der Besucher sieht der Person über die Schulter und wählt ein Teil; der blaue Arm (Digital Twin) fährt den Weg vor,
 // der weiße fährt erst nach dem „Ja“ und reicht das Teil. Ohne Besucher spielt die Person das Gespräch selbst, ein Teil nach dem anderen.
 // Was KI und Roboter gerade tun, steht als Untertitel unten im Bild (Bildtext), nicht am Arm.
-// Was der Roboter erkannt hat, zeigt die Szene Schritt für Schritt und auf breiten Bildschirmen das Kamerafenster (sicht.js).
+// Was der Roboter erkannt hat, zeigt nur das Kamerafenster (sicht.js, auf breiten Bildschirmen); auf dem Tisch liegen allein die Teile.
 // Ton: Wer selbst wählt, hört Bitte, Antwort der KI und „Ja“; die Vorführung bleibt still.
 import * as THREE from 'three';
 import { ik } from '../arm.js';
 import { farbe } from '../buehne.js';
 import { Faden, kreis } from '../faden.js';
+import { ebene } from '../fenster.js';
 import { istEn, klemm, nach, sanft, T } from '../hilfe.js';
 import { ton } from '../ton.js';
 import { person, PLATZ } from '../figur/person.js';
 import { Bildtext, LABOR, tonTaste, V } from './helfer.js';
 import { anStrecke, geist, strecke } from './grund.js';
-import { kamerabild, Sicht } from './sicht.js';
+import { kamerabild } from './sicht.js';
 import { Lauf, warte, welten } from './szenen.js';
 import { HEIMAT, Tisch, UEB, warteBis } from './tisch.js';
 
@@ -41,7 +42,7 @@ export const held = {
     A.B.S.add(g);
     const G = await geist(A, blau), bahn = new Faden(122, { farbe: blau, breite: 3.4, schweif: 0.1, grundk: 0.42 }),
       ringe = [3, 1.4].map((breite) => new Faden(64, { farbe: blau, breite }));
-    g.add(G, bahn, ...ringe);
+    g.add(G, bahn, ...ringe.map((r) => ebene(r, 3, true))); // Ringe um das gewählte Teil: nur im Kamerafenster
     const zeilen = [...k.el.querySelectorAll('.gespraech > li')], wahl = [...k.el.querySelectorAll('[data-tu^="teil_"]')], jaTaste = k.el.querySelector('[data-tu="ja"]');
 
     let phase = -1, seit = 0, teil = null, wunsch = null, ja = false, gast = false, inHand = null, nr = 0, q = null, gk = 0, W = null;
@@ -52,8 +53,8 @@ export const held = {
       ton.still();
       if (ton.wecke()) ton.spiel('klick', { laut: 0.8 });
     }, sprich = (n) => (gast ? ton.spiel((istEn() ? 'en_' : 'de_') + KLANG[n], { nach: 0.22, sprache: true, laut: 1.3 }) : 0);
-    const S = new Sicht(A, k, HEIMAT, { blau: 'l', rot: 'u', gruen: 'r' }), KB = kamerabild(A, k, HEIMAT);
-    A.B.S.add(S.g, KB.g);
+    const KB = kamerabild(A, k, HEIMAT);
+    A.B.S.add(KB.g);
     const zeig = () => {
       zeilen.forEach((z, i) => {
         z.classList.toggle('da', i <= phase);
@@ -128,11 +129,8 @@ export const held = {
 
     const text = new Bildtext(A, k, [['chat', '<b>KI</b> schlägt den Weg vor', '<b>AI</b> suggests the path'], ['arm', '<b>Roboter</b> fährt den bestätigten Weg', '<b>Robot</b> runs the confirmed path']], KB.fenster);
 
-    /* Szene im Takt des Gesprächs: erkannt → Hindernisse, nur das gewählte Teil behält Greifpunkt und Werte → zum Greifen fallen seine Wände weg */
-    const soll = (n) => (phase < PLANT ? { rahmen: 1, punkt: 1, name: 1 } : n !== teil ? { rahmen: 1, wand: 1 }
-      : { rahmen: 1, wand: +(phase < FAEHRT), punkt: 1.5, name: +(phase < FAEHRT) }),
-      /* Kamerafenster: durchgehend alles, was erkannt ist */
-      alles = (n) => ({ rahmen: 1, wand: +(phase < FAEHRT || n !== teil), punkt: 1 }), nichts = () => ({});
+    /* Kamerafenster: durchgehend alles, was erkannt ist; zum Greifen fallen die Wände des gewählten Teils weg */
+    const alles = (n) => ({ rahmen: 1, wand: +(phase < FAEHRT || n !== teil), punkt: 1 }), nichts = () => ({});
 
     /** Teil unter dem Zeiger */
     const unter = (e) => {
@@ -177,10 +175,8 @@ export const held = {
       bild({ aktiv, e, dt }) {
         const d = dt || 0.016;
         am.bild(d, aktiv);
-        S.g.visible = KB.g.visible = e > 0.5;
-        const an = aktiv && phase >= 0;
-        S.bild(d, an ? soll : nichts);
-        KB.bild(d, an ? alles : nichts);
+        KB.g.visible = e > 0.5;
+        KB.bild(d, aktiv && phase >= 0 ? alles : nichts);
         const vor = aktiv && W && (phase === PLANT || phase === WARTET);
         gk = nach(gk, vor ? 1 : 0, 8, d);
         text.zeig(vor ? 0 : aktiv && phase === FAEHRT && !inHand ? 1 : -1);
