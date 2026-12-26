@@ -8,6 +8,7 @@ import { bauU, walze } from '../teile.js';
 import { RUHIG, klemm, istEn, misch, nach, rad, stufe } from '../hilfe.js';
 import { Ablauf } from '../ablauf.js';
 import { V, schein } from './helfer.js';
+import { messwerte } from './messwerte.js';
 import { netz } from './sicher.js';
 import { Wahl } from './technik1.js';
 import { tafel } from '../tafel.js';
@@ -15,7 +16,9 @@ import { zeile } from '../schrift.js';
 const ak = () => farbe('akzent');
 
 // ── Messen: sechs Gelenke als laufende Kurven ──
-const NX = 0.49, NY = 0.17, NP = 240, DAUER = 12, XA = 0.15, XL = 0.86, YV = -0.15, YD = -0.094, HOCH = 0.115;
+const NX = 0.49, NY = 0.17, NP = 240, DAUER = 12, XA = 0.15, XL = 0.86, YV = -0.15, YD = -0.094, HOCH = 0.115,
+  /* Greifen links hinten, Ablegen rechts vorn: Der Arm fährt quer durchs Bild, Bögen und Winkelskalen sind von vorn zu sehen */
+  STRECKE = [[-0.10, 0.315, 0.9], [0.355, 0.10, 0.2]];
 export const messen = {
   ohneKlein: true,
   ring: -0.6,
@@ -26,7 +29,7 @@ export const messen = {
   async bau(A, k) {
     const g = new THREE.Group(),
       F = A.F,
-      B = new Ablauf(A, { orte: [[0.20, 0.25, 0.9], [0.31, 0.06, 0.2]], tempo: 0.26, pause: 0.35 });
+      B = new Ablauf(A, { orte: STRECKE, tempo: 0.34, pause: 0.35 });
     A.B.S.add(g);
     const D = new Float32Array(NP * 6), tx = new THREE.DataTexture(D, NP, 6, THREE.RedFormat, THREE.FloatType);
     tx.minFilter = tx.magFilter = THREE.NearestFilter;
@@ -72,12 +75,12 @@ export const messen = {
       return f;
     }), zeit = [0, 1, 2, 3].map((i) => {
       const x = XA + XL * i * 3 / DAUER, f = new Faden(2, { farbe: grau, breite: 1, strich: 0.012 });
-      f.setze([new V(x, YV + 0.04, 0.0016), new V(x, YV + 5 * YD - 0.05, 0.0016)]);
+      f.setze([new V(x, YV + 0.11, 0.0016), new V(x, YV + 5 * YD - 0.05, 0.0016)]);
       f.U.uK.value = 0.35;
       g.add(f);
       return x;
     });
-    const rot = farbe('rot'), wand = new Faden(5, { farbe: rot, breite: 2.6 }), wy = [YV + 0.03, YV + 5 * YD - 0.03];
+    const rot = farbe('rot'), wand = new Faden(5, { farbe: rot, breite: 2.6 }), wy = [YV + 0.11, YV + 5 * YD - 0.03];
     wand.setze([
       new V(XA, wy[0], 0.002),
       new V(XA, wy[0], 0.13),
@@ -169,6 +172,7 @@ export const messen = {
         });
     });
     void GR;
+    const X = messwerte(A, k, { g, geo, NP, DAUER, XA, XL, reif: () => stufe(k.e, 0.8, 1), fach: (j) => (j - 2.5) * eng });
     let rest = 0, kopf = 0, spann = Array.from({ length: 6 }, () => [1e9, -1e9]);
     const nimm = () => {
       for (let j = 0; j < 6; j++) {
@@ -179,6 +183,7 @@ export const messen = {
         q0[j] += (n - q0[j]) * 0.45;
         D[j * NP + kopf] = q0[j];
       }
+      X.nimm(kopf, k.e > 0.5);
     };
     for (let j = 0; j < 6; j++) spann[j] = [F.q[j] - 0.25, F.q[j] + 0.25];
     for (let i = 0; i < NP; i++) {
@@ -200,7 +205,7 @@ export const messen = {
     return {
       fuehrt: true,
       gruppe: g,
-      teile: { blau: [0.20, 0.25, 0.9], rot: [0.08, 0.33, 0.5], gruen: [-0.06, 0.31, 0] },
+      teile: { blau: STRECKE[0], rot: [0.17, 0.08, 0.5], gruen: [0.31, 0.31, 0] },
       an: () => {
         B.an();
         halt = false;
@@ -260,6 +265,7 @@ export const messen = {
           }
         });
         for (const f of boden) f.U.uBis.value = XL * stufe(e, 0.2, 0.8);
+        X.bild(d, e, rest, dr);
         void istEn;
       }
     };
