@@ -108,6 +108,23 @@
   backdrop-filter: blur(10px);
   border-radius: 1.2% / 1%;
 }
+/* erkanntes Teil im Kamerafenster: Name und Position in mm */
+.fund {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: .2rem .45rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg) 84%, transparent);
+  color: var(--fg);
+  font-size: .8125rem;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+}
+.fund .mono {
+  font-family: var(--mono);
+}
 @media (width < 700px) {
   .fenster figcaption {
     height: 1.875rem;

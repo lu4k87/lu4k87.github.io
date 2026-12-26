@@ -53,7 +53,7 @@ class Fenster {
       if (f) f.stell(false);
     });
   }
-  /** kap · titel [de,en] · name [de,en] für Vorleser · form Breite/Höhe · inhalt Seitenverhältnis der Szene daneben · kamera(K,dt,t) · vor/nachher um das Fensterbild · ui Element über dem Bild · da() Sichtbarkeit 0…1 */
+  /** kap · titel [de,en] · name [de,en] für Vorleser · form Breite/Höhe · inhalt Seitenverhältnis der Szene daneben · kamera(K,dt,t) · vor/nachher um das Fensterbild · ui Element über dem Bild · da() Sichtbarkeit 0…1 · passt(Fläche, quer) falsch: kein Fenster, die Szene behält ihren Platz */
   neu(o) {
     const F = this, f = { gross: false, g: 0, k: 0, r: {}, form: 1.55, inhalt: 1.4, davor: [], ...o };
     const el = f.el = document.createElement('figure');
@@ -139,6 +139,11 @@ class Fenster {
     const R = this.A.regie, F = R.platzVon(f.kap), key = [F.x, F.y, F.w, F.h, R.quer].map(Math.round).join();
     if (f.key === key) return;
     f.key = key;
+    f.weg = !!f.passt && !f.passt(F, R.quer);
+    if (f.weg) {
+      f.kap.posesUr?.forEach((u, i) => Object.assign(f.kap.poses[i], { f: u.f, v: [...u.v], vs: u.vs }));
+      return;
+    }
     const klein = innerWidth < 700, L = klein ? 10 : LUFT, kopf = klein ? 30 : 40, oben = Math.max(F.y, R.kopf || 0) + L * 0.6,
       unten = R.quer ? Math.min(R.hud ? R.hud.y - 12 : 1e9, F.y + F.h - (f.kap.fuss ? 6 : R.hud ? 0 : L)) : F.y + F.h - 8, rechts = F.x + F.w - L, hoch = (b) => b / f.form + kopf,
       gut = (b, h) => Math.min(b / f.inhalt, h);
@@ -170,7 +175,7 @@ class Fenster {
     let gerettet = null;
     for (const f of this.liste) {
       this.platz(f);
-      const k = f.kap, da = this.licht && this.w.karte && k.o ? stufe(k.e, 0.55, 0.98) * (f.da ? f.da() : 1) : 0;
+      const k = f.kap, da = !f.weg && this.licht && this.w.karte && k.o ? stufe(k.e, 0.55, 0.98) * (f.da ? f.da() : 1) : 0;
       f.k = da;
       f.zeigt = da > 0.01;
       if (f.el.hidden === f.zeigt) f.el.hidden = !f.zeigt;

@@ -19,7 +19,7 @@ export async function hand(A, o = {}) {
   h.zeige(0);
   return h;
 }
-/** Schalter „Ton an/aus“ neben der Überschrift der Bedienung; alle Schalter der Seite zeigen denselben Stand */
+/** Schalter „Ton an/aus“ neben der Überschrift der Bedienung (im Einstieg neben der Haupttaste); alle Schalter der Seite zeigen denselben Stand */
 const tonTasten = [];
 export function tonTaste(k) {
   const tk = document.createElement('button'), zeig = () => {
@@ -37,7 +37,7 @@ export function tonTaste(k) {
   });
   tonTasten.push(zeig);
   zeig();
-  k.el.querySelector('.s-k')?.append(tk);
+  (k.el.querySelector('.s-k') || k.el.querySelector('.bedienung'))?.append(tk);
 }
 /** Richtungen aus Sicht der Kamera auf den Tisch: vor = vom Betrachter weg, rechts */
 export const sicht = (A) => {

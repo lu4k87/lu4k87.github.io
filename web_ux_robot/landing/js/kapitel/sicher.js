@@ -536,9 +536,11 @@ class Wolke {
     R.setRenderTarget(null);
   }
 }
+/** Maße der drei Teile (m) */
+export const MASSE = { blau: [0.04, 0.04, 0.04], rot: [0.04, 0.08, 0.04], gruen: [0.045, 0.045, 0.05] };
 /** Kasten um ein Teil: Ecken (erkannt) → Kollisionskörper (oben offen) */
-function kasten(x, y, z) {
-  const U = { uEck: { value: 1 }, uFuell: { value: 0 }, uB: { value: farbe('twin') }, uM: { value: new V(x, y, z) } };
+export function kasten(x, y, z, f = 'twin') {
+  const U = { uEck: { value: 1 }, uFuell: { value: 0 }, uB: { value: farbe(f) }, uM: { value: new V(x, y, z) } };
   const m = schein(
     new THREE.BoxGeometry(x, y, z),
     `vec2 w=fwidth(u),e=min(u,1.-u),d=e/max(w,1e-5); float lx=1.-smoothstep(1.1,2.3,d.x),ly=1.-smoothstep(1.1,2.3,d.y); float lang=max(lx,ly),eck=max(lx*smoothstep(.34,.28,e.y),ly*smoothstep(.34,.28,e.x)); if(uFuell>.5&&p.z>uM.z*.5-.010) discard; float str=smoothstep(.42,.5,abs(fract((p.z+p.x+p.y)*70.)-.5)); c=mix(uF,uB,uFuell); a=max(eck*uEck,lang*uFuell)*.95+uFuell*(.16+.10*str);`,
@@ -547,6 +549,11 @@ function kasten(x, y, z) {
   m.userData.U = U;
   return m;
 }
+/** roter Greifpunkt oben auf dem Teil, wie im Digital Twin */
+export const greifpunkt = () => new THREE.Mesh(
+  new THREE.SphereGeometry(0.0052, 24, 16),
+  new THREE.MeshStandardMaterial({ color: '#ff2a22', emissive: '#c4120c', emissiveIntensity: 0.55, roughness: 0.35 })
+);
 const TASSE = { x: 0.325, y: 0.035, r: 0.040, h: 0.095 }, START = new V(0.13, 0.27, 0.20), SW = 0.9, UEBER = 0.070;
 const SCHRITTE = 7, sch = (u, i, a = 0.0, b = 0.45) => stufe(u * SCHRITTE - i, a, b);
 export const sehen = {
@@ -669,17 +676,9 @@ export const sehen = {
     g.add(rand, front);
     const wolke = new Wolke(A), dinge = ['blau', 'rot', 'gruen'].map((n) => {
       const t = A.teile[n],
-        [x, y, z] = { blau: [0.04, 0.04, 0.04], rot: [0.04, 0.08, 0.04], gruen: [0.045, 0.045, 0.05] }[n],
+        [x, y, z] = MASSE[n],
         m = kasten(x + 0.006, y + 0.006, z + 0.006),
-        ku = new THREE.Mesh(
-          new THREE.SphereGeometry(0.0052, 24, 16),
-          new THREE.MeshStandardMaterial({
-            color: '#ff2a22',
-            emissive: '#c4120c',
-            emissiveIntensity: 0.55,
-            roughness: 0.35
-          })
-        );
+        ku = greifpunkt();
       g.add(m, ku);
       const o = { n, t, m, ku, h: z, k: 0 };
       const mm = (v) => String(Math.round(v * 1000)).replace('-', '−'), P0 = PLATZ[n];
