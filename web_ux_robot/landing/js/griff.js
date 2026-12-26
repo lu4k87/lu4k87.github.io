@@ -340,7 +340,7 @@ export class Schilder {
         G.dx = Math.round(this.versatz(G, p.x));
       }
       /* Nie zwei Schilder übereinander: erst rücken (die Linie bleibt dran), sonst zurücktreten, bis wieder Platz ist */
-      const b = this.kasten(G), verdeckt = G.kap.felder?.some((c) => auf([Math.min(b[0], p.x), Math.min(b[1], p.y), Math.max(b[2], p.x), Math.max(b[3], p.y)], c)),
+      const b = this.kasten(G), verdeckt = !R.zu && G.kap.felder?.some((c) => auf([Math.min(b[0], p.x), Math.min(b[1], p.y), Math.max(b[2], p.x), Math.max(b[3], p.y)], c)),
         z = verdeckt ? null : this.platz(G, b, belegt), gleich = still || G.frisch, wunsch = k;
       G.frisch = false;
       if (z) [G.zx, G.zy] = z;

@@ -17,6 +17,7 @@ import { Zeitband } from './band.js';
 import { zeigerring } from './zeigerring.js';
 import { radpulte } from './radpult.js';
 import { Zoomleiste } from './zoomleiste.js';
+import { Klappe } from './klappe.js';
 import { bild as fadenBild } from './faden.js';
 import { uni as stoffUni } from './stoffe.js';
 import { RUHIG, T, setzeSprache, istEn, beiSprache, nach, stufe, winkelnah, klemm, nochmal, pausiere } from './hilfe.js';
@@ -201,7 +202,7 @@ addEventListener('pointermove', (e) => {
   m.x = e.clientX / innerWidth * 2 - 1;
   m.y = e.clientY / innerHeight * 2 - 1;
   m.da = e.pointerType !== 'touch';
-  m.auf = !!e.target.closest?.('.text a,.text button,.kopf,.leiste,.zoomleiste,dialog');
+  m.auf = !!e.target.closest?.('.text a,.text button,.kopf,.leiste,.zoomleiste,.klappe,dialog');
   m.t = A.zeit;
 }, { passive: true });
 addEventListener('pointerdown', (e) => {
@@ -218,7 +219,7 @@ let zug = null;
 const aufBuehne = (e, ausser = 'button') => {
   const R = A.regie;
   return R && !RUHIG &&
-    !e.target.closest?.(ausser + ',a,input,label,dialog,.kopf,.leiste,.zoomleiste,.text.da,.kap .text:not(.live *)') &&
+    !e.target.closest?.(ausser + ',a,input,label,dialog,.kopf,.leiste,.zoomleiste,.klappe,.text.da,.kap .text:not(.live *)') &&
     (R.quer ? e.clientX > R.frei.x - 24 : e.clientY < R.Hv);
 }, frei = (e) => aufBuehne(e) && !kap[A.regie.akt].ohneDreh, zugAus = (e) => {
   if (!zug) return;
@@ -407,7 +408,7 @@ addEventListener('dblclick', (e) => {
 });
 
 // ── Zeitband, Menü ──
-const menue = $('#menue'), band = A.band = new Zeitband(A, kap, (d) => blaettern(d)), leiste = new Zoomleiste(A, zoome);
+const menue = $('#menue'), band = A.band = new Zeitband(A, kap, (d) => blaettern(d)), leiste = new Zoomleiste(A, zoome), klappe = new Klappe(A);
 $('#kapitelknopf').addEventListener('click', () => {
   menue.showModal();
   $(`#menue a[href="#${kap[A.regie?.akt || 0].id}"]`)?.focus();
@@ -859,6 +860,7 @@ function schritt(dt, zeichne = true) {
   leuchte();
   band.bild(dt);
   leiste.bild();
+  klappe.bild();
   A.griffe.bild();
   A.schilder.bild();
   A.ring(dt);

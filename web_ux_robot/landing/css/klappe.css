@@ -1,0 +1,139 @@
+/* Pfeil zum Ein- und Ausklappen des Inhalts (js/klappe.js, User 2026-12-26, Vorschau „Inhalt links je Kapitel einklappen“, Pfeil:A): nur breite Fenster, dort steht der Inhalt neben oder unter dem 3D-Bild */
+.klappe {
+  display: none;
+}
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
+  .live .klappe {
+    position: fixed;
+    z-index: 11;
+    left: calc(var(--rand) + var(--spalte) + .4rem);
+    top: calc(50svh - 2rem);
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 4rem;
+    padding: 0;
+    border: 1px solid var(--linie-stark);
+    border-radius: var(--radius-karte);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    color: var(--fg);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: left .34s var(--aus), bottom .34s var(--aus), background-color .16s var(--aus), border-color .16s var(--aus);
+  }
+  /* Finger treffen auch neben dem schmalen Griff, zur freien Seite hin */
+  .klappe::after {
+    content: "";
+    position: absolute;
+    inset: -.25rem -1.25rem -.25rem 0;
+  }
+  .live .klappe:hover {
+    border-color: var(--fg);
+    background: color-mix(in srgb, var(--fg) 14%, var(--bg));
+  }
+  .klappe:focus-visible {
+    outline: 2px solid var(--akzent);
+    outline-offset: 2px;
+  }
+  .klappe svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: rotate .34s var(--aus);
+  }
+  .eingeklappt .klappe svg {
+    rotate: 180deg;
+  }
+  /* Kapitel mit eigener Fläche: Der Griff sitzt direkt an ihrer Kante */
+  .live[data-form="saal"] .klappe {
+    left: calc(var(--rand) + var(--spalte));
+    border-left-color: transparent;
+    border-radius: 0 var(--radius-tafel) var(--radius-tafel) 0;
+  }
+  .live.eingeklappt .klappe {
+    left: 0;
+    border-left-color: transparent;
+    border-radius: 0 var(--radius-tafel) var(--radius-tafel) 0;
+  }
+
+  /* Inhalt fährt nach links hinaus, das Bild dahinter wird frei */
+  .live .text {
+    transition: transform .34s var(--aus), visibility 0s;
+  }
+  .live.eingeklappt .text {
+    transform: translateX(calc(-1 * (var(--rand) + var(--spalte) + 2rem)));
+    visibility: hidden;
+    transition: transform .34s var(--aus), visibility 0s .34s;
+  }
+  html.live.eingeklappt .schleier {
+    opacity: 0;
+  }
+  .live .wegband {
+    transition: left .34s var(--aus);
+  }
+  .live.eingeklappt .wegband {
+    left: 3.5rem;
+  }
+
+  /* Szenen: Das Textband liegt unten, der Griff darüber; beides fährt nach unten */
+  .live[data-form="szene"] .klappe {
+    left: var(--rand);
+    top: auto;
+    bottom: calc(var(--band) + 4.2rem + var(--hoch, 12rem));
+    width: 4rem;
+    height: 1.5rem;
+    border-color: var(--linie-stark);
+    border-radius: var(--radius-karte);
+  }
+  [data-form="szene"] .klappe::after {
+    inset: -1.25rem -.25rem 0;
+  }
+  [data-form="szene"] .klappe svg {
+    rotate: -90deg;
+  }
+  .live.eingeklappt[data-form="szene"] .klappe {
+    bottom: calc(var(--band) + .75rem);
+  }
+  .eingeklappt[data-form="szene"] .klappe svg {
+    rotate: 90deg;
+  }
+  .live.eingeklappt .kap[data-form="szene"] .text {
+    transform: translateY(calc(100% + 8rem));
+  }
+  .live.eingeklappt[data-form="szene"] .textgrund {
+    opacity: 0;
+  }
+
+  /* Räum-Rover: Er wartet, bis ein Mensch das Ausbrennen freigibt. Die Karte dafür bleibt stehen und rückt an den unteren Rand */
+  .live #sz_feld .b-szene > * {
+    transition: transform .34s var(--aus), visibility 0s, bottom .34s var(--aus);
+  }
+  .live.eingeklappt .kap#sz_feld .text {
+    transform: none;
+    visibility: visible;
+  }
+  .live.eingeklappt #sz_feld .b-szene > :not(.einsatz) {
+    transform: translateY(calc(var(--band) + 34rem));
+    visibility: hidden;
+    transition: transform .34s var(--aus), visibility 0s .34s;
+  }
+  html.live.eingeklappt #sz_feld .b-szene > .einsatz {
+    bottom: 0;
+  }
+}
+/* niedrige Fenster: Die Karte steht links über der Überschrift (feld.css), der Pfeil rechts daneben */
+@media (min-width: 900px) and (min-height: 560px) and (max-height: 1050px) and (min-aspect-ratio: 1/1) {
+  .live[data-kapitel="sz_feld"]:not(.eingeklappt) .klappe {
+    left: calc(var(--rand) + min(24rem, 30vw) + .75rem);
+    bottom: calc(var(--band) + 5rem + var(--hoch, 12rem));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live #sz_feld .b-szene > *, .live .klappe, .klappe svg, .live .text, .live.eingeklappt .text, .live .wegband {
+    transition: none;
+  }
+}

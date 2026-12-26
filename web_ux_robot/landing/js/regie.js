@@ -134,6 +134,8 @@ const ansatz = (P, V) => {
 };
 /** So schnell darf sich das Bild innerhalb eines Kapitels höchstens drehen (Grad je Sekunde) */
 const RUHETEMPO = 9;
+/** Inhalt eingeklappt: So viele Pixel bleiben links für den Pfeil (klappe.js) */
+const GRIFF = 56;
 /** Schweben: Ist das Kapitel erzählt, bleibt die Kamera nicht starr stehen, sondern pendelt kaum merklich weiter (Grad quer, Anteil des Abstands, Sekunden je Runde) */
 const SCHWEBEN = [1.1, 0.012, 24];
 /** Ankunft nach einem Schnitt: Die Kamera beginnt so viel weiter weg und rollt in dieser Zeit (s) in die Ansicht des Kapitels */
@@ -152,6 +154,8 @@ export class Regie {
     this.dFolge = this.nFolge = this.zugK = 0; // Zwischenstufe der Drehung und 0…1 = Hand an der Kamera: beides nimmt Anfassen und Loslassen den Ruck
     this.vSoll = new V(); // vom Nutzer verschoben: Kamera samt Blickpunkt (m, Welt); versatz folgt vSoll
     this.versatz = new V();
+    this.zu = false; // Inhalt eingeklappt (klappe.js)
+    this.eilig = 0; // so lange rückt das Bild schneller nach (s)
     this.lage = null;
     this.zZeit = 0.26;
     this.zoomAuf(0); // zoom, zSoll: Verhältnis zum Abstand der Kapitelansicht, logarithmisch: < 0 näher, > 0 weiter weg
@@ -196,11 +200,11 @@ export class Regie {
     this.hud = hr?.width ? { x: hr.left, y: hr.top, w: hr.width } : null;
     const zl = document.querySelector('.zoomleiste output'), zr = quer && zl ? zl.getBoundingClientRect() : null;
     this.zoomFeld = zr?.width ? [zr.left, zr.top, b, zr.bottom] : null; // Wert der Zoomleiste: Schilder weichen ihm aus
-    const r = E[1].querySelector('.text').getBoundingClientRect(),
+    const t1 = E[1].querySelector('.text'), textrand = t1.parentElement.getBoundingClientRect().left + t1.offsetLeft + t1.offsetWidth, // ohne die Verschiebung beim Einklappen
       leiste = document.querySelector('.leiste'),
       band = this.band = quer && leiste.offsetWidth > b / 2 ? leiste.offsetHeight : 0, // Zeitband unten; in flachen Fenstern stehen rechts nur zwei Tasten
       lb = band ? 20 : leiste.offsetWidth ? 52 : 0;
-    const luft = Math.max(20, b * 0.022), li = r.right + luft; // Abstand Text – Gerät
+    const luft = Math.max(20, b * 0.022), li = textrand + luft; // Abstand Text – Gerät
     this.kopf = kopf;
     /* platz: Fläche neben bzw. über dem Text · frei: was das Kapitel davon übrig lässt, darin steht das Geschehen (rahmen) */
     this.platz = quer
@@ -238,13 +242,19 @@ export class Regie {
   }
   /** Freie Bildfläche eines Kapitels: Geräte haben unten die Leiste mit dem Weg des Befehls, Szenen das Textband über die ganze Breite */
   platzVon(k) {
-    const P = this.platz;
-    if (this.band && k.el.dataset.form === 'szene') return { x: 24, y: P.y, w: innerWidth - 48, h: this.Hv - this.band - P.y - k.hoch * 0.62 };
+    const zu = this.quer && this.zu, P = zu ? { ...this.platz, x: GRIFF, w: this.platz.x + this.platz.w - GRIFF } : this.platz;
+    if (this.band && k.el.dataset.form === 'szene') return { x: 24, y: P.y, w: innerWidth - 48, h: this.Hv - this.band - P.y - (zu ? 0 : k.hoch * 0.62) };
     return k.fuss ? { ...P, h: P.h - k.fuss } : P;
+  }
+  /** Inhalt ein- oder ausgeklappt (klappe.js): Das 3D-Bild rückt im selben Takt nach */
+  klappe(zu) {
+    this.zu = zu;
+    this.eilig = 0.7;
   }
   /** Die freie Fläche geht weich in die des nächsten Kapitels über */
   rahmen(dt) {
-    const Z = this.platzVon(this.kap[this.weiter?.i ?? this.akt]), k = RUHIG || this.A.pause || (!this.start && this.neuerSchnitt) ? 1 : 1 - Math.exp(-dt * 2.6);
+    const Z = this.platzVon(this.kap[this.weiter?.i ?? this.akt]), k = RUHIG || this.A.pause || (!this.start && this.neuerSchnitt) ? 1 : 1 - Math.exp(-dt * (this.eilig > 0 ? 7 : 2.6));
+    this.eilig -= dt;
     this.neuerSchnitt = false;
     this.hart = k === 1; // auch die Schärfe springt nur bei einem Schnitt
     for (const n in Z) this.frei[n] += (Z[n] - this.frei[n]) * k;

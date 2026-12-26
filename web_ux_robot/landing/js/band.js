@@ -37,11 +37,11 @@ export class Zeitband {
     nav.addEventListener('focusin', (e) => { if (e.target.matches('a:focus-visible, .blatt:focus-visible')) this.blick(e.target); });
     for (const n of ['pointerleave', 'focusout']) nav.addEventListener(n, () => this.blick(null));
 
-    /* Rundgang: Kapitel laufen von selbst weiter; wer selbst eingreift, übernimmt */
+    /* Rundgang: Kapitel laufen von selbst weiter; wer selbst eingreift, übernimmt. Der Pfeil am Inhalt (klappe.js) hält ihn nicht an */
     this.rund = $('.rundgang');
     this.rund.addEventListener('click', () => this.spiele(!this.spielt));
     for (const n of ['wheel', 'pointerdown', 'keydown']) addEventListener(n, (e) => {
-      if (this.spielt && !(this.rund.contains(e.target) && (n !== 'keydown' || e.key === 'Enter' || e.key === ' '))) this.spiele(false);
+      if (this.spielt && !((this.rund.contains(e.target) || e.target.closest?.('.klappe')) && (n !== 'keydown' || e.key === 'Enter' || e.key === ' '))) this.spiele(false);
     }, { passive: true, capture: true });
   }
   name(i) { return this.marken[i].firstElementChild.textContent; }
