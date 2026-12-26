@@ -1,6 +1,6 @@
 // Geräte-Auftritte: kleines Gerät auf dem Ring löst sich, großes baut sich mit leuchtender Kante auf
 import * as THREE from 'three';
-import { ladeModell } from './modell.js';
+import { ladeModell, LAPTOP } from './modell.js';
 import { MASS, farbe } from './buehne.js';
 import { bauU } from './teile.js';
 import { textur } from './schirm.js';
@@ -112,8 +112,7 @@ export class Auftritt {
   }
 }
 /** Kleine Geräte auf den elf Plätzen (ab der Übersicht sichtbar). Sie stehen mit ihrem tiefsten Punkt auf dem Teller, nur Brillen schweben: frei = Abstand */
-const LAPTOP = { an: 'glas', mass: [0.3044, 0.2012], ort: [0, -0.0030, 0.102] },
-  MONITOR = { mass: [0.597, 0.336], ort: [0, -0.0034, 0.3315] };
+const MONITOR = { mass: [0.597, 0.336], ort: [0, -0.0034, 0.3315] };
 export const KLEIN = [
   {
     n: 'monitor',
@@ -137,23 +136,21 @@ export const KLEIN = [
   { n: 'mikro', mass: 0.62, dreh: [0, 0, 90] },
   { n: 'tobii', mass: 0.86, frei: 0.047, dreh: [0, 0, 90] },
   { n: 'monitor', mass: 0.27, dreh: [0, 0, 90], schirm: { ...MONITOR, bild: 'gaze' } },
-  { n: 'laptop', mass: 0.46, dreh: [0, 0, 90], schirm: { ...LAPTOP, bild: 'vla_1a' } },
+  { n: 'laptop', mass: 0.43, dreh: [0, 0, 90], schirm: { ...LAPTOP, an: 'glas', bild: 'vla' } },
   {
     n: 'panel',
     mass: 0.62,
     dreh: [-18, 0, 90],
     schirm: { mass: [0.217, 0.136], ort: [0, -0.0022, 0], bild: 'touch' }
   },
-  { n: 'laptop', mass: 0.40, dreh: [0, 0, 90], schirm: { ...LAPTOP, bild: 'remote_a' } }
+  { n: 'laptop', mass: 0.43, dreh: [0, 0, 90], schirm: { ...LAPTOP, an: 'glas', bild: 'remote' } }
 ];
-/** Eingeschalteter Bildschirm eines kleinen Geräts: die echte Oberfläche als ruhiges Bild (freigestelltes 3D-Fenster dunkel hinterlegt) */
+/** Eingeschalteter Bildschirm eines kleinen Geräts: Er ist nur 100 bis 200 Bildpunkte breit, die echte Aufnahme würde darin zu Pixelbrei.
+ *  m/fern zeigt deshalb denselben Aufbau mit wenigen, großen Flächen (User 2026-12-26: scharf, nicht verschwommen) */
 async function kleinerSchirm(A, g, { mass, ort, bild, an }) {
-  const m = new THREE.MeshBasicMaterial({ map: await textur(A, A.basis + 'ui/' + bild + '.webp') });
+  const m = new THREE.MeshBasicMaterial({ map: await textur(A, A.basis + 'fern/' + bild + '.webp') });
   m.onBeforeCompile = (s) => {
-    s.fragmentShader = s.fragmentShader.replace(
-      '#include <map_fragment>',
-      'vec4 b=texture2D(map,vMapUv,-.7); diffuseColor.rgb*=mix(vec3(.012,.028,.055),b.rgb,b.a);'
-    );
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb*=texture2D(map,vMapUv,-.5).rgb;');
   };
   const f = new THREE.Mesh(new THREE.PlaneGeometry(...mass).rotateX(Math.PI / 2), m);
   f.position.set(...ort);
@@ -175,6 +172,7 @@ export async function ladeKlein(A) {
     g.rotation.set(...d.dreh.map((x) => x * rad), 'ZYX');
     THREE.Object3D.prototype.add.call(A.B.plaetze[i], g);
     const o = A.klein[i];
+    if (d.n === 'laptop') g.teile.deckel.rotation.x = g.teile.glas.rotation.x = -17 * rad; // aufgeklappt wie im Kapitel
     if (d.schirm) o.schirm = await kleinerSchirm(A, g, d.schirm);
     o.g = g;
     o.bau = bau;

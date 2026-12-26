@@ -11,7 +11,7 @@ import { netz } from './sicher.js';
 import { SAGT, KLANG } from './steuer3.js';
 import { ton } from '../ton.js';
 import { Schirm, textur } from '../schirm.js';
-import { ladeModell } from '../modell.js';
+import { ladeModell, LAPTOP } from '../modell.js';
 import { bauU, rund } from '../teile.js';
 import { person, BODEN, PLATZ } from '../figur/person.js';
 const TISCH = { x0: -0.082, x1: 1.118, y: 0.4 }, ZONE = { stopp: 0.45, langsam: 0.78, frei: 1.10 };
@@ -692,14 +692,14 @@ export const guide = {
       scr = await Schirm.lade(
         A,
         {
-          mass: [0.3044, 0.2012],
+          mass: LAPTOP.mass,
           px: [1456, 960],
           bilder: { a: 'guide_a', b: 'guide_b' },
           blick: [460.5, 99, 651, 776],
           kamera: 'ui'
         }
       );
-    scr.m.position.set(0, -0.0030, 0.102);
+    scr.m.position.set(...LAPTOP.ort);
     T.glas.add(scr.m);
     lap.b.uBis.value = 0.24;
     const auf = (x) => {

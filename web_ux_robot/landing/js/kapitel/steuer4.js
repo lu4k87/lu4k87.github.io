@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Auftritt } from '../auftritt.js';
 import { Ablauf } from '../ablauf.js';
+import { LAPTOP } from '../modell.js';
 import { Schirm, zahlenfeld } from '../schirm.js';
 import { Faden, kreis } from '../faden.js';
 import { rund, walze } from '../teile.js';
@@ -23,8 +24,8 @@ const bogen = (a, b, h, n = 40) => Array.from({ length: n }, (_, i) => {
 /** Laptop mit Oberfläche: Deckel klappt beim Aufbau auf */
 async function laptop(A, P, o) {
   const m = await P.lade('laptop', { ort: [0, 0, 0.004] }), T = m.teile;
-  const s = await Schirm.lade(A, { mass: [0.3044, 0.2012], px: [1456, 960], ...o });
-  s.m.position.set(0, -0.0030, 0.102);
+  const s = await Schirm.lade(A, { mass: LAPTOP.mass, px: [1456, 960], ...o });
+  s.m.position.set(...LAPTOP.ort);
   T.glas.add(s.m);
   const auf = (k) => {
     const w = misch(88, -17, sanft(k)) * rad;
@@ -646,9 +647,9 @@ export const remote = {
         const r = ph === 'a' ? [984, 152, 136, 33] : w ? RJ[w] : null;
         if (r)
           hm.set(
-            ((r[0] + r[2] * 0.5) / 1456 - 0.5) * 0.3044,
+            ((r[0] + r[2] * 0.5) / 1456 - 0.5) * LAPTOP.mass[0],
             -0.0036,
-            0.102 + (0.5 - (r[1] + r[3] * 0.6) / 960) * 0.2012
+            LAPTOP.ort[2] + (0.5 - (r[1] + r[3] * 0.6) / 960) * LAPTOP.mass[1]
           );
         zp.lerp(hm, 1 - Math.exp(-(dt || 1) * 9));
         z.position.copy(zp);

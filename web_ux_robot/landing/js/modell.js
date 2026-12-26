@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { machStoff, bauTiefe } from './stoffe.js';
 import { nochmal } from './hilfe.js';
 import { laptopTasten, laptopSchrift } from './tastatur.js';
+/** Bildschirm im Laptop-Deckel (Teil „glas“): Größe und Lage; das Gehäuse ist 312 × 221 mm groß und zu 12 mm flach */
+export const LAPTOP = { mass: [0.3, 0.1978], ort: [0, -0.0021, 0.107] };
 const speicher = new Map(), wartet = new Map(), arbeiter = [];
 let nr = 0;
 export const auftrag = (url) => nochmal(() => auftragEinmal(url));

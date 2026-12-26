@@ -184,7 +184,7 @@ function aufdruck(schrift, a, z) {
   };
 }
 /** Flache Tasten in der Mulde des Laptops (Koordinaten von m/geraete/laptop): 15 Einheiten breit, Funktionsreihe halbhoch, Pfeile als umgekehrtes T */
-const LAPTOP = { r: 0.0179, oben: 0.0697, z: 0.0119, fn: 0.55 };
+const LAPTOP = { r: 0.0179, oben: 0.0697, z: 0.0064, fn: 0.55 };
 let feld;
 function laptopFeld() {
   if (feld) return feld;

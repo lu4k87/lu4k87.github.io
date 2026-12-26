@@ -27,7 +27,7 @@
     padding-top: 1.6rem;
   }
 
-  /* ---------- Geräte (User 2026-12-25, Vorschau „Texte links“, Richtung C): Text zweispaltig, Ring mittig zwischen den Kennzahlen, Fakten als Kacheln ---------- */
+  /* ---------- Geräte (User 2026-12-25, Vorschau „Texte links“, Richtung C; Texte seit 2026-12-26 untereinander): Ring mittig zwischen den Kennzahlen, Fakten als Kacheln ---------- */
   html.live .b-geraet {
     --ring: min(38cqw, 12rem);
     --ring-t: min(43cqw, 14.2rem); /* mit Fahrtasten in der Mitte */

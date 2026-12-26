@@ -1,7 +1,7 @@
 // Technik, Teil 1: Wahl aus einer Liste und die fünf Oberflächen auf dem Drehtisch
 import * as THREE from 'three';
 import { farbe, MASS } from '../buehne.js';
-import { ladeModell } from '../modell.js';
+import { ladeModell, LAPTOP } from '../modell.js';
 import { Schirm } from '../schirm.js';
 import { bauU, rund } from '../teile.js';
 import { klemm, nach, rad, stufe } from '../hilfe.js';
@@ -80,8 +80,8 @@ export const apps = {
     };
     const lap = async (i) => {
       const x = await nimm(i, 'laptop', 1.02),
-        s = await Schirm.lade(A, { mass: [0.3044, 0.2012], px: [1456, 960], bilder: { a: 'nexus' } });
-      s.m.position.set(0, -0.0030, 0.102);
+        s = await Schirm.lade(A, { mass: LAPTOP.mass, px: [1456, 960], bilder: { a: 'nexus' } });
+      s.m.position.set(...LAPTOP.ort);
       x.m.teile.glas.add(s.m);
       x.m.teile.deckel.rotation.x = x.m.teile.glas.rotation.x = -17 * rad;
       x.m.position.y = -0.02;

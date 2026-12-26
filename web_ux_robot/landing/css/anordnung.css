@@ -1,6 +1,6 @@
 /* Textspalte neben dem 3D-Bild (User 2026-12-25, Vorschau „Texte links: Anordnung Kapitel für Kapitel“): Text bleibt links, Kernsatz und Erklärung
-   stehen nebeneinander, Grafik, Tasten und Kacheln stehen mittig; die Technik-Kapitel lesen sich zeilenweise. Fließtext hat 1,5 Zeilenabstand.
-   Geräte: breit.css. Schmale Fenster behalten den Aufbau aus text.css. */
+   stehen untereinander (User 2026-12-26, Vorschau „Texte im Kopf der Übersicht“, Kopf:A), Grafik, Tasten und Kacheln
+   stehen mittig; die Technik-Kapitel lesen sich zeilenweise. Fließtext hat 1,5 Zeilenabstand. Geräte: breit.css. Schmale Fenster behalten den Aufbau aus text.css. */
 @media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
   html.live {
     /* ---------- Kopf ---------- */
@@ -16,24 +16,6 @@
     }
     #uebersicht .grund span {
       max-width: calc(var(--ring) * .42); /* „Steuerungs-komponenten“ bleibt vom Ring weg */
-    }
-    @container (min-width: 34rem) {
-      .bau:not(.b-szene, .b-kreis) > .kk:has(> .kern + .rest) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: 2rem;
-        > * {
-          grid-column: 1 / -1;
-        }
-        > .kern {
-          grid-column: 1;
-        }
-        > .rest {
-          grid-column: 2;
-        }
-        > .kern:has(+ .rest + .rest) {
-          grid-row: span 2;
-        }
-      }
     }
 
     /* ---------- Übersicht als Wählscheibe (js/luft.js setzt .scheibe und --d): Jeder Name steht an seinem Zeichen, die Mitte nennt Gerät und Zweck ---------- */
@@ -190,6 +172,10 @@
       gap: clamp(.8rem, 2.4svh, 1.5rem);
       font-size: max(.95rem, 14.5px);
       line-height: 1.5;
+    }
+    /* nur an den Texten: Mehr Zeilenabstand im Kopf schöbe auch die Überschrift nach unten, wenn darüber noch eine Zeile steht */
+    .bau:not(.b-geraet, .b-szene, .b-kreis) > .kk > :is(.kern, .rest) {
+      margin-top: .35rem;
     }
     .bau:not(.b-geraet, .b-szene) > .kk > .rest {
       font-size: 1em;
