@@ -53,9 +53,9 @@ class Fenster {
       if (f) f.stell(false);
     });
   }
-  /** kap · titel [de,en] · name [de,en] für Vorleser · form Breite/Höhe · inhalt Seitenverhältnis der Szene daneben · kamera(K,dt,t) · vor/nachher um das Fensterbild · ui Element über dem Bild · da() Sichtbarkeit 0…1 · passt(Fläche, quer) falsch: kein Fenster, die Szene behält ihren Platz */
+  /** kap · titel [de,en] · name [de,en] für Vorleser · form Breite/Höhe · inhalt Seitenverhältnis der Szene daneben · links Anteil der Fläche, um den die Szene neben dem Fenster nach links rückt · kamera(K,dt,t) · vor/nachher um das Fensterbild · ui Element über dem Bild · da() Sichtbarkeit 0…1 · passt(Fläche, quer) falsch: kein Fenster, die Szene behält ihren Platz */
   neu(o) {
-    const F = this, f = { gross: false, g: 0, k: 0, r: {}, form: 1.55, inhalt: 1.4, davor: [], ...o };
+    const F = this, f = { gross: false, g: 0, k: 0, r: {}, form: 1.55, inhalt: 1.4, links: 0, davor: [], ...o };
     const el = f.el = document.createElement('figure');
     el.className = 'fenster';
     el.hidden = true;
@@ -150,7 +150,7 @@ class Fenster {
     let b1 = klemm(F.w * 0.41, 0, 1040);
     b1 = Math.min(b1, (unten - oben - kopf) * f.form);
     const re = { x: rechts - b1, y: oben, w: b1, h: hoch(b1) },
-      rRest = { x: F.x, y: F.y, w: F.w - b1 - L * 1.5, h: F.h };
+      rRest = { x: F.x, y: F.y, w: re.x - F.x - L * 0.5, h: F.h };
     const hb = F.h * (R.quer ? 0.43 : klein ? 0.46 : 0.42), b2 = Math.min((hb - kopf) * f.form, F.w - L * 2),
       ob = { x: rechts - b2, y: oben, w: b2, h: hoch(b2) }, yy = oben + ob.h + L * 0.5,
       oRest = { x: F.x, y: yy, w: F.w, h: (R.quer ? unten + 4 : F.y + F.h) - yy };
@@ -166,7 +166,7 @@ class Fenster {
     k.poses.forEach((p, i) => {
       const u = U[i], s = u.s || 1, tf = Math.tan(u.f * r2 / 2) * Math.max(1, f.inhalt / (rest.w / rest.h)) * (F.h / rest.h) / eng(F.w, F.h, s);
       p.f = 2 * Math.atan(tf) / r2;
-      p.v = [(rest.x + rest.w / 2 - F.x) / F.w - 0.5 + u.v[0] * rest.w / F.w, (rest.y + rest.h / 2 - F.y) / F.h - 0.5 + u.v[1] * rest.h / F.h];
+      p.v = [(rest.x + rest.w / 2 - F.x) / F.w - 0.5 + u.v[0] * rest.w / F.w - (neben ? f.links : 0), (rest.y + rest.h / 2 - F.y) / F.h - 0.5 + u.v[1] * rest.h / F.h];
       p.vs = 0;
     });
   }
@@ -180,6 +180,7 @@ class Fenster {
       f.zeigt = da > 0.01;
       if (f.el.hidden === f.zeigt) f.el.hidden = !f.zeigt;
       if (!f.zeigt) {
+        k.glas = null;
         if (f.gross) f.stell(false);
         f.g = 0;
         continue;
@@ -189,6 +190,7 @@ class Fenster {
       if (Math.abs(f.g - f.gross) < 0.002 && Math.abs(f.gV || 0) < 0.02) f.g = +f.gross;
       const a = f.klein, b = f.weit, r = f.r;
       for (const n of ['x', 'y', 'w', 'h']) r[n] = Math.round(misch(a[n], b[n], f.g));
+      k.glas = [r.x, r.y, r.x + r.w, r.y + r.h]; // Schilder weichen dem Fenster aus (griff.js)
       const s = f.el.style, st = `translate(${r.x}px,${r.y + (RUHIG ? 0 : Math.round((1 - da) * 14))}px)`;
       if (f.st !== st) s.transform = f.st = st;
       if (f.bw !== r.w || f.bh !== r.h) {

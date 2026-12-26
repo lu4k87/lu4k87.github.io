@@ -5,7 +5,9 @@ import { farbe } from '../buehne.js';
 import { Faden } from '../faden.js';
 import { klemm, nach, sanft, stufe } from '../hilfe.js';
 import { LABOR, V } from './helfer.js';
+import { HEIMAT } from './tisch.js';
 import { geist } from './grund.js';
+import { brillenfenster } from './blickbild.js';
 import { BLICK, figur } from './mensch.js';
 
 const NAME = {
@@ -16,7 +18,7 @@ const NAME = {
 /** Kameralage je Station; dazwischen eine Mittellage, damit die Lage genau in der Mitte des Abschnitts steht */
 const LAGE = [
   { c: [1.20, -1.36, 0.66], t: [0.18, 0.26, 0.34], f: 37, b: 0.009 },
-  { c: [0.96, -0.86, 0.72], t: [0.22, 0.46, 0.50], f: 33, b: 0.006 },
+  { c: [1.10, -0.98, 0.80], t: [0.22, 0.32, 0.34], f: 40, b: 0.006 },
   { c: [1.16, -1.26, 0.74], t: [0.16, 0.22, 0.37], f: 37, b: 0.004 },
   { c: [1.34, -1.00, 0.62], t: [0.14, 0.22, 0.37], f: 36, b: 0.005 },
   { c: [1.12, -1.30, 1.16], t: [0.18, 0.22, 0.30], f: 40, b: 0.003 },
@@ -38,8 +40,10 @@ export const kreis = {
     g.add(G, spur);
     G.visible = spur.visible = false;
     const texte = [...k.el.querySelectorAll('[data-st]')], tasten = [...k.el.querySelectorAll('.st-band button')], P = new V(), v = new V(), start = new V(), kiOrt = new V(), weg = [];
-    let station = -1, auf = 0, t0 = 0, q = null;
-    const ort = { mensch: () => v.set(0.52, 0.62, 0.60), ki: () => kiOrt, roboter: () => v.set(-0.02, 0.02, 0.36) },
+    let station = -1, auf = 0, t0 = 0, q = null, ziel = 'rot';
+    /* Ohne Platz für das Fenster zählt ein großer Ring am Teil die zwei Sekunden */
+    const B = brillenfenster(A, k, szene, () => station >= MESSUNG);
+    const ort = { mensch: () => (B.weg ? v.set(0.52, 0.62, 0.60) : v.set(0.46, 0.62, 0.56)), ki: () => kiOrt, roboter: () => v.set(-0.02, 0.02, 0.36) },
       namen = Object.keys(NAME).map((n) => {
         const x = { n, k: 0 };
         x.s = A.schilder.neu({ kap: k, text: NAME[n], still: true, rang: 1, seite: { mensch: 'r', ki: 'o', roboter: 'l' }[n], ort: ort[n], da: () => auf * stufe(x.k, 0.3, 0.8) });
@@ -71,6 +75,7 @@ export const kreis = {
         A.schmutz = true;
       }])),
       bild(x) {
+        szene.blick.ring = B.weg;
         szene.bild(x);
         const { u, e, t, dt, aktiv } = x;
         auf = stufe(e, 0.2, 0.9);
@@ -83,12 +88,17 @@ export const kreis = {
           n.s.el.classList.toggle('stark', n.k > 0.6);
         }
         /* Der digitale Zwilling fährt die Bahn vor, der echte Arm wartet */
-        const zeig = s === KI || s === ZIEL, z = A.teile.rot.p, l = (t - t0) % 3.6, w = sanft(klemm((l - 0.2) / 2.1));
-        P.lerpVectors(start, v.set(z.x, z.y, 0.10), w).z += 0.10 * Math.sin(Math.PI * w);
+        const gk = G.stoff.uniforms.uK, neu = szene.blick.teil && szene.blick.teil !== ziel;
+        if (neu && gk.value < 0.02) { // erst ausblenden, dann zum neu angesehenen Teil
+          ziel = szene.blick.teil;
+          t0 = t;
+          start.copy(F.p);
+        }
+        const zeig = s === KI || s === ZIEL, [zx, zy] = HEIMAT[ziel], l = (t - t0) % 3.6, w = sanft(klemm((l - 0.2) / 2.1));
+        P.lerpVectors(start, v.set(zx, zy, 0.10), w).z += 0.10 * Math.sin(Math.PI * w);
         if (zeig) G.stelle(q = A.ik(v.copy(P), q || F.q, 0));
         kiOrt.set(P.x, P.y, P.z + 0.17);
-        const gk = G.stoff.uniforms.uK;
-        gk.value = nach(gk.value, zeig ? e * stufe(l, 0, 0.3) * (1 - stufe(l, 3.1, 3.5)) : 0, 14, dt);
+        gk.value = nach(gk.value, zeig && !neu ? e * stufe(l, 0, 0.3) * (1 - stufe(l, 3.1, 3.5)) : 0, 14, dt);
         G.visible = gk.value > 0.01;
         /* gefahrene Spur = Messung */
         const o = A.arm.spitze, a = weg.at(-1);

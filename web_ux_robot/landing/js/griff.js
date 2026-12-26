@@ -341,7 +341,8 @@ export class Schilder {
       }
       /* Nie zwei Schilder übereinander: erst rücken (die Linie bleibt dran), sonst zurücktreten, bis wieder Platz ist */
       const b = this.kasten(G), verdeckt = !R.zu && G.kap.felder?.some((c) => auf([Math.min(b[0], p.x), Math.min(b[1], p.y), Math.max(b[2], p.x), Math.max(b[3], p.y)], c)),
-        z = verdeckt ? null : this.platz(G, b, belegt), gleich = still || G.frisch, wunsch = k;
+        hier = G.kap.glas ? [...belegt, G.kap.glas] : belegt, // das Live-Fenster des Kapitels ist ebenfalls belegt
+        z = verdeckt ? null : this.platz(G, b, hier), gleich = still || G.frisch, wunsch = k;
       G.frisch = false;
       if (z) [G.zx, G.zy] = z;
       if (gleich) {
@@ -364,7 +365,7 @@ export class Schilder {
           G.vy += (G.zy - G.vy) * zug;
         }
         const eng = G.box && G.k > 0.1 &&
-          belegt.some((c) => auf([b[0] + G.vx, b[1] + G.vy, b[2] + G.vx, b[3] + G.vy], c));
+          hier.some((c) => auf([b[0] + G.vx, b[1] + G.vy, b[2] + G.vx, b[3] + G.vy], c));
         G.zu = klemm(G.zu + (z && !G.um && !eng ? -0.14 : eng ? 0.6 : 0.25));
       }
       this.rueck(G);

@@ -137,3 +137,193 @@
     height: 1.875rem;
   }
 }
+/* Blick durch die Tobii-Brille (js/kapitel/blickbild.js): Einblendungen über dem Kamerabild, in beiden Themen dunkel wie im Programm der Brille */
+.brillenbild {
+  --bg: #0d0f11;
+  --fg: #eef2f3;
+  --akzent: #2ee6c8;
+  --auf-akzent: #04211c;
+  --grund: color-mix(in srgb, var(--bg) 84%, transparent);
+  color: var(--fg);
+  container-type: size;
+  line-height: 1.3;
+}
+.brillenbild b {
+  font-weight: var(--g-kern);
+}
+.brillenbild .teil, .blickpunkt {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.brillenbild .teil {
+  border: 1px solid color-mix(in srgb, var(--fg) 75%, transparent);
+  border-radius: var(--radius);
+}
+.brillenbild em {
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  translate: -.4rem -50%;
+  padding: .1rem .4rem;
+  border-radius: var(--radius);
+  background: var(--grund);
+  font-size: .8125rem;
+  font-style: normal;
+  white-space: nowrap;
+}
+.brillenbild .an {
+  border-color: var(--akzent);
+  background: color-mix(in srgb, var(--akzent) 16%, transparent);
+}
+.brillenbild .an em {
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+.blickpunkt::before {
+  content: "";
+  position: absolute;
+  inset: -.55rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--fg) 0 28%, var(--rot) 32%);
+}
+.fenster .blickpunkt svg {
+  position: absolute;
+  width: calc(var(--ring) * 2);
+  height: calc(var(--ring) * 2);
+  left: calc(var(--ring) * -1);
+  top: calc(var(--ring) * -1);
+  rotate: -90deg;
+  opacity: 0;
+  stroke: color-mix(in srgb, var(--bg) 55%, transparent);
+  stroke-width: 3;
+  stroke-linecap: butt;
+  transition: opacity .2s var(--aus);
+}
+.brillenbild:is([data-phase="1"], [data-phase="2"]) .blickpunkt svg {
+  opacity: 1;
+}
+.blickpunkt .fort {
+  stroke: var(--akzent);
+}
+.brillenbild .stand {
+  position: absolute;
+  left: .9rem;
+  top: .9rem;
+  box-sizing: border-box;
+  width: min(28rem, 100% - 1.8rem);
+  padding: .65rem .85rem .75rem;
+  border-radius: var(--radius-karte);
+  background: var(--grund);
+}
+.brillenbild .stand p {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 1.75rem;
+  margin: 0;
+  color: inherit;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+.brillenbild output {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.brillenbild .antwort {
+  display: none;
+  gap: .4rem;
+}
+.brillenbild:is([data-phase="2"], .ja) .antwort {
+  display: flex;
+}
+.brillenbild .antwort b {
+  padding: .1rem .7rem;
+  border: 1px solid color-mix(in srgb, var(--fg) 50%, transparent);
+  border-radius: var(--radius);
+}
+.brillenbild.ja .antwort b:first-child {
+  border-color: var(--akzent);
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+.brillenbild .balken {
+  height: 6px;
+  margin-top: .45rem;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--fg) 20%, transparent);
+  overflow: hidden;
+}
+.brillenbild .balken i {
+  display: block;
+  height: 100%;
+  background: var(--akzent);
+}
+.brillenbild .schritte {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: .5rem .75rem;
+  margin: 0;
+  padding: .7rem .9rem .75rem;
+  background: var(--grund);
+  font-size: .9375rem;
+  list-style: none;
+}
+.brillenbild li {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  align-content: start;
+  justify-content: start;
+  column-gap: .5rem;
+  margin: 0;
+  white-space: nowrap;
+}
+.brillenbild li b {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1px solid color-mix(in srgb, var(--fg) 50%, transparent);
+  border-radius: 50%;
+}
+.brillenbild li i {
+  grid-column: 2;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.brillenbild li i:empty {
+  display: none;
+}
+.brillenbild .war b {
+  border-color: var(--akzent);
+  color: var(--akzent);
+}
+.brillenbild .jetzt {
+  color: var(--akzent);
+}
+.brillenbild .jetzt b {
+  border-color: var(--akzent);
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+/* schmales Fenster: nur der laufende Schritt mit Namen */
+@container (width < 38rem) {
+  .brillenbild li:not(.jetzt) > span {
+    display: none;
+  }
+  .brillenbild li:not(.jetzt) > i {
+    grid-row: 1;
+  }
+}
+/* Zählring ohne Fenster: Sekunden neben dem Teil */
+.schild.dauer > span {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}

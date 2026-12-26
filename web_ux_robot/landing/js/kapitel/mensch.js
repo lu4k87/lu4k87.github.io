@@ -26,7 +26,13 @@ const tasten = (k, wahl) => {
 export const BLICK = 1;
 const SPRACHE = 2, NAH = 3;
 /** So lange muss der Blick auf einem Teil ruhen, bis die Frage kommt (s, wie gaze_grasp_routine) · Aufnahme je Tastendruck (s) */
-const RUHT = 2, AUFNAHME = 5;
+export const RUHT = 2;
+const AUFNAHME = 5;
+/** Phasen der Blickauswahl: ansehen, Blick ruht, der Roboter fragt, nach dem Ja greift der Arm, gegriffen */
+export const ANSEHEN = 0, HAELT = 1, FRAGT = 2, GREIFT = 3, FERTIG = 4;
+const GREIFEN = { blau: ['den blauen Würfel', 'the blue cube'], rot: ['das rote Rechteck', 'the red rectangle'], gruen: ['den grünen Zylinder', 'the green cylinder'] };
+export const sekunden = (x) => x.toFixed(1).replace('.', istEn() ? '.' : ',') + ' s';
+const schreib = (s, text) => { if (s.t.textContent !== text) s.t.textContent = text; };
 const MIKRO = [0.52, 0.17, 0.004], BEFEHLE = ['s_scan', 's_zu', 's_start'];
 export const figur = {
   raum: LABOR,
@@ -120,27 +126,38 @@ export const figur = {
       spur = new Spurbild(A, 5),
       auge = new V(),
       von = new V(),
-      frage = A.schilder.neu({
+      /* Der Roboter fragt, also steht die Frage an seinem Arm und verdeckt kein Teil */
+      frage = A.schilder.neu({ kap: k, text: [''], still: true, rang: 2, art: 'stark', seite: 'o', ort: () => np2.copy(A.arm.spitze).setZ(A.arm.spitze.z + 0.13), da: () => fragt }),
+      dauer = A.schilder.neu({
         kap: k,
-        text: ['„Soll ich greifen?“', '“Do you want to grasp object?”'],
+        text: [''],
         still: true,
-        seite: 'r',
+        rang: 2,
+        art: 'stark dauer',
+        seite: 'l',
         schmal: 'o',
         ort: () => {
           const t = A.teile[gemeint || 'blau'];
-          return np2.set(t.p.x, t.p.y, t.p.z + t.h * 0.6);
+          return A.regie.quer ? np2.set(t.p.x + 0.03, t.p.y - 0.085, t.p.z) : np2.set(t.p.x, t.p.y, t.p.z + t.h + 0.02);
         },
-        rand: -14,
-        da: () => fragt
+        da: () => dauerK
       });
-    void frage;
-    let zn = 0, ruht = 0, fragt = 0, gefragt = false, blickK = 0;
+    for (const s of [frage, dauer]) s.t.removeAttribute('data-en');
+    let zn = 0, ruht = 0, fragt = 0, gefragt = false, blickK = 0, dauerK = 0;
+    /** Ablauf für das Brillenfenster (blickbild.js) · zeiten: Dauer je Schritt (s) · ring: großer Zählring am Teil statt des Fensters */
+    const blick = { phase: ANSEHEN, teil: null, ort: new V(0.27, 0, 0), ruht: 0, seit: 0, gefragt: false, zeiten: [], ring: false }, weiter = (p) => {
+      if (p === ANSEHEN) blick.zeiten = [];
+      else blick.zeiten[p - 1] = A.zeit - blick.seit;
+      blick.phase = p;
+      blick.seit = A.zeit;
+    };
     const REIHE = ['rot', 'gruen', 'blau'], zuTeil = (n) => {
       const t = A.teile[n];
       return new V(t.p.x, t.p.y, t.p.z + t.h * 0.7);
     }, schauen = async (da) => {
       const wunsch = teilWahl, n = wunsch || REIHE[zn++ % 3], t = A.teile[n];
       teilWahl = null;
+      weiter(ANSEHEN);
       if (t.da < 0.95 || t.wohin || P.weg || brille.k < 0.98) {
         if (wunsch) teilWahl = wunsch;
         else zn--;
@@ -159,9 +176,11 @@ export const figur = {
       await warteBis(A, () => ruht >= RUHT, RUHT + 1, da);
       if (!da()) return;
       gefragt = true;
+      weiter(FRAGT);
       A.fluss.puls(5);
       await warte(A, 1.5, da);
       if (!da()) return;
+      weiter(GREIFT);
       await warte(A, sage(T('„Ja“', '“Yes”')) + 0.5, da);
       if (!da()) return;
       gefragt = false;
@@ -169,6 +188,7 @@ export const figur = {
       if (!await F.fahre([{ p: o, w, tempo: 0.34 }, { p: auf, tempo: 0.17, tu: () => F.greife(t), warte: 0.2 }]) ||
         !da())
         return;
+      weiter(FERTIG);
       gemeint = null;
       P.schau(() => A.arm.spitze);
       if (!await F.fahre([{ p: o, tempo: 0.2, warte: 0.9 }, {
@@ -379,6 +399,7 @@ export const figur = {
       gefragt = sucht = false;
       gefunden = {};
       ruht = si = hoert = befehlAn = 0;
+      weiter(ANSEHEN);
     }, starte = (m) => {
       lauf?.halt();
       heim();
@@ -422,11 +443,23 @@ export const figur = {
       if (!an) spur.leer();
       spur.bild(auge, blickK * 0.7, dt);
       const ziel = gemeint && !F.teil;
-      if (ziel && !gefragt && ruht < RUHT && auge.distanceTo(zuTeil(gemeint)) < 0.03) ruht = Math.min(RUHT, ruht + dt);
-      else if (!gemeint) ruht = 0;
+      if (ziel && !gefragt && ruht < RUHT && auge.distanceTo(zuTeil(gemeint)) < 0.03) {
+        if (!ruht) weiter(HAELT);
+        ruht = Math.min(RUHT, ruht + dt);
+      } else if (!gemeint) ruht = 0;
       fragt = nach(fragt, gefragt && aktiv ? 1 : 0, 12, dt);
       if (gemeint && mk.n !== gemeint) mk.n = gemeint;
-      mk.bild(dt, ziel && aktiv ? 1 : 0, ruht / RUHT);
+      const gross = blick.ring && ziel && !gefragt;
+      mk.b.U.uBreite.value = blick.ring ? 9 : 4.4;
+      mk.bild(dt, ziel && aktiv ? 1 : 0, ruht / RUHT, blick.ring ? A.teile[mk.n].r + 0.036 : 0);
+      dauerK = nach(dauerK, gross && aktiv && ruht > 0 ? 1 : 0, 12, dt);
+      if (dauerK > 0.02) schreib(dauer, `${sekunden(ruht)} ${T('von', 'of')} ${RUHT} s`);
+      if (gefragt) schreib(frage, T(`„Soll ich ${GREIFEN[gemeint][0]} greifen?“`, `“Shall I grasp ${GREIFEN[gemeint][1]}?”`));
+      /* Beim Umsehen gehört der Blick noch zu keinem Teil */
+      blick.teil = blick.phase === ANSEHEN ? null : gemeint || blick.teil;
+      blick.ruht = ruht;
+      blick.gefragt = gefragt;
+      if (da) blick.ort.copy(auge);
     }, spracheBild = (dt, aktiv, e) => {
       const an = modus === SPRACHE && aktiv;
       mikK = nach(mikK, an ? 1 : 0, an ? 3 : 6, dt);
@@ -454,6 +487,8 @@ export const figur = {
       fuehrt: true,
       gruppe: P.g,
       teile: HEIMAT,
+      blick,
+      brille,
       tu,
       an() {
         an = true;
