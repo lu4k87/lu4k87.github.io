@@ -73,7 +73,7 @@ export function kamerabild(A, k, orte) {
     ui.insertAdjacentHTML('beforeend', `<span class="fund" data-en="${en.replace(/"/g, '&quot;')}">${de}</span>`);
     o.f = ui.lastElementChild;
   }
-  const f = fenster(A).neu({
+  const f = S.fenster = fenster(A).neu({
     kap: k,
     ui,
     titel: ['Das sieht der Roboter', 'What the robot sees'],

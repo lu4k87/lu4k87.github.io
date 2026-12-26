@@ -192,6 +192,37 @@ export class Worte {
     this.w.forEach((w, i) => w.classList.toggle('da', i < n));
   }
 }
+/** Untertitel im 3D-Bild: steht fest unten in der Mitte der freien Fläche, statt mit dem Arm zu wandern. texte: [Zeichen, de, en]; f: Live-Fenster daneben, seine Fläche zählt nicht mit */
+export class Bildtext {
+  constructor(A, k, texte, f) {
+    const el = this.el = document.createElement('div');
+    this.A = A;
+    this.f = f;
+    this.n = -1;
+    el.className = 'bildtext';
+    el.setAttribute('aria-hidden', 'true'); // dasselbe steht als Schritt im Text
+    el.innerHTML = texte.map(([z, de, en]) => `<span><svg class="z" viewBox="0 0 24 24"><use href="#z-${z}"/></svg><span data-en="${en}">${de}</span></span>`).join('');
+    for (const s of el.querySelectorAll('[data-en]')) sprachlich(s);
+    k.el.querySelector('.griffe').append(el);
+  }
+  /** Text n zeigen, -1 = keiner */
+  zeig(n) {
+    if (n === this.n) return;
+    this.n = n;
+    this.ort = null; // Breite neu messen
+    [...this.el.children].forEach((s, i) => s.classList.toggle('da', i === n));
+  }
+  bild() {
+    if (this.n < 0) return;
+    const { regie: R } = this.A, F = R.frei, f = this.f, re = f.zeigt && f.lage === 'neben' && !f.gross ? f.klein.x : F.x + F.w,
+      ort = [F.x, re, F.y + F.h, R.hud?.y].map(Math.round).join();
+    if (ort === this.ort) return;
+    this.ort = ort;
+    const b = this.el.children[this.n].offsetWidth / 2, x = (F.x + re) / 2, luft = R.quer && R.band ? 30 : 12,
+      y = F.y + F.h - luft, hud = R.hud && x + b > R.hud.x - 12 ? R.hud.y - 10 : y; // über der Statusanzeige, wenn beide nicht nebeneinander passen
+    this.el.style.transform = `translate(${Math.round(x)}px,${Math.round(Math.min(y, hud))}px) translate(-50%,-100%)`;
+  }
+}
 /** Raum des UX-Labors, in dem die Kamera bleibt: x0, x1, y0, y1, z1 */
 export const LABOR = [-2.1, 3.2, -3.2, 2.3, 1.95];
 export const NAMEN = { blau: ['Blauer Würfel', 'Blue cube'], rot: ['Rotes Rechteck', 'Red rectangle'], gruen: ['Grüner Zylinder', 'Green cylinder'] };

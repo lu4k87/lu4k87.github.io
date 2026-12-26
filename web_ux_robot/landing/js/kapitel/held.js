@@ -1,5 +1,6 @@
 // Einstieg: Gespräch am Tisch. Der Besucher sieht der Person über die Schulter und wählt ein Teil; der blaue Arm (Digital Twin) fährt den Weg vor,
 // der weiße fährt erst nach dem „Ja“ und reicht das Teil. Ohne Besucher spielt die Person das Gespräch selbst, ein Teil nach dem anderen.
+// Was KI und Roboter gerade tun, steht als Untertitel unten im Bild (Bildtext), nicht am Arm.
 // Was der Roboter erkannt hat, zeigt die Szene Schritt für Schritt und auf breiten Bildschirmen das Kamerafenster (sicht.js).
 // Ton: Wer selbst wählt, hört Bitte, Antwort der KI und „Ja“; die Vorführung bleibt still.
 import * as THREE from 'three';
@@ -9,7 +10,7 @@ import { Faden, kreis } from '../faden.js';
 import { istEn, klemm, nach, sanft, T } from '../hilfe.js';
 import { ton } from '../ton.js';
 import { person, PLATZ } from '../figur/person.js';
-import { LABOR, tonTaste, V } from './helfer.js';
+import { Bildtext, LABOR, tonTaste, V } from './helfer.js';
 import { anStrecke, geist, strecke } from './grund.js';
 import { kamerabild, Sicht } from './sicht.js';
 import { Lauf, warte, welten } from './szenen.js';
@@ -44,7 +45,7 @@ export const held = {
     const zeilen = [...k.el.querySelectorAll('.gespraech > li')], wahl = [...k.el.querySelectorAll('[data-tu^="teil_"]')], jaTaste = k.el.querySelector('[data-tu="ja"]');
 
     let phase = -1, seit = 0, teil = null, wunsch = null, ja = false, gast = false, inHand = null, nr = 0, q = null, gk = 0, W = null;
-    const v = new V(), p = new V(), ort = new V();
+    const v = new V(), p = new V();
     ton.lade(A.basis, ['klick', ...Object.values(KLANG).flatMap((n) => ['de_' + n, 'en_' + n])]);
     tonTaste(k);
     const tipp = () => {
@@ -125,8 +126,7 @@ export const held = {
       if (await am.gib(teile[teil], da)) inHand = teil;
     }, lauf = new Lauf(A, gespraech);
 
-    A.schilder.neu({ kap: k, text: ['<b>KI</b> schlägt den Weg vor', '<b>AI</b> suggests the path'], still: true, rang: 2, seite: 'l', schmal: 'o', art: 'stark', ort: () => ort.set(p.x, p.y, p.z + 0.13), da: () => gk });
-    A.schilder.neu({ kap: k, text: ['<b>Roboter</b> fährt den bestätigten Weg', '<b>Robot</b> runs the confirmed path'], still: true, rang: 2, seite: 'l', schmal: 'o', art: 'stark', ort: () => ort.copy(A.arm.spitze).setZ(A.arm.spitze.z + 0.13), da: () => (phase === FAEHRT && !inHand && k.i === A.akt ? 1 : 0) });
+    const text = new Bildtext(A, k, [['chat', '<b>KI</b> schlägt den Weg vor', '<b>AI</b> suggests the path'], ['arm', '<b>Roboter</b> fährt den bestätigten Weg', '<b>Robot</b> runs the confirmed path']], KB.fenster);
 
     /* Szene im Takt des Gesprächs: erkannt → Hindernisse, nur das gewählte Teil behält Greifpunkt und Werte → zum Greifen fallen seine Wände weg */
     const soll = (n) => (phase < PLANT ? { rahmen: 1, punkt: 1, name: 1 } : n !== teil ? { rahmen: 1, wand: 1 }
@@ -183,6 +183,8 @@ export const held = {
         KB.bild(d, an ? alles : nichts);
         const vor = aktiv && W && (phase === PLANT || phase === WARTET);
         gk = nach(gk, vor ? 1 : 0, 8, d);
+        text.zeig(vor ? 0 : aktiv && phase === FAEHRT && !inHand ? 1 : -1);
+        text.bild();
         g.visible = gk > 0.01 && e > 0.004;
         if (!g.visible) return;
         /* einmal vorfahren, dann am Ziel warten */

@@ -1,0 +1,292 @@
+/* Einstieg: Gespräch am Tisch (js/kapitel/held.js). User 2026-12-26, Vorschau „Tafel gliedern, Roboter-Texte versetzen“, Tafel:C + Ort:B:
+   feine Linien trennen Einleitung, Gespräch und Knöpfe; die Schrittleiste zeigt, wer dran ist, darunter steht groß nur sein Satz */
+#held {
+  --innen: 0rem; /* Innenrand der Tafel (seite.css: .kap[data-form] .text); Linien und Flächen reichen bis an ihre Kante */
+}
+.thema {
+  margin: 0 0 var(--a3);
+  color: var(--akzent);
+  font-size: var(--t-satz);
+  font-weight: var(--g-kern);
+  line-height: 1.3;
+}
+/* ohne 3D läuft nichts ab: alle vier Sätze als Liste */
+.gespraech {
+  display: grid;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.gespraech > li {
+  display: grid;
+  grid-template-columns: 1.9rem minmax(0, 1fr);
+  align-items: center;
+  gap: .85rem;
+  padding: .8rem 0;
+  border-top: 1px solid var(--linie);
+}
+.gespraech > li > .z {
+  width: 1.9rem;
+  height: 1.9rem;
+  color: var(--akzent);
+}
+.gespraech p {
+  display: grid;
+  margin: 0;
+  line-height: 1.4;
+}
+.teilwahl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+}
+.gespraech .taste {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .3rem;
+  padding: .55rem .2rem;
+  line-height: 1.25;
+  text-align: center;
+}
+.gespraech .taste :is(.form, .z) {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+.gespraech .ja:not(:disabled) {
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+/* Farben der echten Teile */
+.teilwahl .form {
+  fill: #164fc4;
+}
+.teilwahl .form.rot {
+  fill: #c01a16;
+}
+.teilwahl .form.gruen {
+  fill: #12804a;
+}
+.teilwahl [aria-pressed="true"] .form {
+  padding: .2rem;
+  border-radius: 50%;
+  background: #fff;
+}
+#held .bedienung {
+  margin-top: 1.4rem;
+}
+
+/* ---------- mit 3D: Schrittleiste · laufender Satz · Tasten an festem Platz ---------- */
+.live .gespraech {
+  isolation: isolate;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-inline: calc(-1 * var(--innen));
+  padding: 1.1rem var(--innen) 1.35rem;
+  border-top: 1px solid var(--linie);
+  /* Verbindung der vier Kreise, von Mitte zu Mitte */
+  &::before {
+    content: "";
+    grid-area: 1 / 1 / 2 / 5;
+    align-self: center;
+    height: 1px;
+    margin-inline: 12.5%;
+    background: var(--linie-stark);
+  }
+  /* Streifen hinter dem Satz */
+  &::after {
+    content: "";
+    z-index: -1;
+    grid-area: 3 / 1 / 4 / 5;
+    margin: 1rem calc(-1 * var(--innen)) 1.2rem;
+    border-block: 1px solid var(--linie);
+    background: var(--hauch);
+  }
+  > li, > li > p {
+    display: contents;
+  }
+  > li:nth-child(1) { --schritt: 1; }
+  > li:nth-child(2) { --schritt: 2; }
+  > li:nth-child(3) { --schritt: 3; }
+  > li:nth-child(4) { --schritt: 4; }
+  > li > .z {
+    grid-area: 1 / var(--schritt);
+    justify-self: center;
+    box-sizing: border-box;
+    width: 2.9rem;
+    height: 2.9rem;
+    padding: .6rem;
+    border: 1px solid var(--linie-stark);
+    border-radius: 50%;
+    background: var(--bg);
+    transition: background-color .3s var(--aus), border-color .3s var(--aus), color .3s var(--aus);
+  }
+  > .da > .z {
+    border-color: var(--akzent);
+  }
+  > .jetzt > .z {
+    background: var(--akzent);
+    color: var(--auf-akzent);
+  }
+  > li > p > b {
+    grid-area: 2 / var(--schritt);
+    justify-self: center;
+    padding-top: .35rem;
+  }
+  /* alle Sätze liegen übereinander, der höchste gibt die Höhe: Beim Wechsel springt nichts. Der alte ist sofort weg, der neue blendet ein */
+  > li > p > span {
+    grid-area: 3 / 1 / 4 / 5;
+    align-self: center;
+    padding-block: 1.9rem 2.1rem;
+    font-size: 1.6rem;
+    line-height: 1.3;
+    text-align: center;
+    text-wrap: balance;
+    opacity: 0;
+  }
+  > .jetzt > p > span, &:not(:has(> .jetzt)) > li:first-child > p > span {
+    opacity: 1;
+    transition: opacity .3s var(--aus);
+  }
+  .teilwahl {
+    grid-area: 4 / 1 / 5 / 4;
+    padding-right: 1.25rem;
+    border-right: 1px solid var(--linie);
+  }
+  .ja {
+    grid-area: 4 / 4;
+    margin-left: 1.25rem;
+  }
+}
+.live #held .bedienung {
+  margin: 0 calc(-1 * var(--innen)) calc(-1 * var(--innen));
+  padding: 1.1rem var(--innen) 1.25rem;
+  border-top: 1px solid var(--linie);
+}
+/* Smartphone hochkant: „Ja“ unter den Teilen über die ganze Breite */
+@media (max-width: 639px), (max-width: 899px) and (max-aspect-ratio: 1/1) {
+  .live .gespraech {
+    > li > p > span {
+      font-size: 1.25rem;
+    }
+    .teilwahl {
+      grid-column: 1 / -1;
+      padding-right: 0;
+      border-right: 0;
+    }
+    .ja {
+      grid-area: 5 / 1 / 6 / -1;
+      grid-template-columns: auto auto;
+      justify-content: center;
+      align-items: center;
+      gap: .5rem;
+      margin: .5rem 0 0;
+    }
+  }
+}
+/* Tafel mit eigener Fläche (gleiche Bedingung wie in seite.css) */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1), (min-width: 640px) and (max-height: 559px) and (min-aspect-ratio: 1/1) {
+  .live #held {
+    --innen: 1.5rem;
+  }
+  .live #held .bedienung {
+    border-radius: 0 0 var(--radius-tafel) var(--radius-tafel);
+    background: var(--hauch);
+  }
+}
+
+@media (min-width: 640px) and (max-height: 559px) and (min-aspect-ratio: 1/1) {
+  .live #held {
+    --innen: 1rem;
+  }
+}
+
+/* ---------- Untertitel im 3D-Bild: was KI und Roboter gerade tun (helfer.js: Bildtext) ---------- */
+.bildtext {
+  position: absolute;
+  z-index: 2;
+  inset: 0 auto auto 0;
+  display: grid;
+  justify-items: center;
+}
+.bildtext > span {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  padding: .6rem 1.15rem .65rem .9rem;
+  border-radius: var(--radius-tafel);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  font-size: var(--t-satz);
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+}
+.bildtext > .da {
+  opacity: 1;
+  transition: opacity .3s var(--aus);
+}
+.bildtext .z {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  color: var(--akzent);
+}
+@media (max-width: 899px), (max-height: 559px) {
+  .bildtext > span {
+    gap: .5rem;
+    padding: .35rem .75rem .4rem .6rem;
+    font-size: var(--t-klein);
+  }
+  .bildtext .z {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
+/* ---------- Niedrige Fenster (regie.js: enger): rückt in zwei Stufen zusammen ---------- */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .live #held:is(.eng, .eng2) {
+    .thema {
+      margin-bottom: .3rem;
+    }
+    .satz {
+      margin-top: .6rem;
+      line-height: 1.45;
+    }
+    .gespraech {
+      margin-top: .85rem;
+      padding-block: .8rem .9rem;
+      &::after {
+        margin-block: .75rem .85rem;
+      }
+      > li > .z {
+        width: 2.4rem;
+        height: 2.4rem;
+        padding: .45rem;
+      }
+      > li > p > span {
+        padding-block: 1.4rem 1.5rem;
+        font-size: 1.4rem;
+      }
+    }
+    .bedienung {
+      padding-block: .7rem .8rem;
+    }
+  }
+  .live #held.eng2 {
+    h1 {
+      font-size: calc(var(--t-h1, 3rem) * .78);
+    }
+    .gespraech > li > p > span {
+      padding-block: 1.15rem 1.25rem;
+    }
+    .bedienung {
+      padding-block: .5rem .6rem;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live .gespraech > li > .z, .live .gespraech > li > p > span, .bildtext > span {
+    transition: none !important;
+  }
+}

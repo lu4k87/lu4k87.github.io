@@ -472,65 +472,8 @@
   }
 }
 
-/* ---------- Niedrige Fenster (regie.js: enger): Einstieg, Kreislauf und Paarrad rücken in zwei Stufen zusammen ---------- */
+/* ---------- Niedrige Fenster (regie.js: enger): Kreislauf und Paarrad rücken in zwei Stufen zusammen ---------- */
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) {
-  html.live #held.eng {
-    .thema {
-      margin-bottom: .3rem;
-    }
-    .satz {
-      margin-top: .6rem;
-      line-height: 1.45;
-    }
-    .gespraech {
-      gap: .2rem;
-      margin-top: .7rem;
-    }
-    .gespraech > li {
-      gap: .2rem .7rem;
-      margin-right: 1rem;
-      padding: .35rem .8rem .4rem;
-    }
-    .gespraech > .ki {
-      margin-inline: 1rem 0;
-    }
-    .gespraech > li > .z {
-      width: 1.5rem;
-      height: 1.5rem;
-    }
-    .teilwahl .taste {
-      grid-template-columns: auto auto;
-      justify-content: center;
-      align-items: center;
-      padding: .3rem .4rem;
-    }
-    .teilwahl .form {
-      width: 1.3rem;
-      height: 1.3rem;
-    }
-    .bedienung {
-      margin-top: .7rem;
-    }
-  }
-  html.live #held.eng2 {
-    h1 {
-      font-size: calc(var(--t-h1, 3rem) * .78);
-    }
-    /* Sprecher und Satz in einer Zeile */
-    .gespraech p {
-      display: block;
-    }
-    .gespraech p > b {
-      margin-right: .35em;
-    }
-    .gespraech > li > .ja {
-      grid-area: 1 / 3;
-      margin-top: 0;
-    }
-    .gespraech > li:has(> .ja) {
-      grid-template-columns: 2.1rem minmax(0, 1fr) auto;
-    }
-  }
   html.live #multi.eng .paarrad {
     --d: min(60cqw, 22rem);
   }
