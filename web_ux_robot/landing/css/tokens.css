@@ -13,7 +13,7 @@
   --hauch: rgb(238 242 243 / .07);
   --hauch-stark: rgb(238 242 243 / .15);
   --sans: "Hanken Grotesk", system-ui, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --mono: var(--sans); /* Messwerte: Schrift wie der Text, ihre Ziffern sind von Haus aus gleich breit */
   /* Strichstärken: nur diese drei, nirgends feste Zahlen */
   --g-titel: 200;
   --g-text: 300;

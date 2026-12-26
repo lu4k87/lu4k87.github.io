@@ -1,6 +1,6 @@
 /* Hallmark · macrostructure: Drehtisch (eigene Form: ein Ort, Text haftet links, das Gerät dreht nach vorn) · tone: technical · anchor hue: teal 178
  * theme: custom · vibe: "dark lab turntable, one device at a time" · paper: oklch(17% 0.005 248) · accent: oklch(83% 0.145 178) · Marke: UX Robot (docs/brand/brand.yaml)
- * display + body: Hanken Grotesk · data: JetBrains Mono · axes: dark / neutral-sans / chromatic-other; hell umschaltbar
+ * display + body: Hanken Grotesk · data: Hanken Grotesk (tabular) · axes: dark / neutral-sans / chromatic-other; hell umschaltbar
  * nav: schlanke Leiste mit Kapitelmenü + Kapitelskala · footer: Frage + Kontakt + weitere Seiten im letzten Kapitel · enrichment: live gerenderte 3D-Szene · studied: no · context: inferred
  * pre-emit critique: P5 H4 E4 S5 R4 V5 · contrast: pass (40–41) · nav/footer/hero: pass (42–45) · honest: pass (46) · chrome: pass (47) · tokens: pass (48) · responsive: pass (49) · icons: pass (30) · mobile: pass (34, 49, 50–57)
  * Farben, Schriften, Abstände, Radien: nur über Variablen aus tokens.css */
@@ -11,7 +11,7 @@
   font-display: swap;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
-/* nur für nachgezeichnete echte Oberflächen (js/mrbild.js, js/einblick.js): die Geräte zeigen diese Schrift */
+/* diese beiden nur für nachgezeichnete echte Oberflächen (js/mrbild.js, js/einblick.js, js/schirm.js): die Geräte zeigen diese Schriften */
 @font-face {
   font-family: "Plus Jakarta Sans";
   src: url("../fonts/plus-jakarta-sans-latin.woff2") format("woff2");
@@ -117,7 +117,6 @@ h1:focus, h2:focus {
 .zahl {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  font-size: .94em;
 }
 .ico {
   width: 20px;

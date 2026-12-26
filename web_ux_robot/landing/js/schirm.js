@@ -277,13 +277,17 @@ export class Schirm {
     });
   }
 }
+// Schrift der echten Oberfläche: die Seite selbst nutzt sie nicht, also hier laden; danach jede Zahl einmal neu zeichnen
+let schriftDa = false;
+document.fonts?.load('500 14px "JetBrains Mono"').then(() => { schriftDa = true; }, () => null);
 /** Zahl wie in der Oberfläche: rechtsbündig oder mittig, Festbreite */
 export const zahlenfeld = (hole, o = {}) => {
-  let alt = '';
+  let alt = '', mit = false;
   return (c, b, h) => {
     const t = hole();
-    if (t === alt) return false;
+    if (t === alt && mit === schriftDa) return false;
     alt = t;
+    mit = schriftDa;
     c.clearRect(0, 0, b, h);
     if (o.grund) {
       c.fillStyle = o.grund;
