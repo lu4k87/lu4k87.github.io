@@ -113,7 +113,7 @@ export const figur = {
     // Blick: Wer ein Teil 2 s ansieht, wird gefragt; erst das gesprochene Ja lässt den Arm greifen
     const brille = await P.holeBrille(),
       strahl = [-1, 1].map(() => {
-        const f = new Faden(2, { farbe: farbe('akzent'), breite: 2.6, schweif: 0.09, grundk: 0.85 });
+        const f = new Faden(2, { farbe: farbe('akzent'), breite: 2.6, schweif: 0.09, grundk: 0.85, scharf: true });
         A.B.S.add(f);
         return f;
       }),
