@@ -1,4 +1,4 @@
-// Ring um den Mauszeiger: sagt auf der Bühne, was hier geht, und rastet an Bedienpunkten ein; an Tasten wird er zum Greifer, dessen Backen sich schließen
+// Ring um den Mauszeiger: sagt auf der Bühne, was hier geht, und rastet an Tasten und Bedienpunkten ein
 import { T, RUHIG } from './hilfe.js';
 const TASTEN = ['.griff.da', '.taste', '.blatt', '.rundgang', '.leiste a', '.marke', 'main a', 'main button'].map((s) => s + ':not(:disabled)').join(),
   FREI = '.text, .kopf, .leiste, .werte, .zoomleiste', // hier geht auf der Bühne nichts: nur ein kleiner Punkt
@@ -16,7 +16,7 @@ export function zeigerring(A) {
   e.innerHTML = `<i></i><svg viewBox="0 0 24 24">${Object.entries(BILD).map(([n, d]) => `<path class="${n}" d="${d}"/>`).join('')}</svg><b></b>`;
   document.body.append(e);
   const wort = e.lastElementChild;
-  let drin = false, breite = 0, alt = null, offen = 0;
+  let drin = false, breite = 0;
   addEventListener('pointermove', (x) => { drin = x.pointerType !== 'touch'; }, { passive: true });
   W.addEventListener('pointerleave', () => { drin = false; });
   addEventListener('pointerdown', () => e.classList.add('unten'), { passive: true });
@@ -34,17 +34,8 @@ export function zeigerring(A) {
   };
   return (dt) => {
     e.classList.toggle('da', drin && !W.classList.contains('ruht'));
-    if (!drin) {
-      alt = null;
-      return;
-    }
-    const was = lies(), taste = was instanceof Element ? was : null, greift = !!taste && !taste.matches('.griff');
-    /* Backen: am neuen Knopf 16 px offen, schließen weich, fassen beim Klick 4 px nach innen */
-    if (taste !== alt) offen = 16;
-    alt = taste;
-    offen += ((e.classList.contains('unten') ? -4 : 0) - offen) * (1 - Math.exp(-dt * 13));
-    e.style.setProperty('--offen', offen.toFixed(1) + 'px');
-    e.classList.toggle('greift', greift);
+    if (!drin) return;
+    const was = lies(), taste = was instanceof Element ? was : null;
     let [art, text, d] = taste ? ['klick', '', 0] : was, ziel = { x: m.ex, y: m.ey, b: d, h: d, r: d / 2 };
     if (taste) {
       const r = taste.getBoundingClientRect(), griff = taste.matches('.griff');

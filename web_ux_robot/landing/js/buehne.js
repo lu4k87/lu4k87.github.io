@@ -25,16 +25,6 @@ const C = (h) => new THREE.Color(h), V3 = THREE.Vector3;
   if (neu === alt) console.warn('Schattenfilter: three.js geändert, Austausch greift nicht');
   THREE.ShaderChunk[n] = neu;
 }
-/* Spiegelung zurückgenommen (gilt für jeden Stoff): Glanz unter SPITZE bleibt, Spitzlichter darüber laufen weich aus;
-   Metall lebt fast nur vom Glanz und verliert deshalb weniger als Kunststoff und Klarlack */
-const SPITZE = 0.28, GLANZ = 0.6, LACK = 0.4, METALL = 0.82;
-/** Stärke der Spiegelbilder auf Scheibe und Ringen */
-const BODEN = 0.5;
-THREE.ShaderChunk.lights_fragment_end += `
-#ifdef STANDARD
-{ vec3 sp=reflectedLight.directSpecular+reflectedLight.indirectSpecular; float h=max(sp.r,max(sp.g,sp.b)),u=max(0.,h-${SPITZE}),k=(h-u+u/(1.+u/${SPITZE}))/max(h,1e-4)*mix(${GLANZ},${METALL},metalnessFactor);
-  reflectedLight.directSpecular*=k; reflectedLight.indirectSpecular*=k; clearcoatSpecularDirect*=${LACK}; clearcoatSpecularIndirect*=${LACK}; }
-#endif`;
 export const PAL = {
   dunkel: {
     grund: C('#0d0f11'),
@@ -485,7 +475,7 @@ export class Buehne {
       sonne: lerp(2.1, 2.5, h) * (0.3 + 0.7 * t) * (1 - 0.86 * k),
       gegen: lerp(0.9, 0.3, h) * (1 - 0.6 * k),
       vig: lerp(0.34, 0.06, h) + 0.14 * k,
-      glueh: lerp(0.08, 0.02, h),
+      glueh: lerp(0.16, 0.02, h),
       schwelle: lerp(0.95, 1.6, h)
     };
     if (!this.ist) this.lichtNach();
@@ -514,7 +504,7 @@ export class Buehne {
         gegen: 0,
         vig: lerp(0.34, 0.06, h),
         schwelle: lerp(1.0, 1.35, h),
-        glueh: lerp(0.08, 0.04, h)
+        glueh: lerp(0.14, 0.05, h)
       };
       this.mitWelt = true;
     } else if (this.mitWelt) {
@@ -609,7 +599,7 @@ export class Buehne {
     uni.uZeit.value = zeit;
     K.getWorldPosition(this.bu.uAuge.value);
     const sp = this.guete > 1 && this.innen.visible && this.buehne.visible;
-    spiegelU.uSpiegel.value = sp ? BODEN : 0;
+    spiegelU.uSpiegel.value = sp ? 1 : 0;
     if (sp) this.spiegelbild();
     R.setRenderTarget(this.nach.szene);
     R.clear();

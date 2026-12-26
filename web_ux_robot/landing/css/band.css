@@ -453,39 +453,6 @@
   scale: .92;
   background: color-mix(in srgb, var(--akzent) 26%, transparent);
 }
-/* An Tasten und Links: zwei Backen links und rechts statt eines Kastens (User 2026-12-26, Hover:A) */
-.zeigerring.greift > i {
-  border: 0;
-  background: none;
-  scale: none;
-}
-.zeigerring.greift > i::before, .zeigerring.greift > i::after {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  width: min(.7rem, 22%);
-  border: 1.5px solid var(--akzent);
-}
-.zeigerring.greift > i::before {
-  left: 0;
-  border-right: 0;
-  border-radius: 3px 0 0 3px;
-  translate: calc(var(--offen, 0px) * -1) 0;
-}
-.zeigerring.greift > i::after {
-  right: 0;
-  border-left: 0;
-  border-radius: 0 3px 3px 0;
-  translate: var(--offen, 0px) 0;
-}
-/* Der Greifer zeigt das Ziel, der Text bleibt weiß; ohne Zeigerring (Touch, weniger Bewegung, ohne 3D) wechselt weiter die Farbe */
-@media (prefers-reduced-motion: no-preference) {
-  @media not all and (hover: none) and (pointer: coarse) {
-    html.live :is(.seiten a, .wahl a):hover {
-      color: var(--fg);
-    }
-  }
-}
 .zeigerring > svg {
   position: absolute;
   left: 18px;
