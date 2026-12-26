@@ -18,7 +18,7 @@ async function druck(reihen, handy) {
   c.height = Math.round(n * h * m);
   // willReadFrequently: Zeichnung bleibt im Arbeitsspeicher, sonst ist sie nach einem Verlust des Grafikspeichers leer
   const x = c.getContext('2d', { willReadFrequently: true }), gross = 0.0152 * m;
-  await Promise.all([document.fonts.load('600 40px "Plus Jakarta Sans"')]).catch(() => {});
+  await Promise.all([document.fonts.load('400 40px "Hanken Grotesk"')]).catch(() => {});
   x.fillRect(0, 0, c.width, c.height);
   x.textAlign = 'center';
   x.textBaseline = 'alphabetic';
@@ -41,9 +41,9 @@ async function druck(reihen, handy) {
     x.fillStyle = '#0f0';
     let g = gross;
     const breit = (t.b - 0.010) * m;
-    x.font = `600 ${g}px "Plus Jakarta Sans"`;
+    x.font = `400 ${g}px "Hanken Grotesk"`;
     const w = x.measureText(t.name).width;
-    if (w > breit) x.font = `600 ${g *= breit / w}px "Plus Jakarta Sans"`;
+    if (w > breit) x.font = `400 ${g *= breit / w}px "Hanken Grotesk"`;
     x.fillText(t.name, mx, oben + h * m * 0.87);
   }));
   const t = new THREE.CanvasTexture(c);

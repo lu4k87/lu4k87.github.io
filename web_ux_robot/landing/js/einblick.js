@@ -152,7 +152,8 @@ export async function vrFenster(A, kap, { brille, platz, dreh, hand, Z }) {
       .forEach((t, i) => pc.fillText(t, [81, 413, 744][i % 3], i < 3 ? 751 : 839));
     pt.needsUpdate = true;
   };
-  document.fonts?.ready.then(() => wert(false));
+  // Schrift der echten Oberfläche: die Seite selbst nutzt sie nicht, also hier laden
+  document.fonts?.load(`700 28px ${SANS}`).catch(() => null).then(() => document.fonts.ready).then(() => wert(false));
   const f = fenster(A).neu({
     kap,
     titel: ['Blick in die Brille', 'View inside the headset'],

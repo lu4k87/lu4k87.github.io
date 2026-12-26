@@ -150,7 +150,7 @@ html.zeigt.nah, html.zeigt.nah main {
   grid-area: 3 / 2 / auto / 4;
   justify-self: end;
   font-size: 1em;
-  font-weight: 600;
+  font-weight: var(--g-kern);
   text-align: right;
   white-space: nowrap;
 }
@@ -286,7 +286,7 @@ html.zeigt.nah, html.zeigt.nah main {
     padding: .2rem .5rem;
     border-radius: var(--radius);
     background: color-mix(in srgb, var(--bg) 86%, transparent);
-    font: 500 var(--t-klein)/1.3 var(--mono);
+    font: var(--g-kern) var(--t-klein)/1.3 var(--mono);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }

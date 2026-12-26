@@ -56,7 +56,7 @@ export function kegel(A) {
     spot.position.copy(L);
     spot.target.position.copy(fokus);
     spot.angle = nach(spot.angle, n.vorn ? 0.36 : 0.27, 2, dt);
-    spot.intensity = 8.6 * stark;
+    spot.intensity = 6.6 * stark; // 8.6 brannte die weißen Schultern des Arms aus (User 2026-12-26)
     U.uK.value = k;
     const lang = L.distanceTo(fokus), r = Math.tan(spot.angle) * lang;
     strahl.position.copy(L);

@@ -155,7 +155,7 @@ function aufdruck(schrift, a, z) {
   x2.textBaseline = 'middle';
   schrift.forEach((s, i) => {
     const gr = s.t.length > 3 ? 27 : s.t.length > 1 ? 34 : 50;
-    x2.font = `600 ${gr}px "Plus Jakarta Sans", "DejaVu Sans", sans-serif`;
+    x2.font = `500 ${gr}px "Hanken Grotesk", "DejaVu Sans", sans-serif`;
     x2.fillText(s.t, (i % S) * Z + Z / 2, Math.floor(i / S) * Z + Z / 2 + 2);
   });
   const tx = new THREE.CanvasTexture(c);
