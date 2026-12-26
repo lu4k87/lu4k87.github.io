@@ -1,0 +1,214 @@
+/* Human-in-the-loop (User 2026-12-26, Vorschau „Human-in-the-loop als Kreis-Grafik“, Loop:B): Der Mensch steht in der Mitte, gibt vor und gibt frei; KI, Roboter und
+   Auswertung laufen im Kreis um ihn, Idee und Ziel liegen als Start und Ergebnis außerhalb. Der Kreis ist zugleich die Bedienung der sechs Stationen.
+   Den Stand setzt js/kapitel/kreis.js (aria-pressed, .war). Schmale und flache Fenster behalten die Leiste aus text.css, der Begriff steht dann neben „Mensch“.
+   Plätze = Prozent der Zeichnung aus tools/landing/kapitel.py, kreislauf() */
+.hil > :is(svg, .greift), .st-band small {
+  display: none;
+}
+.hil-b {
+  color: var(--fg);
+  font-weight: var(--g-text);
+}
+@media (min-width: 900px) and (min-height: 780px) and (min-aspect-ratio: 1/1) {
+  @container (min-width: 33rem) {
+    .live {
+      .hil-b {
+        display: none;
+      }
+      .b-kreis .st-w { /* eine Zeile ohne Fläche: Platz für den Kreis */
+        justify-content: flex-start;
+        padding: 0;
+        background: none;
+        b {
+          font-size: 2.2rem;
+        }
+        span {
+          max-width: none;
+        }
+      }
+      .hil {
+        --rand: var(--linie-stark);
+        position: relative;
+        aspect-ratio: 780 / 366;
+        > svg {
+          display: block;
+          width: 100%;
+          height: 100%;
+          fill: none;
+          stroke: var(--rand);
+          stroke-width: 3.5;
+          stroke-linecap: round;
+          stroke-linejoin: round;
+        }
+        .zuweg {
+          stroke-width: 2;
+          stroke-dasharray: 2 8;
+        }
+        .arm {
+          stroke-width: 2.5;
+        }
+        :is(.bahn, .arm, .zuweg) {
+          transition: stroke .45s var(--aus);
+        }
+      }
+      .hil .st-band {
+        display: block;
+        position: absolute;
+        inset: 0;
+      }
+      .hil :is(.st-band li, .greift) {
+        position: absolute;
+        translate: -50% -50%;
+        aspect-ratio: 1;
+      }
+      .hil .st-band {
+        li { width: 8.72%; }
+        li:nth-child(1) { left: 3.85%; top: 12%; width: 6.67%; }
+        li:nth-child(2) { left: 53.21%; top: 55.19%; width: 22.56%; }
+        li:nth-child(3) { left: 53.21%; top: 13.66%; }
+        li:nth-child(4) { left: 64.66%; top: 88.8%; }
+        li:nth-child(5) { left: 41.75%; top: 88.8%; }
+        li:nth-child(6) { left: 3.85%; top: 81.4%; width: 6.67%; }
+      }
+      /* Der Kreis gehört zum Zeichen: Die Namen stehen daneben */
+      .hil :where(.greift, .st-band li:not(:nth-child(2))) .z {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        height: 100%;
+        padding: 21%;
+        border: 2px solid var(--rand);
+        border-radius: 50%;
+        background: var(--flaeche);
+        transition: border-color .45s var(--aus), background-color .45s var(--aus), color .45s var(--aus);
+      }
+      .hil .greift {
+        display: block;
+        width: 5.38%;
+        font-size: var(--t-klein);
+        font-weight: var(--g-kern);
+        line-height: 1.25;
+        transition: color .45s var(--aus);
+        span {
+          position: absolute;
+          white-space: nowrap;
+        }
+      }
+      .hil .greift0 {
+        left: 34.67%;
+        top: 42.35%;
+        span {
+          top: calc(50% - .625em);
+          right: calc(100% + .5rem);
+        }
+      }
+      .hil .greift1 {
+        left: 71.74%;
+        top: 42.35%;
+        span {
+          top: calc(50% - .625em);
+          left: calc(100% + .5rem);
+        }
+      }
+      .hil .st-band button {
+        place-content: center;
+        place-items: center;
+        gap: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        line-height: 1.25;
+        transition: border-color .45s var(--aus), background-color .45s var(--aus), color .45s var(--aus);
+        &:hover, &:hover .z {
+          border-color: var(--fg);
+        }
+        .st-t {
+          position: absolute;
+          left: calc(100% + .55rem);
+          display: grid;
+          text-align: left;
+          white-space: nowrap;
+        }
+        small {
+          display: block;
+          font-size: max(.82rem, 12.5px);
+          font-weight: var(--g-kern);
+        }
+      }
+      .hil .st-band li:nth-child(3) .st-t { /* über dem Bogen */
+        bottom: 46%;
+      }
+      .hil .st-band li:nth-child(5) .st-t {
+        right: calc(100% + .55rem);
+        bottom: 46%;
+        left: auto;
+        text-align: right;
+      }
+      .hil .st-band li:is(:first-child, :last-child) .st-t { /* unter dem Zeichen */
+        top: calc(100% + .25rem);
+        left: 50%;
+        translate: -50%;
+      }
+      .hil .st-band li:where(:nth-child(2)) button { /* :where: der Stand unten färbt den Rand */
+        border: 2px solid var(--rand);
+        padding-bottom: 9%; /* rückt den Begriff zur Mitte, dort ist der Kreis am breitesten */
+        background: color-mix(in srgb, var(--akzent) 10%, var(--flaeche));
+        .z {
+          width: 25%;
+          height: auto;
+          aspect-ratio: 1;
+        }
+        .st-t {
+          position: static;
+          text-align: center;
+          font-size: 1rem;
+        }
+        small {
+          font-size: 2.15cqw;
+        }
+      }
+
+      /* ---------- Stand: aktuelle Station gefüllt, der Weg dorthin grün ---------- */
+      .hil .st-band .war, .hil .st-band .war .z {
+        border-color: color-mix(in srgb, var(--akzent) 60%, var(--linie));
+      }
+      .hil .st-band [aria-pressed="true"], .hil .st-band [aria-pressed="true"] .z {
+        border-color: var(--akzent);
+      }
+      .hil .st-band li:not(:nth-child(2)) [aria-pressed="true"] .z {
+        background: var(--akzent);
+        color: var(--auf-akzent);
+      }
+      .hil .st-band li:nth-child(2) [aria-pressed="true"] {
+        background: color-mix(in srgb, var(--akzent) 22%, var(--flaeche));
+        color: var(--fg);
+        .z {
+          color: var(--akzent);
+        }
+      }
+      .hil:has([data-n="3"][aria-pressed="true"]) :is(.b0, .b1),
+      .hil:has([data-n="4"][aria-pressed="true"]) :is(.b0, .b1, .b2) {
+        stroke: color-mix(in srgb, var(--akzent) 60%, var(--linie));
+      }
+      .hil:has([data-n="0"][aria-pressed="true"]) .z0,
+      .hil:has([data-n="1"][aria-pressed="true"]) .arm,
+      .hil:has([data-n="2"][aria-pressed="true"]) :is(.b0, .b1, .a1),
+      .hil:has([data-n="3"][aria-pressed="true"]) .b2,
+      .hil:has([data-n="4"][aria-pressed="true"]) .b3,
+      .hil:has([data-n="5"][aria-pressed="true"]) :is(.bahn, .arm, .z1) {
+        stroke: var(--akzent);
+      }
+      .hil:has([data-n="1"][aria-pressed="true"]) .greift, .hil:has([data-n="2"][aria-pressed="true"]) .greift1 {
+        color: var(--akzent);
+        .z {
+          border-color: var(--akzent);
+          background: var(--akzent);
+          color: var(--auf-akzent);
+        }
+      }
+      .hil:has([data-n="5"][aria-pressed="true"]) :is(.greift .z, .war, .war .z) {
+        border-color: var(--akzent);
+      }
+    }
+  }
+}

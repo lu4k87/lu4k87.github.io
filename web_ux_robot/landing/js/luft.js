@@ -41,9 +41,11 @@ function scheibe(k, rad, rem) {
   rad.style.setProperty('--d', d + 'px');
   zurueck.push(weg);
 }
+/** Human-in-the-loop als Kreis (kreislauf.css): füllt die Spalte schon, seine Schrift passt genau in die Mitte */
+const rund = (x) => x.matches('.hil') && x.querySelector('svg').getClientRects().length > 0;
 /** Schrift, Kacheln und Zeilen unter dem Kopf: höchstens ein Fünftel größer; passt ein Wort dann nicht mehr in seine Kachel, bleibt der Block, wie er war */
 function groesser(k, b, f) {
-  const T = teile(b).filter((x) => !x.matches('.kk, .tipp') && !x.querySelector('.i-r')), h = T.reduce((s, x) => s + x.offsetHeight, 0);
+  const T = teile(b).filter((x) => !x.matches('.kk, .tipp') && !x.querySelector('.i-r') && !rund(x)), h = T.reduce((s, x) => s + x.offsetHeight, 0);
   if (!h) return;
   const z = (1 + Math.min(0.2, f * 0.5 / h)).toFixed(3), eng = T.map(zuBreit);
   T.forEach((x, i) => {
