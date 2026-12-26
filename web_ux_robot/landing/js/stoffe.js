@@ -112,15 +112,18 @@ export function bauTiefe(bau) {
 }
 const tiefen = new WeakMap();
 /** Tiefen-Durchgang für durchscheinende Teile: verdeckt Inneres und Linien dahinter – aber erst, wenn das Teil selbst deutlich zu sehen ist (deck = Uniform mit seiner Deckung); sonst stanzt ein fast unsichtbares Teil dunkle Umrisse */
-export function tiefe(deck = { value: 1 }) {
+export function tiefe(deck = { value: 1 }, ab = null) { // ab = Uniform: unterhalb dieser Höhe (Welt, m) verdeckt das Teil nichts
   const m = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true });
-  m.customProgramCacheKey = () => 'tiefe';
+  m.customProgramCacheKey = () => 'tiefe' + !!ab;
   m.onBeforeCompile = (s) => {
     s.uniforms.uDeckT = deck;
     s.fragmentShader = s.fragmentShader.replace(
       'void main() {',
-      'uniform float uDeckT;\nvoid main() {\n if (uDeckT < .45) discard;'
+      `uniform float uDeckT;${ab ? ' uniform float uAb; varying float vHoch;' : ''}\nvoid main() {\n if (uDeckT < .45${ab ? ' || vHoch < uAb' : ''}) discard;`
     );
+    if (!ab) return;
+    s.uniforms.uAb = ab;
+    s.vertexShader = s.vertexShader.replace('void main() {', 'varying float vHoch;\nvoid main() {\n vHoch = (modelMatrix * vec4(position, 1.)).z;');
   };
   return m;
 }

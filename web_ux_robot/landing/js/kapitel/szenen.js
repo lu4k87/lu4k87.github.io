@@ -11,8 +11,9 @@ import { V, schein, LABOR } from './helfer.js';
 import { Ablauf } from '../ablauf.js';
 import { STRICHE, HALTE, OFFEN } from './plan_bau.js';
 import { finRay } from './finray.js';
-const REIHE = ['figur', 'guide', 'sz_standard', 'sz_logistik', 'sz_amr', 'sz_bau', 'sz_bar', 'sz_labor'],
-  WELT = {
+const WELT = {
+    held: ['raum'],
+    kreis: ['raum'],
     figur: ['raum'],
     guide: ['raum'],
     sz_standard: ['raum'],
@@ -22,17 +23,28 @@ const REIHE = ['figur', 'guide', 'sz_standard', 'sz_logistik', 'sz_amr', 'sz_bau
     sz_bar: ['bar'],
     sz_labor: ['raum', 'labor']
   };
-/** zusammenhängende Kapitel mit derselben Szene: nur an deren Rändern läuft die Welle */
-const BLOECKE = [...new Set(Object.values(WELT).flat())].flatMap((w) => {
-  const L = [];
-  REIHE.forEach((id, i) => {
-    if (!WELT[id].includes(w)) return;
-    const l = L[L.length - 1];
-    if (l && l.b === i - 1) l.b = i;
-    else L.push({ w, a: i, b: i });
+/** Aufeinanderfolgende Kapitel in Hallen (Einstieg, Szenen), dazwischen liegt die Bühne. block = Kapitel mit derselben Szene: nur an deren Rändern läuft die Welle */
+const folgen = (K) => {
+  const F = [];
+  K.forEach((k, i) => {
+    if (!WELT[k.id]) return;
+    if (F.at(-1)?.bis === i - 1) F.at(-1).bis = i;
+    else F.push({ von: i, bis: i });
   });
-  return L;
-});
+  return F.map((f) => {
+    const reihe = K.slice(f.von, f.bis + 1).map((k) => k.id);
+    return { ...f, reihe, block: [...new Set(reihe.flatMap((id) => WELT[id]))].flatMap((w) => {
+      const L = [];
+      reihe.forEach((id, i) => {
+        if (!WELT[id].includes(w)) return;
+        const l = L.at(-1);
+        if (l && l.b === i - 1) l.b = i;
+        else L.push({ w, a: i, b: i });
+      });
+      return L;
+    }) };
+  });
+};
 const OPT = {
   raum: { himmel: [0.5, 0.52, 0.54], licht: { restDunkel: 0.40 } },
   logistik: { weit: [2.6, 6.5], himmel: [0.62, 0.65, 0.68], licht: { restDunkel: 0.42 } },
@@ -71,12 +83,14 @@ export class Welten {
     const A = this.A,
       B = A.B,
       K = A.regie.kap,
-      a = K.findIndex((k) => k.id === REIHE[0]),
-      n = REIHE.length,
       g = A.regie.g,
+      /* die Folge, die gerade näher liegt; dazwischen steht nur die Bühne */
+      { von: a, reihe: REIHE, block } = (this.folgen ||= folgen(K)).reduce((x, f) => (g > (K[x.bis].s + K[f.von].s) / 2 ? f : x)),
+      n = REIHE.length,
       ein = (i) => {
         const k = K[i];
         if (!k) return 0;
+        if (!i) return 1; // die Seite beginnt in der Halle
         const x = g - k.s;
         return RUHIG ? (x >= -0.03 ? 1 : 0) : anteil(x, -0.24, 0.2);
       };
@@ -89,7 +103,7 @@ export class Welten {
     B.buehne.visible = B.flur.visible = buehne;
     B.su.uDa.value = vor > 0.3 && nach_ < 0.6 ? 0 : 1;
     const sicht = new Map(), naechst = (i) => (i < n - 1 ? E[i + 1] : nach_);
-    for (const { w, a: x, b: y } of BLOECKE)
+    for (const { w, a: x, b: y } of block)
       if (E[x] > 0 && naechst(y) < 1) sicht.set(w, { r: RADIUS(E[x]), i: RADIUS(naechst(y)), erst: !x });
     REIHE.forEach((id, i) => {
       const e = E[i],

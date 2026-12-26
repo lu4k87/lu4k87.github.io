@@ -5,6 +5,7 @@ import { Faden, kreis } from '../faden.js';
 import { farbe, uni } from '../buehne.js';
 import { HEIM } from '../fuehrung.js';
 import { rund, bauU } from '../teile.js';
+import { Freigabe } from './freigabe.js';
 import { patch, tiefe } from '../stoffe.js';
 import { RUHIG, klemm, stufe, sanft, misch, nach, rad, T, winkelnah } from '../hilfe.js';
 const V = THREE.Vector3, v = new V(), n = new V(), e1 = new THREE.Plane();
@@ -264,9 +265,9 @@ export function geistStoff(f, k = 1) {
     polygonOffset: true, // steht der Arm genau an derselben Stelle, gewinnt er: sonst streiten beide Flächen und flimmern
     polygonOffsetFactor: 1,
     polygonOffsetUnits: 400,
-    uniforms: { uF: { value: f }, uK: { value: k }, uHell: uni.uHell, uZeit: uni.uZeit },
+    uniforms: { uF: { value: f }, uK: { value: k }, uAb: { value: -9 }, uHell: uni.uHell, uZeit: uni.uZeit }, // uAb: darunter (Welt, m) ist nichts zu sehen
     vertexShader: 'varying vec3 n,p,w; void main(){ vec4 q=modelViewMatrix*vec4(position,1.); p=-q.xyz; n=normalMatrix*normal; w=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*q; }',
-    fragmentShader: `varying vec3 n,p,w; uniform vec3 uF; uniform float uK,uHell,uZeit; void main(){ float f=pow(1.-abs(dot(normalize(n),normalize(p))),1.8); float l=smoothstep(.5,.0,abs(fract(w.z*150.)-.5))*.12*(1.-smoothstep(.2,.5,fwidth(w.z)*150.)); float a=(.13+.75*f+l)*uK; gl_FragColor=vec4(uF*mix(.55+.9*f,.9,uHell),mix(a,min(1.,a*1.25),uHell));
+    fragmentShader: `varying vec3 n,p,w; uniform vec3 uF; uniform float uK,uAb,uHell,uZeit; void main(){ if(w.z<uAb) discard; float f=pow(1.-abs(dot(normalize(n),normalize(p))),1.8); float l=smoothstep(.5,.0,abs(fract(w.z*150.)-.5))*.12*(1.-smoothstep(.2,.5,fwidth(w.z)*150.)); float a=(.13+.75*f+l)*uK; gl_FragColor=vec4(uF*mix(.55+.9*f,.9,uHell),mix(a,min(1.,a*1.25),uHell));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   }`
@@ -275,7 +276,7 @@ export function geistStoff(f, k = 1) {
 export async function geist(A, f) {
   const m = geistStoff(f),
     g = await ladeArm(A.basis, { weiss: m, ring: m, alu: m, glanz: m, silikon: m }),
-    tief = tiefe(m.uniforms.uK);
+    tief = tiefe(m.uniforms.uK, m.uniforms.uAb);
   Object.assign(tief, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 440 }); // knapp hinter der Farbe
   g.stoff = m;
   const alle = [];
@@ -351,15 +352,15 @@ export const zwilling = {
     let P = strecke(start, ziel, hind), t0 = 0, zug = null, faehrt = false, da = false, hand = null;
     const p = new V(),
       ghostQ = { q: null },
-      knopf = k.el.querySelector('[data-tu=bestaetigen]'),
-      weg = k.el.querySelector('[data-tu=verwerfen]');
+      weg = k.el.querySelector('[data-tu=verwerfen]'),
+      frei = new Freigabe(A, k.el.querySelector('[data-tu=bestaetigen]'));
     const plane = () => {
       P = strecke(F.p, ziel, hind);
       bahn.setze(P);
       t0 = A.zeit;
       da = false;
     }, sperre = () => {
-      knopf.disabled = faehrt || da;
+      frei.gesperrt = faehrt || da;
       weg.disabled = faehrt;
     };
     const setze = (q) => {
@@ -402,13 +403,48 @@ export const zwilling = {
     });
     void s;
     void G1;
+    A.schilder.neu({
+      kap: k,
+      text: ['<b>Digital Twin</b> fährt vor', '<b>Digital twin</b> goes first'],
+      still: true,
+      art: 'stark',
+      rang: 3,
+      seite: 'r',
+      schmal: 'o',
+      ort: () => p,
+      da: () => (k.i === A.akt && !faehrt && !da && frei.k < 0.05 ? 1 : 0)
+    });
+    /** nach der Freigabe: Der echte Arm fährt die gezeigte Bahn */
+    const fahre = async () => {
+      if (faehrt || da) return;
+      faehrt = true;
+      sperre();
+      A.fluss.puls();
+      const Q = P.slice();
+      const ok = await F.fahre([{ warte: 0.35 }, { bahn: (x, aus) => anStrecke(Q, x, aus), T: 2.6 }]);
+      faehrt = false;
+      da = ok;
+      sperre();
+      if (ok) setTimeout(() => {
+        if (da) {
+          const a = Math.atan2(ziel.y, ziel.x);
+          ziel.set(Math.cos(-a) * 0.33, Math.sin(-a) * 0.33, HOCH);
+          plane();
+          sperre();
+          frei.zu();
+        }
+      }, 1500);
+    };
     return {
       gruppe: g,
       fuehrt: true,
       teile: {},
       plane,
+      haelt: () => frei.k > 0 || faehrt, // Der Besucher gibt gerade frei: Die Kamera wartet
+      aus: () => frei.zu(true),
       an() {
         faehrt = da = false;
+        frei.zu(true);
         F.fahre([{ p: start, w: 0 }]).then((ok) => {
           if (ok) {
             plane();
@@ -420,25 +456,7 @@ export const zwilling = {
         sperre();
       },
       tu: {
-        async bestaetigen() {
-          if (faehrt || da) return;
-          faehrt = true;
-          sperre();
-          A.fluss.puls();
-          const Q = P.slice();
-          const ok = await F.fahre([{ warte: 0.35 }, { bahn: (x, aus) => anStrecke(Q, x, aus), T: 2.6 }]);
-          faehrt = false;
-          da = ok;
-          sperre();
-          if (ok) setTimeout(() => {
-            if (da) {
-              const a = Math.atan2(ziel.y, ziel.x);
-              ziel.set(Math.cos(-a) * 0.33, Math.sin(-a) * 0.33, HOCH);
-              plane();
-              sperre();
-            }
-          }, 1500);
-        },
+        bestaetigen: () => frei.klick(),
         verwerfen() {
           if (faehrt) return;
           ziel.set(0.22, ziel.y > 0 ? -0.26 : 0.26, HOCH);
@@ -460,14 +478,16 @@ export const zwilling = {
             )
           );
         }
-        const l = (t - t0) % 3.4,
-          kk = sanft(klemm((l - 0.25) / 2.1)),
-          sicht = faehrt || da ? 0 : stufe(l, 0, 0.3) * (1 - stufe(l, 2.9, 3.35));
+        /* Solange nichts freigegeben ist, gibt es nur den blauen Arm; das Halten baut ihn von unten her in den weißen um (freigabe.js) */
+        const kante = frei.bild(dt, aktiv, fahre), haelt = frei.k > 0 || faehrt || da,
+          l = (t - t0) % 4.2,
+          kk = haelt ? 0 : sanft(klemm((l - 0.4) / 2.6));
         anStrecke(P, kk, p);
-        ghostQ.q = ik(p, ghostQ.q || F.q, 0);
+        ghostQ.q = haelt ? F.q : ik(p, ghostQ.q || F.q, 0);
         G.stelle(ghostQ.q);
-        G.stoff.uniforms.uK.value = nach(G.stoff.uniforms.uK.value, sicht * e * 0.95, 14, dt);
-        G.visible = G.stoff.uniforms.uK.value > 0.01;
+        G.stoff.uniforms.uAb.value = kante;
+        G.stoff.uniforms.uK.value = nach(G.stoff.uniforms.uK.value, e * (haelt ? 1 : misch(0.15, 1, stufe(l, 0, 0.3) * (1 - stufe(l, 3.7, 4.15)))), 14, dt);
+        G.visible = frei.weiss < 0.999;
         bahn.U.uK.value = e * (da ? 0.25 : 1);
         bahn.U.uKopf.value = kk * bahn.laenge;
         const puls = 1 + 0.06 * Math.sin(t * 3);
@@ -489,11 +509,11 @@ export const uebersicht = {
   ring: (u) => -0.6 + u * 0.35,
   kleinAb: true,
   dreh: 'rund',
-  async bau(A, k) {
+  /** links: die elf Steuerungskomponenten; „Multimodal“ zeigt dieselben */
+  async bau(A, k, links = [...k.el.querySelectorAll('.wahl a')]) {
     await A.ladeKleinLauf;
     const F = A.F,
       p = new V(),
-      links = [...k.el.querySelectorAll('.wahl a')],
       heb = new Float32Array(links.length),
       W = document.documentElement;
     let an = -1, naechst = 0, reihe = 0;

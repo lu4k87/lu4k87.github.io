@@ -119,7 +119,7 @@ const schwenkdauer = (A, B) => {
   return klemm(Math.max(wegdauer(Math.hypot(G.dw, G.hB - G.hA) / rad), wegdauer(bildweg(A, B)), 1.875 * Math.hypot(G.rq - G.rp, G.um * Math.max(G.rp, G.rq), G.q[2] - G.p[2]) / 0.8), 2.6, 6);
 };
 /** Kapitel mit eigenem Raum (Halle, Labor): Dort gilt der Bogen um den Blickpunkt, ein Kreis um den Arm führte durch Wände */
-const imSaal = (k) => /^(szenen|mensch)$/.test(k.el.dataset.gruppe);
+const imSaal = (k) => !!k.el.dataset.form;
 /** Anfangszustand des Endfilters: Lage P mit Tempo V */
 const ansatz = (P, V) => {
   const Z = { r: P.r, w: P.w, z: P.z, f: P.f, fo: P.fo };
@@ -215,7 +215,7 @@ export class Regie {
     this.enger();
     if (quer && neu) entzerren(this);
     /* Felder des Textbands der Szenen (links, oben, rechts, unten): Dort steht kein Schild der Szene (griff.js) */
-    for (const k of this.kap) k.felder = band && k.el.dataset.gruppe === 'szenen' ? [...k.text.querySelectorAll('.b-szene > *')].map((e) => {
+    for (const k of this.kap) k.felder = band && k.el.dataset.form === 'szene' ? [...k.text.querySelectorAll('.b-szene > *')].map((e) => {
       const r = e.getBoundingClientRect(), y = k.unten - k.hoch + r.top - k.text.getBoundingClientRect().top;
       return [r.left, y, r.right, y + r.height];
     }) : null;
@@ -224,9 +224,9 @@ export class Regie {
     if (this.masse !== masse) this.frei = { ...this.platzVon(this.kap[this.weiter?.i ?? this.akt ?? 0]) };
     this.masse = masse;
   }
-  /** Passt der Text eines Geräts nicht in die Höhe des Fensters, rückt er in zwei Stufen zusammen (steuerung.css: .eng, .eng2) */
+  /** Passt der Text eines Geräts, des Einstiegs oder des Paarrads nicht in die Höhe des Fensters, rückt er in zwei Stufen zusammen (.eng, .eng2) */
   enger() {
-    const G = this.kap.filter((k) => k.fuss || k.el.matches('.eng'));
+    const G = this.kap.filter((k) => k.fuss || k.el.matches('.eng, #held, #kreis, #multi'));
     for (const k of G) k.el.classList.remove('eng', 'eng2');
     this.spalten();
     for (const s of ['eng', 'eng2']) {
@@ -239,7 +239,7 @@ export class Regie {
   /** Freie Bildfläche eines Kapitels: Geräte haben unten die Leiste mit dem Weg des Befehls, Szenen das Textband über die ganze Breite */
   platzVon(k) {
     const P = this.platz;
-    if (this.band && k.el.dataset.gruppe === 'szenen') return { x: 24, y: P.y, w: innerWidth - 48, h: this.Hv - this.band - P.y - k.hoch * 0.62 };
+    if (this.band && k.el.dataset.form === 'szene') return { x: 24, y: P.y, w: innerWidth - 48, h: this.Hv - this.band - P.y - k.hoch * 0.62 };
     return k.fuss ? { ...P, h: P.h - k.fuss } : P;
   }
   /** Die freie Fläche geht weich in die des nächsten Kapitels über */

@@ -15,6 +15,7 @@ import { Welle } from './welle.js';
 import { kegel } from './kegel.js';
 import { Zeitband } from './band.js';
 import { zeigerring } from './zeigerring.js';
+import { radpulte } from './radpult.js';
 import { Zoomleiste } from './zoomleiste.js';
 import { bild as fadenBild } from './faden.js';
 import { uni as stoffUni } from './stoffe.js';
@@ -416,6 +417,8 @@ menue.addEventListener('click', (e) => {
 });
 const zeigeAktiv = (i) => {
   W.dataset.kapitel = kap[i].id;
+  W.toggleAttribute('data-form', !!kap[i].el.dataset.form);
+  if (kap[i].el.dataset.form) W.dataset.form = kap[i].el.dataset.form; // Halle oder Szene: Text auf eigener Fläche, kein Schleier
   band.zeige(i);
 };
 const schleier = $('.schleier'), wegBalken = $('.kopf .weg');
@@ -556,6 +559,7 @@ async function start() {
   A.welle = new Welle(A);
   A.regie = new Regie(A, kap);
   W.classList.add('live');
+  A.pulteWeg = radpulte(neuMessen);
   neuMessen();
   A.regie.g = A.regie.soll();
   A.hell = W.dataset.theme === 'light' ? 1 : 0;
@@ -625,6 +629,7 @@ function ohne3d() {
   if (A.regie) A.regie.quer = false; // Rad, Tasten und Finger gehören wieder dem Browser
   W.classList.remove('live', 'bereit', 'fuehrt', 'schnitt', 'geschnitten', 'ruht', 'estop', 'zeigt');
   W.classList.add('ohne3d');
+  A.pulteWeg?.();
   $$('img[data-src]').forEach((i) => {
     i.src = i.dataset.src;
     i.removeAttribute('data-src');

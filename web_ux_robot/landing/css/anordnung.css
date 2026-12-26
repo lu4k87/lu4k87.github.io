@@ -121,19 +121,6 @@
     }
 
     /* ---------- Einstieg und Kreislauf ---------- */
-    .vorschlag {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: .5rem;
-      > li > * {
-        display: grid;
-        justify-items: center;
-        gap: .4rem;
-        width: 100%;
-        padding: .8rem .5rem;
-        text-align: center;
-      }
-    }
     .st-band button {
       justify-items: center;
       text-align: center;
@@ -359,6 +346,255 @@
     .marke-t .z {
       width: 1.05rem;
       height: 1.05rem;
+    }
+  }
+}
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  /* ---------- Geräte: ein Block Text, Befehle links und rechts am Ring (js/radpult.js) ---------- */
+  html.live .kap:not(.eng) .b-geraet.b-geraet {
+    --ring: min(42cqw, 16.5rem);
+    --ring-t: min(42.5cqw, 18rem); /* daneben passt „1:1 · 1:2 · 1:4“ in eine Zeile */
+    gap: 1.7rem;
+    font-size: max(1rem, 14px);
+  }
+  html.live .b-geraet .kk {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: .7rem;
+  }
+  html.live .b-geraet .kk > * {
+    grid-column: 1 / -1;
+  }
+  html.live .kap:not(.eng2) .b-geraet .kern {
+    font-size: 1.3rem;
+    line-height: 1.5;
+  }
+  html.live .kap:not(.eng) .b-geraet .unten.unten .taste {
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+  html.live .b-geraet .s-k h3 {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+  /* Befehlstasten nur so breit wie ihr Text, nie zweizeilig */
+  html.live .b-geraet .sag:not(.feste, .haende + .sag) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+  html.live .b-geraet .sag:not(.feste, .haende + .sag) > * {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+  html.live .b-geraet.b-geraet.b-geraet > .inst.radpult {
+    --ring: min(38cqw, 14.5rem);
+    --ring-t: var(--ring);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0;
+  }
+  html.live .eng2 .b-geraet.b-geraet.b-geraet > .inst.radpult {
+    --ring: min(34cqw, 11.5rem);
+  }
+  html.live .b-geraet > .radpult > .i-w {
+    display: none;
+  }
+  html.live .b-geraet.b-geraet.b-geraet > .radpult > .i-r {
+    grid-area: auto;
+    width: var(--ring);
+    height: var(--ring);
+    margin: 0;
+  }
+  .radpult > .rp {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: .5rem;
+    min-width: 0;
+    padding-block: calc(var(--ring) * .04);
+  }
+  .radpult > .rp:has(> :only-child) {
+    justify-content: center;
+  }
+  .radpult > .rp:has(> :nth-child(2):last-child) {
+    padding-block: calc(var(--ring) * .15);
+  }
+  html.live .radpult > .rp > .taste {
+    width: fit-content;
+    max-width: 100%;
+    min-height: 2.6rem;
+    padding: .45rem .95rem;
+    font-size: 1rem;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  html.live .radpult > .l > .taste {
+    align-self: flex-end;
+    margin-right: calc(1rem - var(--ring) * .5 * var(--ein));
+  }
+  html.live .radpult > .r > .taste {
+    align-self: flex-start;
+    margin-left: calc(1rem - var(--ring) * .5 * var(--ein));
+  }
+  /* seine Tasten stehen am Ring: Der leere Block verbraucht keinen Abstand mehr */
+  html.live .b-geraet > .unten[hidden] {
+    display: none;
+  }
+  /* die Kennzahlen stehen dann als eine Zeile unter dem Ring: Bild, Wert, Bedeutung */
+  html.live[data-technik] .b-geraet.b-geraet > .radpult + .i-z {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, max-content));
+    justify-content: space-between;
+    gap: 1.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    > li:nth-child(n) {
+      display: flex;
+      flex-direction: row;
+      grid-area: auto;
+      align-items: center;
+      justify-content: flex-start;
+      gap: .8rem;
+      margin: 0;
+      padding: 0;
+      font-size: 1rem;
+      line-height: 1.35;
+      text-align: left;
+    }
+    :is(.mini, .mini .z) {
+      flex: none;
+      width: 1.6rem;
+      height: 1.6rem;
+      margin: 0;
+    }
+    li > div {
+      display: flex;
+      flex-flow: row nowrap;
+      align-items: center;
+      gap: .7rem;
+      min-width: 0;
+    }
+    b {
+      flex: none;
+      font-size: 1.35rem;
+      white-space: nowrap;
+    }
+    span:not(.mini) {
+      margin: 0;
+      line-height: 1.5;
+    }
+  }
+}
+
+/* ---------- Niedrige Fenster (regie.js: enger): Einstieg, Kreislauf und Paarrad rücken in zwei Stufen zusammen ---------- */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  html.live #held.eng {
+    .thema {
+      margin-bottom: .3rem;
+    }
+    .satz {
+      margin-top: .6rem;
+      line-height: 1.45;
+    }
+    .gespraech {
+      gap: .2rem;
+      margin-top: .7rem;
+    }
+    .gespraech > li {
+      gap: .2rem .7rem;
+      margin-right: 1rem;
+      padding: .35rem .8rem .4rem;
+    }
+    .gespraech > .ki {
+      margin-inline: 1rem 0;
+    }
+    .gespraech > li > .z {
+      width: 1.5rem;
+      height: 1.5rem;
+    }
+    .teilwahl .taste {
+      grid-template-columns: auto auto;
+      justify-content: center;
+      align-items: center;
+      padding: .3rem .4rem;
+    }
+    .teilwahl .form {
+      width: 1.3rem;
+      height: 1.3rem;
+    }
+    .bedienung {
+      margin-top: .7rem;
+    }
+  }
+  html.live #held.eng2 {
+    h1 {
+      font-size: calc(var(--t-h1, 3rem) * .78);
+    }
+    /* Sprecher und Satz in einer Zeile */
+    .gespraech p {
+      display: block;
+    }
+    .gespraech p > b {
+      margin-right: .35em;
+    }
+    .gespraech > li > .ja {
+      grid-area: 1 / 3;
+      margin-top: 0;
+    }
+    .gespraech > li:has(> .ja) {
+      grid-template-columns: 2.1rem minmax(0, 1fr) auto;
+    }
+  }
+  html.live #multi.eng .paarrad {
+    --d: min(60cqw, 22rem);
+  }
+  html.live #multi.eng2 .paarrad {
+    --d: min(60cqw, 18.5rem);
+  }
+  @media (max-height: 700px) {
+    html.live #multi.eng2 .paarrad {
+      --d: min(60cqw, 15.8rem);
+    }
+  }
+  /* Geräte: unter 800 px Höhe kleinerer Ring, Kennzahlen und Tasten dichter */
+  @media (max-height: 800px) {
+    html.live .eng2 .b-geraet.b-geraet.b-geraet > .inst.radpult {
+      --ring: min(31cqw, 9.4rem);
+    }
+    html.live .eng2 .radpult > .rp > .taste {
+      min-height: 1.9rem;
+      padding: .2rem .7rem;
+      font-size: .94rem;
+    }
+    /* mit „Technik dahinter“ kommen Kennzahlen und Gerätedaten dazu: Ring und Tasten geben Höhe ab */
+    html.live[data-technik] .eng2 .b-geraet.b-geraet.b-geraet > .inst.radpult {
+      --ring: min(30cqw, 8.6rem);
+    }
+    html.live[data-technik] .eng2 .b-geraet:has(> .radpult) > :is(.s-k, .stapelfeld) .taste {
+      min-height: 1.5rem;
+      padding-block: 0;
+    }
+    html.live[data-technik] .eng2 .b-geraet.b-geraet > .radpult + .i-z {
+      gap: 1rem;
+      > li:nth-child(n) {
+        gap: .5rem;
+        font-size: .92rem;
+        line-height: 1.25;
+      }
+      li > div {
+        gap: .5rem;
+      }
+      :is(.mini, .mini .z) {
+        width: 1.3rem;
+        height: 1.3rem;
+      }
+      b {
+        font-size: 1.1rem;
+      }
     }
   }
 }

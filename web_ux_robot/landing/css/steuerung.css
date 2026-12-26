@@ -295,6 +295,41 @@ html.zeigt.nah, html.zeigt.nah main {
   }
 }
 
+/* ---------- Freigabe durch Halten (js/kapitel/freigabe.js) ---------- */
+.taste.halten {
+  position: relative;
+  overflow: hidden;
+  min-height: 3.2rem;
+  padding-inline: 1.6rem;
+  background: color-mix(in srgb, var(--twin) 18%, var(--bg));
+  color: var(--fg);
+  font-weight: var(--g-kern);
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.taste.halten > i {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--akzent) 45%, var(--bg));
+  transform-origin: 0 50%;
+  scale: 0 1;
+}
+.taste.halten > span {
+  position: relative;
+}
+.taste.halten > .frei, .taste.halten.frei > .offen {
+  display: none;
+}
+.taste.halten.frei, .taste.halten.frei > i {
+  background: var(--akzent);
+  color: var(--auf-akzent);
+  opacity: 1;
+}
+.taste.halten.frei > .frei {
+  display: inline;
+}
+
 /* ---------- Technik dahinter (js/technik.js): Laien sehen den Weg in einfachen Worten, erst die Taste zeigt Fachnamen, Kennzahlen und Gerätedaten ---------- */
 .b-geraet .einfach {
   display: none;

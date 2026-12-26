@@ -57,7 +57,7 @@ export function entzerren(R) {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
   for (const k of R.kap) {
     const b = k.el.querySelector('.bau');
-    if (!b || k.el.dataset.gruppe === 'szenen' || k.el.matches('.eng') || frei(k) < 1.5 * rem) continue;
+    if (!b || k.el.dataset.form === 'szene' || k.el.matches('.eng') || frei(k) < 1.5 * rem) continue;
     const wahl = b.querySelector('.rad-w'), ring = !wahl && b.querySelector('.inst > .i-r');
     if (wahl) scheibe(k, wahl, rem);
     else if (frei(k) > 6 * rem) groesser(k, b, frei(k));

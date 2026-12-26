@@ -1230,6 +1230,181 @@ html.ruht .bau * {
   color: var(--akzent);
 }
 
+/* ---------- Multimodal: alle elf Komponenten am Ring, eine Sehne verbindet das gewählte Paar ---------- */
+#multi .text {
+  container-type: inline-size;
+}
+.paarrad {
+  --d: min(100cqw * .6, 27rem);
+  position: relative;
+  height: calc(var(--d) * 1.06);
+}
+.paarrad > svg {
+  position: absolute;
+  inset: 0;
+  width: var(--d);
+  height: var(--d);
+  margin: auto;
+  overflow: visible;
+}
+.paarrad .kreis {
+  fill: none;
+  stroke: var(--linie);
+  stroke-width: 1.4;
+}
+.paarrad .sehne {
+  fill: none;
+  stroke: var(--akzent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition: stroke-dashoffset .7s var(--aus), opacity .2s;
+}
+.paarrad .sehne.an {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+.paarrad .punkt {
+  fill: var(--fg);
+  transition: fill .3s, r .3s;
+}
+.paarrad .punkt.an {
+  r: 6px;
+  fill: var(--akzent);
+}
+.paarrad ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.paarrad li {
+  position: absolute;
+  top: calc(50% + var(--d) * .455 * var(--y));
+  width: max-content;
+  padding: .15rem .5rem .2rem;
+  border-radius: var(--radius);
+  line-height: 1.3;
+  translate: 0 -50%;
+  transition: background-color .3s, color .3s;
+}
+.paarrad li.l {
+  right: calc(50% - var(--d) * .43 * var(--x));
+}
+.paarrad li.r {
+  left: calc(50% + var(--d) * .43 * var(--x));
+}
+.paarrad li.an {
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+.paarrad .mitte {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: calc(var(--d) * .56);
+  margin: auto;
+  text-align: center;
+}
+.paarrad .mitte p {
+  grid-area: 1 / 1;
+  display: grid;
+  justify-items: center;
+  gap: .3rem;
+  margin: 0;
+  padding: .7rem .5rem;
+  border-radius: 1rem;
+  background: radial-gradient(closest-side, var(--bg) 82%, transparent);
+  line-height: 1.4;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .35s var(--aus), visibility .35s;
+  text-wrap: balance;
+}
+.paarrad .mitte p.an {
+  opacity: 1;
+  visibility: visible;
+}
+.paarrad .zz {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: 1.4rem;
+}
+.paarrad i {
+  font-style: normal;
+}
+.paarrad .zz .z {
+  width: 2.1rem;
+  height: 2.1rem;
+  color: var(--akzent);
+}
+.paarrad b {
+  font-size: 1.25em;
+  line-height: 1.25;
+}
+.paare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .6rem;
+}
+.paare .taste {
+  justify-content: flex-start;
+  gap: .5rem;
+}
+.paare .z {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  color: var(--akzent);
+}
+.paare [aria-pressed="true"] .z {
+  color: inherit;
+}
+@container (max-width: 26rem) {
+  .paare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* schmale Spalte: größerer Kreis, nur die zwei gewählten Namen; die übrigen stehen am Tisch im Bild */
+@container (max-width: 30rem) {
+  .paarrad {
+    --d: min(80cqw, 20rem);
+    font-size: max(14px, .94rem);
+  }
+  .paarrad li:not(.an) {
+    display: none;
+  }
+  .paarrad .mitte {
+    width: calc(var(--d) * .64);
+  }
+  .paarrad .mitte p {
+    padding-inline: 0;
+  }
+  .paarrad b {
+    font-size: 1.15em;
+  }
+}
+/* ohne 3D stehen alle vier Paare untereinander */
+html:not(.js) .paarrad, .ohne3d .paarrad {
+  height: auto;
+}
+html:not(.js) .paarrad > :not(.mitte), .ohne3d .paarrad > :not(.mitte) {
+  display: none;
+}
+html:not(.js) .paarrad .mitte, .ohne3d .paarrad .mitte {
+  position: static;
+  width: auto;
+  gap: 1rem;
+}
+html:not(.js) .paarrad .mitte p, .ohne3d .paarrad .mitte p {
+  grid-area: auto;
+  opacity: 1;
+  visibility: visible;
+}
+
 /* ---------- Vorstellung: sechs Stationen der Kamerafahrt ---------- */
 .b-kreis {
   gap: 1.6rem;

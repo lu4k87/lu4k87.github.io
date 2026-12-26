@@ -4,6 +4,7 @@ import { farbe, uni } from '../buehne.js';
 import { Faden, kreis } from '../faden.js';
 import { klemm, stufe, nach, misch, T, istEn, RUHIG } from '../hilfe.js';
 import { V, schein, Marke, Spurbild, Worte, NAMEN, LABOR, tonTaste } from './helfer.js';
+import { Tisch, HEIMAT, UEB, oben, warteBis } from './tisch.js';
 import { Ablauf } from '../ablauf.js';
 import { welten, warte, Lauf } from './szenen.js';
 import { netz } from './sicher.js';
@@ -14,13 +15,7 @@ import { ladeModell } from '../modell.js';
 import { bauU, rund } from '../teile.js';
 import { person, BODEN, PLATZ } from '../figur/person.js';
 const TISCH = { x0: -0.082, x1: 1.118, y: 0.4 }, ZONE = { stopp: 0.45, langsam: 0.78, frei: 1.10 };
-const HEIMAT = { blau: [0.27, -0.13, 0.2], rot: [0.345, 0.045, 1.2], gruen: [0.20, 0.17, 0] };
 const ZUG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M9.5 5.5 12 3l2.5 2.5M9.5 18.5 12 21l2.5-2.5M5.5 9.5 3 12l2.5 2.5M18.5 9.5 21 12l-2.5 2.5"/></svg>';
-const oben = (t) => new V(t.p.x, t.p.y, t.p.z + t.h + 0.001);
-const warteBis = async (A, f, s, da) => {
-  const e = A.zeit + s;
-  while (da() && A.zeit < e && !f()) await new Promise((r) => requestAnimationFrame(r));
-};
 /** Zustand der Ablauf-Tasten im Text */
 const tasten = (k, wahl) => {
   for (const b of k.el.querySelectorAll('[data-tu]'))
@@ -28,8 +23,8 @@ const tasten = (k, wahl) => {
 };
 
 // ── 3D-Figur ──
-const UEB = new V(0.205, 0.315, 0.235);
-const BLICK = 1, SPRACHE = 2, NAH = 3;
+export const BLICK = 1;
+const SPRACHE = 2, NAH = 3;
 /** So lange muss der Blick auf einem Teil ruhen, bis die Frage kommt (s, wie gaze_grasp_routine) · Aufnahme je Tastendruck (s) */
 const RUHT = 2, AUFNAHME = 5;
 const MIKRO = [0.52, 0.17, 0.004], BEFEHLE = ['s_scan', 's_zu', 's_start'];
@@ -42,17 +37,12 @@ export const figur = {
     { c: [1.10, -1.30, 0.66], t: [0.31, 0.26, 0.40], f: 42, b: 0.006 },
     { c: [1.95, -1.75, 1.25], t: [0.48, 0.36, 0.0], f: 50, b: 0 }
   ],
-  async bau(A, k) {
+  /** folge: diese Abläufe laufen im Kapitel nacheinander (Übergabe, Blick, Sprache, Annäherung) */
+  async bau(A, k, folge = [0, BLICK, SPRACHE, NAH]) {
     await welten(A).bereit('raum');
-    const P = await person(A), F = A.F, mk = new Marke(A, k, 'blau', { ohneName: true });
+    const P = await person(A), F = A.F, am = new Tisch(A, k, P), hand = am.hand, sage = (...x) => am.sage(...x), mk = new Marke(A, k, 'blau', { ohneName: true });
     let modus = -1, wahl = null, wahlU = 0, teilWahl = null, gemeint = null, an = false, ende = 0;
-    const heim = () => {
-      const t = P.gib();
-      if (t) t.los = true;
-      if (F.teil) F.loese();
-      F.faktor = 1;
-      A.ordne(HEIMAT);
-    };
+    const heim = () => am.heim();
     const WEG = new V(0.24, -0.16, 0.30);
     /** Übergabe und Rückgabe */
     const uebergabe = async (da) => {
@@ -85,12 +75,12 @@ export const figur = {
         warte: 0.35
       }, { p: uo, tempo: 0.16 }]) || !da()) return;
       F.fahre([{ p: WEG, w: 0, tempo: 0.26 }]);
-      nah = 1;
+      am.nah = 1;
       P.beugeSoll = 0.05;
       P.schau(() => t.m.position);
       await warte(A, 3.2, da);
       if (!da()) return;
-      nah = 0;
+      am.nah = 0;
       P.beugeSoll = 0.2;
       P.schau(() => A.arm.spitze);
       await warte(A, 1.3, da);
@@ -120,28 +110,6 @@ export const figur = {
       }, { p: z.clone().setZ(0.22), tempo: 0.24 }]) || !da()) return;
       await warte(A, 1.0, da);
     };
-    let nah = 0, nk = 0;
-    const hp = new V(),
-      hand = () => hp.set(
-        misch(UEB.x, 0.16, nk),
-        misch(UEB.y + 0.087, 0.44, nk),
-        misch(UEB.z - 0.04 - 0.027, 0.30, nk)
-      );
-    const sprech = new V(),
-      mund = () => P.fig.pos('Head', sprech).add(A.regie.quer ? MUND : UEBER),
-      MUND = new V(0.13, -0.04, 0.06),
-      UEBER = new V(0, 0, 0.24), // schmal steht der Satz über dem Kopf, nie vor dem Gesicht
-      satz = new Worte(A, k, { ort: mund, seite: 'r', schmal: 'o' });
-    /** Sie spricht einen Satz: Wörter und Lippen im selben Takt; laut = Dauer der Aufnahme oder 0 */
-    const sage = (text, laut = 0) => {
-      const w = text.split(' ').length, D = laut || 0.2 + w * 0.32;
-      satz.setze(text);
-      satz.bis(0);
-      P.sprich(text, D, 0.22, laut ? () => ton.pegel() : null);
-      rede = { t: -0.22, je: D * 0.86 / w, D };
-      return D + 0.22;
-    };
-    let rede = null, satzAn = 0;
     // Blick: Wer ein Teil 2 s ansieht, wird gefragt; erst das gesprochene Ja lässt den Arm greifen
     const brille = await P.holeBrille(),
       strahl = [-1, 1].map(() => {
@@ -407,7 +375,7 @@ export const figur = {
     const ABL = [uebergabe, schauen, sprechen, annaehern], NAME = ['f_hand', 'f_blick', 'f_sprache', 'f_nah'];
     let lauf = null;
     const leer = () => {
-      gemeint = teilWahl = rede = null;
+      gemeint = teilWahl = am.rede = null;
       gefragt = sucht = false;
       gefunden = {};
       ruht = si = hoert = befehlAn = 0;
@@ -415,11 +383,10 @@ export const figur = {
       lauf?.halt();
       heim();
       P.ruhe();
-      nah = 0;
       leer();
       modus = m;
       brille.soll = m === BLICK ? 1 : 0;
-      tasten(k, NAME[m]);
+      if (folge.length > 1) tasten(k, NAME[m]);
       if (m !== NAH) {
         P.zug = null;
         P.geh(PLATZ.x, PLATZ.y, 0);
@@ -506,14 +473,13 @@ export const figur = {
         modus = -1;
       },
       bild({ u, e, te, aktiv, dt }) {
-        const soll = Math.min(NAME.length - 1, Math.floor(u * NAME.length));
+        const soll = folge[Math.min(folge.length - 1, Math.floor(u * folge.length))];
         if (Math.abs(u - wahlU) < 0.03) wahlDa = true;
         else if (wahl != null && wahlDa && Math.abs(u - wahlU) > 0.125) wahl = null;
         if (aktiv && an && dt && dt < 1 && e > 0.7) {
           const m = wahl ?? soll;
           if (m !== modus) starte(m);
         }
-        nk = nach(nk, nah, 3.4, dt || 0.016);
         if (tast[0] || tast[1]) {
           P.zug = grenze(P.k.x + tast[0] * 0.25, P.k.y + tast[1] * 0.25);
           losgelassen = A.zeit;
@@ -551,13 +517,7 @@ export const figur = {
         const d = dt || 0.016;
         blickBild(d, aktiv);
         spracheBild(d, aktiv, stufe(e, 0.3, 0.9));
-        satzAn = nach(satzAn, rede && aktiv ? 1 : 0, 12, d);
-        satz.k = satzAn;
-        if (rede) {
-          rede.t += d;
-          satz.bis(rede.t < 0 ? 0 : Math.floor(rede.t / rede.je) + 1);
-          if (rede.t > rede.D + 0.9) rede = null;
-        }
+        am.bild(d, aktiv);
         void te;
         void ende;
         void stufe;

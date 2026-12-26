@@ -308,99 +308,115 @@
   }
 }
 
-/* ---------- Einstieg: Schritte und Schild am Ziel ---------- */
-.vorschlag {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--a2);
+/* ---------- Einstieg: Gespräch am Tisch ---------- */
+.thema {
+  margin: 0 0 var(--a3);
+  color: var(--akzent);
+  font-size: var(--t-satz);
+  font-weight: var(--g-kern);
+  line-height: 1.3;
 }
-.vorschlag > li > * {
-  display: flex;
-  align-items: center;
+.gespraech {
+  display: grid;
   gap: .6rem;
-  min-height: 2.75rem;
-  padding: .4rem 1rem .4rem .6rem;
-  border: 0;
-  border-radius: var(--radius-karte);
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.gespraech > li {
+  display: grid;
+  grid-template-columns: 2.1rem minmax(0, 1fr);
+  align-items: center;
+  gap: .35rem .85rem;
+  margin-right: 2.2rem;
+  padding: .7rem 1rem .8rem;
+  border-radius: var(--radius-tafel);
+  transition: background-color .35s var(--aus);
+}
+.gespraech > .ki {
+  margin-inline: 2.2rem 0;
+}
+.gespraech > .da {
   background: var(--hauch);
-  color: inherit;
-  font: inherit;
-  font-size: var(--t-daten);
-  font-weight: var(--g-kern);
+}
+.gespraech > .jetzt {
+  background: color-mix(in srgb, var(--akzent) 20%, var(--bg));
+}
+.gespraech > li > .z {
+  align-self: start;
+  width: 1.9rem;
+  height: 1.9rem;
+  margin-top: .1rem;
+  color: var(--akzent);
+}
+.gespraech p {
+  display: grid;
+  margin: 0;
+  line-height: 1.4;
+}
+.gespraech > li > :is(.teilwahl, .ja) {
+  grid-column: 2;
+  margin-top: .3rem;
+}
+.gespraech > li > .ja {
+  justify-self: start;
+}
+.gespraech .ja .z {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.gespraech .ja:not(:disabled) {
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+.teilwahl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+}
+.teilwahl .taste {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .3rem;
+  padding: .6rem .4rem;
   line-height: 1.25;
-  white-space: nowrap;
-  transition: background-color .25s var(--aus), color .25s var(--aus);
+  text-align: center;
 }
-.vorschlag .zahl {
-  display: grid;
-  place-items: center;
-  width: 1.7rem;
-  height: 1.7rem;
+/* Farben der echten Teile */
+.teilwahl .form {
+  width: 2rem;
+  height: 2rem;
+  fill: #164fc4;
+}
+.teilwahl .form.rot {
+  fill: #c01a16;
+}
+.teilwahl .form.gruen {
+  fill: #12804a;
+}
+.teilwahl [aria-pressed="true"] .form {
+  padding: .2rem;
   border-radius: 50%;
-  background: var(--hauch-stark);
-  font-family: var(--mono);
-  font-size: 1rem;
+  background: #fff;
 }
-.vorschlag button {
-  cursor: pointer;
-  touch-action: manipulation;
+#held .bedienung {
+  margin-top: 1.4rem;
 }
-.vorschlag button:hover {
-  background: var(--hauch-stark);
-}
-.vorschlag button:focus-visible {
-  outline: 2px solid var(--akzent);
-  outline-offset: 2px;
-}
-.vorschlag .fertig .zahl {
-  background: var(--akzent);
-  color: var(--auf-akzent);
-}
-.vorschlag .an > * {
-  background: var(--akzent);
-  color: var(--auf-akzent);
-}
-.vorschlag .an .zahl {
-  background: color-mix(in srgb, var(--auf-akzent) 18%, transparent);
-}
-.ruf {
-  position: absolute;
-  left: 0;
-  top: 0;
-  visibility: hidden;
-  opacity: 0;
-  transition: opacity .2s var(--aus), visibility .2s;
-  pointer-events: none;
-}
-.ruf.da {
-  visibility: visible;
-  opacity: 1;
-}
-.ruf::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 1px;
-  height: 46px;
-  background: var(--twin);
-}
-.ruf > div {
-  position: absolute;
-  left: 0;
-  bottom: 46px;
-  display: grid;
-  padding: .4rem .8rem .5rem;
-  border-radius: var(--radius-karte);
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
-  line-height: 1.35;
-  white-space: nowrap;
-}
-.ruf span {
-  color: var(--twin);
-  font-size: var(--t-klein);
-  font-weight: var(--g-kern);
-  font-variant-numeric: tabular-nums;
+@media (max-width: 30rem) {
+  .gespraech > li {
+    margin-right: .9rem;
+    padding-inline: .8rem;
+  }
+  .gespraech > .ki {
+    margin-inline: .9rem 0;
+  }
+  .gespraech > li > .teilwahl {
+    grid-column: 1 / -1;
+  }
+  .teilwahl .taste {
+    padding-inline: .1rem;
+  }
 }
 
 /* ---------- Kapitelwechsel: Der Text folgt der Lichtwelle, Zeile für Zeile ---------- */

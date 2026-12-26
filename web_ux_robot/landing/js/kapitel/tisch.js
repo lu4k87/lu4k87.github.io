@@ -1,0 +1,87 @@
+// Am Tisch mit der Person: einen Satz sprechen, ein Teil in ihre offene Hand legen, es zurückstellen (Einstieg und „Simulierte Person“)
+import { klemm, misch, nach } from '../hilfe.js';
+import { V, Worte } from './helfer.js';
+import { ton } from '../ton.js';
+/** Platz der drei Teile · Punkt, an dem der Greifer übergibt */
+export const HEIMAT = { blau: [0.27, -0.13, 0.2], rot: [0.345, 0.045, 1.2], gruen: [0.20, 0.17, 0] };
+export const UEB = new V(0.205, 0.315, 0.235);
+export const oben = (t) => new V(t.p.x, t.p.y, t.p.z + t.h + 0.001);
+export const warteBis = async (A, f, s, da) => {
+  const e = A.zeit + s;
+  while (da() && A.zeit < e && !f()) await new Promise((r) => requestAnimationFrame(r));
+};
+/** Satz neben dem Mund; schmal steht er über dem Kopf, nie vor dem Gesicht */
+const MUND = new V(0.13, -0.04, 0.06), UEBER = new V(0, 0, 0.24);
+
+export class Tisch {
+  constructor(A, k, P) {
+    this.A = A;
+    this.P = P;
+    this.nah = this.nk = this.satzAn = 0; // nah: Die Hand nimmt das Teil zu sich heran
+    this.rede = null;
+    const hp = new V(), sprech = new V();
+    /** offene Hand unter dem Greifer, beim Ansehen näher am Körper */
+    this.hand = () => hp.set(misch(UEB.x, 0.16, this.nk), misch(UEB.y + 0.087, 0.44, this.nk), misch(UEB.z - 0.04 - 0.027, 0.30, this.nk));
+    this.satz = new Worte(A, k, { ort: () => P.fig.pos('Head', sprech).add(A.regie.quer ? MUND : UEBER), seite: 'r', schmal: 'o' });
+  }
+  /** Sie spricht einen Satz: Wörter und Lippen im selben Takt; laut = Dauer der Aufnahme oder 0. Liefert die Dauer */
+  sage(text, laut = 0) {
+    const w = text.split(' ').length, D = laut || 0.2 + w * 0.32;
+    this.satz.setze(text);
+    this.satz.bis(0);
+    this.P.sprich(text, D, 0.22, laut ? () => ton.pegel() : null);
+    this.rede = { t: -0.22, je: D * 0.86 / w, D };
+    return D + 0.22;
+  }
+  /** Teil holen und in die offene Hand legen; true, wenn sie es hat */
+  async gib(t, da) {
+    const { A, P } = this, F = A.F, u = UEB.clone().setZ(UEB.z - 0.04 + t.h), uo = UEB.clone().setZ(0.325), auf = oben(t), o = auf.clone().setZ(0.24);
+    if (!await F.fahre([{ p: o, w: t.w, tempo: 0.42 }, { p: auf, tempo: 0.2, tu: () => F.greife(t), warte: 0.12 }, { p: o, tempo: 0.34 }]) || !da()) return false;
+    P.schau(UEB);
+    P.beugeSoll = 0.2;
+    P.arm('Right', 'palme', this.hand);
+    if (!await F.fahre([{ p: uo, w: 0, tempo: 0.32 }]) || !da()) return false;
+    await warteBis(A, () => P.handDa(), 2.5, da);
+    if (!da() || !await F.fahre([
+      { p: u, tempo: 0.07, warte: 0.5 },
+      { p: u, tempo: 0.05, tu: () => { F.loese(); P.nimm(t); }, warte: 0.4 },
+      { p: uo, tempo: 0.14 }
+    ]) || !da()) return false;
+    this.nah = 1;
+    P.beugeSoll = 0.05;
+    P.schau(() => t.m.position);
+    return true;
+  }
+  /** Der Greifer holt das Teil aus der Hand und stellt es an seinen Platz */
+  async zurueck(t, [x, y, w], da) {
+    const { A, P } = this, F = A.F, uo = UEB.clone().setZ(0.325), ab = new V(x, y, t.h + 0.002), hoch = ab.clone().setZ(0.24),
+      zu = () => new V(t.m.position.x, t.m.position.y, t.m.position.z + t.h + 0.001);
+    this.nah = 0;
+    P.beugeSoll = 0.2;
+    P.schau(() => A.arm.spitze);
+    await warteBis(A, () => false, 1, da);
+    if (!da() || !await F.fahre([{ p: zu().setZ(0.325), w: 0, tempo: 0.27 }]) || !da()) return;
+    if (!await F.fahre([{ p: zu(), tempo: 0.08, tu: () => { P.gib(); F.greife(t); }, warte: 0.25 }, { p: uo, tempo: 0.2 }]) || !da()) return;
+    P.ruhe();
+    await F.fahre([{ p: hoch, w, tempo: 0.34 }, { p: ab, tempo: 0.16, tu: () => { t.p.set(x, y, 0); F.loese(); t.p.z = 0; }, warte: 0.15 }, { p: hoch, tempo: 0.3 }]);
+  }
+  /** alles still, das Teil liegt wieder auf dem Tisch */
+  heim(orte = HEIMAT) {
+    const { A, P } = this, t = P.gib();
+    if (t) t.los = true;
+    if (A.F.teil) A.F.loese();
+    A.F.faktor = 1;
+    A.ordne(orte);
+    this.nah = 0;
+    this.rede = null;
+  }
+  bild(dt, aktiv) {
+    this.nk = nach(this.nk, this.nah, 3.4, dt);
+    this.satz.k = this.satzAn = nach(this.satzAn, this.rede && aktiv ? 1 : 0, 12, dt);
+    const r = this.rede;
+    if (!r) return;
+    r.t += dt;
+    this.satz.bis(klemm(Math.floor(r.t / r.je) + 1, 0, 99));
+    if (r.t > r.D + 0.9) this.rede = null;
+  }
+}

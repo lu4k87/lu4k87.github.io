@@ -386,11 +386,11 @@
   }
 
   /* ---------- Szenen: Textband unten ---------- */
-  html.live .kap[data-gruppe="szenen"]:not(#held) > .halt {
+  html.live .kap[data-form="szene"]:not(#held) > .halt {
     align-items: end;
     padding: 0 max(var(--rand), 4rem) calc(var(--band) + 3.4rem) var(--rand); /* rechts bleibt Platz für die Zoomleiste */
   }
-  html.live .kap[data-gruppe="szenen"] .text {
+  html.live .kap[data-form="szene"] .text {
     width: 100%;
     margin-left: 0;
     padding: 0;
@@ -442,14 +442,14 @@
     pointer-events: none;
     transition: opacity .5s var(--aus);
   }
-  .live[data-kapitel^="sz_"] .textgrund {
+  .live[data-form="szene"] .textgrund {
     opacity: 1;
   }
 }
 /* niedrige Fenster: Der Auftrag steht in zwei Zeilen, der Hinweis zur Bedienung entfällt dort */
 @media (min-width: 900px) and (min-height: 560px) and (max-height: 820px) and (min-aspect-ratio: 1/1) {
   /* Zoomleiste in den Szenen: Der Wert läge auf der Szenenwahl, er erscheint dort erst beim Benutzen (Platz bleibt messbar) */
-  .live[data-kapitel^="sz_"] .zoomleiste:not(.zieht, :hover, :focus-visible) output {
+  .live[data-form="szene"] .zoomleiste:not(.zieht, :hover, :focus-visible) output {
     visibility: hidden;
   }
   html.live .eng2 .auftrag .tipp {
