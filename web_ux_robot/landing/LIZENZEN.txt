@@ -28,9 +28,6 @@ Sprachaufnahmen / voice recordings (m/ton/)     künstlich erzeugt    -
   Befehle, Ansagen und das Gespräch am Anfang mit Qwen3-TTS (Apache 2.0), keine Aufnahme einer Person
   Commands, announcements and the opening talk generated with Qwen3-TTS (Apache 2.0), not a recording of a person
   https://github.com/QwenLM/Qwen3-TTS
-  Rückfrage vor dem Greifen (frage_*.mp3) mit Piper, Stimme en_US-ljspeech-high (Datensatz gemeinfrei)
-  Question before grasping (frage_*.mp3) generated with Piper, voice en_US-ljspeech-high (public domain dataset)
-  https://github.com/OHF-Voice/piper1-gpl
 
 Übrige Modelle, Szenen, Bilder, Texte und Programme: Projekt UX Robot.
 All other models, scenes, images, texts and programs: UX Robot project.
