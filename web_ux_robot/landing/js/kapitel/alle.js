@@ -7,6 +7,7 @@ import * as steuer3 from './steuer3.js';
 import * as steuer4 from './steuer4.js';
 import { kette, sehen } from './sicher.js';
 import { sz_standard, sz_logistik, sz_amr, sz_bau, sz_bar, sz_labor } from './szenen.js';
+import { sz_feld } from './raeumen.js';
 import { figur, guide } from './mensch.js';
 import { schichten } from './schichten.js';
 import { apps } from './technik1.js';
@@ -33,6 +34,7 @@ export const KAPITEL = {
   sz_bau,
   sz_bar,
   sz_labor,
+  sz_feld,
   schichten,
   stapel,
   apps,

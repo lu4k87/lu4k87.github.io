@@ -15,6 +15,11 @@ UFACTORY xArm Lite 6 mit Greifern               BSD (3-Clause)       m/geraete/L
 WebXR Input Profiles, generic-hand 1.0.20       MIT                  m/geraete/LICENSE-webxr-hand
   (m/geraete/hand.bin davon abgeleitet / derived from it)
   https://github.com/immersive-web/webxr-input-profiles
+Räum-Rover / demining rover                     siehe Datei / see file  m/feld/LICENSE
+  Clearpath Warthog (BSD-3-Clause), UFACTORY xArm 6 (BSD-3-Clause), Poly Haven (CC0 1.0)
+  (m/feld/)
+meshoptimizer 1.1 (lib/addons/libs/)            MIT                  lib/LICENSE-meshoptimizer
+  https://github.com/zeux/meshoptimizer
 Simple Icons 16, 26 Logos (m/logos/)             CC0 1.0              m/logos/LICENSE
   https://github.com/simple-icons/simple-icons
   Markenhinweis / trademark notice: m/logos/DISCLAIMER.md

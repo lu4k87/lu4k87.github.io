@@ -496,10 +496,17 @@ const halte = () => {
     }
   };
 };
+/** Großes Kapitel (vorab): seine Dateien kommen erst, wenn der Besucher bis auf drei Kapitel heran ist, und neben der Warteschlange */
+const holeVorab = (k) => (k.holt ||= k.vorab(A).then(() => { k.geholt = true; }, (e) => { k.geholt = e; }));
+const inNaehe = () => {
+  for (const k of kap) if (k.vorab && !k.holt && Math.abs(k.i - (A.sprung ?? A.regie.akt)) < 4) holeVorab(k).then(() => { if (A.alles) baue(k); });
+};
 /** Kapitel i vorbereiten (einmal, nacheinander); Fehler betreffen nur dieses Kapitel */
 const baue = (k) => (k.bauen ||= (async () => {
+  if (k.vorab) await holeVorab(k);
   const H = halte();
   try {
+    if (k.geholt instanceof Error) throw k.geholt;
     A.imBau = k;
     const v = k.bau ? k.bau(A, k) : {};
     A.imBau = null;
@@ -533,6 +540,7 @@ async function nachVerlust() {
   for (const w of A.welten?.liste?.values() || []) w.karte = null;
   for (const k of kap) if (k.neu) await A.B.waerme(k.neu);
   await A.welten?.lichtkarten();
+  await A.feld?.nachVerlust();
 }
 async function start() {
   const flaeche = $('#buehne');
@@ -612,7 +620,7 @@ async function start() {
   );
   for (let n = 1; n < kap.length + 1; n++) {
     await ruhe();
-    const offen = kap.filter((k) => !k.o);
+    const offen = kap.filter((k) => !k.o && (!k.vorab || k.geholt));
     if (!offen.length) break;
     const a = A.regie.akt;
     offen.sort((x, y) => (x.i < a ? x.i + 100 : x.i) - (y.i < a ? y.i + 100 : y.i));
@@ -653,6 +661,7 @@ function laufe(ms) {
   vor = ms;
   const dt = Math.min(roh, 0.05);
   if (A.anhalten) return;
+  inNaehe();
   if (RUHIG || A.pause) return standbild(dt);
   guete(roh); /* vor dem Zeichnen: ein Größenwechsel leert die Bühne */
   schritt(dt);
@@ -855,8 +864,12 @@ function schritt(dt, zeichne = true) {
   A.ring(dt);
   for (const h of A.haende) h.stoff.uniforms.uHell.value = A.hell;
   if (!zeichne) return;
-  A.twin.rendere();
-  A.B.zeichne(A.zeit);
+  const feld = A.feld;
+  if (!feld?.kapitel || !feld.welle(feld.kapitel)) {
+    A.twin.rendere();
+    A.B.zeichne(A.zeit);
+  }
+  feld?.zeichne();
 }
 const ruhelage = () => {
   const F = A.F;

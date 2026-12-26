@@ -94,7 +94,7 @@ export class Welten {
         const x = g - k.s;
         return RUHIG ? (x >= -0.03 ? 1 : 0) : anteil(x, -0.24, 0.2);
       };
-    const E = REIHE.map((_, i) => ein(a + i)), nach_ = ein(a + n);
+    const E = REIHE.map((_, i) => ein(a + i)), nach_ = K[a + n]?.id === 'sz_feld' && A.feld?.fertig ? +(A.feld.auf >= 1) : ein(a + n); // vor dem Feld bleibt die Halle stehen, bis es sie ganz verdeckt
     let licht = null, dip = 1;
     const vor = E[0];
     uni.uWeg.value = nach_ > 0 ? 0 : RADIUS(vor);
