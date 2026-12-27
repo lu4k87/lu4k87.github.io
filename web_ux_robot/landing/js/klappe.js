@@ -1,4 +1,4 @@
-// Pfeil am Rand des Inhalts (breite Fenster): klappt ihn nach links ein und wieder aus, in den Szenen nach unten; gilt für alle Kapitel, bis er wieder ausgeklappt wird
+// Pfeil links oben am Inhalt (breite Fenster): klappt ihn nach links ein und wieder aus, in den Szenen nach unten; gilt für alle Kapitel, bis er wieder ausgeklappt wird
 import { T, beiSprache } from './hilfe.js';
 export const BREIT = matchMedia('(min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1)'); // wie klappe.css und band.css
 export class Klappe {
@@ -28,7 +28,7 @@ export class Klappe {
     const R = this.A.regie, k = R.kap[R.akt], frage = !!k.frage && k.hol === k.frage && !k.frage.hidden;
     if (!frage) this.trotz = false;
     const zu = this.zu && BREIT.matches && (!frage || this.trotz);
-    if (this.hoch !== k.hoch) this.el.style.setProperty('--hoch', `${this.hoch = k.hoch}px`);
+    for (const n of ['hoch', 'kante']) if (this[n] !== k[n]) this.el.style.setProperty(`--${n}`, `${this[n] = k[n]}px`);
     if (zu === R.zu) return;
     R.klappe(zu);
     document.documentElement.classList.toggle('eingeklappt', zu);

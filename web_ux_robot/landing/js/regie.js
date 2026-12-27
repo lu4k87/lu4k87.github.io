@@ -268,6 +268,7 @@ export class Regie {
       const t = k.text ||= k.el.querySelector('.text'), h = t.parentElement;
       k.ueber = 0;
       k.hoch = t.offsetHeight;
+      k.kante = t.offsetTop; // Oberkante im Fenster: Daran richtet sich der Pfeil aus (klappe.js)
       if (this.quer) {
         const c = getComputedStyle(h);
         k.oben = parseFloat(c.paddingTop);

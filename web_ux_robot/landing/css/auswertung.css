@@ -24,7 +24,7 @@
   display: grid;
   align-items: center;
   width: calc(100% + .6rem);
-  margin-left: -.6rem; /* rechts nicht: dort liegt der Pfeil zum Einklappen */
+  margin-left: -.6rem; /* nur links: Rechts endet die Zeile mit der Textspalte */
   padding-inline: .6rem;
   border: 0;
   border-radius: var(--radius);

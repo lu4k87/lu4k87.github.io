@@ -6,8 +6,9 @@
   .live .klappe {
     position: fixed;
     z-index: 11;
-    left: calc(var(--rand) + var(--spalte) + .4rem);
-    top: calc(50svh - 2rem);
+    /* links außen, etwas unter der Oberkante des Inhalts (User 2026-12-27); in jedem Kapitel dieselbe Spalte */
+    left: max(0px, calc(var(--rand) - 3rem));
+    top: calc(var(--kante, 5rem) + 1.5rem);
     display: grid;
     place-items: center;
     width: 1.5rem;
@@ -19,12 +20,15 @@
     color: var(--fg);
     cursor: pointer;
     touch-action: manipulation;
-    transition: left .34s var(--aus), bottom .34s var(--aus), background-color .16s var(--aus), border-color .16s var(--aus);
+    transition: left .34s var(--aus), top .34s var(--aus), bottom .34s var(--aus), background-color .16s var(--aus), border-color .16s var(--aus);
   }
   /* Finger treffen auch neben dem schmalen Griff, zur freien Seite hin */
   .klappe::after {
     content: "";
     position: absolute;
+    inset: -.25rem 0 -.25rem -1.25rem;
+  }
+  .eingeklappt .klappe::after {
     inset: -.25rem -1.25rem -.25rem 0;
   }
   .live .klappe:hover {
@@ -48,11 +52,10 @@
   .eingeklappt .klappe svg {
     rotate: 180deg;
   }
-  /* Kapitel mit eigener Fläche: Der Griff sitzt direkt an ihrer Kante */
-  .live[data-form="saal"] .klappe {
-    left: calc(var(--rand) + var(--spalte));
-    border-left-color: transparent;
-    border-radius: 0 var(--radius-tafel) var(--radius-tafel) 0;
+  /* Kapitel mit eigener Fläche: Der Griff sitzt direkt an ihrer linken Kante */
+  .live[data-form="saal"]:not(.eingeklappt) .klappe {
+    border-right-color: transparent;
+    border-radius: var(--radius-tafel) 0 0 var(--radius-tafel);
   }
   .live.eingeklappt .klappe {
     left: 0;
