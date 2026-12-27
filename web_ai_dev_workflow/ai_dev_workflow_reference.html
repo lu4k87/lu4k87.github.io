@@ -443,12 +443,12 @@ footer .foot-link:hover { text-decoration-color: currentColor; }
 .vb-plot > * { grid-area: 1 / 1; }
 .vb-grid { display: grid; grid-template-rows: repeat(3, 1fr); }
 .vb-grid i { border-top: 1px solid var(--line); }
-.vb-cols { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; align-items: end; border-bottom: 1px solid var(--line-strong); }
-.vb { position: relative; height: calc(var(--v) / 1500 * 100%); min-height: 2px; background: var(--accent); border-radius: 2px 2px 0 0; transform-origin: bottom; transition: transform 900ms var(--ease-out); outline-offset: 2px; }
+.vb-cols { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; align-items: end; border-bottom: 1px solid var(--line-strong); }
+.vb { position: relative; height: calc(var(--v) / 3300 * 100%); min-height: 2px; background: var(--accent); border-radius: 2px 2px 0 0; transform-origin: bottom; transition: transform 900ms var(--ease-out); outline-offset: 2px; }
 .charts-anim .vb { transform: scaleY(0); }
 .charts-anim .in .vb { transform: none; }
 .vb .lbl { position: absolute; bottom: calc(100% + 4px); left: 50%; translate: -50% 0; font: 700 13px/1 var(--mono); white-space: nowrap; }
-.vb-x { grid-column: 2; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; font: 500 13px/1.3 var(--mono); text-align: center; padding-top: 6px; }
+.vb-x { grid-column: 2; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; font: 500 13px/1.3 var(--mono); text-align: center; padding-top: 6px; }
 .tt { position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50% 0; z-index: 3; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); font: 500 13px/1.35 var(--mono); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--t-fast); }
 .vb:hover .tt, .vb:focus-visible .tt, .hb:hover .tt, .hb:focus-visible .tt { opacity: 1; }
 .vb:nth-last-child(-n+2) .tt { left: auto; right: 0; translate: 0 0; }
@@ -902,6 +902,8 @@ html.wf-js .wf-stage.reset .msg { transition-duration: 200ms; }
 @media (max-width: 760px) { .kap { padding: 20px; gap: 24px; } .kap-body > .sec, .kap-body > .land { padding-top: 40px; } }
 @media (max-width: 480px) { .leit { grid-template-columns: minmax(0, 1fr); } .tile { min-height: 0; } }
 @media (prefers-reduced-motion: reduce) { .tile .tv .live { animation: none; } .tile { transition: none; } .tile:hover { transform: none; } }
+.ki .nm { min-width: 0; overflow-wrap: anywhere; } /* lange Skill-Namen brechen auf dem Smartphone um */
+main code, main b, main p { overflow-wrap: anywhere; } /* lange Pfade: kein Seitwaerts-Scrollen bei 360 px */
 </style>
 <link rel="stylesheet" href="css/scroll_flow.css">
 </head>
@@ -1008,7 +1010,7 @@ html.wf-js .wf-stage.reset .msg { transition-duration: 200ms; }
         </div>
         <div class="kit">
           <div class="kcol k-skills" style="--hue: var(--teal)" data-kind="Skill" data-kind-en="skill">
-            <header><h3><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>Skills<em>54</em></h3><p data-en="One SKILL.md per topic, scripts and templates alongside. Loaded only when needed, once per chat.">Je Thema ein SKILL.md, Skripte und Vorlagen daneben. Geladen nur bei Bedarf, einmal je Chat.</p></header>
+            <header><h3><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>Skills<em>86</em></h3><p data-en="One SKILL.md per topic, scripts and templates alongside. Loaded only when needed, once per chat.">Je Thema ein SKILL.md, Skripte und Vorlagen daneben. Geladen nur bei Bedarf, einmal je Chat.</p></header>
             <div class="kgs">
             <div class="kg"><span class="kgrp">Workflow</span>
             <ul class="kl">
@@ -1021,7 +1023,13 @@ html.wf-js .wf-stage.reset .msg { transition-duration: 200ms; }
               <li><button type="button" class="ki" data-id="deep-think" data-rel="model-routing"><span class="nm">deep-think</span><span class="ds" data-en="Switches the turn to Fable for the hardest subtask">Schaltet den Turn für die schwerste Teilaufgabe auf Fable</span></button></li>
               <li><button type="button" class="ki" data-id="scrum" data-rel="teamwork-optimizer team-briefing"><span class="nm">scrum</span><span class="ds" data-en="Sprint goal, daily, review, retro">Sprint-Ziel, Daily, Review, Retro</span></button></li>
               <li><button type="button" class="ki" data-id="team-briefing" data-rel=""><span class="nm">team-briefing</span><span class="ds" data-en="Weekly briefing of the expert team">Wöchentliches Briefing des Expertenteams</span></button></li>
-              <li><button type="button" class="ki" data-id="mein-feedback" data-rel=""><span class="nm">mein-feedback</span><span class="ds" data-en="Feedback round on the workflow every 4 days">Feedback-Runde zum Workflow alle 4 Tage</span></button></li>
+              <li><button type="button" class="ki" data-id="mein-feedback" data-rel=""><span class="nm">mein-feedback</span><span class="ds" data-en="Feedback round on the workflow every 7 days">Feedback-Runde zum Workflow alle 7 Tage</span></button></li>
+              <li><button type="button" class="ki" data-id="projekt-interview" data-rel=""><span class="nm">projekt-interview</span><span class="ds" data-en="Questions on goals and priorities every 3 days">Fragen zu Zielen und Vorrang alle 3 Tage</span></button></li>
+              <li><button type="button" class="ki" data-id="ideen-klaeren" data-rel=""><span class="nm">ideen-klaeren</span><span class="ds" data-en="Clarifies large, open requests before building">Große, offene Aufträge vor dem Bauen klären</span></button></li>
+              <li><button type="button" class="ki" data-id="umsetzungsplan" data-rel=""><span class="nm">umsetzungsplan</span><span class="ds" data-en="Written plan for large refactorings">Schriftlicher Plan für große Umbauten</span></button></li>
+              <li><button type="button" class="ki" data-id="context-engineering" data-rel=""><span class="nm">context-engineering</span><span class="ds" data-en="Keeps context lean and rules effective">Kontext schlank halten, Regeln wirksam machen</span></button></li>
+              <li><button type="button" class="ki" data-id="autoresearch" data-rel=""><span class="nm">autoresearch</span><span class="ds" data-en="Measures skills and improves them round by round">Skills messen und Runde für Runde verbessern</span></button></li>
+              <li><button type="button" class="ki" data-id="find-skills" data-rel=""><span class="nm">find-skills</span><span class="ds" data-en="Finds third-party skills and adopts them safely">Fremde Skills finden und sicher übernehmen</span></button></li>
             </ul></div>
             <div class="kg"><span class="kgrp" data-en="Operating UIs">Bedien-UIs</span>
             <ul class="kl">
@@ -1029,6 +1037,13 @@ html.wf-js .wf-stage.reset .msg { transition-duration: 200ms; }
               <li><button type="button" class="ki" data-id="ui-motion" data-rel="audit_motion"><span class="nm">ui-motion</span><span class="ds" data-en="Transitions, ISA-101 blinking, reduced motion">Übergänge, ISA-101-Blinken, reduced motion</span></button></li>
               <li><button type="button" class="ki" data-id="text-format" data-rel="motion-viz"><span class="nm">text-format</span><span class="ds" data-en="Typography: wrap, line height, sizes">Typografie: Umbruch, Zeilenabstand, Größen</span></button></li>
               <li><button type="button" class="ki" data-id="webxr-twin" data-rel=""><span class="nm">webxr-twin</span><span class="ds" data-en="Digital twin + Quest 3">Digital Twin + Quest 3</span></button></li>
+              <li><button type="button" class="ki" data-id="layout-guard" data-rel="ui-verifier"><span class="nm">layout-guard</span><span class="ds" data-en="Measures layout: overlap, white space, type">Layout messen: Überlappung, Leerraum, Schrift</span></button></li>
+              <li><button type="button" class="ki" data-id="web-interface-guidelines" data-rel=""><span class="nm">web-interface-guidelines</span><span class="ds" data-en="Focus, keyboard, forms, accessibility">Fokus, Tastatur, Formulare, Barrierefreiheit</span></button></li>
+              <li><button type="button" class="ki" data-id="impeccable" data-rel=""><span class="nm">impeccable</span><span class="ds" data-en="Design critique and polish">Design-Kritik und Feinschliff</span></button></li>
+              <li><button type="button" class="ki" data-id="click-path-audit" data-rel=""><span class="nm">click-path-audit</span><span class="ds" data-en="Traces controls through every state">Bedienelemente durch alle Zustände verfolgen</span></button></li>
+              <li><button type="button" class="ki" data-id="webapp-testing" data-rel=""><span class="nm">webapp-testing</span><span class="ds" data-en="Clicks through web apps with Playwright">Web-Apps mit Playwright durchklicken</span></button></li>
+              <li><button type="button" class="ki" data-id="design-design-system" data-rel=""><span class="nm">design-design-system</span><span class="ds" data-en="Audits and documents the design system">Designsystem prüfen und dokumentieren</span></button></li>
+              <li><button type="button" class="ki" data-id="latency-critical-systems" data-rel=""><span class="nm">latency-critical-systems</span><span class="ds" data-en="Measures the delay of live data">Verzögerung von Live-Daten messen</span></button></li>
             </ul></div>
             <div class="kg"><span class="kgrp" data-en="Project pages">Projektseiten</span>
             <ul class="kl">
@@ -1046,16 +1061,32 @@ html.wf-js .wf-stage.reset .msg { transition-duration: 200ms; }
               <li><button type="button" class="ki" data-id="motion-diagrams" data-rel=""><span class="nm">motion-diagrams</span><span class="ds" data-en="Animated diagrams: flow, tree, Sankey">Animierte Diagramme: Ablauf, Baum, Sankey</span></button></li>
               <li><button type="button" class="ki" data-id="hyperframes-creative" data-rel=""><span class="nm">hyperframes-creative</span><span class="ds" data-en="Creative direction: look, palette, beats">Stilrichtung: Look, Palette, Beats</span></button></li>
               <li><button type="button" class="ki" data-id="hyperframes-animation" data-rel=""><span class="nm">hyperframes-animation</span><span class="ds" data-en="Motion rules, transitions, GSAP">Motion-Regeln, Übergänge, GSAP</span></button></li>
+              <li><button type="button" class="ki" data-id="landing-page" data-rel=""><span class="nm">landing-page</span><span class="ds" data-en="Plans and builds landing pages">Landingpages planen und bauen</span></button></li>
+              <li><button type="button" class="ki" data-id="hallmark" data-rel=""><span class="nm">hallmark</span><span class="ds" data-en="Pages without the generic AI look">Seiten ohne KI-Einheitslook</span></button></li>
+              <li><button type="button" class="ki" data-id="design-md" data-rel=""><span class="nm">design-md</span><span class="ds" data-en="Looks of well-known brands as templates">Look bekannter Marken als Vorlage</span></button></li>
+              <li><button type="button" class="ki" data-id="ui-taste" data-rel=""><span class="nm">ui-taste</span><span class="ds" data-en="Builds interfaces from an image">Oberflächen nach Bildvorlage bauen</span></button></li>
+              <li><button type="button" class="ki" data-id="diagram-design" data-rel=""><span class="nm">diagram-design</span><span class="ds" data-en="Static diagrams and charts">Statische Diagramme und Schaubilder</span></button></li>
+              <li><button type="button" class="ki" data-id="d3-viz" data-rel=""><span class="nm">d3-viz</span><span class="ds" data-en="Networks and Sankey charts with D3">Netzwerke und Sankey mit D3</span></button></li>
+              <li><button type="button" class="ki" data-id="web-motion" data-rel=""><span class="nm">web-motion</span><span class="ds" data-en="Coordinates and reviews motion on the web">Bewegung im Web abstimmen und prüfen</span></button></li>
+              <li><button type="button" class="ki" data-id="gsap" data-rel=""><span class="nm">gsap</span><span class="ds" data-en="Timelines and scroll animation">Zeitleisten und Scroll-Animation</span></button></li>
+              <li><button type="button" class="ki" data-id="threejs" data-rel=""><span class="nm">threejs</span><span class="ds" data-en="3D scenes in the browser">3D-Szenen im Browser</span></button></li>
+              <li><button type="button" class="ki" data-id="rive-lottie" data-rel=""><span class="nm">rive-lottie</span><span class="ds" data-en="Small interactive animations">Kleine interaktive Animationen</span></button></li>
+              <li><button type="button" class="ki" data-id="remotion" data-rel=""><span class="nm">remotion</span><span class="ds" data-en="Videos with React">Videos mit React</span></button></li>
+              <li><button type="button" class="ki" data-id="humanizer" data-rel=""><span class="nm">humanizer</span><span class="ds" data-en="Removes the AI tone from texts">KI-Ton aus Texten entfernen</span></button></li>
             </ul></div>
             <div class="kg"><span class="kgrp" data-en="Robotics + quality">Robotik + Qualität</span>
             <ul class="kl">
               <li><button type="button" class="ki" data-id="vla-motion" data-rel="grasp_e2e vla_eval safety-reviewer"><span class="nm">vla-motion</span><span class="ds" data-en="vla_bridge, Motion Handler, sandbox">vla_bridge, Motion Handler, Sandbox</span></button></li>
               <li><button type="button" class="ki" data-id="intrinsic-ros" data-rel=""><span class="nm">intrinsic-ros</span><span class="ds" data-en="Google Intrinsic: which module fits, spike plan">Google Intrinsic: welches Modul passt, Spike-Plan</span></button></li>
-              <li><button type="button" class="ki" data-id="ros-debug" data-rel="ros-safety-status stack-diagnoser"><span class="nm">ros-debug</span><span class="ds" data-en="Diagnose the running stack, hands off">Laufenden Stack diagnostizieren, ohne Eingriff</span></button></li>
-              <li><button type="button" class="ki" data-id="ros-robust" data-rel="robustness-reviewer"><span class="nm">ros-robust</span><span class="ds" data-en="Timeouts, reconnect, fault injection">Timeouts, Reconnect, Fehlerinjektion</span></button></li>
+              <li><button type="button" class="ki" data-id="ros-debug" data-rel="ros-safety-status"><span class="nm">ros-debug</span><span class="ds" data-en="Diagnose the running stack, hands off">Laufenden Stack diagnostizieren, ohne Eingriff</span></button></li>
+              <li><button type="button" class="ki" data-id="ros-robust" data-rel=""><span class="nm">ros-robust</span><span class="ds" data-en="Timeouts, reconnect, fault injection">Timeouts, Reconnect, Fehlerinjektion</span></button></li>
               <li><button type="button" class="ki" data-id="build-pkg" data-rel="check_ws"><span class="nm">build-pkg</span><span class="ds" data-en="Targeted colcon, short output">colcon gezielt, kurze Ausgabe</span></button></li>
               <li><button type="button" class="ki" data-id="test-isolated" data-rel="grasp_e2e monitoring_sim capture test-runner ui-verifier"><span class="nm">test-isolated</span><span class="ds" data-en="Test without disturbing running stacks">Testen, ohne laufende Stacks zu stören</span></button></li>
               <li><button type="button" class="ki" data-id="root-cause" data-rel="test-runner"><span class="nm">root-cause</span><span class="ds" data-en="Cause first, then fix">Erst Ursache, dann Fix</span></button></li>
+              <li><button type="button" class="ki" data-id="ros2-reference" data-rel=""><span class="nm">ros2-reference</span><span class="ds" data-en="ROS 2 basics for reference">ROS-2-Grundlagen zum Nachschlagen</span></button></li>
+              <li><button type="button" class="ki" data-id="cpp-standards-testing" data-rel=""><span class="nm">cpp-standards-testing</span><span class="ds" data-en="Writes, reviews and tests C++">C++ schreiben, prüfen, testen</span></button></li>
+              <li><button type="button" class="ki" data-id="tests-haerten" data-rel=""><span class="nm">tests-haerten</span><span class="ds" data-en="Hardens tests, one test per bug">Tests härten, je Fehler ein Test</span></button></li>
+              <li><button type="button" class="ki" data-id="security-audit" data-rel="security-reviewer"><span class="nm">security-audit</span><span class="ds" data-en="Searches for vulnerabilities systematically">Schwachstellen systematisch suchen</span></button></li>
             </ul></div>
             <div class="kg"><span class="kgrp" data-en="3D + research">3D + Forschung</span>
             <ul class="kl">
@@ -1064,7 +1095,9 @@ html.wf-js .wf-stage.reset .msg { transition-duration: 200ms; }
               <li><button type="button" class="ki" data-id="blender" data-rel=""><span class="nm">blender</span><span class="ds" data-en="Models, scenes, renders, live via MCP">Modelle, Szenen, Renders, live per MCP</span></button></li>
               <li><button type="button" class="ki" data-id="research" data-rel="paper-reviewer"><span class="nm">research</span><span class="ds" data-en="Study, analysis, paper">Studie, Analyse, Paper</span></button></li>
               <li><button type="button" class="ki" data-id="reverse-engineer" data-rel=""><span class="nm">reverse-engineer</span><span class="ds" data-en="Analyse binaries and apps without source code">Binaries und Apps ohne Quellcode untersuchen</span></button></li>
-              </ul></div>
+                <li><button type="button" class="ki" data-id="blender-motion-state-inspection" data-rel=""><span class="nm">blender-motion-state-inspection</span><span class="ds" data-en="Measures figures and animations">Figuren und Animationen messen</span></button></li>
+              <li><button type="button" class="ki" data-id="scientific-db-openalex-database" data-rel=""><span class="nm">scientific-db-openalex-database</span><span class="ds" data-en="Finds papers, checks DOIs">Paper suchen, DOI prüfen</span></button></li>
+            </ul></div>
               <div class="kg"><span class="kgrp" data-en="Motion pack (only via /name)">Motion-Pack (nur per /name)</span>
               <ul class="kl">
               <li><button type="button" class="ki" data-id="brand-intake" data-rel=""><span class="nm">brand-intake</span><span class="ds" data-en="Brand + references → brand.md, MOTION.md">Marke + Referenzen → brand.md, MOTION.md</span></button></li>
@@ -1086,30 +1119,20 @@ html.wf-js .wf-stage.reset .msg { transition-duration: 200ms; }
           </div>
           </div>
           <div class="kcol" style="--hue: var(--indigo)" data-kind="Agent" data-kind-en="agent">
-            <header><h3><svg class="ico" aria-hidden="true"><use href="#i-bot"/></svg><span data-en="Agents">Agenten</span><em>17</em></h3><p data-en="Subagents: thin shell of role, model, tools and return; knowledge comes from the skill. Long logs stay out of the main chat.">Subagenten: dünne Hülle aus Rolle, Modell, Tools und Rückgabe; das Wissen kommt aus dem Skill. Lange Logs bleiben aus dem Haupt-Chat.</p></header>
+            <header><h3><svg class="ico" aria-hidden="true"><use href="#i-bot"/></svg><span data-en="Agents">Agenten</span><em>8</em></h3><p data-en="Subagents: thin shell of role, model, tools and return; knowledge comes from the skill. Long logs stay out of the main chat.">Subagenten: dünne Hülle aus Rolle, Modell, Tools und Rückgabe; das Wissen kommt aus dem Skill. Lange Logs bleiben aus dem Haupt-Chat.</p></header>
             <span class="kgrp" data-en="Search + work">Suchen + Arbeiten</span>
             <ul class="kl">
-              <li><button type="button" class="ki" data-id="ws-explorer" data-rel=""><span class="nm">ws-explorer</span><span class="ds" data-en="Broad search, returns file:line only">Breite Suche, nur Fundstellen Datei:Zeile</span></button></li>
-              <li><button type="button" class="ki" data-id="ws-worker" data-rel=""><span class="nm">ws-worker</span><span class="ds" data-en="Clear, simple changes; main chat checks the diff">Klare, einfache Änderungen; Haupt-Chat prüft den Diff</span></button></li>
               <li><button type="button" class="ki" data-id="test-runner" data-rel="pre-commit"><span class="nm">test-runner</span><span class="ds" data-en="Check runs with much output, result only">Prüfläufe mit viel Ausgabe, nur Ergebnis</span></button></li>
               <li><button type="button" class="ki" data-id="ui-verifier" data-rel="ui-change ui_checker"><span class="nm">ui-verifier</span><span class="ds" data-en="UI light + dark, breakpoints, screenshots">UI hell + dunkel, Umbruchpunkte, Screenshots</span></button></li>
-              <li><button type="button" class="ki" data-id="stack-diagnoser" data-rel=""><span class="nm">stack-diagnoser</span><span class="ds" data-en="Situation and cause of the running stack">Lagebild und Ursache des laufenden Stacks</span></button></li>
               <li><button type="button" class="ki" data-id="code-explorer" data-rel=""><span class="nm">code-explorer</span><span class="ds" data-en="Broad search in other projects (global)">Breite Suche in anderen Projekten (global)</span></button></li>
-              <li><button type="button" class="ki" data-id="mech-runner" data-rel="model-routing"><span class="nm">mech-runner</span><span class="ds" data-en="Pure mechanics on Haiku: trim logs, count, list (global)">Reine Mechanik mit Haiku: Logs kürzen, zählen, auflisten (global)</span></button></li>
-              <li><button type="button" class="ki" data-id="web-test-runner" data-rel=""><span class="nm">web-test-runner</span><span class="ds" data-en="Tests of other projects, result only (global)">Tests anderer Projekte, nur Ergebnis (global)</span></button></li>
-              <li><button type="button" class="ki" data-id="web-ui-verifier" data-rel=""><span class="nm">web-ui-verifier</span><span class="ds" data-en="Check web pages of other projects (global)">Webseiten anderer Projekte prüfen (global)</span></button></li>
             </ul>
             <span class="kgrp" data-en="Reviews">Reviews</span>
             <ul class="kl">
               <li><button type="button" class="ki" data-id="safety-reviewer" data-rel="pre-commit"><span class="nm">safety-reviewer</span><span class="ds" data-en="Diff against AGENTS.md §0 before commit">Diff gegen AGENTS.md §0 vor dem Commit</span></button></li>
               <li><button type="button" class="ki" data-id="security-reviewer" data-rel=""><span class="nm">security-reviewer</span><span class="ds" data-en="IT security: attack surface, CWE, fix (global)">IT-Sicherheit: Angriffsfläche, CWE, Fix (global)</span></button></li>
-              <li><button type="button" class="ki" data-id="robustness-reviewer" data-rel=""><span class="nm">robustness-reviewer</span><span class="ds" data-en="Robustness audit, findings P1–P3">Robustheits-Audit, Befunde P1–P3</span></button></li>
-              <li><button type="button" class="ki" data-id="showcase-reviewer" data-rel="project-copy check_showcase"><span class="nm">showcase-reviewer</span><span class="ds" data-en="Public face against the brand kit">Außendarstellung gegen das Brand-Kit</span></button></li>
               <li><button type="button" class="ki" data-id="docs-auditor" data-rel=""><span class="nm">docs-auditor</span><span class="ds" data-en="Docs against code, deviations only">Doku gegen Code, nur Abweichungen</span></button></li>
-              <li><button type="button" class="ki" data-id="coherence-reviewer" data-rel="project-copy"><span class="nm">coherence-reviewer</span><span class="ds" data-en="Same names everywhere, common thread">Gleiche Namen überall, roter Faden</span></button></li>
               <li><button type="button" class="ki" data-id="paper-reviewer" data-rel=""><span class="nm">paper-reviewer</span><span class="ds" data-en="Research like a referee, P1–P3">Forschung wie ein Gutachter, P1–P3</span></button></li>
               <li><button type="button" class="ki" data-id="print-reviewer" data-rel="check_print"><span class="nm">print-reviewer</span><span class="ds" data-en="Print parts for printability">Druckteile auf Druckbarkeit</span></button></li>
-              <li><button type="button" class="ki" data-id="teamwork-optimizer" data-rel=""><span class="nm">teamwork-optimizer</span><span class="ds" data-en="Evidence for the workflow retro">Belege für die Workflow-Retro</span></button></li>
             </ul>
             <span class="kgrp" data-en="Mods (Claude Code)">Mods (Claude Code)</span>
             <ul class="kl">
@@ -1153,7 +1176,7 @@ html.wf-js .wf-stage.reset .msg { transition-duration: 200ms; }
               <li><button type="button" class="ki" data-id="audit_motion" data-rel=""><span class="nm">audit_motion.py</span><span class="ds" data-en="Static check of animations">Statische Prüfung von Animationen</span></button></li>
               <li><button type="button" class="ki" data-id="reel_render" data-rel=""><span class="nm">reel_render.py</span><span class="ds" data-en="Project reel frame by frame">Projekt-Reel Bild für Bild</span></button></li>
               <li><button type="button" class="ki" data-id="claim" data-rel=""><span class="nm">claim.py</span><span class="ds" data-en="Claims: who works on which files">Claims: wer arbeitet an welchen Dateien</span></button></li>
-              <li><button type="button" class="ki" data-id="ws_sync" data-rel="chat_sync"><span class="nm">ws_sync.sh</span><span class="ds" data-en="Sync laptop, lab and home PC">Abgleich Laptop, Labor, Home-PC</span></button></li>
+              <li><button type="button" class="ki" data-id="ws_sync" data-rel="chat_sync"><span class="nm">ws_sync.sh</span><span class="ds" data-en="Sync laptop, Mac, lab and home PC">Abgleich Laptop, Mac, Labor, Home-PC</span></button></li>
               <li><button type="button" class="ki" data-id="chat_sync" data-rel=""><span class="nm">chat_sync.py</span><span class="ds" data-en="Chat histories on every computer (bin/)">Chat-Verläufe auf allen Rechnern (bin/)</span></button></li>
               <li><button type="button" class="ki" data-id="sync.sh" data-rel="agents_sync.py"><span class="nm">sync.sh</span><span class="ds" data-en="Set up a computer: link rules, skills, hooks (bin/)">Rechner einrichten: Regeln, Skills, Hooks verlinken (bin/)</span></button></li>
               <li><button type="button" class="ki" data-id="agents_sync.py" data-rel=""><span class="nm">agents_sync.py</span><span class="ds" data-en="Skills, agents, rules for all three tools (bin/)">Skills, Agenten, Regeln für alle drei Werkzeuge (bin/)</span></button></li>
@@ -1166,15 +1189,17 @@ html.wf-js .wf-stage.reset .msg { transition-duration: 200ms; }
             </ul>
           </div>
           <div class="kcol k-mcp" style="--hue: var(--blue)" data-kind="MCP-Server" data-kind-en="MCP server">
-            <header><h3><svg class="ico" aria-hidden="true"><use href="#i-plug"/></svg><span data-en="MCP servers">MCP-Server</span><em data-en="1 active">1 aktiv</em></h3><p data-en="Connect a running program to the chat as extra tools (Model Context Protocol). Only where no terminal command can reach – each server costs context in every chat for its tool descriptions.">Binden ein laufendes Programm als zusätzliche Werkzeuge an den Chat an (Model Context Protocol). Nur dort, wo kein Befehl im Terminal hinkommt – jeder Server kostet in jedem Chat Kontext für seine Werkzeug-Beschreibungen.</p></header>
+            <header><h3><svg class="ico" aria-hidden="true"><use href="#i-plug"/></svg><span data-en="MCP servers">MCP-Server</span><em data-en="2 active">2 aktiv</em></h3><p data-en="Connect a running program to the chat as extra tools (Model Context Protocol). Only where no terminal command can reach – each server costs context in every chat for its tool descriptions.">Binden ein laufendes Programm als zusätzliche Werkzeuge an den Chat an (Model Context Protocol). Nur dort, wo kein Befehl im Terminal hinkommt – jeder Server kostet in jedem Chat Kontext für seine Werkzeug-Beschreibungen.</p></header>
             <div class="kgs">
-              <div class="kg"><span class="kgrp" data-en="Active · .mcp.json of the project">Eingebunden · .mcp.json des Projekts</span>
+              <div class="kg"><span class="kgrp" data-en="Active">Eingebunden</span>
               <ul class="kl">
               <li><button type="button" class="ki" data-id="mcp-blender" data-rel="blender motion-3d"><span class="nm">blender</span><span class="ds" data-en="Live access to the open Blender scene">Live-Zugriff auf die geöffnete Blender-Szene</span></button></li>
+              <li><button type="button" class="ki" data-id="mcp-codegraph" data-rel="code-explorer"><span class="nm">CodeGraph</span><span class="ds" data-en="Code search by symbol in every project">Code-Suche nach Symbolen in allen Projekten</span></button></li>
+              <li><button type="button" class="ki" data-id="mcp-rea" data-rel="reverse-engineer"><span class="nm">rea</span><span class="ds" data-en="Off by default, only for reverse engineering">Standardmäßig aus, nur für Reverse Engineering</span></button></li>
               </ul></div>
               <div class="kg"><span class="kgrp" data-en="Deliberately not added">Bewusst nicht eingebunden</span>
               <ul class="kl">
-              <li><button type="button" class="ki" data-id="mcp-ros2" data-rel="ros-debug stack-diagnoser"><span class="nm">ROS 2 MCP</span><span class="ds" data-en="Duplicates ros2 commands; read-only at most, never moves the robot">Doppelt zu ros2-Befehlen; höchstens nur lesend, bewegt nie den Roboter</span></button></li>
+              <li><button type="button" class="ki" data-id="mcp-ros2" data-rel="ros-debug"><span class="nm">ROS 2 MCP</span><span class="ds" data-en="Duplicates ros2 commands; read-only at most, never moves the robot">Doppelt zu ros2-Befehlen; höchstens nur lesend, bewegt nie den Roboter</span></button></li>
               <li><button type="button" class="ki" data-id="mcp-chrome" data-rel="capture ui_checker"><span class="nm">Chrome DevTools MCP</span><span class="ds" data-en="Duplicates capture.py and ui_new_code_checker.py">Doppelt zu capture.py und ui_new_code_checker.py</span></button></li>
               <li><button type="button" class="ki" data-id="mcp-github" data-rel="commit"><span class="nm">GitHub MCP</span><span class="ds" data-en="The gh command is enough">Der Befehl gh reicht</span></button></li>
               </ul></div>
@@ -1186,7 +1211,7 @@ html.wf-js .wf-stage.reset .msg { transition-duration: 200ms; }
       </section>
 <section class="sec" id="einrichtung"><span id="dateien"></span>
         <header class="sec-head">
-          <div><span class="eyebrow" style="--hue: var(--blue)"><span class="n">02</span><span data-en="Setup">Einrichtung</span></span><h2 data-en="Three computers, one state">Drei Rechner, ein Stand</h2></div>
+          <div><span class="eyebrow" style="--hue: var(--blue)"><span class="n">02</span><span data-en="Setup">Einrichtung</span></span><h2 data-en="Four computers, one state">Vier Rechner, ein Stand</h2></div>
           <div class="brief"><dl><dt data-en="In Git">In Git</dt><dd data-en="Tool repo: rules, general skills, agents, hooks, shared memory · project repo: code, project skills, memory per project">Werkzeug-Repo: Regeln, allgemeine Skills, Agenten, Hooks, gemeinsame Memory · Projekt-Repo: Code, Projekt-Skills, Memory je Projekt</dd><dt data-en="Per computer">Je Rechner</dt><dd data-en="Install and sign in to the clients, SSH key for GitHub, &lt;code&gt;python3-yaml&lt;/code&gt;. Model and effort via &lt;code&gt;/model&lt;/code&gt; per computer; laptop without GPU skips CUDA/ZED packages in &lt;code&gt;~/.colcon/defaults.yaml&lt;/code&gt;.">Clients installieren und anmelden, SSH-Key für GitHub, <code>python3-yaml</code>. Modell und Effort per <code>/model</code> je Rechner; Laptop ohne GPU lässt CUDA-/ZED-Pakete in <code>~/.colcon/defaults.yaml</code> aus.</dd><dt data-en="Chat histories">Chat-Verläufe</dt><dd data-en="Claude histories via &lt;code&gt;bin/chat_sync.py&lt;/code&gt;; other tools get a file handoff">Claude-Verläufe per <code>bin/chat_sync.py</code>; andere Werkzeuge erhalten eine Datei-Übergabe</dd></dl></div>
         </header>
     <div class="setup">
@@ -1194,11 +1219,11 @@ html.wf-js .wf-stage.reset .msg { transition-duration: 200ms; }
         <h3 data-en="Shared sources and local setup">Gemeinsame Quellen und lokale Einrichtung</h3>
         <div class="tr"><span class="p"><svg class="ico"><use href="#i-repo"/></svg>~/mk_dev/ai_dev_workflow_global/</span><span class="w" data-en="Tool repo for all projects, branch &lt;code&gt;main&lt;/code&gt;">Werkzeug-Repo für alle Projekte, Branch <code>main</code></span></div>
         <div class="tr" style="--d:1"><span class="p" style="--hue: var(--gold)"><svg class="ico"><use href="#i-book"/></svg>rules/</span><span class="w" data-en="&lt;code&gt;RULES.md&lt;/code&gt; (shared rules), &lt;code&gt;ROLES.md&lt;/code&gt; (role map), template &lt;code&gt;project_AGENTS.md&lt;/code&gt;"><code>RULES.md</code> (gemeinsame Regeln), <code>ROLES.md</code> (Rollenkarte), Vorlage <code>project_AGENTS.md</code></span></div>
-        <div class="tr" style="--d:1"><span class="p" style="--hue: var(--teal)"><svg class="ico"><use href="#i-layers"/></svg>skills/ agents/ hooks/</span><span class="w" data-en="34 general skills, 6 agents, hook core – linked globally for Claude, Codex, Gemini">34 allgemeine Skills, 6 Agenten, Kern der Hooks – global verlinkt für Claude, Codex, Gemini</span></div>
+        <div class="tr" style="--d:1"><span class="p" style="--hue: var(--teal)"><svg class="ico"><use href="#i-layers"/></svg>skills/ agents/ hooks/</span><span class="w" data-en="65 general skills, 7 agents, hook core – linked globally for Claude, Codex, Gemini">65 allgemeine Skills, 7 Agenten, Kern der Hooks – global verlinkt für Claude, Codex, Gemini</span></div>
         <div class="tr" style="--d:1"><span class="p" style="--hue: var(--pink)"><svg class="ico"><use href="#i-brain"/></svg>memory/</span><span class="w" data-en="Shared memory: who the user is, feedback on how we work">Gemeinsame Memory: wer der User ist, Feedback zur Arbeitsweise</span></div>
         <div class="tr" style="--d:1"><span class="p" style="--hue: var(--green)"><svg class="ico"><use href="#i-term"/></svg>bin/</span><span class="w" data-en="&lt;code&gt;sync.sh&lt;/code&gt; (set up a computer), &lt;code&gt;chat_sync.py&lt;/code&gt;, &lt;code&gt;projects.py&lt;/code&gt;, &lt;code&gt;preview_server.py&lt;/code&gt;, &lt;code&gt;publish_pages.py&lt;/code&gt;"><code>sync.sh</code> (Rechner einrichten), <code>chat_sync.py</code>, <code>projects.py</code>, <code>preview_server.py</code>, <code>publish_pages.py</code></span></div>
         <div class="tr" style="--d:1"><span class="p" style="--hue: var(--gold)"><svg class="ico"><use href="#i-key"/></svg>config/</span><span class="w" data-en="&lt;code&gt;user-settings.json&lt;/code&gt; (template for the Claude settings per computer), &lt;code&gt;projects.yaml&lt;/code&gt; (project list)"><code>user-settings.json</code> (Vorlage für die Claude-Settings je Rechner), <code>projects.yaml</code> (Projektliste)</span></div>
-        <div class="tr"><span class="p"><svg class="ico"><use href="#i-repo"/></svg>dev_ws/</span><span class="w" data-en="ROS&amp;nbsp;2 Humble workspace, branch &lt;code&gt;main&lt;/code&gt;">ROS-2-Humble-Workspace, Branch <code>main</code></span></div>
+        <div class="tr"><span class="p"><svg class="ico"><use href="#i-repo"/></svg>dev_ws/</span><span class="w" data-en="ROS&amp;nbsp;2 Jazzy workspace, branch &lt;code&gt;main&lt;/code&gt;">ROS-2-Jazzy-Workspace, Branch <code>main</code></span></div>
         <div class="tr" style="--d:1"><span class="p"><svg class="ico"><use href="#i-book"/></svg>AGENTS.md</span><span class="w" data-en="Rules for every tool: safety, names, roles and Definition of Done">Regeln für jedes Werkzeug: Sicherheit, Namen, Rollen und Definition of Done</span></div>
         <div class="tr" style="--d:1"><span class="p"><svg class="ico"><use href="#i-book"/></svg>src/&lt;pkg&gt;/CLAUDE.md</span><span class="w" data-en="Module maps of the large packages (UX | Control Interface, UX | Monitoring, vla_bridge, UX | Nexus Launcher)">Modul-Karten der großen Pakete (UX | Control Interface, UX | Monitoring, vla_bridge, UX | Nexus Launcher)</span></div>
         <div class="tr" style="--d:1"><span class="p" style="--hue: var(--gold)"><svg class="ico"><use href="#i-user"/></svg>.claude/ROLES.md</span><span class="w" data-en="dev_ws part of the role map: skills and agents per role">dev_ws-Teil der Rollenkarte: Skills und Agenten je Rolle</span></div>
@@ -1266,23 +1291,23 @@ python3 tools/claim.py list --fetch</pre>
 <section class="sec" id="zahlen"><span id="belege"></span>
         <header class="sec-head">
           <div><span class="eyebrow" style="--hue: var(--lime)"><span class="n">03</span><span data-en="Figures">Zahlen</span></span><h2 data-en="Figures from git log">Zahlen aus git log</h2></div>
-          <div class="brief"><p data-en="All values straight from &lt;code&gt;git log&lt;/code&gt; on &lt;code&gt;main&lt;/code&gt;, snapshot 10 Oct 2026; inventory (skills, agents, memory) counted on 14 Oct 2026 in both repos. Commits measure activity, not quality.">Alle Werte direkt aus <code>git log</code> auf <code>main</code>, Stichtag 10.10.2026; Inventar (Skills, Agenten, Memory) am 14.10.2026 in beiden Repos gezählt. Commits messen Aktivität, nicht Qualität.</p></div>
+          <div class="brief"><p data-en="All values straight from &lt;code&gt;git log&lt;/code&gt; on &lt;code&gt;main&lt;/code&gt;, snapshot 27 Dec 2026; inventory (skills, agents, memory) counted on 27 Dec 2026 in both repos. Commits measure activity, not quality.">Alle Werte direkt aus <code>git log</code> auf <code>main</code>, Stichtag 27.12.2026; Inventar (Skills, Agenten, Memory) am 27.12.2026 in beiden Repos gezählt. Commits messen Aktivität, nicht Qualität.</p></div>
         </header>
         <div class="ev">
           <div class="kpis kpis-6" aria-label="Kennzahlen" data-en-aria="Key figures">
-            <div class="kpi" style="--hue: var(--accent)"><strong data-num="2988">2988</strong><span data-en="&lt;b&gt;commits&lt;/b&gt; since March"><b>Commits</b> seit März</span></div>
-            <div class="kpi" style="--hue: var(--accent)"><strong data-num="2022">2022</strong><span data-en="&lt;b&gt;commits&lt;/b&gt; in 30 days"><b>Commits</b> in 30 Tagen</span></div>
-            <div class="kpi" style="--hue: var(--teal)"><strong data-num="710">710</strong><span data-en="&lt;b&gt;docs commits&lt;/b&gt; in total"><b>Doku-Commits</b> gesamt</span></div>
-            <div class="kpi" style="--hue: var(--violet)"><strong data-num="54">54</strong><span data-en="&lt;b&gt;skills&lt;/b&gt;: 34 general + 20 dev_ws"><b>Skills</b>: 34 allgemein + 20 dev_ws</span></div>
-            <div class="kpi" style="--hue: var(--indigo)"><strong data-num="17">17</strong><span data-en="&lt;b&gt;agents&lt;/b&gt; for separate jobs"><b>Agenten</b> für Einzelaufträge</span></div>
-            <div class="kpi" style="--hue: var(--orange)"><strong data-num="20">20</strong><span data-en="&lt;b&gt;memory&lt;/b&gt; entries: 12 shared + 8 dev_ws"><b>Memory</b>: 12 gemeinsam + 8 dev_ws</span></div>
+            <div class="kpi" style="--hue: var(--accent)"><strong data-num="5467">5467</strong><span data-en="&lt;b&gt;commits&lt;/b&gt; since March"><b>Commits</b> seit März</span></div>
+            <div class="kpi" style="--hue: var(--accent)"><strong data-num="444">444</strong><span data-en="&lt;b&gt;commits&lt;/b&gt; in 30 days"><b>Commits</b> in 30 Tagen</span></div>
+            <div class="kpi" style="--hue: var(--teal)"><strong data-num="993">993</strong><span data-en="&lt;b&gt;docs commits&lt;/b&gt; in total"><b>Doku-Commits</b> gesamt</span></div>
+            <div class="kpi" style="--hue: var(--violet)"><strong data-num="86">86</strong><span data-en="&lt;b&gt;skills&lt;/b&gt;: 65 general + 21 dev_ws"><b>Skills</b>: 65 allgemein + 21 dev_ws</span></div>
+            <div class="kpi" style="--hue: var(--indigo)"><strong data-num="8">8</strong><span data-en="&lt;b&gt;agents&lt;/b&gt; for separate jobs"><b>Agenten</b> für Einzelaufträge</span></div>
+            <div class="kpi" style="--hue: var(--orange)"><strong data-num="64">64</strong><span data-en="&lt;b&gt;memory&lt;/b&gt; entries: 44 shared + 20 dev_ws"><b>Memory</b>: 44 gemeinsam + 20 dev_ws</span></div>
           </div>
           <div class="gitg charts">
             <div class="panel chart" data-chart>
               <h3 data-en="Commits per month">Commits je Monat</h3>
-              <p class="sub" data-en="2026, all commits on &lt;code&gt;main&lt;/code&gt;; October up to the 10th.">2026, alle Commits auf <code>main</code>; Oktober bis 10.10.</p>
+              <p class="sub" data-en="2026, all commits on &lt;code&gt;main&lt;/code&gt;; December up to the 27th.">2026, alle Commits auf <code>main</code>; Dezember bis 27.12.</p>
               <div class="vbars">
-                <div class="vb-axis" aria-hidden="true"><span>1500</span><span>1000</span><span>500</span></div>
+                <div class="vb-axis" aria-hidden="true"><span>3300</span><span>2200</span><span>1100</span></div>
                 <div class="vb-plot">
                   <div class="vb-grid" aria-hidden="true"><i></i><i></i><i></i></div>
                   <div class="vb-cols">
@@ -1292,38 +1317,41 @@ python3 tools/claim.py list --fetch</pre>
                     <div class="vb" style="--v:350" tabindex="0" aria-label="Juni: 350 Commits" data-en-aria="June: 350 commits"><span class="tt" data-en="June · 350">Juni · 350</span></div>
                     <div class="vb" style="--v:13" tabindex="0" aria-label="Juli: 13 Commits" data-en-aria="July: 13 commits"><span class="tt" data-en="July · 13">Juli · 13</span></div>
                     <div class="vb" style="--v:242" tabindex="0" aria-label="August: 242 Commits" data-en-aria="August: 242 commits"><span class="tt">August · 242</span></div>
-                    <div class="vb" style="--v:708" tabindex="0" aria-label="September: 708 Commits" data-en-aria="September: 708 commits"><span class="lbl">708</span><span class="tt">September · 708</span></div>
-                    <div class="vb" style="--v:1447" tabindex="0" aria-label="Oktober bis 10.: 1447 Commits" data-en-aria="October up to the 10th: 1447 commits"><span class="lbl">1447</span><span class="tt" data-en="1–10 October · 1447">1.–10. Oktober · 1447</span></div>
+                    <div class="vb" style="--v:708" tabindex="0" aria-label="September: 708 Commits" data-en-aria="September: 708 commits"><span class="tt">September · 708</span></div>
+                    <div class="vb" style="--v:3141" tabindex="0" aria-label="Oktober: 3141 Commits" data-en-aria="October: 3141 commits"><span class="lbl">3141</span><span class="tt" data-en="October · 3141">Oktober · 3141</span></div>
+                    <div class="vb" style="--v:383" tabindex="0" aria-label="November: 383 Commits" data-en-aria="November: 383 commits"><span class="tt" data-en="November · 383">November · 383</span></div>
+                    <div class="vb" style="--v:402" tabindex="0" aria-label="1.–27. Dezember: 402 Commits" data-en-aria="1–27 December: 402 commits"><span class="tt" data-en="1–27 December · 402">1.–27. Dezember · 402</span></div>
                   </div>
                 </div>
-                <div class="vb-x" aria-hidden="true"><span data-en="Mar">Mär</span><span>Apr</span><span data-en="May">Mai</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span data-en="Oct*">Okt*</span></div>
+                <div class="vb-x" aria-hidden="true"><span data-en="Mar">Mär</span><span>Apr</span><span data-en="May">Mai</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span data-en="Oct">Okt</span><span>Nov</span><span data-en="Dec*">Dez*</span></div>
               </div>
-              <p class="callout" data-en="&lt;b&gt;Since September&lt;/b&gt; with skills, hooks and agents: 2,022 commits in 30 days. *October: ten days only."><b>Seit September</b> mit Skills, Hooks und Agenten: 2.022 Commits in 30 Tagen. *Oktober: nur zehn Tage.</p>
+              <p class="callout" data-en="&lt;b&gt;Peak in October&lt;/b&gt; with skills, hooks and agents: 3,141 commits in one month. *December: up to the 27th."><b>Spitze im Oktober</b> mit Skills, Hooks und Agenten: 3.141 Commits in einem Monat. *Dezember: bis zum 27.</p>
               <details><summary data-en="As a table">Als Tabelle</summary>
                 <table><thead><tr><th data-en="Month">Monat</th><th class="r">Commits</th></tr></thead><tbody>
                   <tr><td data-en="March">März</td><td class="r">105</td></tr><tr><td>April</td><td class="r">0</td></tr><tr><td data-en="May">Mai</td><td class="r">123</td></tr><tr><td data-en="June">Juni</td><td class="r">350</td></tr>
-                  <tr><td data-en="July">Juli</td><td class="r">13</td></tr><tr><td>August</td><td class="r">242</td></tr><tr><td>September</td><td class="r">708</td></tr><tr><td data-en="October (1–10)">Oktober (1.–10.)</td><td class="r">1447</td></tr>
+                  <tr><td data-en="July">Juli</td><td class="r">13</td></tr><tr><td>August</td><td class="r">242</td></tr><tr><td>September</td><td class="r">708</td></tr><tr><td data-en="October">Oktober</td><td class="r">3141</td></tr><tr><td>November</td><td class="r">383</td></tr><tr><td data-en="December (1–27)">Dezember (1.–27.)</td><td class="r">402</td></tr>
                 </tbody></table>
               </details>
             </div>
             <div class="panel chart" data-chart>
               <h3 data-en="Type of change">Art der Änderung</h3>
-              <p class="sub" data-en="Conventional commit type, all 2,988 commits">Conventional-Commit-Typ, alle 2.988 Commits</p>
-              <div class="hbars" style="--max:770">
-                <div class="hrow"><span>feat</span><span class="htrack"><span class="hb" style="--v:770" tabindex="0" aria-label="feat: 770"><span class="tt" data-en="new feature · 770">neue Funktion · 770</span></span></span><span class="v">770</span></div>
-                <div class="hrow"><span>docs</span><span class="htrack"><span class="hb" style="--v:710" tabindex="0" aria-label="docs: 710"><span class="tt" data-en="docs · 710">Doku · 710</span></span></span><span class="v">710</span></div>
-                <div class="hrow"><span>fix</span><span class="htrack"><span class="hb" style="--v:377" tabindex="0" aria-label="fix: 377"><span class="tt" data-en="bug fix · 377">Fehlerbehebung · 377</span></span></span><span class="v">377</span></div>
-                <div class="hrow"><span>chore</span><span class="htrack"><span class="hb" style="--v:317" tabindex="0" aria-label="chore: 317"><span class="tt" data-en="maintenance · 317">Pflege · 317</span></span></span><span class="v">317</span></div>
-                <div class="hrow"><span>style</span><span class="htrack"><span class="hb" style="--v:246" tabindex="0" aria-label="style: 246"><span class="tt" data-en="styling · 246">Optik · 246</span></span></span><span class="v">246</span></div>
-                <div class="hrow"><span>refactor</span><span class="htrack"><span class="hb" style="--v:52" tabindex="0" aria-label="refactor: 52"><span class="tt" data-en="refactoring · 52">Umbau · 52</span></span></span><span class="v">52</span></div>
+              <p class="sub" data-en="Conventional commit type, all 5,467 commits">Conventional-Commit-Typ, alle 5.467 Commits</p>
+              <div class="hbars" style="--max:1503">
+                <div class="hrow"><span>chore</span><span class="htrack"><span class="hb" style="--v:1503" tabindex="0" aria-label="chore: 1503"><span class="tt" data-en="maintenance · 1503">Pflege · 1503</span></span></span><span class="v">1503</span></div>
+                <div class="hrow"><span>feat</span><span class="htrack"><span class="hb" style="--v:1240" tabindex="0" aria-label="feat: 1240"><span class="tt" data-en="new feature · 1240">neue Funktion · 1240</span></span></span><span class="v">1240</span></div>
+                <div class="hrow"><span>docs</span><span class="htrack"><span class="hb" style="--v:993" tabindex="0" aria-label="docs: 993"><span class="tt" data-en="docs · 993">Doku · 993</span></span></span><span class="v">993</span></div>
+                <div class="hrow"><span>fix</span><span class="htrack"><span class="hb" style="--v:747" tabindex="0" aria-label="fix: 747"><span class="tt" data-en="bug fix · 747">Fehlerbehebung · 747</span></span></span><span class="v">747</span></div>
+                <div class="hrow"><span>style</span><span class="htrack"><span class="hb" style="--v:292" tabindex="0" aria-label="style: 292"><span class="tt" data-en="styling · 292">Optik · 292</span></span></span><span class="v">292</span></div>
+                <div class="hrow"><span>refactor</span><span class="htrack"><span class="hb" style="--v:77" tabindex="0" aria-label="refactor: 77"><span class="tt" data-en="refactoring · 77">Umbau · 77</span></span></span><span class="v">77</span></div>
               </div>
-              <p class="callout" data-en="&lt;b&gt;docs ≈ feat:&lt;/b&gt; nearly every new feature gets a docs commit; tests and review provide the quality evidence."><b>docs ≈ feat:</b> auf fast jede neue Funktion kommt ein Doku-Commit; Tests und Review liefern den Qualitätsbeleg.</p>
+              <p class="callout" data-en="&lt;b&gt;chore first:&lt;/b&gt; in October claims and handoffs were commits of their own; today claims live in separate Git refs."><b>chore vorn:</b> im Oktober waren Claims und Übergaben eigene Commits; heute liegen Claims in eigenen Git-Refs.</p>
               <h3 data-en="Most frequent areas">Häufigste Bereiche</h3>
-              <div class="hbars" style="--max:491">
-                <div class="hrow"><span>agent*</span><span class="htrack"><span class="hb" style="--v:491" tabindex="0" aria-label="agent: 491"><span class="tt" data-en="workflow itself · 491">Workflow selbst · 491</span></span></span><span class="v">491</span></div>
-                <div class="hrow"><span>ui</span><span class="htrack"><span class="hb" style="--v:325" tabindex="0" aria-label="ui: 325"><span class="tt">UX | Control Interface · 325</span></span></span><span class="v">325</span></div>
-                <div class="hrow"><span>nexus</span><span class="htrack"><span class="hb" style="--v:179" tabindex="0" aria-label="nexus: 179"><span class="tt">UX | Nexus Launcher · 179</span></span></span><span class="v">179</span></div>
-                <div class="hrow"><span>vla</span><span class="htrack"><span class="hb" style="--v:60" tabindex="0" aria-label="vla: 60"><span class="tt">vla_bridge · 60</span></span></span><span class="v">60</span></div>
+              <div class="hbars" style="--max:1170">
+                <div class="hrow"><span>agent*</span><span class="htrack"><span class="hb" style="--v:1170" tabindex="0" aria-label="agent*: 1170"><span class="tt" data-en="workflow itself · 1170">Workflow selbst · 1170</span></span></span><span class="v">1170</span></div>
+                <div class="hrow"><span>claims</span><span class="htrack"><span class="hb" style="--v:769" tabindex="0" aria-label="claims: 769"><span class="tt" data-en="file claims · 769">Datei-Reservierungen · 769</span></span></span><span class="v">769</span></div>
+                <div class="hrow"><span>ui</span><span class="htrack"><span class="hb" style="--v:523" tabindex="0" aria-label="ui: 523"><span class="tt" data-en="UX | Control Interface · 523">UX | Control Interface · 523</span></span></span><span class="v">523</span></div>
+                <div class="hrow"><span>nexus</span><span class="htrack"><span class="hb" style="--v:294" tabindex="0" aria-label="nexus: 294"><span class="tt" data-en="UX | Nexus Launcher · 294">UX | Nexus Launcher · 294</span></span></span><span class="v">294</span></div>
+                <div class="hrow"><span>vla</span><span class="htrack"><span class="hb" style="--v:122" tabindex="0" aria-label="vla: 122"><span class="tt" data-en="vla_bridge · 122">vla_bridge · 122</span></span></span><span class="v">122</span></div>
               </div>
               <p class="callout" data-en="&lt;b&gt;agent*&lt;/b&gt; = agent + agents + claude: work on the workflow itself (skills, hooks, agents) is the largest area."><b>agent*</b> = agent + agents + claude: Arbeit am Workflow selbst (Skills, Hooks, Agenten) ist der größte Bereich.</p>
             </div>
@@ -1364,7 +1392,7 @@ python3 tools/claim.py list --fetch</pre>
   </div>
 </main>
 
-<footer><div class="wrap"><a class="qr-foot" href="https://lu4k87.github.io/" target="_blank" rel="noopener"><span class="qr-code"><svg role="img" aria-label="QR-Code: Projektübersicht öffnen" data-en-aria="QR code: open the project overview"><use href="#qr-docs"/></svg></span><span class="qr-txt"><b data-en="Open page">Seite öffnen</b><small>lu4k87.github.io</small></span></a><span data-en="Updated 12 Oct 2026 · sources: RULES.md, AGENTS.md, .claude/README.md, hooks, git log">Stand 12.10.2026 · Quellen: RULES.md, AGENTS.md, .claude/README.md, Hooks, git log</span><span><a class="foot-link" href="https://lu4k87.github.io/" data-en="All projects">Alle Projekte</a> · ai_dev_workflow_global · docs/ai_dev_workflow_reference.html</span></div></footer>
+<footer><div class="wrap"><a class="qr-foot" href="https://lu4k87.github.io/" target="_blank" rel="noopener"><span class="qr-code"><svg role="img" aria-label="QR-Code: Projektübersicht öffnen" data-en-aria="QR code: open the project overview"><use href="#qr-docs"/></svg></span><span class="qr-txt"><b data-en="Open page">Seite öffnen</b><small>lu4k87.github.io</small></span></a><span data-en="Updated 27 Dec 2026 · sources: RULES.md, AGENTS.md, .claude/README.md, hooks, git log">Stand 27.12.2026 · Quellen: RULES.md, AGENTS.md, .claude/README.md, Hooks, git log</span><span><a class="foot-link" href="https://lu4k87.github.io/" data-en="All projects">Alle Projekte</a> · ai_dev_workflow_global · docs/ai_dev_workflow_reference.html</span></div></footer>
 
 <script src="js/scroll_flow.js"></script>
 <script src="js/landing.js"></script>

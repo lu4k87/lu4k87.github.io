@@ -24,7 +24,7 @@ const FLOW = {
     orepo: ["ablage", "github", "Online-Repo", "GitHub", "Online repo", "GitHub"],
     grepo: ["ablage", "box", "Globales Repo", "ai_dev_workflow_global – für alle Projekte", "Global repo", "ai_dev_workflow_global – for all projects"],
     prepo: ["ablage", "folders", "Projekt-Repos", "dev_ws · __project_*", "Project repos", "dev_ws · __project_*"],
-    rechner: ["ablage", "laptop", "Andere Rechner", "Labor · Home-PC · Laptop", "Other computers", "Lab · home PC · laptop"],
+    rechner: ["ablage", "laptop", "Andere Rechner", "Labor · Home-PC · Laptop · Mac", "Other computers", "Lab · home PC · laptop · Mac"],
     seite: ["ablage", "globe", "Webseite", "lu4k87.github.io", "Website", "lu4k87.github.io"]
   },
   roles: {
@@ -51,7 +51,7 @@ const FLOW = {
         ["chat", "Organizer: Aufwand, Fachrolle, Prüfstufe", "Organizer plant", "organizer: effort, specialist role, check level", "Organizer plans"],
         ["skills", "Finder-Tabelle → Skill zum Thema", "Finder → Skill", "finder table → skill for the topic", "finder → skill"],
         ["hooks", "chat_length_hint erinnert an Skills", "chat_length_hint", "chat_length_hint suggests skills", "chat_length_hint"],
-        ["agenten", "ws-explorer für breite Suche", "ws-explorer", "ws-explorer for broad searches", "ws-explorer"],
+        ["agenten", "code-explorer für breite Suche", "code-explorer", "code-explorer for broad searches", "code-explorer"],
         ["aufgaben", "TODOS.md – nur Status ändern", "TODOS-Status", "TODOS.md – change status only", "TODOS status"],
         ["tools", "Vorschau mit build.py", "build.py", "preview with build.py", "build.py"],
         ["dateien", "Vorschau-Seite in der Schatzkammer", "Vorschau", "preview page in the treasury", "preview"],
@@ -64,7 +64,6 @@ const FLOW = {
         ["skills", "Skill zum Thema, root-cause bei Bugs", "Skill zum Thema", "skill for the topic, root-cause for bugs", "topic skill"],
         ["claims", "todo_claim_hook trägt jede Datei ein", "Datei eintragen", "todo_claim_hook registers every file", "register file"],
         ["orepo", "Claim als Git-Ref sofort gepusht", "Claim-Ref", "claim pushed as Git ref at once", "claim ref"],
-        ["agenten", "ws-worker für klar umrissene Änderungen", "ws-worker", "ws-worker for well-defined changes", "ws-worker"],
         ["hooks", "pre_tool_guard + post_edit_check", "Guard, Edit-Check", "pre_tool_guard + post_edit_check", "guard, edit check"],
         ["dateien", "Code, Doku, UI – nur eigene Dateien", "Dateien ändern", "code, docs, UI – own files only", "change files"]
       ] },
@@ -74,7 +73,7 @@ const FLOW = {
         ["chat", "Prüfer: Definition of Done nach Prüfstufe", "Prüfer", "reviewer: definition of done by check level", "Reviewer"],
         ["skills", "test-isolated", "test-isolated", "test-isolated", "test-isolated"],
         ["tools", "ui_new_code_checker.py, pytest", "Checker, pytest", "ui_new_code_checker.py, pytest", "checker, pytest"],
-        ["agenten", "test-runner · ui-verifier · safety-reviewer (Projekte: web-test-runner · web-ui-verifier · security-reviewer)", "test-runner …", "test-runner · ui-verifier · safety-reviewer (projects: web-test-runner · web-ui-verifier · security-reviewer)", "test-runner …"],
+        ["agenten", "test-runner · ui-verifier · safety-reviewer · security-reviewer", "test-runner …", "test-runner · ui-verifier · safety-reviewer · security-reviewer", "test-runner …"],
         ["dateien", "Tests und Screenshots auf diesem Stand", "Tests, Bilder", "tests and screenshots on this state", "tests, images"],
         ["hooks", "pre-commit: Tests, Begriffe, Format", "pre-commit", "pre-commit: tests, terms, format", "pre-commit"]
       ] },

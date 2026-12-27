@@ -460,6 +460,7 @@ footer .wrap { display: grid; gap: 8px; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+/* data-audit-ignore: .ghost = Deko-Schrift hinter dem Kopf, #scrub = unsichtbarer Regler genau ueber den Segmenten (beides gewollt) */
 </style>
 </head>
 <body>
@@ -511,7 +512,7 @@ footer .wrap { display: grid; gap: 8px; }
 <main id="top">
 
 <section class="hero" aria-labelledby="hero-h">
-  <div class="hero-bg"></div><div class="hero-glow" id="hero-glow"></div><div class="ghost" aria-hidden="true">Satz → Push</div>
+  <div class="hero-bg"></div><div class="hero-glow" id="hero-glow"></div><div class="ghost" data-audit-ignore aria-hidden="true">Satz → Push</div>
   <div class="wrap">
     <p class="kicker">AI Dev Workflow · an einem Beispiel erklärt</p>
     <h1 id="hero-h">Ein Satz rein. <span>Geprüfter Code raus.</span></h1>
@@ -575,18 +576,18 @@ footer .wrap { display: grid; gap: 8px; }
       </ol>
       <div class="pl-body">
         <div class="pl-chat" aria-label="Chat-Verlauf">
-          <p class="pl-chat-h"><span class="dot"></span>[Claude] dev-ws-c3 · [Doku] Hell/Dunkel</p>
+          <p class="pl-chat-h"><span class="dot"></span>[Claude] dev-ws-c31 · [Doku] Hell/Dunkel</p>
           <ol class="msgs" id="msgs">
             <li class="msg me" data-at="0.4" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-user"/></svg></span><span class="who">Du</span><span class="tx">[Doku] Die Projektseite braucht einen Schalter für hell und dunkel.</span></li>
             <li class="msg hook good" data-at="2.6" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-shield"/></svg></span><span class="who">Hook · Pull</span><span class="tx">global a31a16e · dev_ws b0ca67b → ✅ aktuell</span></li>
-            <li class="msg hook" data-at="4.4" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-shield"/></svg></span><span class="who">Hook · Lagebild</span><span class="tx">dev-ws-7a hält docs/css/layout.css · sonst alles frei</span></li>
+            <li class="msg hook" data-at="4.4" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-shield"/></svg></span><span class="who">Hook · Lagebild</span><span class="tx">dev-ws-a72 hält docs/css/layout.css · sonst alles frei</span></li>
             <li class="msg ai" data-at="7.8" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-chat"/></svg></span><span class="who">Chat · Organizer</span><span class="tx">Neues UI-Element, mehrere Dateien → Prüfstufe 2. Erst Vorschau, dann Code.</span></li>
             <li class="msg ai" data-at="11.8" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-chat"/></svg></span><span class="who">Chat · Organizer</span><span class="tx">Lade nur die Skills docs-layout und preview.</span></li>
             <li class="msg ai" data-at="15.0" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-chat"/></svg></span><span class="who">Chat · Designer</span><span class="tx">Vorschau fertig: Toggle:A Schiebeschalter · Toggle:B Symbol · Toggle:C Auswahl.</span></li>
             <li class="msg me" data-at="19.6" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-user"/></svg></span><span class="who">Du · per Vorschau</span><span class="tx">An Chat senden: Toggle:A</span></li>
             <li class="msg ai" data-at="20.8" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-chat"/></svg></span><span class="who">Chat · Designer</span><span class="tx">❓ F1 Auch auf den anderen Projektseiten?</span></li>
             <li class="msg me" data-at="21.8" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-user"/></svg></span><span class="who">Du · Dialog</span><span class="tx">F1 → Später, in die TODOs</span></li>
-            <li class="msg ai" data-at="24.0" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-chat"/></svg></span><span class="who">Chat · Organizer</span><span class="tx">Plan: 3 Dateien. layout.css bleibt bei dev-ws-7a.</span></li>
+            <li class="msg ai" data-at="24.0" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-chat"/></svg></span><span class="who">Chat · Organizer</span><span class="tx">Plan: 3 Dateien. layout.css bleibt bei dev-ws-a72.</span></li>
             <li class="msg hook good" data-at="27.2" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-shield"/></svg></span><span class="who">Hook · Claim</span><span class="tx">angelegt · 3 Dateien eingetragen → ✅</span></li>
             <li class="msg ai" data-at="30.6" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-chat"/></svg></span><span class="who">Chat · Entwickler</span><span class="tx">Baue Schalter, Farben und Skript.</span></li>
             <li class="msg hook warn" data-at="33.0" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-shield"/></svg></span><span class="who">Hook · post_edit_check</span><span class="tx">⚠️ graue Schrift (#999) → Token --fg-2</span></li>
@@ -594,7 +595,7 @@ footer .wrap { display: grid; gap: 8px; }
             <li class="msg agent" data-at="39.6" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-bot"/></svg></span><span class="who">Agent · test-runner</span><span class="tx">Starte Kontrast- und Bildprüfung (Stufe 2)</span></li>
             <li class="msg agent bad" data-at="41.4" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-bot"/></svg></span><span class="who">Agent · test-runner</span><span class="tx">❌ 11/12 · Links im Dunkelmodus zu blass</span></li>
             <li class="msg ai" data-at="42.8" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-chat"/></svg></span><span class="who">Chat · Prüfer</span><span class="tx">Ursache: Linkfarbe nur für hell gesetzt → Token für dunkel + Test.</span></li>
-            <li class="msg agent good" data-at="45.0" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-bot"/></svg></span><span class="who">Agent · test-runner</span><span class="tx">✅ 12/12 · hell + dunkel · 1280 + 360 px</span></li>
+            <li class="msg agent good" data-at="45.0" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-bot"/></svg></span><span class="who">Agent · test-runner</span><span class="tx">✅ 12/12 · hell + dunkel · 1440 + 768 + 360 px</span></li>
             <li class="msg ai" data-at="48.4" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-chat"/></svg></span><span class="who">Chat · Synchronizer</span><span class="tx">Nur eigene Dateien vorgemerkt: 3 von 3.</span></li>
             <li class="msg hook good" data-at="50.4" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-shield"/></svg></span><span class="who">Hook · pre-commit</span><span class="tx">4 Prüfungen grün ✅</span></li>
             <li class="msg hook good" data-at="52.4" data-fx="msg"><span class="av"><svg class="ic"><use href="#i-git"/></svg></span><span class="who">Sync · Push</span><span class="tx">origin main 4f2c9e1 ✅ · Claim gelöscht</span></li>
@@ -618,7 +619,7 @@ footer .wrap { display: grid; gap: 8px; }
             </div>
             <div class="box" data-at="3.6"><p class="lbl"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>Lagebild · laufende Chats</p>
               <ul class="rows">
-                <li data-at="4.0"><code class="cid">dev-ws-7a</code><span>[Doku] Abstände Startseite</span><span class="chip warn"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>hält docs/css/layout.css</span></li>
+                <li data-at="4.0"><code class="cid">dev-ws-a72</code><span>[Doku] Abstände Startseite</span><span class="chip warn"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>hält docs/css/layout.css</span></li>
                 <li data-at="4.4"><code class="cid">codex-20da01</code><span>[Agency] Startseite</span><span class="chip">anderes Repo</span></li>
                 <li class="ok" data-at="5.0"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Keine Claims auf den Dateien dieses Auftrags</li>
               </ul></div>
@@ -640,7 +641,7 @@ footer .wrap { display: grid; gap: 8px; }
               <ul class="skills">
                 <li>root-cause</li><li>ros-debug</li><li>docs</li><li data-at="11.4" data-fx="cls">docs-layout</li><li>text-format</li><li>vla-motion</li><li>build-pkg</li><li data-at="11.9" data-fx="cls">preview</li><li>test-isolated</li><li>gsap</li><li>flow-graph</li><li>threejs</li><li>research</li><li>scrum</li><li>commit</li><li>blender</li><li>cad-print</li><li>humanizer</li>
               </ul>
-              <p class="st ok" data-at="12.4" data-fx="pop"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>2 von 68 Skills: „Projektseite“ → docs-layout · „neues Element“ → preview</p></div>
+              <p class="st ok" data-at="12.4" data-fx="pop"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>2 von 86 Skills: „Projektseite“ → docs-layout · „neues Element“ → preview</p></div>
             <p class="why" data-at="7.6"><b>Warum so?</b> Jeder geladene Skill füllt den Kontext – und Kontext kostet Zeit und Geld. Darum lädt der Chat nur, was die Anfrage berührt. Die Prüfstufe bestimmt, wie tief später geprüft wird.</p>
           </section>
 
@@ -667,7 +668,7 @@ footer .wrap { display: grid; gap: 8px; }
                 <li data-at="24.2"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><code>docs/project_docs.html</code><span class="d">Schalter in den Kopf</span><span class="chip">geändert</span><svg class="ic lk" data-at="27.4" data-fx="pop" aria-hidden="true"><use href="#i-lock"/></svg></li>
                 <li data-at="24.6"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><code>docs/css/theme.css</code><span class="d">Farben für dunkel</span><span class="chip">geändert</span><svg class="ic lk" data-at="27.6" data-fx="pop" aria-hidden="true"><use href="#i-lock"/></svg></li>
                 <li data-at="25.0"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><code>docs/js/theme.js</code><span class="d">Schalter, Wahl merken</span><span class="chip ok">neu</span><svg class="ic lk" data-at="27.8" data-fx="pop" aria-hidden="true"><use href="#i-lock"/></svg></li>
-                <li class="foreign" data-at="25.6"><svg class="ic warn" aria-hidden="true"><use href="#i-lock"/></svg><code>docs/css/layout.css</code><span class="d">gehört dev-ws-7a – nicht anfassen</span><span class="chip warn">fremd</span><span></span></li>
+                <li class="foreign" data-at="25.6"><svg class="ic warn" aria-hidden="true"><use href="#i-lock"/></svg><code>docs/css/layout.css</code><span class="d">gehört dev-ws-a72 – nicht anfassen</span><span class="chip warn">fremd</span><span></span></li>
               </ul></div>
             <div class="box claim" data-at="26.8"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><div><p class="lbl">Claim · eigener Git-Ref</p><code>refs/claims/labor-c3a41f9e</code><p>3 Dateien eingetragen · sichtbar für alle Chats und Rechner</p></div></div>
             <p class="why" data-at="24.1"><b>Warum so?</b> Zwei Chats an derselben Datei überschreiben sich. Der Claim zeigt, wer woran arbeitet; fremde Dateien fasst der Chat nicht an, sondern stimmt sich ab.</p>
@@ -700,7 +701,7 @@ footer .wrap { display: grid; gap: 8px; }
             <div class="box" data-at="39.7">
               <div class="trow"><code>Kontrast (WCAG)</code><span class="trk"><i class="bar" data-at="40.0" data-d="1.3" data-out="43.6" data-fx="bar"></i><i class="bar re" data-at="43.8" data-d="1" data-fx="bar"></i></span><span class="stack"><span class="chip bad" data-at="41.3" data-out="43.6" data-fx="pop"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>11/12</span><span class="chip ok" data-at="44.9" data-fx="pop"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>12/12</span></span></div>
               <div class="stack cause"><p class="bad" data-at="41.6" data-out="43.5">Links im Dunkelmodus: 3,1 : 1 statt mindestens 4,5 : 1</p><p data-at="43.7">Ursache: Linkfarbe nur für hell gesetzt → Token für dunkel ergänzt, Test dazu</p></div>
-              <div class="trow"><code>Screenshots</code><span class="shots"><span class="shot" data-at="45.2" data-fx="pop"><i class="scr"></i>hell 1280</span><span class="shot" data-at="45.4" data-fx="pop"><i class="scr dk"></i>dunkel 1280</span><span class="shot" data-at="45.6" data-fx="pop"><i class="scr nar"></i>hell 360</span><span class="shot" data-at="45.8" data-fx="pop"><i class="scr dk nar"></i>dunkel 360</span></span><span class="chip ok" data-at="46.0" data-fx="pop"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>4/4</span></div>
+              <div class="trow"><code>Screenshots</code><span class="shots"><span class="shot" data-at="45.2" data-fx="pop"><i class="scr"></i>hell 1440</span><span class="shot" data-at="45.4" data-fx="pop"><i class="scr dk"></i>dunkel 1440</span><span class="shot" data-at="45.6" data-fx="pop"><i class="scr nar"></i>hell 360</span><span class="shot" data-at="45.8" data-fx="pop"><i class="scr dk nar"></i>dunkel 360</span></span><span class="chip ok" data-at="46.0" data-fx="pop"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>4/4</span></div>
               <div class="trow"><code>check_showcase</code><span></span><span class="chip ok" data-at="46.2" data-fx="pop"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>DE + EN</span></div>
             </div>
             <p class="stamp" data-at="46.6" data-fx="pop"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Beleg nach der letzten Änderung</p>
@@ -729,7 +730,7 @@ footer .wrap { display: grid; gap: 8px; }
               <li data-at="51.3"><span class="p">$</span> git commit -m "feat(docs): light/dark toggle on project page"</li>
               <li data-at="52.2"><span class="p">$</span> git push <span class="g">→ origin main 4f2c9e1</span></li>
             </ul>
-            <p class="why" data-at="48.6"><b>Warum so?</b> Das Datei-Register kennt jede Datei – fremde Änderungen landen nie im eigenen Commit. Ohne <code>--force</code> bleibt Git die eine Quelle für Laptop, Labor und Home-PC.</p>
+            <p class="why" data-at="48.6"><b>Warum so?</b> Das Datei-Register kennt jede Datei – fremde Änderungen landen nie im eigenen Commit. Ohne <code>--force</code> bleibt Git die eine Quelle für Laptop, Mac, Labor und Home-PC.</p>
           </section>
 
           
@@ -741,7 +742,7 @@ footer .wrap { display: grid; gap: 8px; }
               <p class="l" data-at="56.6"><b>Ablauf:</b> [SYNC] Pull b0ca67b ✅ ── [GUARD] Claim ✅ ── [VERIFY] pre-commit ✅ ── [PUSH] origin 4f2c9e1 🚀</p>
               <h4 data-at="57.0">🟩 [Synchronizer] · 🏁 AUFGABE ERLEDIGT ✅</h4>
               <p class="l" data-at="57.15">· Chat jetzt schließen ✖️</p>
-              <p class="cid2" data-at="57.3">([Claude] dev-ws-c3 · gepusht 4f2c9e1)</p>
+              <p class="cid2" data-at="57.3">([Claude] dev-ws-c31 · gepusht 4f2c9e1)</p>
             </div>
             <div class="learn">
               <div class="ln" data-at="58.6"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span>Du: „Symbole bitte immer mit Text“</span></div>
@@ -761,7 +762,7 @@ footer .wrap { display: grid; gap: 8px; }
           <button type="button" id="pl-pp" class="pp" aria-label="Abspielen"><svg class="ic fill" aria-hidden="true"><use href="#i-play"/></svg></button>
           <button type="button" id="pl-next" aria-label="Nächste Szene"><svg class="ic fill" aria-hidden="true"><use href="#i-next"/></svg></button>
         </div>
-        <div class="tl"><div class="segs" id="segs" aria-hidden="true"></div><input class="scrub" id="scrub" type="range" min="0" max="64" step="0.1" value="0" aria-label="Zeit im Ablauf"></div>
+        <div class="tl"><div class="segs" id="segs" aria-hidden="true"></div><input data-audit-ignore class="scrub" id="scrub" type="range" min="0" max="64" step="0.1" value="0" aria-label="Zeit im Ablauf"></div>
         <span class="time" id="pl-time" aria-hidden="true">0:00 / 1:04</span>
         <button type="button" class="speed" id="pl-speed">Tempo: normal</button>
       </div>
@@ -823,7 +824,7 @@ footer .wrap { display: grid; gap: 8px; }
       <div class="dcard"><h3>Welche Prüfstufe?</h3><p>Die Prüftiefe folgt aus der Art der Änderung – im Zweifel eine Stufe höher.</p>
         <figure id="md-level"><ol class="md-fallback"><li>Roboter oder Sicherheit → Stufe 3 · neues Element oder Umbau → Stufe 2 · bestehendes Element → Stufe 1 · sonst Stufe 0</li></ol><figcaption>Das Beispiel landet in Stufe 2: neues Element, mehrere Dateien.</figcaption></figure></div>
       <div class="dcard"><h3>Zwei Chats, eine Datei</h3><p>Was wäre, wenn der Schalter doch <code>layout.css</code> bräuchte?</p>
-        <figure id="md-peer"><ol class="md-fallback"><li>Register warnt → SendMessage an dev-ws-7a → der pusht → Pull → erst dann ändern</li></ol><figcaption>Abstimmen statt überschreiben: Register, SendMessage, Fast-Forward.</figcaption></figure></div>
+        <figure id="md-peer"><ol class="md-fallback"><li>Register warnt → SendMessage an dev-ws-a72 → der pusht → Pull → erst dann ändern</li></ol><figcaption>Abstimmen statt überschreiben: Register, SendMessage, Fast-Forward.</figcaption></figure></div>
       <div class="dcard"><h3>Aus Korrektur wird Regel</h3><p>Wie der Workflow lernt – ohne dass du dich wiederholst.</p>
         <figure id="md-learn"><ol class="md-fallback"><li>Du korrigierst → Memory-Datei → Commit + Push → nächster Chat lädt → wiederkehrend: Regel oder Skill</li></ol><figcaption>Memory, Regeln und Skills sind Dateien im Git – für Claude, Codex und Gemini gleich.</figcaption></figure></div>
     </div>
@@ -860,7 +861,7 @@ footer .wrap { display: grid; gap: 8px; }
 <footer>
   <div class="wrap">
     <p>Quellen: <code>rules/RULES.md</code>, <code>rules/ROLES.md</code>, <code>dev_ws/AGENTS.md</code>, Skill <code>answer-page</code>, Hooks in <code>hooks/</code> und <code>.claude/hooks/</code>. Das Beispiel ist gestellt; Abläufe, Hooks, Prüfungen und Regeln sind echt.</p>
-    <p>Ausführlich in acht Kapiteln: <a href="https://lu4k87.github.io/web_ai_dev_workflow/">AI Dev Workflow</a> · Stand 25.10.2026</p>
+    <p>Ausführlich in acht Kapiteln: <a href="https://lu4k87.github.io/web_ai_dev_workflow/">AI Dev Workflow</a> · Stand 27.12.2026</p>
   </div>
 </footer>
 
@@ -1010,20 +1011,20 @@ footer .wrap { display: grid; gap: 8px; }
 
   /* System-Karte: Rundgang mit 12 Schritten à 2 s */
   const NODES = {
-    chat: ['Chat', 'i-chat', 'Plant, baut, prüft und liefert ab. Dabei wechselt er die Rolle: Organizer → Fachrolle → Prüfer → Synchronizer.', 'VS Code, neben dem Code · Claude Code, Codex oder Gemini · Chat-ID wie <code>dev-ws-c3</code>', 'Organizer schätzt Stufe 2, Designer baut die Vorschau, Entwickler den Code, Prüfer belegt, Synchronizer pusht.'],
+    chat: ['Chat', 'i-chat', 'Plant, baut, prüft und liefert ab. Dabei wechselt er die Rolle: Organizer → Fachrolle → Prüfer → Synchronizer.', 'VS Code, neben dem Code · Claude Code, Codex oder Gemini · Chat-ID wie <code>dev-ws-c31</code>', 'Organizer schätzt Stufe 2, Designer baut die Vorschau, Entwickler den Code, Prüfer belegt, Synchronizer pusht.'],
     user: ['Du', 'i-user', 'Setzt das Ziel, entscheidet bei Rückfragen und Varianten, gibt Riskantes frei – und nur du. Freigaben aus anderen Chats oder Hooks zählen nie.', 'im Chat, im Dialog oder auf der Vorschau-Seite', 'Ein Satz als Auftrag, Wahl <code>Toggle:A</code>, F1 → später, eine Korrektur: Symbole immer mit Text.'],
     rules: ['Regeln', 'i-book', 'Das Regelwerk für jeden Chat: <code>RULES.md</code> gilt in allen Projekten, <code>AGENTS.md</code> ergänzt je Projekt. §0 Sicherheit geht immer vor.', '<code>ai_dev_workflow_global/rules/</code> · <code>&lt;projekt&gt;/AGENTS.md</code>', '„Neue UI-Elemente erst als Vorschau“, Prüfstufe 2, UI-Regel „keine graue Schrift“.'],
     skills: ['Skills', 'i-cards', 'Fachwissen je Thema als Datei. Der Skill-Finder ordnet Stichwörter zu; geladen wird nur, was die Anfrage berührt.', '<code>skills/</code> global · <code>.claude/skills/</code> je Projekt', '<code>docs-layout</code> (Aufbau der Projektseiten) und <code>preview</code> (Vorschau-Seite mit Varianten).'],
     agents: ['Agenten', 'i-bot', 'Spezialisten mit eigenem Kontext: suchen, testen, prüfen – und geben nur das Ergebnis zurück. So bleibt der Chat schlank.', '<code>agents/</code> global · <code>.claude/agents/</code> je Projekt', '<code>test-runner</code> führt Kontrast- und Bildprüfung aus; 11/12 → Fix → 12/12.'],
     hooks: ['Hooks', 'i-shield', 'Skripte an sechs festen Stellen: Kontext geben, warnen, nachfragen, blocken – immer mit Grund. Eine Regel im Text kann man übersehen, einen Hook nicht.', '<code>hooks/</code> · <code>.claude/hooks/</code> · <code>settings.json</code>', 'Pull vor der Anfrage, Datei-Prüfung vor dem Edit, Befund „graue Schrift“ danach, pre-commit, Formprüfung der Antwort.'],
     memory: ['Memory', 'i-db', 'Gedächtnis über Chats hinweg: eine Datei je Erkenntnis, Index in <code>MEMORY.md</code>. Wiederkehrendes wird zur Regel.', '<code>&lt;projekt&gt;/.claude/memory/</code> · <code>ai_dev_workflow_global/memory/</code>', '„Symbole immer mit Text“ – ab jetzt weiß das jeder Chat.'],
-    git: ['Git', 'i-git', 'Die einzige Quelle über alle Rechner: Code, Regeln, Memory, Übergaben. Holen nur per Fast-Forward, nie <code>--force</code>.', '<code>origin</code> · Laptop · Labor · Home-PC', 'Pull <code>b0ca67b</code> vor dem Start, Push <code>4f2c9e1</code> am Ende, der Claim ist ein Git-Ref.'],
-    peers: ['Andere Chats', 'i-users', 'Laufen parallel – auch in Codex und Gemini. Datei-Register, Claims, SendMessage und Übergaben halten sie auseinander.', 'Lagebild beim Start · <code>refs/claims/*</code> · Datei-Register je Repo', '<code>dev-ws-7a</code> hält <code>docs/css/layout.css</code> – der Chat lässt die Datei in Ruhe.'],
+    git: ['Git', 'i-git', 'Die einzige Quelle über alle Rechner: Code, Regeln, Memory, Übergaben. Holen nur per Fast-Forward, nie <code>--force</code>.', '<code>origin</code> · Laptop · Mac · Labor · Home-PC', 'Pull <code>b0ca67b</code> vor dem Start, Push <code>4f2c9e1</code> am Ende, der Claim ist ein Git-Ref.'],
+    peers: ['Andere Chats', 'i-users', 'Laufen parallel – auch in Codex und Gemini. Datei-Register, Claims, SendMessage und Übergaben halten sie auseinander.', 'Lagebild beim Start · <code>refs/claims/*</code> · Datei-Register je Repo', '<code>dev-ws-a72</code> hält <code>docs/css/layout.css</code> – der Chat lässt die Datei in Ruhe.'],
   };
   const TOUR = [
     ['user', 'chat', 'Du gibst den Auftrag: Hell/Dunkel-Schalter für die Projektseite.'],
     ['hooks', 'chat', 'Ein Hook holt den neuesten Stand und zeigt das Lagebild.'],
-    ['peers', 'chat', 'dev-ws-7a hält layout.css – der Chat plant drumherum.'],
+    ['peers', 'chat', 'dev-ws-a72 hält layout.css – der Chat plant drumherum.'],
     ['rules', 'chat', 'Die Regeln sagen: neues Element → Stufe 2, erst Vorschau.'],
     ['skills', 'chat', 'Nur die Skills docs-layout und preview werden geladen.'],
     ['chat', 'user', 'Vorschau mit drei Varianten und Rückfrage F1 an dich.'],
@@ -1151,9 +1152,9 @@ footer .wrap { display: grid; gap: 8px; }
         { label: 'Tippfehler in der Doku', hue: 'green', via: ['q', 'd1', 'd2', 'd3', 's0'] },
         { label: 'Änderung am Motion Handler', hue: 'gold', via: ['q', 'd1', 's3'] }] }, { lang: 'de' });
     MD.create($('#md-peer'), { type: 'sequence', title: 'Zwei Chats, eine Datei', runLabel: 'Abstimmung', hue: 'violet',
-      actors: [{ id: 'c3', label: 'dev-ws-c3', short: 'c3', sub: 'Schalter' }, { id: 'reg', label: 'Register', sub: 'Datei-Register' },
-        { id: 'c7', label: 'dev-ws-7a', short: '7a', sub: 'Abstände' }, { id: 'git', label: 'Git', sub: 'origin' }],
-      messages: [{ from: 'c3', to: 'reg', label: 'Edit layout.css?' }, { from: 'reg', to: 'c3', label: '⚠ gehört dev-ws-7a', kind: 'reply' },
+      actors: [{ id: 'c3', label: 'dev-ws-c31', short: 'c31', sub: 'Schalter' }, { id: 'reg', label: 'Register', sub: 'Datei-Register' },
+        { id: 'c7', label: 'dev-ws-a72', short: 'a72', sub: 'Abstände' }, { id: 'git', label: 'Git', sub: 'origin' }],
+      messages: [{ from: 'c3', to: 'reg', label: 'Edit layout.css?' }, { from: 'reg', to: 'c3', label: '⚠ gehört dev-ws-a72', kind: 'reply' },
         { from: 'c3', to: 'c7', label: 'SendMessage: fertig?' }, { from: 'c7', to: 'git', label: 'Commit + Push' },
         { from: 'c7', to: 'c3', label: 'gepusht – frei', kind: 'reply' }, { from: 'git', to: 'c3', label: 'Pull, Fast-Forward', kind: 'reply' },
         { from: 'c3', to: 'reg', label: 'eintragen, ändern' }] }, { lang: 'de' });
