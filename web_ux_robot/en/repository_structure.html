@@ -74,7 +74,7 @@ summary:hover { background: var(--hauch); }
 <span class="anker" id="️-repository-structure"></span><span class="anker" id="top"></span><section class="ab" id="9-️-repository-structure"><h2 data-ico="stapel">Repository Structure</h2>
 <pre tabindex="0"><code>dev_ws/
 ├── .claude/                                                               # Claude Code helpers only (not needed to run the robot)
-│   ├── agents/                                                            # Project agents: ws-explorer, test-runner, ui-verifier, safety-reviewer, robustness-reviewer, showcase-reviewer, docs-auditor, coherence-reviewer, stack-diagnoser, teamwork-optimizer, ws-worker
+│   ├── agents/                                                            # Project agent docs-auditor (all others are global)
 │   ├── hooks/                                                             # Checks before a command and after each edit
 │   ├── memory/                                                            # Shared Claude memory (in Git, linked by tools/ws_sync.sh; global tooling: ~/mk_dev/ai_dev_workflow_global)
 │   ├── mods/                                                              # Claude Code mods: ros-safety-status (Robot | Digital Twin / Robot | Hardware status line)

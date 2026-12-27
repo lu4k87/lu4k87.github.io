@@ -74,7 +74,7 @@ summary:hover { background: var(--hauch); }
 <span class="anker" id="️-repository-struktur"></span><span class="anker" id="top"></span><section class="ab" id="9-️-repository-struktur"><h2 data-ico="stapel">Repository-Struktur</h2>
 <pre tabindex="0"><code>dev_ws/
 ├── .claude/                                                               # Hilfsmittel nur für Claude Code (nicht für den Roboterbetrieb)
-│   ├── agents/                                                            # Projekt-Agenten: ws-explorer, test-runner, ui-verifier, safety-reviewer, robustness-reviewer, showcase-reviewer, docs-auditor, coherence-reviewer, stack-diagnoser, teamwork-optimizer, ws-worker
+│   ├── agents/                                                            # Projekt-Agent docs-auditor (übrige Agenten global)
 │   ├── hooks/                                                             # Prüfungen vor einem Befehl und nach jedem Edit
 │   ├── memory/                                                            # Gemeinsames Claude-Memory (im Git, verknüpft von tools/ws_sync.sh; globales Werkzeug: ~/mk_dev/ai_dev_workflow_global)
 │   ├── mods/                                                              # Claude-Code-Mods: ros-safety-status (Statuszeile Robot | Digital Twin / Robot | Hardware)
