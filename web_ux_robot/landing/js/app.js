@@ -606,6 +606,7 @@ async function start() {
     A.kleinFertig = true;
   }).catch((e) => A.fehler.push(String(e)));
   history.scrollRestoration = 'manual';
+  if (location.hash === '#multi') history.replaceState(null, '', '#uebersicht'); // Kapitel „Multimodal“ entfiel, alte Lesezeichen kommen in der Übersicht an
   const hier = Math.max(0, kap.findIndex((k) => '#' + k.id === location.hash));
   if (hier || A.regie.quer) {
     zuKapitel(hier, false);
@@ -842,7 +843,7 @@ function schritt(dt, zeichne = true) {
   A.alarm = nach(A.alarm, F.stopp ? 1 : 0, 14, dt);
   setzeAlarm(A.alarm < 0.004 ? 0 : A.alarm);
   B.nach.rot = A.alarm;
-  A.fluss.bild(dt, A.zeit);
+  A.fluss.bild(dt);
   B.ring.updateMatrixWorld();
   if (R.quer) kap.forEach((k, i) => {
     const t = text[i], q = devicePixelRatio || 1, p = k.te > 0 ? Math.round(R.pan(k, dt) * q) / q : 0;

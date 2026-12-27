@@ -527,7 +527,7 @@ export const mr = {
   },
 };
 
-/** Erfassungsfeld der Leap Motion 2: zarter Lichtkegel mit feinen Kanten, aufsteigenden Schnittebenen und Zone in Handhöhe – die Hand bleibt der Blickfang */
+/** Erfassungsfeld der Leap Motion 2: zarter Lichtkegel ohne helle Kanten, Zone in Handhöhe – die Hand bleibt der Blickfang */
 function leuchtkegel(oben, unten, h) {
   const G = new THREE.Group(), u = { uH: { value: 0.5 }, uZu: { value: 0 } }, kopf = 'uniform float uH,uZu;', hoehe = h.toFixed(3),
     pyramide = (o, n) => {
@@ -538,32 +538,21 @@ function leuchtkegel(oben, unten, h) {
     schein(
       pyramide(oben, unten),
       `float h=p.z/${hoehe}+.5; float kante=abs(fract(u.x*4.+.5)-.5)/max(fwidth(u.x*4.),1e-5);
-      float k=smoothstep(2.4,.8,kante)+.10*smoothstep(12.,0.,kante); float lauf=fract(h*4.-uZeit*.35); float l=smoothstep(.10,0.,abs(lauf-.5));
-      float zone=exp(-pow((h-uH)/.055,2.)); float rand=smoothstep(.985,.995,h);
-      a=(.006+.012*(1.-h)+.012*l+.13*k+(.012+.025*uZu)*zone)*smoothstep(1.02,.62,h)+.08*rand; a*=mix(1.,1.5,uHell); c=mix(uF,vec3(1.),(.35*k+.25*zone)*(1.-uHell));`,
+      float k=.10*smoothstep(12.,0.,kante); float lauf=fract(h*4.-uZeit*.35); float l=smoothstep(.10,0.,abs(lauf-.5));
+      float zone=exp(-pow((h-uH)/.055,2.));
+      a=(.006+.012*(1.-h)+.012*l+.13*k+(.012+.025*uZu)*zone)*smoothstep(1.02,.62,h); a*=mix(1.,1.5,uHell); c=mix(uF,vec3(1.),(.35*k+.25*zone)*(1.-uHell));`,
       { u, kopf }
     ),
     /* Kern: Licht direkt über dem Gerät */
     schein(pyramide(oben * 0.62, unten * 0.7), `float h=p.z/${hoehe}+.5; a=.05*pow(1.-h,2.4)*mix(1.,1.4,uHell);`, { u, kopf })
   );
-  /* Schnittebene in Handhöhe */
-  const e = schein(
-    new THREE.PlaneGeometry(1, 1),
-    `vec2 q=abs(u-.5)*2.; float r=max(q.x,q.y); float w=fwidth(r); a=.004+.11*smoothstep(1.-3.*w,1.-w,r)+.015*smoothstep(.6,1.,r); a*=mix(1.,1.5,uHell);`,
-    { u, kopf }
-  );
-  G.add(e);
-  const teile = [...G.children];
   return {
     G,
     /** k Deckung · z Handhöhe über der Mitte des Kegels (m) · zu Kneifen 0–1 */
     bild(k, z, zu) {
-      const q = klemm(z / h + 0.5, 0.12, 0.94);
-      u.uH.value = q;
+      u.uH.value = klemm(z / h + 0.5, 0.12, 0.94);
       u.uZu.value = zu;
-      e.position.z = (q - 0.5) * h;
-      e.scale.setScalar(misch(unten, oben, q) * Math.SQRT2);
-      for (const o of teile) o.material.uniforms.uK.value = k;
+      for (const o of G.children) o.material.uniforms.uK.value = k;
     }
   };
 }
@@ -591,12 +580,10 @@ export const geste = {
     P.spanne();
     P.bau.uBis.value = 0.05;
     const z = new Zug(A),
-      sp = [new Spur(A), new Spur(A)],
       tv = new V(),
       wp = new V(),
-      kopplung = new Faden(2, { farbe: farbe('akzent'), breite: 1.2, strich: 0.016 }),
       ring = new Faden(40, { farbe: farbe('akzent'), breite: 2.6 });
-    A.B.S.add(kopplung, ring);
+    A.B.S.add(ring);
     let halt = false, zu = 0, tast = null, fe = null;
     const wA = O.offen.w, wB = O.kneifen.w, w = new Float32Array(21), frei = new V();
     const feld = leuchtkegel(0.245, 0.022, 0.27);
@@ -644,7 +631,6 @@ export const geste = {
       aus: () => {
         stop();
         tast = null;
-        sp.forEach((x) => x.leer());
       },
       halt: (id, an) => {
         an ? start() : stop();
@@ -655,8 +641,7 @@ export const geste = {
         H.zeige(da);
         feld.bild(da, H.position.z - 0.155, zu);
         if (!P.g.visible) {
-          sp.forEach((x) => x.bild(wp, 0, false));
-          kopplung.visible = ring.visible = false;
+          ring.visible = false;
           return;
         }
         if (aktiv) {
@@ -685,8 +670,6 @@ export const geste = {
         H.updateWorldMatrix(true, true);
         H.spitze.z.getWorldPosition(wp);
         nahGeste.copy(wp).setZ(wp.z * 0.7);
-        sp[0].bild(wp, da * 0.9, an);
-        sp[1].bild(A.arm.spitze, da * 0.9, an);
         ring.visible = da * zu > 0.02;
         if (ring.visible) {
           const K = A.B.K, r = 0.016 + 0.012 * (1 - zu), P2 = [];
@@ -698,12 +681,6 @@ export const geste = {
           }
           ring.setze(P2);
           ring.U.uK.value = da * zu;
-        }
-        kopplung.visible = da * zu > 0.02;
-        if (kopplung.visible) {
-          kopplung.setze([wp.clone(), A.arm.spitze.clone()]);
-          kopplung.U.uK.value = zu * da * 0.35;
-          kopplung.U.uZug.value = -t * 0.12;
         }
       }
     };

@@ -11,7 +11,7 @@ import { nach, rad, stufe } from '../hilfe.js';
 import { walze } from '../teile.js';
 import { Welt } from '../welt.js';
 import { V } from './helfer.js';
-import { DECKUNG, leitungen } from './leitungen.js';
+import { leitungen } from './leitungen.js';
 import { netz } from './sicher.js';
 import { leeresGlas } from './szenen.js';
 
@@ -178,8 +178,8 @@ export const gesamt = {
   async bau(A, k) {
     await A.ladeKleinLauf;
     const G = new THREE.Group(), L = leitungen(A), ak = farbe('akzent'), je = (s) => [...k.el.querySelectorAll(s)], inseln = je('[data-tu="g_insel"]'), tasten = je('[data-tu="g_paar"]'), saetze = je('.g-satz > div');
-    /* dieselben Paare und Namen wie in „Multimodal“ und der Übersicht */
-    const paare = [...document.querySelectorAll('#multi [data-paar][data-tu]')].map((b) => b.dataset.paar.split(',').map(Number)), namen = [...document.querySelectorAll('#uebersicht .wahl a')];
+    /* Paare: Plätze der Geräte auf dem Ring (texte.py, PAARE) · Namen wie in der Übersicht */
+    const paare = tasten.map((b) => b.dataset.paar.split(',').map(Number)), namen = [...document.querySelectorAll('#uebersicht .wahl a')];
     A.B.S.add(G);
     let halt = -1, an = 0, uhr = WECHSEL, seit = 0, zeigt = -1;
     const X = await Promise.all(SZENE.map(async (S, i) => {
@@ -279,7 +279,7 @@ export const gesamt = {
         });
         if (!aktiv) return;
         A.B.plaetze.forEach((p, j) => { p.userData.l.material.uniforms.uK.value = mitte && paare[an].includes(j) ? 1.2 : 0.12; });
-        L.bild(dt, e > 0.3 ? 1 : 0, mitte ? paare[an] : [], DECKUNG.paar);
+        L.bild(dt, e > 0.3 ? 1 : 0, mitte ? paare[an] : []);
         A.F.folge(h1.set(0.26 + 0.05 * Math.sin(t * 0.8), 0.10 * Math.sin(t * 0.55), 0.19 + 0.05 * Math.sin(t * 1.1)), 0);
       }
     };

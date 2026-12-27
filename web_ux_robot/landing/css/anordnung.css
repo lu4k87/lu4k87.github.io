@@ -493,19 +493,8 @@
   }
 }
 
-/* ---------- Niedrige Fenster (regie.js: enger): Kreislauf und Paarrad rücken in zwei Stufen zusammen ---------- */
+/* ---------- Niedrige Fenster (regie.js: enger): Der Text rückt in zwei Stufen zusammen ---------- */
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) {
-  html.live #multi.eng .paarrad {
-    --d: min(60cqw, 22rem);
-  }
-  html.live #multi.eng2 .paarrad {
-    --d: min(60cqw, 18.5rem);
-  }
-  @media (max-height: 700px) {
-    html.live #multi.eng2 .paarrad {
-      --d: min(60cqw, 15.8rem);
-    }
-  }
   /* Geräte: unter 800 px Höhe kleinerer Ring, Kennzahlen und Tasten dichter */
   @media (max-height: 800px) {
     html.live .eng2 .b-geraet.b-geraet.b-geraet > .inst.radpult {

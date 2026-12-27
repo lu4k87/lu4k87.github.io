@@ -174,8 +174,6 @@ export function metall(o, muster) {
       { float r=length(vO.xy),a=atan(vO.y,vO.x),px=max(length(fwidth(vO.xy)),1e-5)*.75; float g=0.; if(vNo.z>.9){
       #if MUSTER==1
         g=max(g,teil(a,360.,r,.00035,px)*zone(r,.578,.588,px)*.75); g=max(g,teil(a,72.,r,.0005,px)*zone(r,.571,.588,px)); g=max(g,teil(a,12.,r,.0007,px)*zone(r,.556,.588,px));
-        g=max(g,(str(r-.2,.0004,px)+str(r-.3,.0004,px)+str(r-.44,.0006,px))*.55); g=max(g,(str(vO.x,.0003,px)*step(.1,abs(vO.y))+str(vO.y,.0003,px)*step(.1,abs(vO.x)))*step(r,.5)*.30);
-        float k=str(fract(a*180./3.14159265/3.+.0)*3.-1.5,.75,px*60./max(r,.05)); g*=1.; g+=str(r-.44,.0006,px)*0.*k;
       #elif MUSTER==2
         g=max(g,teil(a,240.,r,.0005,px)*zone(r,1.072,1.086,px)*.6); g=max(g,teil(a,48.,r,.0007,px)*zone(r,1.064,1.086,px)); g=max(g,(str(r-.752,.0004,px)+str(r-1.055,.0004,px))*.5);
       #endif

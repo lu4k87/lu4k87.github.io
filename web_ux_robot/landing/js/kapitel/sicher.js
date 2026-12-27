@@ -111,8 +111,8 @@ const NOT = new V(Math.cos(RUHE) * 0.912, Math.sin(RUHE) * 0.912, 0),
 const BEFEHLE = [[0, -1], [1, 2], [10, -1], [8, -1], [2, 0], [9, -1]];
 export const kette = {
   kamera: [
-    { c: [1.10, -1.42, 1.26], t: [-0.02, 0, 0.05], f: 37, b: 0.001, v: [0, -0.06] },
-    { c: [1.42, -1.10, 1.06], t: [0.02, -0.03, 0.06], f: 36, b: 0.001, v: [0, -0.06] },
+    { c: [1.10, -1.42, 1.26], t: [-0.02, 0, 0.05], f: 40, b: 0.001, v: [0, -0.09] }, // E-STOP und vordere Geräte bleiben über der Überschrift
+    { c: [1.42, -1.10, 1.06], t: [0.02, -0.03, 0.06], f: 39, b: 0.001, v: [0, -0.09] },
     { c: [1.52, -1.06, 0.56], t: [0.36, -0.24, 0.185], f: 35, b: 0.003, fo: 0.86 }
   ],
   ring: 10.5,
@@ -282,6 +282,7 @@ export const kette = {
         dSoll = druck = 0;
       },
       aus: () => {
+        A.fluss.fest.fill(0);
         dSoll = 0;
         if (F.stopp) A.stopp(false);
         bE.setAttribute('aria-disabled', 'true');

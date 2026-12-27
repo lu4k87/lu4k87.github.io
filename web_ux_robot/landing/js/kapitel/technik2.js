@@ -573,8 +573,8 @@ export const ende = {
   ohneKlein: true,
   ring: -0.6,
   kamera: [
-    { c: [0.98, -1.02, 0.98], t: [0.10, -0.075, 0.105], f: 33, b: 0.003, hub: 0.04 },
-    { c: [1.00, -1.08, 1.10], t: [0.10, -0.075, 0.085], f: 33, b: 0.003 } /* hier bleibt die Kamera stehen: die Schrift muss groß bleiben */
+    { c: [0.98, -1.02, 0.98], t: [0.10, -0.075, 0.105], f: 31, b: 0.003, hub: 0.04 },
+    { c: [1.00, -1.08, 1.10], t: [0.10, -0.075, 0.085], f: 31, b: 0.003 } /* hier bleibt die Kamera stehen: die Schrift muss groß bleiben */
   ],
   async bau(A) {
     await A.ladeKleinLauf;

@@ -215,26 +215,33 @@ export class Regie {
       ? { x: li, y: kopf * 0.4, w: b - li - lb, h: H - kopf * 0.4 - band }
       : { x: 0, y: kopf * 0.8, w: b, h: this.Hv - kopf * 0.8 };
     for (const k of this.kap) {
-      const l = band && k.el.querySelector('.wegband');
-      k.fuss = l ? this.Hv - band - l.getBoundingClientRect().top + 8 : 0; /* Leiste mit dem Weg des Befehls */
+      const l = band && k.el.querySelector('.wegband'), szene = k.el.dataset.form === 'szene';
+      if (l && szene) l.style.setProperty('--unten', `${Math.round(this.Hv - k.el.querySelector('.text').offsetTop + 22)}px`); // Szenen: Überschrift über dem Textband
+      k.unter = l && szene ? l.offsetHeight : 0;
+      k.fuss = l && !szene ? this.Hv - band - l.offsetTop + 8 : 0; /* Überschrift bzw. Weg des Befehls */
     }
     /* gleiche Maße (z. B. nur andere Bildfeinheit): eine laufende Fahrt nicht abschneiden */
     if (w && !alt?.every((s, i) => Math.abs(s - this.kap[i].s) < 1e-4)) Object.assign(w, { ziel: this.anf(w.i) + (this.end(w.i) - this.anf(w.i)) * stand, t: 1 });
     this.enger();
     if (quer && neu) entzerren(this);
-    /* Felder des Textbands der Szenen (links, oben, rechts, unten): Dort steht kein Schild der Szene (griff.js) */
-    for (const k of this.kap) k.felder = band && k.el.dataset.form === 'szene' ? [...k.text.querySelectorAll('.b-szene > *')].map((e) => {
-      const r = e.getBoundingClientRect(), y = k.unten - k.hoch + r.top - k.text.getBoundingClientRect().top;
-      return [r.left, y, r.right, y + r.height];
-    }) : null;
+    /* Felder des Textbands und der Überschrift der Szenen (links, oben, rechts, unten): Dort steht kein Schild der Szene (griff.js) */
+    for (const k of this.kap) {
+      k.felder = band && k.el.dataset.form === 'szene' ? [...k.text.querySelectorAll('.b-szene > *')].map((e) => {
+        const r = e.getBoundingClientRect(), y = k.unten - k.hoch + r.top - k.text.getBoundingClientRect().top;
+        return [r.left, y, r.right, y + r.height];
+      }) : null;
+      if (!k.unter) continue;
+      const h = k.el.querySelector('.spur').offsetWidth / 2, y = k.text.offsetTop - 22;
+      k.felder.push([innerWidth / 2 - h, y - k.unter, innerWidth / 2 + h, y]);
+    }
     /* andere Maße: sofort umstellen; gleiche Maße (nur andere Bildfeinheit): der Übergang läuft weiter */
     const masse = Object.values(this.platz).join();
     if (this.masse !== masse) this.frei = { ...this.platzVon(this.kap[this.weiter?.i ?? this.akt ?? 0]) };
     this.masse = masse;
   }
-  /** Passt der Text eines Geräts, des Einstiegs oder des Paarrads nicht in die Höhe des Fensters, rückt er in zwei Stufen zusammen (.eng, .eng2) */
+  /** Passt der Text eines Kapitels nicht in die Höhe des Fensters, rückt er in zwei Stufen zusammen (.eng, .eng2) */
   enger() {
-    const G = this.kap.filter((k) => k.fuss || k.el.matches('.eng, #held, #kreis, #multi'));
+    const G = this.kap.filter((k) => k.fuss || k.el.matches('.eng, #held, #kreis'));
     for (const k of G) k.el.classList.remove('eng', 'eng2');
     this.spalten();
     for (const s of ['eng', 'eng2']) {
@@ -244,10 +251,10 @@ export class Regie {
       this.spalten();
     }
   }
-  /** Freie Bildfläche eines Kapitels: Geräte haben unten die Leiste mit dem Weg des Befehls, Szenen das Textband über die ganze Breite */
+  /** Freie Bildfläche eines Kapitels: unten steht die Überschrift, bei Szenen darunter das Textband über die ganze Breite */
   platzVon(k) {
     const zu = this.quer && this.zu, P = zu ? { ...this.platz, x: GRIFF, w: this.platz.x + this.platz.w - GRIFF } : this.platz;
-    if (this.band && k.el.dataset.form === 'szene') return { x: 24, y: P.y, w: innerWidth - 48, h: this.Hv - this.band - P.y - (zu ? 0 : k.hoch * 0.62) };
+    if (this.band && k.el.dataset.form === 'szene') return { x: 24, y: P.y, w: innerWidth - 48, h: this.Hv - this.band - P.y - (zu ? 58 : k.hoch * 0.62) - k.unter };
     const u = (k.fuss || 0) + this.zeile(k);
     return u ? { ...P, h: P.h - u } : P;
   }

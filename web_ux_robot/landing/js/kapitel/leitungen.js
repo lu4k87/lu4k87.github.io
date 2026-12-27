@@ -1,15 +1,35 @@
-// Elf Leitungen führen von den Plätzen der Steuerungskomponenten in einen Kern um den Sockel: die UX Robot Software.
-// Die Leitung der Komponente, die gerade dran ist, leuchtet; so sieht man in jedem Gerätekapitel, dass alle in derselben Software zusammenlaufen.
+// Der Befehl der Steuerungskomponente, die gerade dran ist, läuft gerade über die Bühne zum Sockel: weiche Lichtbahn auf dem Boden, darüber ein dünner Lichtschweif.
+// Die übrigen Komponenten zeigen nichts (User 2026-12-27: Elf Leitungen, Ringe und Gravur wirkten unruhig und durcheinander).
 import * as THREE from 'three';
-import { farbe } from '../buehne.js';
-import { Faden, kreis } from '../faden.js';
-import { RUHIG, klemm, misch, nach, sanft } from '../hilfe.js';
+import { farbe, uni } from '../buehne.js';
+import { Faden } from '../faden.js';
+import { RUHIG, nach } from '../hilfe.js';
 import { V } from './helfer.js';
-const R = 0.155, N = 48;
-/** So deutlich stehen die übrigen Leitungen: in der Übersicht, neben einem Gerät, neben einem Paar */
-export const DECKUNG = { alle: 0.34, geraet: 0.2, paar: 0.14 };
-/** Breite in Bildpunkten: ruhend, leuchtend (User 2026-12-26: dünner und dezenter) */
-const BREITE = [1.1, 2.4];
+/** Rand des Sockels und Ort des Schilds „UX Robot Software“ (m) */
+const INNEN = 0.135, KERN = 0.155;
+/** Lichtschweif: Bahnlängen je Sekunde · Bahnlängen bis zum nächsten (danach ist der Schweif ausgelaufen) */
+const TEMPO = 0.45, PAUSE = 2;
+
+/** breite, weiche Lichtbahn vom Sockel (innen) bis zum Gerät (aussen), ohne Kanten */
+function lichtbahn(innen, aussen, f) {
+  const l = aussen - innen, U = { uF: { value: f }, uK: { value: 0 }, uHell: uni.uHell }, m = new THREE.Mesh(
+    new THREE.PlaneGeometry(l, 0.34).translate(innen + l / 2, 0, 0),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: U,
+      vertexShader: 'varying vec2 q; void main(){ q=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `varying vec2 q; uniform vec3 uF; uniform float uK,uHell; void main(){ float x=abs(q.y-.5)*2.,b=mix(.30,.46,smoothstep(0.,1.,q.x)); float a=exp(-pow(x/b,2.)*1.5)*(1.-smoothstep(.82,1.,x))*smoothstep(0.,.10,q.x)*(1.-smoothstep(.93,1.,q.x)); gl_FragColor=vec4(uF*mix(1.15,.95,uHell),a*uK*mix(.28,.40,uHell));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }`
+    })
+  );
+  m.position.z = 0.0022;
+  m.renderOrder = 4;
+  m.U = U;
+  return m;
+}
 
 export function leitungen(A) {
   if (A.leitungen) return A.leitungen;
@@ -17,47 +37,34 @@ export function leitungen(A) {
   g.visible = false;
   A.B.ring.add(g);
   const L = A.B.plaetze.map(({ position: { x, y } }) => {
-    const w = Math.atan2(y, x), r = Math.hypot(x, y) - 0.085, f = new Faden(N, { farbe: ak, breite: BREITE[0], schweif: 0.2, grundk: 1 });
-    f.setze(Array.from({ length: N }, (_, i) => {
-      const s = i / (N - 1), a = w + 0.62 * sanft(s) * (1 - 0.2 * s), d = misch(r, R, s);
-      return new V(Math.cos(a) * d, Math.sin(a) * d, 0.007 + 0.022 * Math.sin(Math.PI * s));
-    }));
-    g.add(f);
-    return { f, k: DECKUNG.alle };
+    const r = Math.hypot(x, y) - 0.085, bahn = lichtbahn(INNEN, r, ak), schweif = new Faden(2, { farbe: ak, breite: 2.2, schweif: 0.17, grundk: 0, weich: 0.08 }), l = new THREE.Group();
+    schweif.setze([new V(r, 0, 0.004), new V(INNEN, 0, 0.004)]);
+    l.rotation.z = Math.atan2(y, x);
+    l.add(bahn, schweif);
+    g.add(l);
+    return { l, bahn, schweif, k: 0, t: 0 };
   });
-  const ringe = [[0.008, 2], [0.046, 1.1]].map(([z, breite]) => {
-      const f = new Faden(96, { farbe: ak, breite });
-      f.setze(kreis(R, z, 96));
-      return f;
-    }),
-    wand = new THREE.Mesh(
-      new THREE.CylinderGeometry(R, R, 0.038, 96, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.027),
-      new THREE.MeshBasicMaterial({ color: ak, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })
-    );
-  wand.renderOrder = 5;
-  g.add(...ringe, wand);
   let da = 0;
   return (A.leitungen = {
-    /** an = 0 oder 1 · dran = Plätze, die gerade einen Befehl schicken · grund = Deckung der übrigen */
-    bild(dt, an, dran, grund) {
+    /** an = 0 oder 1 · dran = Plätze, die gerade einen Befehl schicken */
+    bild(dt, an, dran) {
       da = nach(da, an, 5, dt);
       g.visible = da > 0.01;
       if (!g.visible) return;
       L.forEach((l, i) => {
         const jetzt = dran.includes(i);
-        l.k = nach(l.k, jetzt ? 1 : grund, 7, dt);
-        l.f.U.uK.value = da * l.k;
-        l.f.U.uBreite.value = misch(...BREITE, klemm((l.k - grund) / (1 - grund)));
-        l.f.U.uKopf.value = jetzt && !RUHIG ? (A.zeit * 0.62 + i * 0.13) % 1.35 * l.f.laenge : -1;
+        l.k = nach(l.k, +jetzt, jetzt ? 5 : 3, dt);
+        l.l.visible = da * l.k > 0.01;
+        l.t = l.l.visible ? l.t + dt * TEMPO : 0; // jeder Einsatz beginnt am Gerät
+        l.bahn.U.uK.value = l.schweif.U.uK.value = da * l.k;
+        l.schweif.U.uKopf.value = RUHIG ? -1 : l.t % PAUSE * l.schweif.laenge;
       });
-      for (const r of ringe) r.U.uK.value = 0.7 * da;
-      wand.material.opacity = 0.1 * da;
     },
     weg() {
       da = 0;
       g.visible = false;
     },
-    /** Schild „UX Robot Software“ am Kern, auf der Seite der Kamera */
+    /** Schild „UX Robot Software“ am Sockel, auf der Seite der Kamera */
     schild(k) {
       A.schilder.neu({
         kap: k,
@@ -68,13 +75,13 @@ export function leitungen(A) {
         seite: 'u',
         ort: () => {
           const c = A.B.K.position, a = Math.atan2(c.y, c.x);
-          return v.set(Math.cos(a) * R, Math.sin(a) * R, 0.03);
+          return v.set(Math.cos(a) * KERN, Math.sin(a) * KERN, 0.03);
         }
       });
     }
   });
 }
-/** Kapitel an den Kern anschließen; nr = Platz der Komponente (0 … 10), ohne = Übersicht: Dort leuchtet die Leitung des Geräts, das gerade dran ist */
+/** Kapitel anschließen; nr = Platz der Komponente (0 … 10), ohne = Übersicht: Dort leuchtet die Bahn des Geräts, das gerade dran ist */
 export const angeschlossen = (kapitel, nr) => ({
   ...kapitel,
   async bau(A, k) {
@@ -84,7 +91,7 @@ export const angeschlossen = (kapitel, nr) => ({
       bild.call(f, x);
       if (!x.aktiv) return;
       const i = links ? links.findIndex((a) => a.matches('.stark, .an')) : nr;
-      L.bild(x.dt, x.e > 0.35 ? 1 : 0, i < 0 ? [] : [i], links ? DECKUNG.alle : DECKUNG.geraet);
+      L.bild(x.dt, x.e > 0.35 ? 1 : 0, i < 0 ? [] : [i]);
     };
     f.aus = (n) => {
       aus?.call(f, n);

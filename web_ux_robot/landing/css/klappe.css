@@ -104,7 +104,7 @@
     opacity: 0;
   }
   .live .wegband {
-    transition: left .34s var(--aus);
+    transition: left .34s var(--aus), bottom .34s var(--aus);
   }
   .live.eingeklappt .wegband {
     left: 3.5rem;
@@ -135,6 +135,9 @@
   .live.eingeklappt .kap[data-form="szene"] .text {
     transform: translateY(calc(100% + 8rem));
   }
+  .live.eingeklappt .kap[data-form="szene"] .wegband {
+    bottom: calc(var(--band) + 3.6rem);
+  }
   .live.eingeklappt[data-form="szene"] .textgrund {
     opacity: 0;
   }
@@ -156,8 +159,8 @@
     bottom: 0;
   }
 }
-/* niedrige Fenster: Die Karte steht links über der Überschrift (feld.css), der Pfeil rechts daneben */
-@media (min-width: 900px) and (min-height: 560px) and (max-height: 1050px) and (min-aspect-ratio: 1/1) {
+/* niedrige und schmalere Fenster: Die Karte steht links über der Überschrift (feld.css), der Pfeil rechts daneben */
+@media (min-width: 900px) and (min-height: 560px) and (max-height: 1050px) and (min-aspect-ratio: 1/1), (min-width: 900px) and (max-width: 3200px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
   .live[data-kapitel="sz_feld"]:not(.eingeklappt) .klappe {
     left: calc(var(--rand) + min(24rem, 30vw) + .75rem);
     bottom: calc(var(--band) + 5rem + var(--hoch, 12rem));
