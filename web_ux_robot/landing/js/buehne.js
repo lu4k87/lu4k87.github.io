@@ -614,17 +614,21 @@ export class Buehne {
     }
   }
   zeichne(zeit) {
-    const { R, K, S } = this;
+    const { R, K, S, davor } = this; // davor: Bilder vor der Bühne (kapitel/gesamt.js); decken sie alles, ruht sie
     R.info.reset();
     uni.uZeit.value = zeit;
-    K.getWorldPosition(this.bu.uAuge.value);
-    const sp = this.guete > 1 && this.innen.visible && this.buehne.visible;
-    spiegelU.uSpiegel.value = sp ? BODEN : 0;
-    if (sp) this.spiegelbild();
-    R.setRenderTarget(this.nach.szene);
-    R.clear();
-    R.render(S, K);
+    if (!davor?.deckt) {
+      K.getWorldPosition(this.bu.uAuge.value);
+      const sp = this.guete > 1 && this.innen.visible && this.buehne.visible;
+      spiegelU.uSpiegel.value = sp ? BODEN : 0;
+      if (sp) this.spiegelbild();
+      R.setRenderTarget(this.nach.szene);
+      R.clear();
+      R.render(S, K);
+    }
+    davor?.male();
     this.nach.fertig(K, zeit);
+    davor?.danach();
   }
 }
 const F1 = new THREE.Matrix4(), F2 = new THREE.Matrix4();

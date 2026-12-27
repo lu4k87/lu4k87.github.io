@@ -1,286 +1,331 @@
-// Gesamtübersicht (User-Wahl 2026-12-26, Alles:C): In der Mitte der Arm mit den elf Steuerungskomponenten, darum die sieben Szenen als Inseln.
-// Breit bleibt der Überblick mit allen sieben Inseln stehen (User 2026-12-27); links wählt der Besucher ein Eingabe-Paar (multimodal) oder eine Insel, derselbe Knopf führt zurück.
-// Schmal führt das Scrollen vom Überblick über die Paare zu jeder Insel.
+// Gesamtübersicht (User-Wahl 2026-12-27, Szenen:A): sieben raumhohe Fenster nebeneinander, jedes mit eigener Kamera in der echten Szene.
+// Zeigen oder Tab öffnet ein Fenster, ein Klick führt in die Szene; ohne Zutun öffnen sie sich der Reihe nach. Schmal füllt immer eine Szene die Bühne.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { ik, ladeArm } from '../arm.js';
-import { farbe } from '../buehne.js';
-import { Faden, kreis } from '../faden.js';
-import { nach, rad, stufe } from '../hilfe.js';
-import { walze } from '../teile.js';
+import { RUHIG, klemm, misch, nach, rad, stufe, weich } from '../hilfe.js';
 import { Welt } from '../welt.js';
 import { V } from './helfer.js';
-import { leitungen } from './leitungen.js';
-import { netz } from './sicher.js';
-import { leeresGlas } from './szenen.js';
+import { feldVorab } from './raeumen.js';
+import { OPT, leeresGlas, welten } from './szenen.js';
 
-const h1 = new V(), h2 = new V(), h4 = new THREE.Matrix4(), box = new THREE.Box3();
-/** Szene je Insel (Reihenfolge der Kapitel): Welten, Ausschnitt der Szene in Metern (Mitte m, Radius r, Unterkante b, Oberkante h), Blickhöhe auf der Insel; oben = Höhe des Schilds, wenn etwas höher ist als der Arm, ohne(x, y, z) = Teile, die der Rand sonst nur anschneidet.
- *  Nah am Roboter (User 2026-12-27): Tische und Tresen enden knapp unter der Arbeitsfläche, vom Rest der Halle bleibt nur, was der Arm erreicht. */
+/** Je Fenster: Welten · Kamera (Ort c, Ziel t, Bildwinkel f senkrecht), enger geführt als im Kapitel der Szene · weg = Greiferspitze pendelt zwischen zwei Punkten, an denen dort die Arbeit liegt (m) */
 const SZENE = [
-  { welt: ['raum'], m: [0, 0, 0], r: 0.60, b: -0.025, h: 1.1, blick: 0.24 },
-  { welt: ['logistik'], m: [0.24, 0, 0], r: 0.66, b: -0.025, h: 1.2, blick: 0.24, ohne: (x, y, z) => x < -0.2 || y < -0.445 || y > 0.4 || (y < -0.42 && z < -0.01) || (y < -0.34 && z > 0.012) || (x > 0.85 && z > 0.06) }, // Schutzzaun, Untergestell, Monitor (sein Fuß bleibt: der Schatten ist eingerechnet), Bandende
-  { welt: ['amr'], m: [0.10, 0, -0.1], r: 0.66, b: -0.2, h: 0.9, blick: 0.28 },
-  { welt: ['bau'], m: [0.02, 0, 0], r: 0.74, b: -0.06, h: 1.2, blick: 0.40, oben: 1.0 },
-  { welt: ['bar'], m: [0.14, 0, 0], r: 0.60, b: -0.06, h: 0.74, blick: 0.38, oben: 0.83 },
-  { welt: ['raum', 'labor'], m: [0, 0, 0], r: 0.60, b: -0.025, h: 1.1, blick: 0.24 },
-  { welt: [], blick: 0.2 } // Feld: eigener Boden mit dem Rover
+  { welt: ['raum'], c: [1.50, -1.75, 0.92], t: [0.15, -0.02, 0.17], f: 45, weg: [[0.24, -0.20, 0.07], [0.33, 0.13, 0.07]] },
+  { welt: ['logistik'], c: [-0.30, -1.95, 1.20], t: [0.15, -0.04, 0.12], f: 45, weg: [[0.30, 0.04, 0.27], [0.16, -0.30, 0.22]] },
+  { welt: ['amr'], c: [1.30, -1.95, 0.78], t: [0.12, 0, 0.04], f: 46, weg: [[0.36, -0.10, 0.17], [0.34, 0.14, 0.17]] },
+  { welt: ['bau'], c: [0.72, -1.95, 0.92], t: [0.12, 0.03, 0.16], f: 46, weg: [[0.30, -0.12, 0.06], [0.30, 0.14, 0.06]] },
+  { welt: ['bar'], c: [0.96, -1.44, 0.59], t: [0.15, 0.02, 0.29], f: 50, weg: [[0.30, 0.17, 0.30], [0.34, -0.02, 0.26]] },
+  { welt: ['raum', 'labor'], c: [1.05, -1.65, 1.02], t: [0.13, -0.02, 0.12], f: 44, weg: [[0.17, -0.24, 0.13], [0.30, 0.10, 0.13]] },
+  { feld: true } // eigene Landschaft (feld.js), Kamera am Rover
 ];
+const N = SZENE.length, FELD = N - 1;
+/** Breite eines offenen Fensters und der übrigen (geschlossen: alle 1) · Fuge (px) · Schwenk (rad) und Hub (m) der Kamera zum Zeiger */
+const OFFEN = 2.7, SCHMAL = 0.86, FUGE = 5, SCHWENK = 0.13, HUB = 0.10;
+/** Ohne Zutun: Ruhe, bis sich das erste Fenster öffnet, dann der Takt (s) */
+const RUHE = 3, TAKT = 3.2;
+/** Ausschnitt der Aufnahme, der im Feld-Fenster läuft: Der Rover prüft mit der Sonde (s) */
+const PROBE = [80, 96];
+const luft = new THREE.Color(), grund = new THREE.Color(), Z = new V(0, 0, 1), h1 = new V(), h2 = new V(), h4 = new THREE.Matrix4();
 
-// ── Lage: Halbkreis hinter der Bühne, aus Sicht der Kamera ──
-/** Radius einer Insel · Abstand zur Mitte · Winkel und Höhe je Insel */
-const RI = 0.57, WEIT = 2.02, WINKEL = [-22, 24, 62, 100, 138, 176, 222], HOCH = [0.02, 0.22, 0.30, 0.34, 0.30, 0.22, 0.02];
-const BLICK = -50 * rad, RECHTS = new V(-Math.sin(BLICK), Math.cos(BLICK), 0), VORN = new V(Math.cos(BLICK), Math.sin(BLICK), 0);
-const PLATZ = WINKEL.map((g, i) => new V().addScaledVector(RECHTS, Math.cos(g * rad) * WEIT * 1.12).addScaledVector(VORN, -Math.sin(g * rad) * WEIT * 0.92).setZ(HOCH[i]));
-
-// ── Kamera ──
-const ALLES = { c: [3.72, -4.43, 3.05], t: [-0.32, 0.38, 0.02], f: 30.5, b: 0 }, MITTE = { c: [1.98, -2.36, 1.86], t: [0, 0, 0.06], f: 33, b: 0 };
-/** Die Inseln rechts zeigt die Kamera von der Seite (Grad), „Standard“ am weitesten: Sonst läge die Bühne hinter dem Text */
-const SEITLICH = [38, 6, 4, 0, 0, 0, 0];
-const NAH = PLATZ.map((p, i) => {
-  const w = SEITLICH[i] * rad, z = p.z + SZENE[i].blick,
-    c = p.clone().addScaledVector(VORN, 1.95 * Math.cos(w)).addScaledVector(RECHTS, 1.95 * Math.sin(w)).addScaledVector(h1.copy(p).setZ(0).normalize(), 0.10);
-  return { c: [c.x, c.y, z + 0.80], t: [p.x, p.y, z], f: 33, b: 0.004 };
-});
-/** Zwischen zwei Halten: etwas höher und weiter offen */
-const zwischen = (a, b) => ({ c: a.c.map((x, i) => (x + b.c[i]) / 2 + (i === 2 ? 0.25 : 0)), t: a.t.map((x, i) => (x + b.t[i]) / 2), f: 36, b: 0 });
-const LAGEN = [ALLES, ALLES, MITTE, MITTE, ...NAH.flatMap((n, i) => [zwischen(NAH[i - 1] || MITTE, n), n])];
-/** Halte: 0 Überblick · 1 Eingabe-Paare · 2 … 8 Inseln; Ablauf des Kapitels u = 0 … 1 */
-const ENDE = LAGEN.length - 1, UEBERBLICK = 0, PAARE = 1, INSEL = 2;
-const zuU = (s) => (s === UEBERBLICK ? 0.02 : (s === PAARE ? 2.4 : 5 + 2 * (s - INSEL)) / ENDE);
-const haltBei = (u) => {
-  const x = u * ENDE;
-  return x < 1.5 ? UEBERBLICK : x < 4 ? PAARE : Math.min(INSEL + 6, Math.round((x - 5) / 2) + INSEL);
+/** Greiferspitze: hebt ab, setzt am anderen Ende auf, wartet kurz */
+const spitze = (i, t, o) => {
+  const [a, b] = SZENE[i].weg, x = (t * 0.19 + i * 0.31) % 1, hin = x < 0.5, k = weich(klemm(((hin ? x : x - 0.5) * 2 - 0.22) / 0.5)), p = hin ? a : b, q = hin ? b : a;
+  return o.set(misch(p[0], q[0], k), misch(p[1], q[1], k), misch(p[2], q[2], k) + 0.13 * Math.sin(Math.PI * k));
 };
-/** Breite : Höhe, die das Bild je Lage mindestens braucht; ist neben dem Text weniger frei, öffnet sich der Bildwinkel */
-const BRAUCHT = [2, 2, 1.45, 1.45, 1.25];
-function passeAn(A, k) {
-  const F = A.regie.frei, v = F && F.w / F.h;
-  if (!v || Math.abs(v - (k.passt || 0)) < 0.01) return;
-  k.passt = v;
-  k.poses.forEach((p, i) => {
-    p.f0 ??= p.f;
-    p.f = 2 * Math.atan(Math.tan(p.f0 * rad / 2) * Math.max(1, (BRAUCHT[i] ?? BRAUCHT.at(-1)) / v)) / rad;
-  });
-}
 
-// ── Inseln ──
-const ohneSchatten = (g) => g.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = false; });
-/** Feld: runder Acker mit flachen Wellen, darauf der Räum-Rover */
-async function feld(A, g) {
-  const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), [{ scene }, t] = await Promise.all([
-      L.loadAsync(A.basis + 'feld/rover.glb'), new THREE.TextureLoader().loadAsync(A.basis + 'feld/insel_boden.webp')
-    ]), P = new THREE.RingGeometry(0.0001, RI, 96, 40), p = P.attributes.position;
-  for (let j = 0; j < p.count; j++) {
-    const x = p.getX(j), y = p.getY(j);
-    p.setZ(j, (Math.sin(x * 21 + 1) * Math.cos(y * 17) + 0.5 * Math.sin(x * 47 + y * 39)) * 0.006 + 0.012);
-  }
-  P.computeVertexNormals();
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  box.setFromObject(scene).getSize(h1);
-  const s = RI * 1.25 / Math.max(h1.x, h1.y, h1.z), m = box.getCenter(h2);
-  scene.scale.multiplyScalar(s);
-  scene.position.set(-m.x * s, -m.y * s, 0.012 - box.min.z * s);
-  g.add(new THREE.Mesh(P, new THREE.MeshStandardMaterial({ map: t, roughness: 1 })), scene);
-  ohneSchatten(g);
-}
-/** Eine Halle ist viel größer als ihre Insel: Nur die Dreiecke im Ausschnitt bleiben. Die Eckpunkte teilt sie mit der großen Szene. */
-function schneide(m, { m: [mx, my], r, b, h, ohne }) {
-  const { index: { array: I }, attributes: at } = m.geometry, n = at.position.count, x = new Float32Array(n), y = new Float32Array(n), z = new Float32Array(n), bleibt = [];
+/** Eine Halle ist viel größer als ihr Fenster: Nur die Dreiecke, die seine Kamera sehen kann, bleiben. Die Eckpunkte teilt sie mit der großen Szene; was Schatten wirft, bleibt ganz.
+ *  LUFT (rad) = Schwenk und Hub der Kamera, BREIT = Breite : Höhe des offenen Fensters, ENG = so viel weiter öffnet sich der Bildwinkel in sehr schmalen Fenstern */
+const LUFT = 0.17, BREIT = 1.7, ENG = 1.25;
+function schneide(m, { c, t, f }) {
+  const { index: { array: I }, attributes: at } = m.geometry, n = at.position.count, x = new Float32Array(n), y = new Float32Array(n), z = new Float32Array(n), bleibt = [],
+    ty = Math.tan(Math.atan(Math.tan(f * rad / 2) * ENG) + LUFT + 0.07), tx = Math.tan(Math.atan(Math.tan(f * rad / 2) * BREIT) + LUFT); // 0,07: Das Bild sitzt über der Mitte (hoch in male)
+  h4.lookAt(h1.set(...c), h2.set(...t), Z).setPosition(...c).invert().multiply(m.matrixWorld);
   for (let i = 0; i < n; i++) {
-    h1.fromBufferAttribute(at.position, i).applyMatrix4(m.matrixWorld);
-    x[i] = h1.x - mx;
-    y[i] = h1.y - my;
-    z[i] = h1.z;
+    h1.fromBufferAttribute(at.position, i).applyMatrix4(h4);
+    x[i] = h1.x;
+    y[i] = h1.y;
+    z[i] = 0.4 - h1.z; // Tiefe; 0,4 m Luft, weil die Kamera zur Seite schwenkt
   }
-  const weg = (w, p, q, s, g) => (w[p] > g && w[q] > g && w[s] > g) || (w[p] < -g && w[q] < -g && w[s] < -g);
+  const weg = (v, s, k, p, q, r) => s * v[p] > k * z[p] && s * v[q] > k * z[q] && s * v[r] > k * z[r];
   for (let i = 0; i < I.length; i += 3) {
-    const [p, q, s] = [I[i], I[i + 1], I[i + 2]];
-    if (!weg(x, p, q, s, r) && !weg(y, p, q, s, r) && Math.min(z[p], z[q], z[s]) < h && Math.max(z[p], z[q], z[s]) > b - 0.004
-      && !ohne?.((x[p] + x[q] + x[s]) / 3 + mx, (y[p] + y[q] + y[s]) / 3 + my, (z[p] + z[q] + z[s]) / 3)) bleibt.push(p, q, s);
+    const p = I[i], q = I[i + 1], r = I[i + 2];
+    if ((z[p] < 1.1 && z[q] < 1.1 && z[r] < 1.1) || // hinter der Kamera oder bis 0,7 m davor: die Lampe der Bar hing beim Schwenken vor der Linse
+      weg(x, 1, tx, p, q, r) || weg(x, -1, tx, p, q, r) || weg(y, 1, ty, p, q, r) || weg(y, -1, ty, p, q, r)) continue;
+    bleibt.push(p, q, r);
   }
-  if (!bleibt.length) return (m.visible = false);
-  if (bleibt.length < I.length) {
-    const g = new THREE.BufferGeometry();
-    for (const k in at) g.setAttribute(k, at[k]);
-    g.setIndex(new THREE.BufferAttribute(new I.constructor(bleibt), 1));
-    g.boundingSphere = m.geometry.boundingSphere.radius < r ? m.geometry.boundingSphere : new THREE.Sphere(new V(mx, my, (b + h) / 2).applyMatrix4(h4.copy(m.matrixWorld).invert()), Math.hypot(r, (h - b) / 2 + 0.1));
-    m.geometry = g;
-  }
-}
-/** Halle, verkleinert auf die Insel; ihr Arm arbeitet mit */
-async function halle(A, g, S) {
-  const s = RI / S.r;
-  g.scale.setScalar(s);
-  g.position.set(-S.m[0] * s, -S.m[1] * s, -S.b * s);
-  g.welten = await Promise.all(S.welt.map(async (n) => {
-    const w = await new Welt(A, n, { licht: { restDunkel: 0.55 } }).lade();
-    w.g.visible = true;
-    w.u.uHoch.value = S.h - S.m[2];
-    w.u.uTief.value = S.b - S.m[2] - 0.004;
-    w.u.uRest.value = 0.85;
-    if (n === 'raum' && w.teile.labor) w.teile.labor.visible = false;
-    leeresGlas(w);
-    ohneSchatten(w.g);
-    w.g.updateMatrixWorld(true);
-    w.g.traverse((m) => {
-      if (!m.isMesh) return;
-      if (m.material.colorWrite) schneide(m, S);
-      else m.visible = false; // Tiefe von Glas zählt nur für die Unschärfe
-    });
-    g.add(w.g);
-    return w;
-  }));
-  g.arm = await ladeArm(A.basis);
-  ohneSchatten(g.arm);
-  g.arm.stelle(ik(h1.set(0.27, 0.05, 0.22), [0, 0, 0, 0, 0, 0], 0));
-  g.add(g.arm);
-}
-async function insel(A, S, nr) {
-  const g = new THREE.Group(), innen = new THREE.Group(), rand = new Faden(160, { farbe: farbe('akzent'), breite: 2.6, schweif: 0.5, grundk: 0.7 }), platte = netz(walze(RI * 1.07, 0.02, 0.004, 128), 'alu_dunkel', null);
-  rand.setze(kreis(RI * 1.04, 0.002, 160));
-  platte.position.z = -0.022;
-  platte.castShadow = false;
-  g.add(platte, rand, innen);
-  g.oben = S.r ? ((S.oben ?? 0.62) - S.b) * RI / S.r : RI * 0.85;
-  /* Datei nicht ladbar: Die Insel bleibt leer, die übrigen stehen */
-  await (S.r ? halle(A, innen, S) : feld(A, innen)).catch((e) => console.warn('Insel', nr, e));
-  g.bild = (da, t) => {
-    g.visible = da > 0.004;
-    if (!g.visible) return;
-    g.updateWorldMatrix(true, true);
-    for (const w of innen.welten || []) {
-      w.u.uMasse.value = 1 / innen.getWorldScale(h2).x;
-      innen.localToWorld(w.u.uMitte.value.set(...S.m));
-      w.u.uRadius.value = S.r * 0.98 * Math.min(1, 0.05 + da);
-      w.licht();
-      w.u.uRest.value = 0.85;
-    }
-    innen.arm?.stelle(ik(h1.set(0.27 + 0.05 * Math.sin(t * 0.7 + nr), 0.12 * Math.sin(t * 0.5 + nr * 1.7), 0.20 + 0.05 * Math.sin(t + nr * 0.6)), innen.arm.q, 0));
-    rand.U.uKopf.value = (t * 0.25 % 1) * rand.laenge;
-  };
-  return g;
+  if (!bleibt.length) return m.removeFromParent();
+  if (bleibt.length === I.length) return;
+  const g = new THREE.BufferGeometry();
+  for (const k in at) g.setAttribute(k, at[k]);
+  g.setIndex(new THREE.BufferAttribute(new I.constructor(bleibt), 1));
+  g.boundingSphere = m.geometry.boundingSphere;
+  m.geometry = g;
 }
 
-/** Wechsel zum nächsten Paar (s); ein selbst gewähltes bleibt, bis der Besucher weitergeht · danach läuft der Auftrag von der Mitte zu den Inseln */
-const WECHSEL = 4.6, HINAUS = 1.5;
+/** Fenster schmaler als 0,30 × Höhe: so viel mehr muss die Kamera zeigen, damit der Arm hineinpasst */
+const eng = (b, h) => klemm(0.30 * h / b, 1, ENG);
+
+const LEER = new THREE.Scene();
+/** Zeichnet die Fenster in das Bild der Bühne (buehne.js, davor) */
+class Fenster {
+  constructor(A) {
+    Object.assign(this, { A, da: 0, nr: 0, breite: Array(N).fill(1), offen: Array(N).fill(0), q: SZENE.map(() => [0, 0, 0, 0, 0, 0]), maus: new THREE.Vector2(), lage: [], feldK: 0, feldDt: 0 });
+    this.K = new THREE.PerspectiveCamera(45, 1, 0.05, 60);
+    this.K.up.copy(Z);
+    /* Feld: fertiges Bild der Landschaft; bis sie geladen ist und auf kleinen Geräten steht dort ein Standbild */
+    this.blatt = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      uniforms: { t: { value: null }, s: { value: null }, a: { value: new THREE.Vector2(1, 1) }, b: { value: new THREE.Vector2(1, 1) }, k: { value: 0 }, licht: { value: 0 } },
+      vertexShader: 'varying vec2 u; void main(){ u=uv-.5; gl_Position=vec4(position.xy,0.,1.); }',
+      fragmentShader: 'varying vec2 u; uniform sampler2D t,s; uniform vec2 a,b; uniform float k,licht; void main(){ gl_FragColor=vec4(mix(texture2D(s,u*b+.5).rgb*licht,texture2D(t,u*a+.5).rgb,k),1.); }',
+      depthTest: false, depthWrite: false, toneMapped: false
+    }));
+    this.blatt.frustumCulled = false;
+    this.fs = new THREE.Scene().add(this.blatt);
+    this.fk = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  }
+  async lade() {
+    const { A } = this, B = A.B;
+    this.welten = await Promise.all(SZENE.map(async (S, i) => {
+      if (S.feld) return null;
+      const L = await Promise.all(S.welt.map((n) => new Welt(A, n, OPT[n]).lade()));
+      for (const w of L) {
+        w.u.uRadius.value = 1e3;
+        if (S.welt.length === 1 && w.teile.labor) w.teile.labor.visible = false;
+        leeresGlas(w);
+        w.g.updateMatrixWorld(true);
+        const M = [];
+        w.g.traverse((m) => { if (m.isMesh && m.geometry.index && !m.castShadow) M.push(m); });
+        for (const m of M) schneide(m, S);
+        B.S.add(w.g);
+      }
+      return L;
+    }).map((p, i) => p.catch((e) => console.warn('Fenster', i, e)))); // Datei nicht ladbar: Das Fenster bleibt leer, die übrigen stehen
+    this.arm = await ladeArm(A.basis);
+    this.arm.visible = false;
+    B.S.add(this.arm);
+    await welten(A).bereit(...new Set(this.welten.flatMap((L) => (L ? [L[0].name] : [])))); // ihre Lichtkarten gelten auch hier
+  }
+  /** Standbild des Felds passend zum Licht der Seite */
+  standbild() {
+    const n = this.A.hell > 0.5 ? 'hell' : 'dunkel', U = this.blatt.material.uniforms;
+    if (this.standN === n) return;
+    this.standN = n;
+    new THREE.TextureLoader().load(`${this.A.basis}feld/fenster_${n}.webp`, (t) => {
+      if (this.standN !== n) return t.dispose();
+      U.s.value?.dispose();
+      U.s.value = t;
+      U.licht.value = 1;
+      this.A.schmutz = true;
+    });
+  }
+  /** Breite und Lage der Fenster (CSS-px); auf = offenes Fenster oder -1, einzeln = nur dieses ist zu sehen */
+  stelle(dt, t, da, auf, einzeln) {
+    Object.assign(this, { da, dt, t });
+    this.feldDt += dt;
+    const gleich = RUHIG || this.A.pause || dt > 1;
+    for (let i = 0; i < N; i++) {
+      const z = einzeln ? +(i === auf) : i === auf ? OFFEN : auf >= 0 ? SCHMAL : 1, k = +(i === auf);
+      this.breite[i] = gleich ? z : nach(this.breite[i], z, 5.5, dt);
+      if (Math.abs(this.breite[i] - z) < 1e-3) this.breite[i] = z;
+      this.offen[i] = gleich ? k : nach(this.offen[i], k, 5, dt);
+    }
+    const summe = this.breite.reduce((a, b) => a + b);
+    let x = 0, rest = summe;
+    const spalt = this.breite.map((b) => FUGE * klemm(4 * Math.min(b, rest -= b))), frei = this.A.B.b - spalt.reduce((a, b) => a + b); // Fugen nur zwischen sichtbaren Fenstern
+    this.lage = this.breite.map((b, i) => {
+      const r = { x, b: frei * b / summe };
+      x += r.b + spalt[i];
+      return r;
+    });
+  }
+  /** Die Fenster gehen versetzt auf, von der Mitte nach oben und unten: Anteil der Höhe */
+  hoehe(i) { return stufe(this.da, i * 0.06, 0.58 + i * 0.06); }
+  get deckt() { return this.da >= 0.995; }
+  /** Text steht unten (breit): Bild um diesen Teil der Höhe nach oben rücken */
+  get hoch() { return this.A.regie.quer ? 0.095 : 0; }
+  male() {
+    const { A, arm, K } = this, { R, S, bu, sonne, nach: P, b: W, h: H, hell } = A.B, rt = P.szene, d = rt.width / W;
+    const lichter = S.children.filter((o) => o.isLight).map((l) => [l, l.intensity]), sicht = S.children.filter((o) => !o.isLight && o.visible), merk = [S.environment, S.environmentIntensity], deckung = R.getClearAlpha();
+    R.getClearColor(grund);
+    for (const [l] of lichter) l.intensity = 0;
+    for (const o of sicht) o.visible = false;
+    if (this.deckt) { // Fugen im Ton der Seite; erst render() überträgt sie ins fertige Bild, clear() allein ließe dort alte Reste stehen
+      R.setRenderTarget(rt);
+      R.setClearColor(luft.setScalar(0.8 * hell), 1);
+      R.clear();
+      R.render(LEER, this.fk);
+    }
+    rt.scissorTest = true;
+    this.welten.forEach((L, i) => {
+      const { x, b } = this.lage[i], auf = this.hoehe(i);
+      if (b < 1 || auf <= 0) return;
+      const px = Math.round(x * d), pb = Math.max(1, Math.round((x + b) * d) - px), hoch = Math.round(H * auf * d);
+      rt.viewport.set(px, 0, pb, rt.height);
+      rt.scissor.set(px, (rt.height - hoch) >> 1, pb, hoch);
+      R.setClearColor(luft.setRGB(...(L?.[0].o.himmel || [0, 0, 0])).multiplyScalar(hell), 1); // über den Wänden: Luft der Halle, im dunklen Licht schwarz
+      R.setRenderTarget(rt);
+      R.clear();
+      if (!L) return;
+      /* Die Kamera folgt dem Zeiger leicht um ihr Ziel, geht beim Öffnen näher heran; in sehr schmalen Fenstern zeigt sie mehr, damit der Arm ganz hineinpasst */
+      const { c, t, f } = SZENE[i], w = L[0], hebe = misch(1, 1.12, this.offen[i]);
+      h1.set(c[0] - t[0], c[1] - t[1], c[2] - t[2]).applyAxisAngle(Z, -SCHWENK * this.maus.x).multiplyScalar(1 - 0.12 * this.offen[i]);
+      K.position.set(...t).add(h1);
+      K.position.z += HUB * this.maus.y;
+      K.lookAt(...t);
+      K.fov = 2 * Math.atan(Math.tan(f * rad / 2) * eng(b, H)) / rad;
+      K.aspect = b / H;
+      K.setViewOffset(b, H, 0, H * this.hoch, b, H); // rechnet die Projektion neu
+      bu.uAuge.value.copy(K.position);
+      S.environment = A.welten.liste.get(w.name).karte;
+      S.environmentIntensity = misch(w.umDunkel, w.umHell, hell) * hebe;
+      sonne.intensity = misch(w.sonneDunkel, w.sonneHell, hell) * hebe;
+      for (const y of L) {
+        y.g.visible = true;
+        y.licht();
+      }
+      arm.visible = true;
+      arm.stelle(this.q[i] = ik(spitze(i, this.t, h1), this.q[i], 0));
+      R.render(S, K);
+      for (const y of L) y.g.visible = false;
+    });
+    arm.visible = rt.scissorTest = false;
+    rt.viewport.set(0, 0, rt.width, rt.height);
+    [S.environment, S.environmentIntensity] = merk;
+    R.setClearColor(grund, deckung);
+    for (const [l, k] of lichter) l.intensity = k;
+    for (const o of sicht) o.visible = true;
+    this.merk = [P.vig, P.dof]; // Rand und Unschärfe gelten für ein Bild, nicht für sieben
+    P.vig *= 1 - this.da;
+    P.dof = false;
+  }
+  /** Nach der Nachbearbeitung: Das Feld kommt fertig gerechnet dazu */
+  danach() {
+    const { A } = this, { R, b: W, h: H, nach: P } = A.B, { x, b } = this.lage[FELD], hoch = H * this.hoehe(FELD), F = A.feld, U = this.blatt.material.uniforms;
+    [P.vig, P.dof] = this.merk;
+    if (b < 1 || hoch < 1) return;
+    this.standbild();
+    const live = F?.fertig && this.mitFeld, still = RUHIG || A.pause;
+    if (live) {
+      this.landschaft(F, still);
+      U.t.value = F.bildziel.texture;
+    }
+    /* Die Aufnahme läuft in einer Schleife: Am Ende blendet kurz das Standbild darüber, statt dass der Rover springt */
+    this.feldK = still ? +!!live : klemm(this.feldK + (live && F.t < PROBE[1] - 1 ? 1 : -1) * this.dt / 0.8);
+    U.k.value = this.feldK;
+    const passe = (v, q) => (q < 1 ? v.set(q, 1) : v.set(1, 1 / q)), s = U.s.value?.image; // füllt das Fenster, ohne zu verzerren
+    if (s) passe(U.b.value, b / H / (s.width / s.height));
+    if (U.t.value) passe(U.a.value, b / H / (F.b / F.h));
+    const auto = R.autoClear;
+    R.autoClear = false;
+    R.setRenderTarget(null);
+    R.setViewport(x, 0, b, H);
+    R.setScissor(x, (H - hoch) / 2, b, hoch);
+    R.setScissorTest(true);
+    R.render(this.fs, this.fk);
+    R.setScissorTest(false);
+    R.setViewport(0, 0, W, H);
+    R.setScissor(0, 0, W, H);
+    R.autoClear = auto;
+  }
+  /** Gelände und Rover in der Größe des offenen Fensters. So teuer wie die sechs Hallen zusammen, aber langsam bewegt: nur jedes dritte Bild neu, geöffnet jedes zweite, unter Last halb so oft */
+  landschaft(F, still) {
+    const { A, maus } = this, P = A.B.nach, neu = F.groesse(Math.round(P.w * OFFEN / (OFFEN + SCHMAL * (N - 1))), P.h);
+    if (!neu && this.nr++ % ((this.offen[FELD] > 0.3 ? 2 : 3) * (A.B.guete > 1 ? 1 : 2))) return;
+    const dt = still ? 0 : Math.min(this.feldDt, 0.2), C = F.camera, r = F.rover.state;
+    this.feldDt = 0;
+    if (still) F.springe((PROBE[0] + PROBE[1]) / 2);
+    else if (F.t < PROBE[0] || F.t >= PROBE[1]) F.springe(PROBE[0]);
+    else F.spiele(dt, 0.8, PROBE[1]);
+    F.schritt(dt);
+    const w = r.yaw - 0.62 - SCHWENK * maus.x, weit = (4.9 - 0.5 * this.offen[FELD]) * eng(this.lage[FELD].b, A.B.h), boden = F.field.height(r.x, r.y), p = C.position.set(r.x + Math.cos(w) * weit, r.y + Math.sin(w) * weit, 0);
+    p.z = Math.max(F.field.height(p.x, p.y) + 0.5, boden + 1.75 + 0.25 * maus.y);
+    h4.lookAt(p, h1.set(r.x + 0.1, r.y, boden + 0.55), Z);
+    C.quaternion.setFromRotationMatrix(h4);
+    C.matrix.compose(p, C.quaternion, C.scale);
+    C.matrixWorldNeedsUpdate = true;
+    C.updateMatrixWorld(true);
+    C.fov = 42;
+    C.aspect = F.b / F.h;
+    C.setViewOffset(F.b, F.h, 0, F.h * this.hoch, F.b, F.h);
+    F.rechne(h1.set(r.x, r.y, boden), 12);
+  }
+}
+
 export const gesamt = {
-  kleinAb: true,
-  leitung: true,
-  dreh: 'rund',
-  ring: (u) => -0.6 + u * 0.35,
-  bis: 0.9 / ENDE, // bis hierher steht die Kamera im Überblick
-  dauer: 18, // im Rundgang: jedes Paar einmal
-  ruhe: 0.02,
-  kamera: LAGEN,
+  ohneKlein: true,
+  ohneDreh: true,
+  ring: -0.6,
+  dauer: RUHE + N * TAKT, // im Rundgang: jedes Fenster einmal
+  kamera: [{ c: [1.98, -2.36, 1.86], t: [0, 0, 0.06], f: 33, b: 0 }],
   async bau(A, k) {
-    await A.ladeKleinLauf;
-    const G = new THREE.Group(), L = leitungen(A), ak = farbe('akzent'), je = (s) => [...k.el.querySelectorAll(s)], inseln = je('[data-tu="g_insel"]'), tasten = je('[data-tu="g_paar"]'), saetze = je('.g-satz > div');
-    /* Paare: Plätze der Geräte auf dem Ring (texte.py, PAARE) · Namen wie in der Übersicht */
-    const paare = tasten.map((b) => b.dataset.paar.split(',').map(Number)), namen = [...document.querySelectorAll('#uebersicht .wahl a')];
-    A.B.S.add(G);
-    let halt = -1, an = 0, uhr = WECHSEL, seit = 0, zeigt = -1;
-    const X = await Promise.all(SZENE.map(async (S, i) => {
-      const g = await insel(A, S, i), p = PLATZ[i], a = p.clone().setZ(0).normalize(), von = a.clone().multiplyScalar(1.10), bis = p.clone().addScaledVector(a, -RI * 1.06),
-        f = new Faden(60, { farbe: ak, breite: 3, schweif: 0.3, grundk: 0.3 }), stiel = netz(walze(0.05, 1, 0.004, 40), 'alu_dunkel', null);
-      f.setze(Array.from({ length: 60 }, (_, j) => new V().lerpVectors(von, bis, j / 59).add(h1.set(0, 0, 0.10 * Math.sin(Math.PI * j / 59)))));
-      stiel.castShadow = false;
-      stiel.position.copy(p).setZ(-0.05);
-      g.position.copy(p);
-      G.add(g, f, stiel);
-      return { g, f, stiel, k: 0, da: 1 };
-    }));
-    X.forEach(({ g }, i) => {
-      const b = inseln[i].querySelector('b');
-      A.schilder.neu({ kap: k, text: [b.dataset.de, b.dataset.en], seite: 'o', still: true, rang: 1, ort: () => h2.copy(PLATZ[i]).setZ(PLATZ[i].z + g.oben + 0.05), da: () => stufe(k.e, 0.6, 1) * +(X[i].da > 0.6) });
-    });
-    A.schilder.neu({ kap: k, text: ['<b>UX Robot</b>'], seite: 'o', still: true, rang: 3, ort: () => h2.set(0, 0, 0.62), da: () => +(halt <= PAARE) });
-    namen.forEach((a, i) => A.schilder.neu({
-      kap: k, text: [a.dataset.kurz, a.dataset.kurzEn], seite: 'o', still: true, art: 'stark', rang: 2,
-      ort: () => A.B.plaetze[i].getWorldPosition(h2).setZ(0.19),
-      da: () => +(halt <= PAARE && paare[an].includes(i))
-    }));
-    const nimm = (i, bleibt = WECHSEL) => {
-      an = i;
-      uhr = bleibt;
-      seit = 0;
-      zeigt = -1;
+    const B = A.B, F = new Fenster(A), nav = k.el.querySelector('.g-fenster'), L = [...nav.children], bilder = [...k.el.querySelectorAll('.g-orte a')], maus = new THREE.Vector2();
+    await F.lade();
+    const stark = !matchMedia('(pointer: coarse)').matches;
+    let ueber = -1, zeig = -1, uhr = RUHE, auf = -1, unten = 0, holt = false, ab = [0, 0];
+    const zeige = (e) => {
+      const i = L.indexOf(e?.target.closest('a'));
+      if (i !== ueber) A.schmutz = true; // ohne Bewegung: ein neues Bild
+      ueber = i;
     };
-    const spule = (s) => {
-      A.regie.spule(zuU(s), true);
-      A.schmutz = true;
-    };
-    const zurInsel = (i) => spule(halt === INSEL + i ? UEBERBLICK : INSEL + i);
-    /** Insel unter dem Zeiger */
-    const unter = (e) => PLATZ.findIndex((p) => {
-      const q = A.griffe.px(h1.copy(p)), x = q.x, y = q.y, r = A.griffe.px(h1.copy(p).addScaledVector(RECHTS, RI));
-      return Math.hypot(e.clientX - x, (e.clientY - y) / 0.75) < Math.abs(r.x - x);
+    nav.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      maus.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
+      zeige(e);
+    }, { passive: true });
+    nav.addEventListener('pointerleave', () => zeige());
+    /* Ziehen ist kein Klick: Wer die Szene anfassen will, soll nicht im nächsten Kapitel landen */
+    nav.addEventListener('pointerdown', (e) => { ab = [e.clientX, e.clientY]; });
+    nav.addEventListener('click', (e) => {
+      if (!e.detail || Math.hypot(e.clientX - ab[0], e.clientY - ab[1]) < 9) return; // detail 0 = Eingabetaste
+      e.preventDefault();
+      e.stopPropagation(); // sonst springt app.js
     });
+    nav.addEventListener('focusin', (e) => e.target.matches(':focus-visible') && zeige(e));
+    nav.addEventListener('focusout', () => zeige());
     return {
       fuehrt: true,
-      gruppe: G,
-      teile: { blau: [0.24, -0.215, 0.8], rot: [0.33, 0.125, 1.5], gruen: [0.17, 0.25, 0] }, // zwischen den Leitungen, wie in der Übersicht
-      tu: {
-        g_insel: (b) => zurInsel(Number(b.dataset.g)),
-        g_paar: (b) => {
-          if (b.getAttribute('aria-pressed') === 'true') return spule(UEBERBLICK);
-          nimm(Number(b.dataset.g), Infinity);
-          spule(PAARE);
+      fenster: F,
+      aus() {
+        nav.classList.remove('da');
+        ueber = zeig = -1;
+        uhr = RUHE;
+      },
+      bild({ e, dt, t, aktiv }) {
+        const da = stufe(e, 0.22, 0.92), quer = A.regie.quer, d = Math.min(dt || 0.016, 0.05);
+        B.davor = da > 0.001 ? F : null;
+        nav.classList.toggle('da', aktiv && da > 0.9);
+        if (!B.davor) return;
+        /* Das Gelände (15 MB) erst holen, wenn der Besucher hier ist und das Gerät es flüssig zeigen kann */
+        F.mitFeld = quer && stark && (A.feinheit ?? 1) === 1;
+        if (aktiv && F.mitFeld && !holt) {
+          holt = true;
+          feldVorab(A).then(() => { A.schmutz = true; }, () => {}); // nicht ladbar: Das Standbild bleibt
         }
-      },
-      ueber: (e) => unter(e) >= 0,
-      klick(e) {
-        const i = unter(e);
-        if (i >= 0) zurInsel(i);
-      },
-      aus(n) {
-        if (!n?.leitung) L.weg();
-      },
-      bild({ u, e, dt, t, aktiv }) {
-        G.visible = e > 0.01;
-        if (!G.visible) return;
-        passeAn(A, k);
-        const d = Math.min(dt || 0.016, 0.1), s = haltBei(u), mitte = s <= PAARE;
-        if (aktiv && (uhr -= d) < 0) nimm((an + 1) % paare.length);
-        seit += d;
-        const satz = s === UEBERBLICK ? 0 : s === PAARE ? 1 + an : 1 + paare.length + s - INSEL;
-        if (halt === PAARE && s !== PAARE) uhr = WECHSEL;
-        if (s !== halt || satz !== zeigt) {
-          halt = s;
-          zeigt = satz;
-          inseln.forEach((b, i) => b.setAttribute('aria-pressed', String(s === INSEL + i)));
-          tasten.forEach((b, i) => {
-            b.setAttribute('aria-pressed', String(s === PAARE && i === an));
-            b.classList.toggle('an', mitte && i === an);
-          });
-          saetze.forEach((x, i) => x.classList.toggle('da', i === satz));
+        const hand = ueber >= 0 && !A.band.spielt, still = RUHIG || A.pause;
+        if (hand || still) {
+          uhr = RUHE;
+          zeig = -1;
+        } else if (aktiv && ((uhr -= d) < 0 || (zeig < 0 && !quer))) {
+          uhr = TAKT;
+          zeig = (zeig + 1) % N;
         }
-        /* Überblick: Ein Auftrag aus zwei Eingaben läuft zur Mitte und von dort zu den Inseln. Hinter dem Text und dicht vor der Kamera steht keine Insel, beim Halt „Paare“ gar keine. */
-        const hinaus = (seit - HINAUS) / 1.6;
-        X.forEach((x, i) => {
-          const dran = s === INSEL + i;
-          if (A.regie.quer) {
-            const p = A.griffe.px(h1.copy(PLATZ[i])).x, r = Math.abs(A.griffe.px(h1.copy(PLATZ[i]).addScaledVector(RECHTS, RI)).x - p);
-            x.imText = p - r / 2 < A.regie.frei.x + (x.imText ? 24 : -8);
-          } else x.imText = false;
-          const davor = !mitte && A.B.K.position.distanceTo(PLATZ[i]) < 1.75; // Nachbar zwischen Kamera und Insel
-          x.da = nach(x.da, s === PAARE || (!dran && (x.imText || davor)) ? 0 : 1, 3.5, d);
-          const a = stufe(e, 0.25 + i * 0.05, 0.65 + i * 0.05) * stufe(x.da, 0.05, 0.95);
-          x.k = nach(x.k, dran ? 1 : 0, 5, d);
-          x.g.scale.setScalar(Math.max(0.001, a * (1 + 0.04 * x.k)));
-          x.g.position.z = PLATZ[i].z + 0.03 * x.k;
-          x.g.bild(a, t);
-          x.stiel.visible = a > 0.01;
-          x.stiel.scale.z = (PLATZ[i].z + 0.03) * Math.max(0.01, a);
-          x.f.U.uK.value = a * (0.7 + 0.5 * x.k);
-          x.f.U.uKopf.value = (mitte ? (hinaus < 0 || hinaus > 1.4 ? -1 : hinaus) : dran ? t * 0.35 % 1.3 : -1) * x.f.laenge;
+        const i = hand ? ueber : quer ? zeig : Math.max(0, zeig); // schmal steht immer eine Szene da
+        if (i !== auf) {
+          auf = i;
+          for (const M of [L, bilder]) M.forEach((x, j) => x.classList.toggle('an', j === i));
+        }
+        if (hand) h1.set(maus.x, maus.y, 0);
+        else h1.set(0.5 * Math.sin(t * 0.21), 0.3 * Math.sin(t * 0.17 + 1), 0);
+        F.maus.lerp(h1, still ? 1 : 1 - Math.exp(-d * 4));
+        F.stelle(still ? 9 : d, t, da, i, !quer);
+        F.lage.forEach(({ x, b }, j) => {
+          const s = L[j].style, l = `${x.toFixed(1)}px`, w = `${b.toFixed(1)}px`;
+          if (s.left !== l) s.left = l;
+          if (s.width !== w) s.width = w;
+          s.visibility = b < 40 ? 'hidden' : '';
         });
-        if (!aktiv) return;
-        A.B.plaetze.forEach((p, j) => { p.userData.l.material.uniforms.uK.value = mitte && paare[an].includes(j) ? 1.2 : 0.12; });
-        L.bild(dt, e > 0.3 ? 1 : 0, mitte ? paare[an] : []);
-        A.F.folge(h1.set(0.26 + 0.05 * Math.sin(t * 0.8), 0.10 * Math.sin(t * 0.55), 0.19 + 0.05 * Math.sin(t * 1.1)), 0);
+        const u = quer ? Math.round(A.regie.Hv - k.kante + 28) : 16; // Namen über der Überschrift
+        if (u !== unten) nav.style.setProperty('--unten', `${unten = u}px`);
       }
     };
   }

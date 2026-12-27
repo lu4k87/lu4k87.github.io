@@ -22,14 +22,16 @@ const LAGE = {
 /** Zeitraffer je Abschnitt: Fahrt und Feuer in echt, Messraster und Handgriffe schneller */
 const tempo = (t) => (t < M.frage ? 3 : t < M.zurueck ? 3.2 : t < M.scharf ? 1.5 : t < M.heim ? 1 : t < M.messen ? 2 : 3);
 
+/** Gelände laden, einmal: für dieses Kapitel und das Feld-Fenster der Gesamtübersicht */
+export const feldVorab = (A) => {
+  A.feld ||= new Feld(A);
+  return (A.feld.geladen ||= A.feld.lade());
+};
 export const sz_feld = {
   ohneKlein: true,
   dreh: 1.2,
   kamera: [{ c: [1.5, -1.75, 0.86], t: [0, 0, 0.24], f: 34, b: 0 }, { c: [1.46, -1.70, 0.80], t: [0, 0, 0.24], f: 34, b: 0 }],
-  vorab(A) {
-    A.feld = new Feld(A);
-    return (A.feld.geladen = A.feld.lade());
-  },
+  vorab: feldVorab,
   bau(A, k) {
     const F = A.feld, P = k.el.querySelector('.einsatz'), knopf = P.querySelector('[data-tu="feld_frei"]');
     F.kapitel = k;

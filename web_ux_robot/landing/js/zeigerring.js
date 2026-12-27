@@ -24,6 +24,7 @@ export function zeigerring(A) {
   const lies = () => {
     const x = document.elementFromPoint(m.ex, m.ey), k = A.regie.kap[A.akt];
     if (W.classList.contains('dreht')) return ['', '', 14];
+    if (x?.closest('.g-fenster')) return ['klick', T('Klick: öffnen', 'Click: open'), 74]; // Fenster der Gesamtübersicht: zu groß zum Fassen
     const taste = x?.closest(TASTEN);
     if (taste) return taste;
     if (!x || x.closest(FREI)) return ['', '', 14];

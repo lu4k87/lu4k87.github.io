@@ -152,12 +152,17 @@ export class Feld {
   }
   masse() {
     /* Freies Gelände kostet je Bildpunkt mehr als eine Halle: Obergrenze je Stufe der Bildrate (app.js, guete) */
-    const N = this.A.B.nach, t = this.tier, f = Math.min(1, Math.sqrt([1.2e6, 1.6e6, 2.4e6, 3.4e6][this.A.B.guete] / (N.w * N.h))), w = Math.round(N.w * f), h = Math.round(N.h * f);
-    if (w === this.b && h === this.h) return;
+    const N = this.A.B.nach, f = Math.min(1, Math.sqrt([1.2e6, 1.6e6, 2.4e6, 3.4e6][this.A.B.guete] / (N.w * N.h))), w = Math.round(N.w * f), h = Math.round(N.h * f);
+    this.groesse(w, h);
+  }
+  /** Bild der Landschaft in w × h Bildpunkten; true = neu angelegt */
+  groesse(w, h) {
+    if (w === this.b && h === this.h) return false;
     Object.assign(this, { b: w, h });
-    this.post.setSize(w, h, t.samples);
-    this.water.setSize(w * t.reflect, h * t.reflect);
+    this.post.setSize(w, h, this.tier.samples);
+    this.water.setSize(w * this.tier.reflect, h * this.tier.reflect);
     this.bildziel.setSize(w, h);
+    return true;
   }
   /** Aufnahme an eine Stelle setzen (s): Rover ohne Nachlauf dorthin */
   springe(t) {
@@ -265,11 +270,10 @@ export class Feld {
     this.blende.uniforms.innen.value = weit(v);
     return (this.deckt = e >= 1 && v <= 0);
   }
-  zeichne() {
-    if (!this.fertig || !(this.e > 0)) return;
-    const { renderer: R, camera: C, scene: S, post: P, A } = this, abstand = (this.masse(), this.kamera()), a = this.anker;
-    if (this.deckt) R.info.reset();
-    this.sky.followShadow(this.mi.set(a.x, a.y, a.z), klemm(abstand * 1.7, 12, 34));
+  /** Landschaft aus Sicht von camera nach bildziel; Schatten im Umkreis weit (m) um mitte */
+  rechne(mitte, weit) {
+    const { renderer: R, camera: C, scene: S, post: P } = this;
+    this.sky.followShadow(mitte, weit);
     this.nature.update(C);
     this.fx.update(this.dt || 0, C);
     R.shadowMap.needsUpdate = true;
@@ -278,6 +282,12 @@ export class Feld {
     R.clear();
     R.render(S, C);
     P.render(C, this.sky, this.time);
+  }
+  zeichne() {
+    if (!this.fertig || !(this.e > 0)) return;
+    const { renderer: R, A } = this, abstand = (this.masse(), this.kamera()), a = this.anker;
+    if (this.deckt) R.info.reset();
+    this.rechne(this.mi.set(a.x, a.y, a.z), klemm(abstand * 1.7, 12, 34));
     const u = this.blende.uniforms, m = this.mi.set(0, 0, 0.12).project(A.B.K);
     u.mitte.value.set(m.x / 2 + 0.5, m.y / 2 + 0.5);
     u.form.value = this.b / this.h;

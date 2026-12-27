@@ -1,17 +1,8 @@
-/* Kapitel „Gesamtübersicht“ (js/kapitel/gesamt.js): Kennzahlen, ein Satz je Halt der Kamera, Eingabe-Paare, Szenen */
-.b-gesamt h3 {
-  font-size: 1em;
-  font-weight: var(--g-kern);
-  line-height: 1.3;
-}
-.b-gesamt section {
-  display: grid;
-  gap: .6rem;
-}
+/* Kapitel „Gesamtübersicht“ (js/kapitel/gesamt.js): sieben Fenster in die Szenen, darunter Überschrift und Kennzahlen */
 .g-fakt {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: .8rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
 }
 .g-fakt li {
   display: grid;
@@ -36,260 +27,189 @@
   line-height: 1.35;
 }
 
-/* Alle Sätze liegen übereinander: Die Höhe bleibt beim Wechsel gleich */
-.g-satz {
-  display: grid;
-  padding-block: .9rem;
-  border-block: 1px solid var(--linie);
-}
-.g-satz h3 {
-  color: var(--akzent);
-  font-size: 1.2em;
-}
-.g-satz p {
-  font-size: 1.12em;
-  line-height: 1.45;
-  text-wrap: pretty;
-}
-.js:not(.ohne3d) .g-satz > div {
-  grid-area: 1 / 1;
-  visibility: hidden;
-  opacity: 0;
-  translate: 0 .8rem;
-  transition: opacity .35s var(--aus), translate .5s var(--aus), visibility 0s .35s;
-}
-.js:not(.ohne3d) .g-satz > .da {
-  visibility: visible;
-  opacity: 1;
-  translate: none;
-  transition-delay: .1s, .1s, 0s;
-}
-
-.g-paare, .g-orte {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: .5rem;
-}
+/* schmal und ohne 3D: die Szenen als Bilder */
 .g-orte {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-}
-.g-orte li {
-  min-width: 0;
-}
-.b-gesamt button {
   display: grid;
-  gap: .35rem;
-  justify-items: center;
-  align-content: start;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: max(.88em, 12px);
-  line-height: 1.3;
-  text-align: center;
-  cursor: pointer;
-  transition: color .2s var(--aus), background-color .2s var(--aus);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: 1rem;
 }
-.b-gesamt button:focus-visible {
-  outline: 2px solid var(--fg);
-  outline-offset: 2px;
-}
-.b-gesamt button b {
-  font-weight: var(--g-kern);
-}
-.b-gesamt .g-paare button {
-  padding: .55rem .4rem;
-  border: 1px solid var(--linie-stark);
-  border-radius: var(--radius);
-}
-.g-paare .zz {
-  display: flex;
-  align-items: center;
-  gap: .35rem;
-}
-.g-paare i {
-  font-style: normal;
-}
-.g-paare .z {
-  width: 1.35rem;
-  height: 1.35rem;
-}
-.g-paare .an .z {
-  color: var(--akzent);
-}
-.b-gesamt .g-paare button:hover {
-  background: var(--hauch-stark);
-}
-.b-gesamt .g-paare [aria-pressed="true"] {
-  border-color: var(--akzent);
-  background: var(--akzent);
-  color: var(--auf-akzent);
-}
-.g-paare [aria-pressed="true"] .z {
-  color: inherit;
+.g-orte a {
+  display: grid;
+  gap: .2rem;
+  color: var(--fg);
+  text-decoration: none;
 }
 .g-orte img {
   width: 100%;
   height: auto;
+  margin-bottom: .2rem;
   border: 1px solid var(--linie-stark);
   border-radius: var(--radius);
   transition: border-color .2s var(--aus);
 }
-.g-orte button:hover img {
-  border-color: var(--fg);
+.g-orte b {
+  font-weight: var(--g-kern);
 }
-.g-orte [aria-pressed="true"] {
-  color: var(--akzent);
+.g-orte span {
+  font-size: max(.92em, 12px);
+  line-height: 1.35;
+  text-wrap: pretty;
 }
-.g-orte [aria-pressed="true"] img {
+.g-orte a:hover img, .g-orte .an img {
   border-color: var(--akzent);
 }
-.g-fuss {
-  display: flex;
-  gap: .6rem;
-  align-items: flex-start;
-  font-size: max(.95em, 12px);
-  line-height: 1.5;
-}
-.g-fuss .z {
-  flex: none;
-  width: 1.3rem;
-  height: 1.3rem;
-  margin-top: .1em;
+.g-orte a:hover b, .g-orte .an b {
   color: var(--akzent);
 }
 
-/* schmale Spalte: Die Namen passen nicht unter die Bilder, der gewählte steht im Satz darüber */
-@container (max-width: 31rem) {
-  .g-orte b {
-    position: absolute;
-    overflow: hidden;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-  }
-  .g-fakt {
-    gap: .5rem;
-  }
+/* ---------- Fenster: ein Verweis je Szene über die ganze Höhe des Bildes ---------- */
+.g-fenster {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity .35s var(--aus), visibility 0s .35s;
 }
-/* niedrige Fenster: Überschriften der beiden Gruppen und die Zeichen der Paare entfallen */
-@media (max-height: 859px) and (min-width: 900px) and (min-aspect-ratio: 1/1) {
-  .live .b-gesamt {
-    gap: clamp(.45rem, 1.5svh, .9rem);
-    section > h3, .g-paare .zz {
+.g-fenster.da {
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 0s;
+}
+.g-fenster a {
+  position: absolute;
+  inset-block: 0;
+  display: grid;
+  place-items: end center;
+  overflow: clip;
+  padding: 0 .5rem var(--unten, 1rem);
+  color: var(--fg);
+  text-align: center;
+  text-decoration: none;
+  pointer-events: auto;
+}
+/* Rahmen am Namen: Um das ganze Fenster liefe er durch Überschrift und Kennzahlen */
+.g-fenster a:focus-visible {
+  outline: none;
+}
+.g-fenster a:focus-visible > span {
+  outline: 3px solid var(--akzent);
+  outline-offset: 3px;
+}
+/* Name auf eigener Fläche: lesbar über jeder Szene, hell wie dunkel */
+.g-fenster a > span {
+  display: grid;
+  grid-template: auto 0fr / minmax(0, auto);
+  max-width: 100%;
+  padding: .4rem .8rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  transition: grid-template-rows .35s var(--aus);
+}
+.g-fenster b {
+  font-size: clamp(.9375rem, .6vw + .5rem, 1.6rem);
+  font-weight: var(--g-kern);
+  line-height: 1.3;
+}
+/* Der Satz steht erst im offenen Fenster; bis dahin nimmt er weder Höhe noch Breite */
+.g-fenster a > span > span {
+  overflow: clip;
+  min-height: 0;
+  width: 0;
+  font-size: clamp(.9375rem, .4vw + .5rem, 1.25rem);
+  line-height: 1.4;
+  text-wrap: balance;
+  opacity: 0;
+  transition: opacity .25s var(--aus);
+}
+.g-fenster .an > span {
+  grid-template-rows: auto 1fr;
+}
+.g-fenster .an > span > span {
+  width: auto;
+  opacity: 1;
+}
+.g-fenster .an b {
+  color: var(--akzent);
+}
+
+/* breit: Überschrift und Kennzahlen mittig unter den Fenstern */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .live {
+    .b-gesamt {
+      justify-items: center;
+      gap: 1.1rem;
+      text-align: center;
+    }
+    .b-gesamt :is(.kern, .rest), .g-orte {
       display: none;
     }
-    .g-paare button {
-      align-content: center;
-      padding-block: .4rem;
+    .g-fakt {
+      display: flex;
+      justify-content: center;
+      gap: 3rem;
     }
-    .g-satz {
-      padding-block: .5rem;
+    .g-fakt li { /* Zeichen und Zahl zusammen mittig über dem Wort */
+      grid-template-columns: 1fr auto auto 1fr;
     }
-    .g-fakt b {
-      font-size: 1.7rem;
+    .g-fakt .z {
+      grid-column: 2;
+    }
+    &[data-kapitel="gesamt"] {
+      .textgrund {
+        inset: 52% 0 0;
+      }
+      :is(.werte, .zoomleiste) { /* Lage des Arms auf der Bühne und Zoom: hier ohne Bedeutung */
+        visibility: hidden;
+      }
+      &:not(.eingeklappt) .klappe { /* neben der Überschrift, nicht unter dem ersten Namen */
+        bottom: calc(var(--band) + 2.2rem + var(--hoch, 12rem));
+      }
+    }
+    &.eingeklappt .g-fenster a {
+      padding-bottom: calc(var(--band) + 3.6rem);
+    }
+  }
+  .live .g-fenster a {
+    transition: padding .34s var(--aus);
+  }
+  @media (max-height: 760px) { /* flache Fenster: Zahl und Wort in einer Zeile, der Platz gehört den Szenen */
+    .live {
+      .b-gesamt {
+        gap: .7rem;
+      }
+      .g-fakt li {
+        grid-template-columns: auto auto;
+      }
+      .g-fakt b {
+        font-size: 1.5rem;
+      }
+      .g-fakt span {
+        grid-column: auto;
+      }
+      .g-fakt .z {
+        display: none;
+      }
     }
   }
 }
-/* Text unter der Bühne: Er bleibt stehen, bis die Kamera alle Inseln gezeigt hat (wie im Kapitel „Mensch im Kreislauf“) */
-@media not all and (min-width: 900px) and (min-aspect-ratio: 1/1) {
-  @media not all and (min-width: 640px) and (max-height: 559px) and (min-aspect-ratio: 1/1) {
-    .live #gesamt > .halt {
-      height: 380svh;
-    }
-    .live #gesamt .text {
-      position: sticky;
-      top: calc(var(--sicht) + 1rem);
-    }
-    .live .b-gesamt {
-      gap: .75rem;
-      section > h3 {
-        display: none;
-      }
-      .g-satz {
-        padding-block: .5rem;
-      }
-    }
+@media (min-width: 900px) and (max-width: 1199px) and (min-aspect-ratio: 1/1) { /* rund 100 px je Fenster */
+  .live .g-fenster a {
+    padding-inline: 0;
+  }
+  .g-fenster a > span {
+    padding-inline: .4rem;
+  }
+}
+@media (min-width: 1200px) and (min-aspect-ratio: 1/1) { /* der Satz bricht beim Öffnen nicht um */
+  .g-fenster a > span > span {
+    white-space: nowrap;
   }
 }
 @media (max-width: 599px) {
-  .live {
-    #gesamt .halt {
-      padding-block: .5rem;
-    }
-    .b-gesamt {
-      gap: clamp(.45rem, 1.7svh - .35rem, .9rem);
-    }
-    .b-gesamt .kk h2 {
-      font-size: clamp(1.3rem, 6vw, 1.6rem);
-    }
-    .b-gesamt :is(.kk .rest, .g-paare b) { /* der Satz darüber nennt das Paar */
-      display: none;
-    }
-    @media (min-height: 730px) { /* hohe Telefone: „Multimodal“ steht wieder über den Paaren */
-      .b-gesamt section:has(.g-paare) > h3 {
-        display: block;
-      }
-    }
-    .b-gesamt .g-paare button { /* Fingerbreite */
-      align-content: center;
-      min-height: 2.75rem;
-      padding-block: .3rem;
-    }
-    .g-fakt .z {
-      display: none;
-    }
-    .g-fakt b {
-      font-size: 1.5rem;
-    }
-    .g-fakt span {
-      font-size: 12px;
-    }
-    .g-satz {
-      padding-block: .5rem;
-      p {
-        font-size: 1em;
-        line-height: 1.4;
-      }
-    }
-    .g-orte button {
-      min-height: 2.75rem;
-      align-content: center;
-    }
-    .g-fuss {
-      font-size: 12px;
-      line-height: 1.35;
-    }
+  .live .b-gesamt .g-orte {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  @media (max-height: 899px) {
-    .live .g-fuss {
-      display: none;
-    }
-  }
-  @media (max-height: 839px) {
-    .live {
-      .g-fakt {
-        display: none;
-      }
-      .b-gesamt .kern {
-        font-size: 1em;
-      }
-    }
-  }
-}
-
-/* ohne 3D: alle Sätze als Liste, je Szene und Paar einer */
-html:not(.js) .g-satz, .ohne3d .g-satz {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: 1rem 1.5rem;
 }
 @media (prefers-reduced-motion: reduce) {
-  .js:not(.ohne3d) .g-satz > div {
-    translate: none;
+  .g-fenster, .g-fenster a, .g-fenster span {
     transition: none;
   }
 }

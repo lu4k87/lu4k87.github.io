@@ -46,7 +46,7 @@ const folgen = (K) => {
     }) };
   });
 };
-const OPT = {
+export const OPT = {
   raum: { himmel: [0.5, 0.52, 0.54], licht: { restDunkel: 0.40 } },
   logistik: { weit: [2.6, 6.5], himmel: [0.62, 0.65, 0.68], licht: { restDunkel: 0.42 } },
   amr: { himmel: [0.62, 0.65, 0.68], mitte: [0, 0, 0], auge: [0.5, 0, 0.5], licht: { restDunkel: 0.42 } },

@@ -4,8 +4,8 @@ import { uni, farbe, HIMMEL } from './buehne.js';
 import { RAUSCH, machStoff } from './stoffe.js';
 import { auftrag } from './modell.js';
 const A8 = (a, n) => new THREE.BufferAttribute(a, n, true), TL = new THREE.TextureLoader();
-/** Sichtbarer Teil einer Szene: Kugel mit unruhigem Rand. uMasse > 1 (Insel, verkleinert um diesen Faktor): glatter Zylinder, oben bei uHoch und unten bei uTief gekappt */
-const WELLE = `{ vec3 vWm=(vWe-uMitte)*uMasse; float r=uMasse>1.001?length(vWm.xy)+(rausch(vWm*9.)-.5)*.012*uRadius:length(vWm)+(rausch(vWe*7.)-.5)*.16+(rausch(vWe*31.)-.5)*.05; if(r>uRadius||r<uInnen||vWm.z>uHoch||vWm.z<uTief) discard; float b=uMasse>1.001?uRadius*.016:.02+min(uRadius,4.)*.035, c=.02+min(uInnen,4.)*.035; gGlut=max(smoothstep(b,0.,uRadius-r),smoothstep(c,0.,r-uInnen)*step(.001,uInnen)); }`;
+/** Sichtbarer Teil einer Szene: Kugel mit unruhigem Rand */
+const WELLE = `{ float r=length(vWe-uMitte)+(rausch(vWe*7.)-.5)*.16+(rausch(vWe*31.)-.5)*.05; if(r>uRadius||r<uInnen) discard; float b=.02+min(uRadius,4.)*.035, c=.02+min(uInnen,4.)*.035; gGlut=max(smoothstep(b,0.,uRadius-r),smoothstep(c,0.,r-uInnen)*step(.001,uInnen)); }`;
 /** art 'fest' = gebacken · 'teil' = beweglich (Umgebung + Sonne) */
 export function weltStoff(w, art, o = {}) {
   const m = new THREE.MeshStandardMaterial({
@@ -27,7 +27,7 @@ export function weltStoff(w, art, o = {}) {
       attribute vec4 wa; varying vec4 vA; varying vec3 vWe; ${fest ? 'attribute vec4 wb; attribute float wm; varying vec4 vB; varying float vM;' : ''}`).replace('#include <project_vertex>', `#include <project_vertex>
       vWe=(modelMatrix*vec4(transformed,1.)).xyz; vA=vec4(wa.rgb*wa.rgb,wa.a); ${fest ? 'vB=wb; vM=wm;' : ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec4 vA; varying vec3 vWe; uniform float uMasse,uHoch,uTief,uRadius,uInnen,uRmax,uRest,uWeit0,uWeit1,uZeit; uniform vec3 uMitte,uGlut,uAuge; float gGlut=0.; ${fest ? 'varying vec4 vB; varying float vM;' : ''}
+      varying vec4 vA; varying vec3 vWe; uniform float uRadius,uInnen,uRmax,uRest,uWeit0,uWeit1,uZeit; uniform vec3 uMitte,uGlut,uAuge; float gGlut=0.; ${fest ? 'varying vec4 vB; varying float vM;' : ''}
       ${RAUSCH} ${HIMMEL}`).replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
       .replace('#include <clipping_planes_fragment>', WELLE).replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb*=vA.rgb;')
       .replace('#include <opaque_fragment>', `outgoingLight+=uGlut*gGlut*gGlut*6.*mix(1.,.45,uHell); { float d=length(vWe.xy-uMitte.xy); float f=smoothstep(uWeit0,uWeit1,d); if(f>0.){ vec3 dr=normalize(vWe-uAuge); outgoingLight=mix(outgoingLight,himmel(vec3(dr.xy,abs(dr.z)*.15)),f); } }\n #include <opaque_fragment>`);
@@ -102,7 +102,7 @@ function durchStoff(w, o) {
     );
     s.fragmentShader = s.fragmentShader.replace(
       '#include <common>',
-      `#include <common>\n varying vec4 vA; varying vec3 vWe; uniform float uMasse,uHoch,uTief,uRadius,uInnen; uniform vec3 uMitte; float gGlut=0.; ${RAUSCH}`
+      `#include <common>\n varying vec4 vA; varying vec3 vWe; uniform float uRadius,uInnen; uniform vec3 uMitte; float gGlut=0.; ${RAUSCH}`
     ).replace(
       '#include <clipping_planes_fragment>',
       WELLE
@@ -123,7 +123,7 @@ export function huelle(w, farbe3, r = 9) {
     side: THREE.BackSide,
     uniforms: { ...w.u, uC: { value: new THREE.Color(...farbe3) } },
     vertexShader: 'varying vec3 vWe; void main(){ vWe=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vWe,1.); }',
-    fragmentShader: `varying vec3 vWe; uniform float uMasse,uHoch,uTief,uRadius,uInnen; uniform vec3 uMitte,uC; float gGlut=0.; ${RAUSCH} void main(){ ${WELLE} float h=vWe.z/9.; gl_FragColor=vec4(uC*(1.-.45*clamp(h,0.,1.)),1.);
+    fragmentShader: `varying vec3 vWe; uniform float uRadius,uInnen; uniform vec3 uMitte,uC; float gGlut=0.; ${RAUSCH} void main(){ ${WELLE} float h=vWe.z/9.; gl_FragColor=vec4(uC*(1.-.45*clamp(h,0.,1.)),1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   }`
@@ -132,7 +132,7 @@ export function huelle(w, farbe3, r = 9) {
   m.renderOrder = -3;
   return m;
 }
-/** Netze und Bilder je Szene, einmal geladen: Halle und Insel in der Gesamtübersicht teilen sie */
+/** Netze und Bilder je Szene, einmal geladen: Halle und Fenster der Gesamtübersicht teilen sie */
 const DATEN = new Map();
 async function hole(A, name) {
   const K = await auftrag(new URL(A.basis + 'szenen/' + name + '.bin', document.baseURI).href), bilder = {}, falz = {};
@@ -178,9 +178,6 @@ export class Welt {
     this.u = {
       uRadius: { value: 0 },
       uInnen: { value: 0 },
-      uMasse: { value: 1 },
-      uHoch: { value: 1e3 },
-      uTief: { value: -1e3 },
       uMitte: { value: new THREE.Vector3(...(o.mitte || [0, 0, 0.2])) },
       uGlut: { value: farbe('akzent') },
       uRmax: { value: 4 },
