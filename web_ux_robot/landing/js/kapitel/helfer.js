@@ -263,7 +263,7 @@ export class Bildtext {
 }
 /** Raum des UX-Labors, in dem die Kamera bleibt: x0, x1, y0, y1, z1 */
 export const LABOR = [-2.1, 3.2, -3.2, 2.3, 1.95];
-const GREIFEN = { blau: ['den blauen Würfel', 'the blue cube'], rot: ['das rote Rechteck', 'the red rectangle'], gruen: ['den grünen Zylinder', 'the green cylinder'] };
+export const GREIFEN = { blau: ['den blauen Würfel', 'the blue cube'], rot: ['das rote Rechteck', 'the red rectangle'], gruen: ['den grünen Zylinder', 'the green cylinder'] };
 /** Rückfrage vor dem Greifen als Untertitel, je Teil einer */
 export const fragen = (teile) => teile.map((n) => ['chat', `<b>KI</b> fragt: „Soll ich ${GREIFEN[n][0]} greifen?“`, `<b>AI</b> asks: “Shall I grasp ${GREIFEN[n][1]}?”`]);
 export const NAMEN = { blau: ['Blauer Würfel', 'Blue cube'], rot: ['Rotes Rechteck', 'Red rectangle'], gruen: ['Grüner Zylinder', 'Green cylinder'] };

@@ -26,7 +26,9 @@ Simple Icons 16, 26 Logos (m/logos/)             CC0 1.0              m/logos/LI
 
 Sprachaufnahmen / voice recordings (m/ton/)     künstlich erzeugt    -
   Befehle, Ansagen und das Gespräch am Anfang mit Qwen3-TTS (Apache 2.0), keine Aufnahme einer Person
+  Stimme des Menschen „Klar“ und des Roboters „Tief und ruhig“ künstlich entworfen, in allen Kapiteln gleich
   Commands, announcements and the opening talk generated with Qwen3-TTS (Apache 2.0), not a recording of a person
+  Voices of the human and the robot are designed, the same in every chapter
   https://github.com/QwenLM/Qwen3-TTS
 
 Übrige Modelle, Szenen, Bilder, Texte und Programme: Projekt UX Robot.

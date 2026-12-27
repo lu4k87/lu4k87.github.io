@@ -6,11 +6,12 @@ import { SITZ, START } from '../schablone.js';
 import { Schirm, zahlenfeld } from '../schirm.js';
 import { Faden, kreis } from '../faden.js';
 import { farbe, uni } from '../buehne.js';
-import { V, sicht, sichtfeld, schein, Worte, Bildtext, fragen, Marke, Blick, Spurbild, NAMEN, tonTaste } from './helfer.js';
+import { V, sicht, sichtfeld, schein, Worte, Bildtext, fragen, GREIFEN, Marke, Blick, Spurbild, NAMEN, tonTaste } from './helfer.js';
 import { klemm, nach, stufe, misch, rad, RUHIG, T, istEn } from '../hilfe.js';
 import { ton } from '../ton.js';
 
 /** Datei des Befehls (de_…, en_…) · Ansage der Oberfläche danach */
+/** Befehl der Person und Ansage des Roboters: Aufnahmen in der Sprache der Seite (m/ton/de_*, en_*) */
 export const KLANG = { s_start: ['start', 'antwort_start'], s_scan: ['scan', 'antwort_scan'], s_zu: ['zu'], s_schnell: ['schnell'], s_aus: ['aus'] };
 export const SAGT = {
   s_start: ['„Fahre zur Startposition“', '“Go to the start position”', 'fährt zum Start', 'moves to the start'],
@@ -76,7 +77,7 @@ export const sprache = {
     });
     let ausAlt = null;
     // Ton: beim Klick auf einen Befehl zu hören, abschaltbar; im Selbstlauf bleibt es still
-    ton.lade(A.basis, ['klick', 'fahrt', 'antwort_start', 'antwort_scan', ...Object.values(KLANG).flatMap(([n]) => ['de_' + n, 'en_' + n])]);
+    ton.lade(A.basis, ['klick', 'fahrt', ...Object.values(KLANG).flat().flatMap((n) => ['de_' + n, 'en_' + n])]);
     tonTaste(k);
     let faehrt = 0;
     const start = (n, hoerbar) => {
@@ -197,7 +198,7 @@ export const sprache = {
             L.los = true;
             if (L.n !== 's_aus') tue[L.n]?.(L.eigen);
             if (L.laut) {
-              if (KLANG[L.n][1]) ton.spiel(KLANG[L.n][1], { laut: 0.8 });
+              if (KLANG[L.n][1]) ton.spiel((L.en ? 'en_' : 'de_') + KLANG[L.n][1], { laut: 0.8 });
               faehrt = 1;
             }
           }
@@ -303,7 +304,7 @@ export const sprache = {
   },
 };
 
-/** gesprochene Rückfrage je Objekt: „Do you want to grasp object: blue cube?“ (m/ton/) */
+/** gesprochene Rückfrage je Objekt in der Sprache der Seite, Wort für Wort wie im Text: „Soll ich den blauen Würfel greifen?“ (m/ton/de_*, en_*) */
 const FRAGE = { blau: 'frage_blau', rot: 'frage_rot', gruen: 'frage_gruen' };
 export const blick = {
   zeiger: true,
@@ -335,15 +336,15 @@ export const blick = {
       frage = k.el.querySelector('[data-frage]'),
       wort = k.el.querySelector('[data-objekt]');
     frage.setAttribute('aria-live', 'polite');
-    // Ton: Das System fragt auf Englisch, sobald der Blick des Besuchers lange genug auf einem Objekt ruht; im Selbstlauf bleibt es still
-    ton.lade(A.basis, ['klick', ...Object.values(FRAGE)]);
+    // Ton: Der Roboter fragt, sobald der Blick des Besuchers lange genug auf einem Objekt ruht; im Selbstlauf bleibt es still
+    ton.lade(A.basis, ['klick', ...Object.values(FRAGE).flatMap((n) => ['de_' + n, 'en_' + n])]);
     tonTaste(k);
     let ziel = null, zeit = 0, fr = null, frT = 0, lenk = -9, plan = 0, planT = 0, wunsch = null, nk = null;
     const schau = [[0.36, -0.05], 'gruen', [0.22, 0.05], 'rot', 'blau'];
     let eigen = false;
     const stell = (n, e) => {
-      if (n !== fr || !n) for (const x in FRAGE) ton.still(FRAGE[x]);
-      if (n && e && !eigen) ton.spiel(FRAGE[n], { sprache: true, laut: 1.3 });
+      if (n !== fr || !n) for (const x in FRAGE) for (const l of ['de_', 'en_']) ton.still(l + FRAGE[x]);
+      if (n && e && !eigen) ton.spiel((istEn() ? 'en_' : 'de_') + FRAGE[n], { sprache: true, laut: 1.3 });
       fr = n;
       frT = 0;
       eigen = !!(n && e);
@@ -351,7 +352,7 @@ export const blick = {
       frage.classList.toggle('eigen', eigen);
       k.frage = frage;
       k.hol = eigen ? frage : null;
-      if (n) wort.textContent = T(...NAMEN[n]);
+      if (n) wort.textContent = T(...GREIFEN[n]);
     }, ja = async (taste) => {
       const n = fr, S = A.schablone;
       if (!n || F.teil) return;
