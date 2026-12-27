@@ -462,7 +462,7 @@
 .zeigerring path {
   display: none;
 }
-.zeigerring[data-art="dreh"] .dreh, .zeigerring[data-art="klick"] .klick, .zeigerring[data-art="zieh"] .zieh {
+.zeigerring[data-art="klick"] .klick, .zeigerring[data-art="zieh"] .zieh {
   display: inline;
 }
 .zeigerring[data-art=""] > svg, .zeigerring.haftet[data-art="klick"] > svg, .zeigerring > b:empty {

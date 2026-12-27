@@ -1,9 +1,8 @@
-// Ring um den Mauszeiger: sagt auf der Bühne, was hier geht, und rastet an Bedienpunkten ein; an Tasten wird er zum Greifer, dessen Backen sich schließen
+// Ring um den Mauszeiger: sagt an Teilen, was der Klick bewirkt, auf der freien Bühne nur ein Punkt (User 2026-12-27), und rastet an Bedienpunkten ein; an Tasten wird er zum Greifer, dessen Backen sich schließen
 import { T, RUHIG } from './hilfe.js';
 const TASTEN = ['.griff.da', '.taste', '.blatt', '.rundgang', '.leiste a', '.marke', 'main a', 'main button'].map((s) => s + ':not(:disabled)').join(),
   FREI = '.text, .kopf, .leiste, .werte, .zoomleiste', // hier geht auf der Bühne nichts: nur ein kleiner Punkt
   BILD = {
-    dreh: 'M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4',
     klick: 'M9 11.5V5.2a1.7 1.7 0 0 1 3.4 0V10m0 0V8.8a1.6 1.6 0 0 1 3.2 0V11m0-.6a1.6 1.6 0 0 1 3.2 0v3.9c0 3.7-2.3 6.2-5.8 6.2-2.6 0-4-1-5.3-3l-2.5-4a1.6 1.6 0 0 1 2.6-1.8L9 13',
     zieh: 'M12 3v18M3 12h18M12 3l-2.5 2.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5'
   };
@@ -23,14 +22,13 @@ export function zeigerring(A) {
   for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => e.classList.remove('unten'), { passive: true });
   /** was unter dem Zeiger liegt: [Art, Wort, Durchmesser] oder die Taste selbst */
   const lies = () => {
-    const x = document.elementFromPoint(m.ex, m.ey), k = A.regie.kap[A.akt], dreht = W.classList.contains('dreht');
-    if (dreht) return ['dreh', T('Ansicht dreht', 'Turning the view'), 46];
+    const x = document.elementFromPoint(m.ex, m.ey), k = A.regie.kap[A.akt];
+    if (W.classList.contains('dreht')) return ['', '', 14];
     const taste = x?.closest(TASTEN);
     if (taste) return taste;
     if (!x || x.closest(FREI)) return ['', '', 14];
     const klick = W.classList.contains('zeigt') && (W.classList.contains('nah') ? T('Klick: zurück', 'Click: back') : k.o?.wort ? k.o.wort() : T('Klick: öffnen', 'Click: open'));
-    if (klick) return ['klick', klick, 74];
-    return k.ohneDreh ? ['', '', 14] : ['dreh', T('Ziehen: drehen', 'Drag: turn'), 46];
+    return klick ? ['klick', klick, 74] : ['', '', 14];
   };
   return (dt) => {
     e.classList.toggle('da', drin && !W.classList.contains('ruht'));
