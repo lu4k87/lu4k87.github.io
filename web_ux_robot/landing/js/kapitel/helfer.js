@@ -19,17 +19,19 @@ export async function hand(A, o = {}) {
   h.zeige(0);
   return h;
 }
-/** Schalter „Ton an/aus“ neben der Überschrift der Bedienung (im Einstieg neben der Haupttaste); alle Schalter der Seite zeigen denselben Stand */
+/** Schalter „Ton an/aus“: Zeichen im Kreis neben der Überschrift der Bedienung, im Einstieg oben rechts in der Tafel (User 2026-12-27, Ton:A; dort schon im HTML, damit beim Laden nichts springt). Alle Schalter der Seite zeigen denselben Stand */
 const tonTasten = [];
 export function tonTaste(k) {
-  const tk = document.createElement('button'), zeig = () => {
+  const fest = k.el.querySelector('.ton'), tk = fest || document.createElement('button'), zeig = () => {
     tk.setAttribute('aria-checked', ton.an);
-    tk.innerHTML = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="${ton.an ? 'M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11' : 'M16 9.5l5 5M21 9.5l-5 5'}"/></svg><span data-en="${ton.an ? 'Sound on' : 'Sound off'}">${ton.an ? 'Ton an' : 'Ton aus'}</span>`;
-    sprachlich(tk.lastElementChild);
+    tk.innerHTML = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="${ton.an ? 'M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11' : 'M16 9.5l5 5M21 9.5l-5 5'}"/></svg>`;
   };
   tk.type = 'button';
   tk.className = 'taste ton';
   tk.setAttribute('role', 'switch');
+  tk.setAttribute('aria-label', 'Ton');
+  tk.dataset.enAria = 'Sound';
+  sprachlich(tk);
   tk.addEventListener('click', () => {
     ton.schalte(!ton.an);
     for (const f of tonTasten) f();
@@ -37,7 +39,7 @@ export function tonTaste(k) {
   });
   tonTasten.push(zeig);
   zeig();
-  (k.el.querySelector('.s-k') || k.el.querySelector('.bedienung'))?.append(tk);
+  if (!fest) k.el.querySelector('.s-k')?.append(tk);
 }
 /** Richtungen aus Sicht der Kamera auf den Tisch: vor = vom Betrachter weg, rechts */
 export const sicht = (A) => {
