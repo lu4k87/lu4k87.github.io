@@ -300,13 +300,15 @@ export class Regie {
   /** Anfang (u = 0) und Ende (u = 1) des ruhigen Teils von Kapitel i */
   anf(i) { return this.kap[i].s + (i ? Math.max(this.kap[i].xa, 0.2) : 0); }
   end(i) { return this.kap[i].s + this.kap[i].xb - 0.004; }
+  /** Breit: So weit läuft Kapitel i von selbst; dahinter geht es nur auf Klick weiter (Kapitel: bis, Anteil 0…1) */
+  schluss(i) { return misch(this.anf(i), this.end(i), this.kap[i].bis ?? 1); }
   /** Breit: zu Kapitel i fahren und es abspielen. weich = sichtbare Fahrt (Nachbarn), sonst Schnitt */
   fahre(i, weich = true) {
     const g = this.weiter?.ziel ?? this.g, steht = RUHIG || this.A.pause, zurueck = weich && (i < this.akt || g > this.end(i)), /* auch beim Umkehren mitten in der Fahrt */
       d = Math.sign(i - (this.weiter?.i ?? this.akt)), n = this.kap[i];
     if (d) n.schub = 0; // ein zu hoher Text beginnt oben
     if (d && !(n.te > 0.01)) n.lauf = 0;
-    this.start = steht || !weich ? null : this.abflug(this.poseVon(n, zurueck ? 1 : 0), !imSaal(n) && !imSaal(this.kap[this.akt]));
+    this.start = steht || !weich ? null : this.abflug(this.poseVon(n, zurueck && !n.bis ? 1 : 0), !imSaal(n) && !imSaal(this.kap[this.akt]));
     this.nahWeg();
     this.zoomAuf(0);
     this.zoomU = null;
@@ -321,7 +323,7 @@ export class Regie {
       return;
     }
     if (d) this.A.welle.wechsel();
-    const nach = zurueck ? this.end(i) : this.anf(i);
+    const nach = zurueck ? this.schluss(i) : this.anf(i);
     if (!weich) this.g = nach - (i ? 0.16 : 0);
     const von = weich ? g : this.g;
     this.weiter = { i, von, nach, ziel: von, t: 0, dauer: this.start ? this.start.dauer * 0.8 : 1.4, spiel: 0, d };
@@ -378,7 +380,7 @@ export class Regie {
       w.fertig = true;
       return;
     }
-    const a = this.anf(w.i), b = this.end(w.i), k = this.kap[w.i], s = k.dauer ?? klemm((b - a) * 11, 6, 16);
+    const a = this.anf(w.i), b = this.schluss(w.i), k = this.kap[w.i], s = k.dauer ?? klemm((b - a) * 11, 6, 16);
     if (w.ziel >= b - 1e-4) {
       w.fertig = true;
       return;
@@ -640,9 +642,12 @@ export class Regie {
     let akt = 0;
     this.wenden(dt, Math.abs(g - alt));
     this.kap.forEach((k, i) => {
-      const x = g - k.s, letzt = i === this.kap.length - 1;
+      const x = g - k.s, letzt = i === this.kap.length - 1, w = this.quer && k.bis && this.weiter, vorher = k.u;
       k.x = x;
       k.u = anteil(x, k.xa, k.xb);
+      /* Kapitel, das von selbst stehen bleibt: Der Rest zieht beim Kommen (d) und Gehen nicht im Schnelldurchlauf vorbei */
+      if (w && w.i !== i) k.u = vorher ?? 0;
+      else if (w?.d) k.u = Math.min(k.u, k.bis);
       if (x >= -0.03) akt = i;
       k.te = (i ? stufe(x, 0.03, 0.2) : 1) * (letzt ? 1 : 1 - stufe(x, k.L - this.weg[0], k.L - this.weg[1]));
       k.e = (i ? stufe(x, -this.her, 0.16) : 1) * (letzt ? 1 : 1 - stufe(x, k.L - this.her, k.L + 0.16));

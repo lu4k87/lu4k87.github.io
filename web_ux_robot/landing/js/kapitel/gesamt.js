@@ -1,5 +1,6 @@
 // Gesamtübersicht (User-Wahl 2026-12-26, Alles:C): In der Mitte der Arm mit den elf Steuerungskomponenten, darum die sieben Szenen als Inseln.
-// Die Kamera zeigt erst alles, dann die Eingabe-Paare in der Mitte (multimodal), dann jede Insel. Links wählt der Besucher Paar oder Insel selbst.
+// Breit bleibt der Überblick mit allen sieben Inseln stehen (User 2026-12-27); links wählt der Besucher ein Eingabe-Paar (multimodal) oder eine Insel, derselbe Knopf führt zurück.
+// Schmal führt das Scrollen vom Überblick über die Paare zu jeder Insel.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -15,20 +16,21 @@ import { netz } from './sicher.js';
 import { leeresGlas } from './szenen.js';
 
 const h1 = new V(), h2 = new V(), h4 = new THREE.Matrix4(), box = new THREE.Box3();
-/** Szene je Insel (Reihenfolge der Kapitel): Welten, Ausschnitt der Szene in Metern (Mitte m, Radius r, Boden b, Oberkante h), Blickhöhe auf der Insel; oben = Höhe des Schilds, wenn über dem Arm noch etwas hängt */
+/** Szene je Insel (Reihenfolge der Kapitel): Welten, Ausschnitt der Szene in Metern (Mitte m, Radius r, Unterkante b, Oberkante h), Blickhöhe auf der Insel; oben = Höhe des Schilds, wenn etwas höher ist als der Arm, ohne(x, y, z) = Teile, die der Rand sonst nur anschneidet.
+ *  Nah am Roboter (User 2026-12-27): Tische und Tresen enden knapp unter der Arbeitsfläche, vom Rest der Halle bleibt nur, was der Arm erreicht. */
 const SZENE = [
-  { welt: ['raum'], m: [0.30, 0.05, 0], r: 1.12, b: -0.75, h: 1.1, blick: 0.34 },
-  { welt: ['logistik'], m: [0.10, 0, 0], r: 1.25, b: -0.76, h: 1.2, blick: 0.32 },
-  { welt: ['amr'], m: [0.25, 0.1, -0.1], r: 1.5, b: -0.2, h: 0.9, blick: 0.12 },
-  { welt: ['bau'], m: [0.2, 0.2, 0], r: 1.7, b: -0.06, h: 1.2, blick: 0.12 },
-  { welt: ['bar'], m: [0.20, 0, 0], r: 1.15, b: -1.12, h: 0.74, blick: 0.52, oben: 0.78 },
-  { welt: ['raum', 'labor'], m: [0.30, 0.05, 0], r: 1.12, b: -0.75, h: 1.1, blick: 0.34 },
+  { welt: ['raum'], m: [0.16, 0, 0], r: 0.60, b: -0.025, h: 1.1, blick: 0.24 },
+  { welt: ['logistik'], m: [0.24, 0, 0], r: 0.66, b: -0.025, h: 1.2, blick: 0.24, ohne: (x, y, z) => x < -0.2 || y < -0.445 || y > 0.4 || (y < -0.42 && z < -0.01) || (y < -0.34 && z > 0.012) || (x > 0.85 && z > 0.06) }, // Schutzzaun, Untergestell, Monitor (sein Fuß bleibt: der Schatten ist eingerechnet), Bandende
+  { welt: ['amr'], m: [0.10, 0, -0.1], r: 0.66, b: -0.2, h: 0.9, blick: 0.28 },
+  { welt: ['bau'], m: [0.02, 0, 0], r: 0.74, b: -0.06, h: 1.2, blick: 0.40, oben: 1.0 },
+  { welt: ['bar'], m: [0.14, 0, 0], r: 0.60, b: -0.06, h: 0.74, blick: 0.38, oben: 0.83 },
+  { welt: ['raum', 'labor'], m: [0.16, 0, 0], r: 0.60, b: -0.025, h: 1.1, blick: 0.24 },
   { welt: [], blick: 0.2 } // Feld: eigener Boden mit dem Rover
 ];
 
 // ── Lage: Halbkreis hinter der Bühne, aus Sicht der Kamera ──
 /** Radius einer Insel · Abstand zur Mitte · Winkel und Höhe je Insel */
-const RI = 0.57, WEIT = 2.02, WINKEL = [-14, 24, 62, 100, 138, 176, 214], HOCH = [0.02, 0.12, 0.26, 0.34, 0.26, 0.12, 0.02];
+const RI = 0.57, WEIT = 2.02, WINKEL = [-22, 24, 62, 100, 138, 176, 222], HOCH = [0.02, 0.22, 0.30, 0.34, 0.30, 0.22, 0.02];
 const BLICK = -50 * rad, RECHTS = new V(-Math.sin(BLICK), Math.cos(BLICK), 0), VORN = new V(Math.cos(BLICK), Math.sin(BLICK), 0);
 const PLATZ = WINKEL.map((g, i) => new V().addScaledVector(RECHTS, Math.cos(g * rad) * WEIT * 1.12).addScaledVector(VORN, -Math.sin(g * rad) * WEIT * 0.92).setZ(HOCH[i]));
 
@@ -85,7 +87,7 @@ async function feld(A, g) {
   ohneSchatten(g);
 }
 /** Eine Halle ist viel größer als ihre Insel: Nur die Dreiecke im Ausschnitt bleiben. Die Eckpunkte teilt sie mit der großen Szene. */
-function schneide(m, { m: [mx, my], r, b, h }) {
+function schneide(m, { m: [mx, my], r, b, h, ohne }) {
   const { index: { array: I }, attributes: at } = m.geometry, n = at.position.count, x = new Float32Array(n), y = new Float32Array(n), z = new Float32Array(n), bleibt = [];
   for (let i = 0; i < n; i++) {
     h1.fromBufferAttribute(at.position, i).applyMatrix4(m.matrixWorld);
@@ -96,7 +98,8 @@ function schneide(m, { m: [mx, my], r, b, h }) {
   const weg = (w, p, q, s, g) => (w[p] > g && w[q] > g && w[s] > g) || (w[p] < -g && w[q] < -g && w[s] < -g);
   for (let i = 0; i < I.length; i += 3) {
     const [p, q, s] = [I[i], I[i + 1], I[i + 2]];
-    if (!weg(x, p, q, s, r) && !weg(y, p, q, s, r) && Math.min(z[p], z[q], z[s]) < h) bleibt.push(p, q, s);
+    if (!weg(x, p, q, s, r) && !weg(y, p, q, s, r) && Math.min(z[p], z[q], z[s]) < h && Math.max(z[p], z[q], z[s]) > b - 0.004
+      && !ohne?.((x[p] + x[q] + x[s]) / 3 + mx, (y[p] + y[q] + y[s]) / 3 + my, (z[p] + z[q] + z[s]) / 3)) bleibt.push(p, q, s);
   }
   if (!bleibt.length) return (m.visible = false);
   if (bleibt.length < I.length) {
@@ -115,7 +118,8 @@ async function halle(A, g, S) {
   g.welten = await Promise.all(S.welt.map(async (n) => {
     const w = await new Welt(A, n, { licht: { restDunkel: 0.55 } }).lade();
     w.g.visible = true;
-    w.u.uHoch.value = S.h;
+    w.u.uHoch.value = S.h - S.m[2];
+    w.u.uTief.value = S.b - S.m[2] - 0.004;
     w.u.uRest.value = 0.85;
     if (n === 'raum' && w.teile.labor) w.teile.labor.visible = false;
     leeresGlas(w);
@@ -160,14 +164,16 @@ async function insel(A, S, nr) {
   return g;
 }
 
-/** Wechsel zum nächsten Paar · so lange bleibt ein selbst gewähltes Paar stehen (s) · danach läuft der Auftrag von der Mitte zu den Inseln */
-const WECHSEL = 4.6, BLEIBT = 14, HINAUS = 1.5;
+/** Wechsel zum nächsten Paar (s); ein selbst gewähltes bleibt, bis der Besucher weitergeht · danach läuft der Auftrag von der Mitte zu den Inseln */
+const WECHSEL = 4.6, HINAUS = 1.5;
 export const gesamt = {
   kleinAb: true,
   leitung: true,
   dreh: 'rund',
   ring: (u) => -0.6 + u * 0.35,
-  dauer: 44,
+  bis: 0.9 / ENDE, // bis hierher steht die Kamera im Überblick
+  dauer: 18, // im Rundgang: jedes Paar einmal
+  ruhe: 0.02,
   kamera: LAGEN,
   async bau(A, k) {
     await A.ladeKleinLauf;
@@ -219,7 +225,8 @@ export const gesamt = {
       tu: {
         g_insel: (b) => zurInsel(Number(b.dataset.g)),
         g_paar: (b) => {
-          nimm(Number(b.dataset.g), BLEIBT);
+          if (b.getAttribute('aria-pressed') === 'true') return spule(UEBERBLICK);
+          nimm(Number(b.dataset.g), Infinity);
           spule(PAARE);
         }
       },
@@ -239,6 +246,7 @@ export const gesamt = {
         if (aktiv && (uhr -= d) < 0) nimm((an + 1) % paare.length);
         seit += d;
         const satz = s === UEBERBLICK ? 0 : s === PAARE ? 1 + an : 1 + paare.length + s - INSEL;
+        if (halt === PAARE && s !== PAARE) uhr = WECHSEL;
         if (s !== halt || satz !== zeigt) {
           halt = s;
           zeigt = satz;

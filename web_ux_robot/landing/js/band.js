@@ -124,7 +124,7 @@ export class Zeitband {
       this.da = true;
       this.auf(); // ab dem ersten Bild zählen, nicht schon beim Laden
     }
-    const R = this.A.regie, stand = klemm(this.kap[this.i].u || 0).toFixed(3);
+    const R = this.A.regie, k = this.kap[this.i], stand = klemm((k.u || 0) / (R.quer && k.bis || 1)).toFixed(3);
     if (stand !== this.stand) this.marken[this.i].lastElementChild.style.setProperty('--k', this.stand = stand);
     if (!this.spielt) return;
     if (!R.quer) this.spiele(false);
