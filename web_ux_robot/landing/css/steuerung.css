@@ -1,7 +1,4 @@
 /* Bedienung breit: Mausrad und Zeitband (band.css) blättern (app.js, rolle.js, regie.js) */
-html.fuehrt {
-  overflow: hidden;
-}
 html.fuehrt body {
   touch-action: none;
 }
