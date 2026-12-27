@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { klemm, anteil, sanft, stufe, misch, nach, feder, rad, winkelnah, RUHIG } from './hilfe.js';
 import { entzerren, luftWeg } from './luft.js';
 import { BREIT } from './klappe.js';
+import { Idle } from './idle.js';
 const V = THREE.Vector3;
 /** Kameralage: c Ort · t Ziel · f Bildwinkel° · b Unschärfe · fo Schärfeabstand (sonst bis Ziel) · v Versatz im Bild (Anteil der freien Fläche) · vs zusätzlicher Versatz quer, nur wenn der Text unter der Bühne läuft · s weiter aufziehen, wenn der Text unter der Bühne läuft (Kapitel: schmal) · q bis zu diesem Seitenverhältnis der Bühne neben dem Text bleibt die ganze Breite im Bild (Kapitel: quer) */
 const lage = (o) => {
@@ -140,8 +141,6 @@ const ansatz = (P, V) => {
 const RUHETEMPO = 9;
 /** Inhalt eingeklappt: So viele Pixel bleiben links für den Pfeil (klappe.js) */
 const GRIFF = 56;
-/** Schweben: Ist das Kapitel erzählt, bleibt die Kamera nicht starr stehen, sondern pendelt kaum merklich weiter (Grad quer, Anteil des Abstands, Sekunden je Runde) */
-const SCHWEBEN = [1.1, 0.012, 24];
 /** Ankunft nach einem Schnitt: Die Kamera beginnt so viel weiter weg und rollt in dieser Zeit (s) in die Ansicht des Kapitels */
 const ANKUNFT = [0.1, 2.8];
 /** Fahrt: zügig los, lang ausrollen */
@@ -154,7 +153,7 @@ export class Regie {
     this.aktiv = -1;
     this.mx = this.my = 0;
     this.dreh = this.neig = this.dSoll = this.nSoll = this.schwung = 0;
-    this.schwebK = this.schwebT = 0; // Schweben: Stärke 0…1 und Stelle im Umlauf
+    this.idle = new Idle();
     this.dFolge = this.nFolge = this.zugK = 0; // Zwischenstufe der Drehung und 0…1 = Hand an der Kamera: beides nimmt Anfassen und Loslassen den Ruck
     this.vSoll = new V(); // vom Nutzer verschoben: Kamera samt Blickpunkt (m, Welt); versatz folgt vSoll
     this.versatz = new V();
@@ -357,6 +356,7 @@ export class Regie {
     const P = { ...Q, w: Q.w + this.dreh, r: L * Math.cos(hh), z: L * Math.sin(hh), t: [...Q.t], v: [...Q.v] };
     const V = this.tempo ? { ...this.tempo, w: this.tempo.w + (this.drehV || 0) } : null;
     this.filter = ansatz(P, V);
+    this.idle.weg();
     if (!Z) return { P, V, t: 0, rund, dauer: rund ? schwenkdauer(P, Q) : klemm(1.6 + 0.6 * Math.abs(this.dreh), 1.6, 3.4) }; // weit gedreht: länger, sonst reißt der Rückweg
     if (rund) return { P, V, t: 0, rund, dauer: schwenkdauer(P, Z) };
     const dw = Math.abs(winkelnah(Z.w, P.w) - P.w), weg = Math.hypot(Z.r - P.r, Z.z - P.z, ...Z.t.map((x, j) => x - P.t[j]));
@@ -367,6 +367,7 @@ export class Regie {
   /** Nach einem Schnitt: nichts von der alten Bewegung mitnehmen */
   sprung() {
     this.alt = this.tempo = this.schub = this.filter = null;
+    this.idle.weg();
     this.gV = 0;
     this.neuerSchnitt = true;
   }
@@ -823,14 +824,11 @@ export class Regie {
     const f = 1 + ANKUNFT[0] * (1 - S.t) ** 3;
     return { ...P, r: P.r * f, z: P.z * f, fo: P.fo * f };
   }
-  /** Kaum merkliches Pendeln, sobald das Kapitel erzählt ist; Hand an der Kamera, Zoom und Bildschirm-Ansicht halten es weich an. Nicht in Räumen mit Wänden: Dort steht die Kamera oft dicht davor */
+  /** Idle-Kamera (idle.js), sobald das Kapitel erzählt ist. Hand an der Kamera, Zoom, Bildschirm-Ansicht oder eine Bedienung in den letzten 3 s halten sie weich an */
   schwebe(P, dt) {
-    const frei = this.quer && this.weiter?.fertig && !Array.isArray(this.kap[this.akt].raum) && !this.start && !this.zieht && !this.nah && Math.abs(this.zoom) < 0.02 && !RUHIG && !this.A.pause && !this.A.anhalten;
-    this.schwebK = nach(this.schwebK, frei ? 1 : 0, frei ? 0.5 : 2.5, dt);
-    if (this.schwebK < 1e-3) return P;
-    this.schwebT = (this.schwebT + dt * this.schwebK / SCHWEBEN[2]) % 1;
-    const x = this.schwebT * 2 * Math.PI, f = 1 - SCHWEBEN[1] * this.schwebK * (1 - Math.cos(x)) / 2;
-    return { ...P, w: P.w + SCHWEBEN[0] * rad * this.schwebK * Math.sin(x), r: P.r * f, z: P.z * f, fo: P.fo * f };
+    const { A } = this, k = this.kap[this.akt], da = this.quer && !!this.weiter?.fertig && !this.start && !RUHIG && !A.anhalten, m = this.im ||= new V(),
+      lauf = da && !this.zieht && !this.nah && Math.abs(this.zoom) < 0.02 && !A.pause && A.zeit - A.letzte > 3;
+    return this.idle.lage(P, k.id, this.mitteVon(k, m) ? m.toArray() : null, k.u > (k.bis ?? 1) - 0.03 && k.u < (k.bis ?? 1) + 0.03, da, lauf, dt);
   }
   kamera(dt) {
     this.A.B.nach.fahrt = this.start && !RUHIG ? Math.sin(Math.PI * klemm(this.start.t)) ** 2 * klemm(this.start.dauer / 4) : 0; // Rand dunkelt unterwegs leicht ab, der Blick bleibt in der Mitte
