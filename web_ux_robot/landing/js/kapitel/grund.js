@@ -6,6 +6,7 @@ import { farbe, uni } from '../buehne.js';
 import { HEIM } from '../fuehrung.js';
 import { rund, bauU } from '../teile.js';
 import { Freigabe } from './freigabe.js';
+import { Achsenkreuz } from './helfer.js';
 import { patch, tiefe } from '../stoffe.js';
 import { RUHIG, klemm, stufe, sanft, misch, nach, rad, T, winkelnah } from '../hilfe.js';
 const V = THREE.Vector3, v = new V(), n = new V(), e1 = new THREE.Plane();
@@ -92,12 +93,13 @@ export const gelenke = {
       bogen.push(b);
       ganz.push(r);
       zeiger.push(s);
-      /* Drehachse: im Gehäuse nur ein Hauch, davor klar; dreht das Gelenk, geht sie von Weiß zu Türkis */
+      /* Drehachse: im Gehäuse nur ein Hauch, davor klar, beides leiser als das Achsenkreuz; dreht das Gelenk, geht sie von Weiß zu Türkis */
       const c = farbe('text').clone(), linie = { farbe: c, breite: 1.3, strich: 0.03, punkt: true, weich: 0.045 };
       const a = { c, innen: new Faden(2, { ...linie, tief: false }), davor: new Faden(2, { ...linie, scharf: true }), P: [new V(), new V()], q: null, k: 0 };
       g.add(a.innen, a.davor);
       achsen.push(a);
     }
+    const xyz = new Achsenkreuz(A, k, g);
     const o = new V(),
       x = new V(),
       y = new V(),
@@ -215,6 +217,7 @@ export const gelenke = {
         g.visible = e > 0.01;
         if (!g.visible) return;
         zeigeLot(e, dt);
+        xyz.bild(e, A.arm.spitze);
         for (let i = 0; i < 6; i++) {
           const E = A.arm.M[i].elements, q = A.arm.q[i], c = Math.cos(-q), s = Math.sin(-q);
           o.set(E[12], E[13], E[14]);
@@ -244,8 +247,8 @@ export const gelenke = {
           D.q = q;
           D.c.copy(farbe('text')).lerp(f, D.k);
           D.P.forEach((p, j) => p.set(M[12], M[13], M[14]).addScaledVector(z, ACHSEN[i][j]));
-          D.innen.setze(D.P).U.uK.value = e * misch(0.16, 0.34, D.k);
-          D.davor.setze(D.P).U.uK.value = e * misch(0.4, 0.75, D.k);
+          D.innen.setze(D.P).U.uK.value = e * misch(0.08, 0.17, D.k);
+          D.davor.setze(D.P).U.uK.value = e * misch(0.2, 0.38, D.k);
         }
         if (t - letzt > 0.07) {
           letzt = t;

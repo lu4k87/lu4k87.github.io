@@ -50,7 +50,11 @@ export const PAL = {
     safe: C('#f5b942'),
     vis: C('#4ade80'),
     ai: C('#a78bfa'),
-    mon: C('#f472b6')
+    mon: C('#f472b6'),
+    /* Achsen X, Y, Z wie --achse-x bis --achse-z in css/tokens.css */
+    achseX: C('#ef4444'),
+    achseY: C('#10b981'),
+    achseZ: C('#38bdf8')
   },
   hell: {
     grund: C('#e4e8e8'),
@@ -66,7 +70,10 @@ export const PAL = {
     safe: C('#9a5b00'),
     vis: C('#15803d'),
     ai: C('#6d28d9'),
-    mon: C('#be185d')
+    mon: C('#be185d'),
+    achseX: C('#c21f14'),
+    achseY: C('#047857'),
+    achseZ: C('#0369a1')
   }
 };
 /** Farben, die mit dem Lichtschalter mitgehen: farbe('akzent') liefert ein THREE.Color, das sich selbst nachführt */

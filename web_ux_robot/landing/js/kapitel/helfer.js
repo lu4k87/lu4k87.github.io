@@ -131,6 +131,45 @@ export class Achspfeil {
   }
 }
 
+/** Achsenkreuz an der Greiferspitze, erklärt die kartesische Bewegung (User 2026-12-27, Ort:A): alle drei Richtungen zugleich, mit Namen; scheint durch den Arm */
+export class Achsenkreuz {
+  constructor(A, k, g) {
+    const wort = [['X', 'vor', 'forward'], ['Y', 'links', 'left'], ['Z', 'auf', 'up']];
+    this.A = A;
+    this.f = wort.map(([n, ...w], i) => {
+      const c = farbe('achse' + n),
+        r = new V().setComponent(i, 1),
+        ende = new V(),
+        f = new Faden(2, { farbe: c, breite: 2.6, tief: false, scharf: true, ordnung: 11 }),
+        s = new THREE.Mesh(new THREE.ConeGeometry(0.0055, 0.017, 24), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false }));
+      s.material.color = c; // lebt: folgt Hell und Dunkel
+      s.renderOrder = 12;
+      s.quaternion.setFromUnitVectors(new V(0, 1, 0), r);
+      g.add(f, s);
+      const G = A.schilder.neu({
+        kap: k,
+        text: w.map((x) => `<b class="ax-${n.toLowerCase()}">${n}</b> ${x}`),
+        ort: () => ende,
+        seite: ['u', 'r', 'o'][i],
+        still: true,
+        rang: 4,
+        da: () => +A.schilder.passt(G) // Handy: ragt der Pfeil aus dem Bild, läge der Name sonst auf dem Greifer
+      });
+      return { f, s, r, ende };
+    });
+    this.a = new V();
+  }
+  bild(e, spitze) {
+    const lang = this.A.regie.quer ? 0.13 : 0.085;
+    for (const { f, s, r, ende } of this.f) {
+      s.position.copy(spitze).addScaledVector(r, lang);
+      s.material.opacity = e;
+      f.setze([this.a.copy(spitze).addScaledVector(r, 0.012), s.position]).U.uK.value = e;
+      ende.copy(s.position).addScaledVector(r, 0.018);
+    }
+  }
+}
+
 const VS = 'varying vec3 vO,vN,vV; varying vec2 vU; void main(){ vO=position; vU=uv; vN=normalMatrix*normal; vec4 q=modelViewMatrix*vec4(position,1.); vV=-q.xyz; gl_Position=projectionMatrix*q; }',
   AUS = `
   #include <tonemapping_fragment>

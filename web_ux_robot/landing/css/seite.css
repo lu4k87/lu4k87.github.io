@@ -789,13 +789,13 @@ input[type="range"]:active::-moz-range-thumb {
   font-style: normal;
   font-weight: var(--g-kern);
 }
-.werte .x i {
+.ax-x, .werte .x i {
   color: var(--achse-x);
 }
-.werte .y i {
+.ax-y, .werte .y i {
   color: var(--achse-y);
 }
-.werte .z i {
+.ax-z, .werte .z i {
   color: var(--achse-z);
 }
 .werte .punkt {
