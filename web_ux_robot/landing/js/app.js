@@ -554,6 +554,29 @@ async function nachVerlust() {
   await A.welten?.lichtkarten();
   await A.feld?.nachVerlust();
 }
+const LADEZEIT = 30000;
+/** Ladebildschirm (css/laden.css): Solange er steht, gehen Rad, Tasten und Finger nicht an die Seite darunter */
+const sperre = () => {
+  const zu = new AbortController(), hinten = [...document.body.children].filter((e) => !e.matches('.laden, script'));
+  for (const e of hinten) e.inert = true;
+  for (const n of ['wheel', 'touchmove', 'keydown', 'pointerdown', 'pointermove']) {
+    addEventListener(n, (e) => {
+      e.stopPropagation();
+      if (n === 'wheel' && !e.ctrlKey && !e.target.closest?.('.laden')) e.preventDefault();
+    }, { capture: true, passive: false, signal: zu.signal });
+  }
+  return () => {
+    zu.abort();
+    for (const e of hinten) e.inert = false;
+  };
+};
+/** Ein Strich je fertigem Kapitel */
+const geladen = (k) => {
+  $(`.laden [data-k="${k.id}"]`)?.classList.add('da');
+  const n = $$('.laden .da').length;
+  $('.laden-stand b').textContent = n;
+  $('.laden').setAttribute('aria-valuenow', n);
+};
 async function start() {
   const flaeche = $('#buehne');
   let B;
@@ -579,6 +602,7 @@ async function start() {
   A.welle = new Welle(A);
   A.regie = new Regie(A, kap);
   W.classList.add('live');
+  A.frei = sperre();
   A.pulteWeg = radpulte(neuMessen);
   neuMessen();
   A.regie.g = A.regie.soll();
@@ -614,6 +638,7 @@ async function start() {
   }
   A.regie.schritt(0);
   await baue(kap[A.regie.akt]);
+  geladen(kap[A.regie.akt]);
   addEventListener('resize', neuMessen);
   new ResizeObserver(() => {
     clearTimeout(A.rt);
@@ -625,21 +650,31 @@ async function start() {
     A.schmutz = true;
   });
   for (const t of text) spalten.observe(t);
-  requestAnimationFrame(laufe);
-  W.classList.add('bereit');
-  // Rest im Leerlauf, vom aktuellen Kapitel aus vorwärts
+  /* Erst alles laden, dann starten (User 2026-12-27). Die Bildschleife läuft erst danach: Neben ihr brauchten die Kapitel viermal so lang.
+     Dauert es zu lang (langsames Netz), startet die Seite trotzdem, der Rest kommt dann im Leerlauf */
+  A.starte = () => {
+    if (A.laeuft || A.aus) return;
+    A.laeuft = true;
+    A.frei();
+    requestAnimationFrame(laufe);
+    W.classList.add('bereit');
+  };
+  setTimeout(A.starte, Math.max(0, LADEZEIT - performance.now()));
+  // vom aktuellen Kapitel aus vorwärts
   const ruhe = () => new Promise(
     (r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 700 }) : setTimeout(r, 60))
   );
   for (let n = 1; n < kap.length + 1; n++) {
-    await ruhe();
+    await (A.laeuft ? ruhe() : pausiere(0)); // die Pause lässt den Ladebildschirm zeichnen
     const offen = kap.filter((k) => !k.o && (!k.vorab || k.geholt));
     if (!offen.length) break;
     const a = A.regie.akt;
     offen.sort((x, y) => (x.i < a ? x.i + 100 : x.i) - (y.i < a ? y.i + 100 : y.i));
     await baue(offen[0]);
+    geladen(offen[0]);
     A.schmutz = true;
   }
+  A.starte();
   A.alles = true;
 }
 
@@ -647,6 +682,7 @@ async function start() {
 function ohne3d() {
   const hier = A.regie && A.gestartet ? kap[A.regie.akt] : null;
   A.anhalten = A.aus = true;
+  A.frei?.();
   if (A.regie) A.regie.quer = false; // Rad, Tasten und Finger gehören wieder dem Browser
   W.classList.remove('live', 'bereit', 'fuehrt', 'schnitt', 'geschnitten', 'ruht', 'estop', 'zeigt');
   W.classList.add('ohne3d');

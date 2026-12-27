@@ -48,7 +48,7 @@ const FELDER = [
 const setze = (el, attr, ziel) => {
   if (!urtext.has(el)) urtext.set(el, {});
   const o = urtext.get(el);
-  if (!(attr in o)) o[attr] = ziel ? el.getAttribute(ziel) : el.innerHTML;
+  if (!(attr in o)) o[attr] = ziel ? el.getAttribute(ziel) : el.dataset.de ?? el.innerHTML; // data-de: Der Ladebildschirm steht schon vor app.js englisch da
   const w = en ? el.getAttribute(attr) : o[attr];
   if (ziel) el.setAttribute(ziel, w);
   else el.innerHTML = w;

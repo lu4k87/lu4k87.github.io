@@ -1,0 +1,139 @@
+/* Ladebildschirm (User 2026-12-27, Vorschau „dezenter Ladebildschirm“, Lade:B): erst alle Kapitel laden, dann starten.
+   Steht nur, solange 3D geladen wird (.live ohne .bereit); js/app.js füllt je fertigem Kapitel einen Strich. Ohne WebGL oder ohne app.js entfällt er */
+.laden {
+  display: none;
+}
+.live .laden {
+  display: grid;
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  align-content: safe center;
+  gap: var(--a7);
+  padding: var(--a6) var(--rand);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--linie-stark) transparent;
+  background: var(--bg);
+  transition: opacity .7s var(--aus) .2s, visibility 0s .9s;
+}
+.laden::-webkit-scrollbar {
+  width: 6px;
+}
+/* erst geht der Inhalt, dann der Grund: So steht nie Text über Text */
+.laden > * {
+  transition: opacity .25s var(--aus);
+}
+.live.bereit .laden {
+  opacity: 0;
+  visibility: hidden;
+  > * {
+    opacity: 0;
+  }
+}
+.laden-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a2) var(--a6);
+}
+.laden-name {
+  margin: 0;
+  font-size: var(--t-h2);
+  font-weight: var(--g-titel);
+  line-height: 1.1;
+}
+.laden-stand {
+  margin: 0;
+  font-size: var(--t-daten);
+  font-weight: var(--g-kern);
+  font-variant-numeric: tabular-nums;
+}
+.laden-stand b {
+  font-weight: inherit;
+}
+.laden-teile {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--a6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.laden-teil {
+  display: block;
+  padding-bottom: var(--a3);
+  border-bottom: 1px solid var(--linie);
+  font-size: var(--t-h3);
+  font-weight: var(--g-text);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.laden-teile ol {
+  display: grid;
+  gap: var(--a2);
+  margin: var(--a4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.laden-teile ol li {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--a3);
+  font-size: var(--t-daten);
+  line-height: 1.35;
+}
+.laden-teile i {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--linie);
+}
+.laden-teile i::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--akzent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform .4s var(--aus);
+}
+.laden-teile .da i::after {
+  transform: none;
+}
+@media (max-width: 1100px) {
+  .live .laden {
+    gap: var(--a5);
+  }
+  .laden-teile {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* wenig Platz: nur die Striche, ohne Kapitelnamen */
+@media (max-width: 1100px), (max-height: 819px) {
+  .laden-teile ol {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .laden-teile ol li {
+    grid-template-columns: 1.5rem;
+  }
+  .laden-teile ol span, .laden-teile ol li:not([data-k]) {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .laden-teile {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--a5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live .laden, .laden > *, .laden-teile i::after {
+    transition: none;
+  }
+}
