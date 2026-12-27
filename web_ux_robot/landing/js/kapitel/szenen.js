@@ -11,7 +11,7 @@ import { V, schein, LABOR } from './helfer.js';
 import { Ablauf } from '../ablauf.js';
 import { STRICHE, HALTE, OFFEN } from './plan_bau.js';
 import { finRay } from './finray.js';
-import { Umschlag } from './umschlag.js';
+import { ladewanne, Umschlag } from './umschlag.js';
 const WELT = {
     held: ['raum'],
     kreis: ['raum'],
@@ -445,6 +445,7 @@ export const sz_amr = {
     w.teile.basis.traverse((m) => {
       if (m.isMesh) m.castShadow = true;
     });
+    w.teile.basis.add(ladewanne());
     w.teile.basis.add(kontakt(BL[0], BL[1], -0.2 + 0.007, BL[2]));
     const P = [
       [1.0, 1.25],
