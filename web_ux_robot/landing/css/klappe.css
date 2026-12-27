@@ -110,7 +110,7 @@
     left: 3.5rem;
   }
 
-  /* Szenen: Das Textband liegt unten, der Griff darüber; beides fährt nach unten */
+  /* Übersicht der Szenen: Das Textband liegt unten, der Griff darüber; beides fährt nach unten */
   .live[data-form="szene"] .klappe {
     left: var(--rand);
     top: auto;
@@ -135,39 +135,21 @@
   .live.eingeklappt .kap[data-form="szene"] .text {
     transform: translateY(calc(100% + 8rem));
   }
-  .live.eingeklappt .kap[data-form="szene"] .wegband {
-    bottom: calc(var(--band) + 3.6rem);
-  }
   .live.eingeklappt[data-form="szene"] .textgrund {
     opacity: 0;
   }
 
-  /* Räum-Rover: Er wartet, bis ein Mensch das Ausbrennen freigibt. Die Karte dafür bleibt stehen und rückt an den unteren Rand */
-  .live #sz_feld .b-szene > * {
-    transition: transform .34s var(--aus), visibility 0s, bottom .34s var(--aus);
+  /* Szenen: Der Pfeil steht mittig über dem Titel und holt den Text dazu (klappe.js) */
+  .live[data-kapitel^="sz_"] .klappe {
+    left: calc((100% + var(--rand) - max(var(--rand), 4rem)) / 2 - 2rem);
+    bottom: calc(var(--band) + 3.2rem + var(--hoch, 3rem));
   }
-  .live.eingeklappt .kap#sz_feld .text {
-    transform: none;
-    visibility: visible;
-  }
-  .live.eingeklappt #sz_feld .b-szene > :not(.einsatz) {
-    transform: translateY(calc(var(--band) + 34rem));
-    visibility: hidden;
-    transition: transform .34s var(--aus), visibility 0s .34s;
-  }
-  html.live.eingeklappt #sz_feld .b-szene > .einsatz {
-    bottom: 0;
-  }
-}
-/* niedrige und schmalere Fenster: Die Karte steht links über der Überschrift (feld.css), der Pfeil rechts daneben */
-@media (min-width: 900px) and (min-height: 560px) and (max-height: 1050px) and (min-aspect-ratio: 1/1), (min-width: 900px) and (max-width: 3200px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
-  .live[data-kapitel="sz_feld"]:not(.eingeklappt) .klappe {
-    left: calc(var(--rand) + min(24rem, 30vw) + .75rem);
-    bottom: calc(var(--band) + 5rem + var(--hoch, 12rem));
+  .live[data-kapitel^="sz_"]:not(.szenentext) .klappe svg {
+    rotate: 90deg;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .live #sz_feld .b-szene > *, .live .klappe, .klappe svg, .live .text, .live.eingeklappt .text, .live .wegband {
+  .live .klappe, .klappe svg, .live .text, .live.eingeklappt .text, .live .wegband {
     transition: none;
   }
 }

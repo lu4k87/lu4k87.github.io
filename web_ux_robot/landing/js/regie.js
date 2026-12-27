@@ -215,7 +215,6 @@ export class Regie {
       : { x: 0, y: kopf * 0.8, w: b, h: this.Hv - kopf * 0.8 };
     for (const k of this.kap) {
       const l = band && k.el.querySelector('.wegband'), szene = k.el.dataset.form === 'szene';
-      if (l && szene) l.style.setProperty('--unten', `${Math.round(this.Hv - k.el.querySelector('.text').offsetTop + 22)}px`); // Szenen: Überschrift über dem Textband
       k.unter = l && szene ? l.offsetHeight : 0;
       k.fuss = l && !szene ? this.Hv - band - l.offsetTop + 8 : 0; /* Überschrift bzw. Weg des Befehls */
     }
@@ -230,8 +229,8 @@ export class Regie {
         return [r.left, y, r.right, y + r.height];
       }) : null;
       if (!k.unter) continue;
-      const h = k.el.querySelector('.spur').offsetWidth / 2, y = k.text.offsetTop - 22;
-      k.felder.push([innerWidth / 2 - h, y - k.unter, innerWidth / 2 + h, y]);
+      const h = k.el.querySelector('.spur').offsetWidth / 2, y = k.el.querySelector('.wegband').offsetTop;
+      k.felder.push([innerWidth / 2 - h, y, innerWidth / 2 + h, y + k.unter]);
     }
     /* andere Maße: sofort umstellen; gleiche Maße (nur andere Bildfeinheit): der Übergang läuft weiter */
     const masse = Object.values(this.platz).join();
@@ -250,10 +249,10 @@ export class Regie {
       this.spalten();
     }
   }
-  /** Freie Bildfläche eines Kapitels: unten steht die Überschrift, bei Szenen darunter das Textband über die ganze Breite */
+  /** Freie Bildfläche eines Kapitels: unten steht die Überschrift, bei Szenen Titel und Schritte über die ganze Breite */
   platzVon(k) {
     const zu = this.quer && this.zu, P = zu ? { ...this.platz, x: GRIFF, w: this.platz.x + this.platz.w - GRIFF } : this.platz;
-    if (this.band && k.el.dataset.form === 'szene') return { x: 24, y: P.y, w: innerWidth - 48, h: this.Hv - this.band - P.y - (zu ? 58 : k.hoch * 0.62) - k.unter };
+    if (this.band && k.el.dataset.form === 'szene') return { x: 24, y: P.y, w: innerWidth - 48, h: this.Hv - this.band - P.y - (k.unter ? k.hoch + k.unter + 20 : zu ? 58 : k.hoch * 0.62) };
     const u = (k.fuss || 0) + this.zeile(k);
     return u ? { ...P, h: P.h - u } : P;
   }

@@ -260,11 +260,14 @@
   .live:not([data-technik]) .wegkette, .live[data-technik] .untertitel:not(:only-child) { /* nur Geräte haben beides */
     display: none;
   }
-  /* Szenen: mittig über dem Textband (--unten: regie.js) */
+  /* Szenen: die drei Schritte stehen mittig unter dem Titel */
   .live .kap[data-form="szene"] .wegband {
-    right: calc(var(--rand) + 5rem); /* neben Pfeil und Zoomleiste */
-    bottom: var(--unten);
-    left: calc(var(--rand) + 5rem);
+    right: max(var(--rand), 4rem);
+    bottom: calc(var(--band) + .15rem);
+    left: var(--rand);
+  }
+  .kap[data-form="szene"] .untertitel::before, .kap[data-form="szene"] .untertitel > p:first-child {
+    display: none; /* der Titel des Kapitels steht direkt darüber */
   }
   .untertitel {
     display: grid;
@@ -301,12 +304,7 @@
     white-space: nowrap;
   }
   .kap[data-form="szene"] .spur {
-    width: min(94%, 50rem);
-  }
-  @media (max-height: 760px) { /* flache Fenster: Der Platz gehört der Szene, ihr Titel steht direkt darunter */
-    .live .kap[data-form="szene"] .wegband {
-      display: none;
-    }
+    width: min(100% - 28rem, 46rem); /* links und rechts stehen die Nachbarszenen */
   }
   .spur > span {
     display: flex;
@@ -412,49 +410,100 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+  /* Wie ein Untertitel (User 2026-12-27, Vorschau „Szenen unten heller und aufgeräumt“, Unten:B): nur Titel und Schritte, der Text dazu erst mit dem Pfeil (klappe.js) */
+  html.live .kap[data-form="szene"]:not(#held):has(.b-szene) > .halt {
+    padding-bottom: calc(var(--band) + 2.7rem); /* darunter stehen die Schritte */
+  }
   html.live .b-szene {
-    grid-template: auto auto / minmax(0, 1.25fr) minmax(0, 1.15fr) minmax(0, 1.1fr);
-    align-items: end;
-    gap: 1.2rem 4rem;
+    position: relative;
+    display: block;
+  }
+  html.live .b-szene :is(.skala, .zband, .ff), html.live:not(.szenentext) .b-szene :is(.kern, .rest) {
+    display: none;
   }
   html.live .kap .b-szene.b-szene .kk {
-    grid-row: 1 / 3;
-    padding-top: 0;
+    display: grid;
+    justify-items: center;
+    gap: .5rem;
+    max-width: calc(100% - 28rem);
+    margin-inline: auto;
+    padding: 0;
+    text-align: center;
   }
-  html.live .b-szene .zband {
-    grid-area: 1 / 2 / 3 / 3;
-    align-self: end;
-    border: 0;
+  html.live .b-szene h2 {
+    font-size: clamp(1.7rem, 1.62vw, 3.4rem);
+    font-weight: var(--g-text);
+    line-height: 1.2;
+    text-wrap: balance;
   }
-  html.live .b-szene nav {
-    grid-area: 1 / 3;
-  }
-  html.live .b-szene .ff {
-    grid-area: 2 / 3;
-  }
-  html.live .b-szene .zband b {
-    font-size: 2.9rem;
-    line-height: 1.05;
-  }
-  html.live .b-szene .zband span {
-    font-size: 1.12rem;
-  }
-  html.live .b-szene .kern {
-    font-size: 1.36em;
+  html.live .b-szene :is(.kern, .rest) {
+    max-width: 68ch;
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: var(--g-text);
     line-height: 1.5;
+    text-wrap: balance;
   }
-  html.live .b-szene .rest {
-    font-size: 1.1em;
+  /* vorige und nächste Szene außen; an den Enden geht es im Kreis weiter */
+  html.live .b-szene nav {
+    position: absolute;
+    inset: auto 0 -1.6rem;
+    pointer-events: none;
+  }
+  .live .b-szene .film {
+    display: flex;
+    justify-content: space-between;
+  }
+  .live .b-szene .film li {
+    display: none;
+  }
+  .live .b-szene .film > :is(li:has(+ li > [aria-current]), li:has(> [aria-current]) + li), .live .b-szene .film:has(> li:first-child > [aria-current]) > li:last-child, .live .b-szene .film:has(> li:last-child > [aria-current]) > li:first-child {
+    display: block;
+  }
+  .live .b-szene .film > li:has(> [aria-current]) + li, .live .b-szene .film:has(> li:last-child > [aria-current]) > li:first-child {
+    --um: row-reverse;
+    --dreh: 45deg;
+    order: 1;
+  }
+  .live .b-szene .film a {
+    display: flex;
+    flex-direction: var(--um, row);
+    align-items: center;
+    gap: .75rem;
+    font-size: 1rem;
+    pointer-events: auto;
+  }
+  .live .b-szene .film a::before {
+    content: "";
+    width: .55rem;
+    height: .55rem;
+    margin-inline: .2rem;
+    border: solid currentColor;
+    border-width: 1.5px 1.5px 0 0;
+    rotate: var(--dreh, -135deg);
+  }
+  .live .b-szene .film img {
+    width: 4.6rem;
+    height: 3.2rem;
+  }
+  .live .b-szene .film span {
+    hyphens: none;
   }
   .live .textgrund {
     position: fixed;
     z-index: 0;
-    inset: 46% 0 0;
+    inset: 70% 0 0;
     display: block;
-    background: linear-gradient(0deg, var(--bg) 20%, color-mix(in srgb, var(--bg) 88%, transparent) 48%, color-mix(in srgb, var(--bg) 50%, transparent) 74%, transparent);
+    background: linear-gradient(0deg, color-mix(in srgb, var(--bg) 88%, transparent) 12%, color-mix(in srgb, var(--bg) 62%, transparent) 55%, transparent);
     opacity: 0;
     pointer-events: none;
     transition: opacity .5s var(--aus);
+  }
+  .live[data-theme="light"] .textgrund { /* dunkle Schrift auch vor der dunklen Bar lesbar */
+    background: linear-gradient(0deg, color-mix(in srgb, var(--bg) 94%, transparent) 25%, color-mix(in srgb, var(--bg) 84%, transparent) 62%, transparent);
+  }
+  .live.szenentext[data-kapitel^="sz_"] .textgrund {
+    top: 60%; /* wächst mit dem Text */
   }
   .live[data-form="szene"] .textgrund {
     opacity: 1;
@@ -507,39 +556,6 @@
   html.live .eng2 .b-geraet .i-m .halt:only-child {
     width: calc(var(--ring) * .62);
     font-size: .875rem;
-  }
-}
-@media (min-width: 900px) and (max-width: 2300px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
-  html.live .b-szene {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.35fr) minmax(0, 1fr);
-    gap: 1.2rem 2.2rem;
-  }
-  html.live .b-szene .ff.zeilen > div {
-    grid-template-columns: 7.4rem minmax(0, 1fr);
-  }
-  html.live .b-szene .zband b {
-    font-size: 1.9rem;
-  }
-  html.live .b-szene .zband span {
-    font-size: 1rem;
-  }
-  /* Szenenwahl (User 2026-12-27, Szenen:A): Name unter jedem Bild; die Fläche hält ihn auch über dunklen Szenen lesbar */
-  .live .b-szene .film {
-    gap: .3rem;
-    padding: .4rem;
-    margin: -.4rem;
-    border-radius: var(--radius);
-    background: color-mix(in srgb, var(--bg) 90%, transparent);
-  }
-  .live .b-szene .film a {
-    gap: .2rem;
-  }
-  .live .b-szene .film span {
-    margin-inline: -.13rem; /* halbe Lücke zum Nachbarn: „Logistics“ ist 3 px breiter als das Bild */
-    font-size: 12px;
-    line-height: 1.15;
-    letter-spacing: -.02em;
-    text-align: center;
   }
 }
 @media (min-width: 900px) and (max-width: 1700px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
@@ -597,7 +613,7 @@
   0%, 20% { color: var(--auf-akzent); }
   26%, 94% { color: var(--akzent); }
 }
-/* knapp über 900 px breit: Bei den Fakten der Szenen steht der Wert unter dem Namen, sonst ragen lange Wörter über ihre Spalte */
+/* knapp über 900 px breit: engere Schritte */
 @media (min-width: 900px) and (max-width: 1150px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
   .spur {
     gap: .5rem;
@@ -610,17 +626,14 @@
     width: 1.2rem;
     height: 1.2rem;
   }
-  html.live .b-szene {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.15fr);
-    column-gap: 1.6rem;
+}
+@media (min-width: 900px) and (max-width: 1300px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
+  /* Nachbarszenen neben dem Titel, darunter die Schritte über die ganze Breite */
+  html.live .b-szene nav {
+    bottom: 0;
   }
-  html.live .b-szene .ff.zeilen > div {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    padding-block: .35rem;
-  }
-  html.live .b-szene .zband b {
-    font-size: 1.6rem;
+  .kap[data-form="szene"] .spur.spur {
+    width: min(100%, 46rem);
   }
 }
 @media (prefers-reduced-motion: reduce) {
