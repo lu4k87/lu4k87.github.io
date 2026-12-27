@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { farbe, uni } from '../buehne.js';
 import { Faden, kreis } from '../faden.js';
 import { klemm, stufe, nach, misch, T, istEn, RUHIG } from '../hilfe.js';
-import { V, schein, Marke, Spurbild, Worte, NAMEN, LABOR, tonTaste } from './helfer.js';
+import { V, schein, Bildtext, fragen, Marke, Spurbild, Worte, NAMEN, LABOR, tonTaste } from './helfer.js';
 import { Tisch, HEIMAT, UEB, VOR, ablage, oben, ueber, warteBis } from './tisch.js';
 import { Ablauf } from '../ablauf.js';
 import { welten, warte, Lauf } from './szenen.js';
@@ -28,23 +28,23 @@ const SPRACHE = 2, NAH = 3;
 /** So lange muss der Blick auf einem Teil ruhen, bis die Frage kommt (s, wie gaze_grasp_routine) · Aufnahme je Tastendruck (s) */
 export const RUHT = 2;
 const AUFNAHME = 5;
-/** Phasen der Blickauswahl: ansehen, Blick ruht, der Roboter fragt, nach dem Ja greift der Arm, gegriffen */
+/** Phasen der Blickauswahl: ansehen, Blick ruht, die KI fragt, nach dem Ja greift der Arm, gegriffen */
 export const ANSEHEN = 0, HAELT = 1, FRAGT = 2, GREIFT = 3, FERTIG = 4;
-const GREIFEN = { blau: ['den blauen Würfel', 'the blue cube'], rot: ['das rote Rechteck', 'the red rectangle'], gruen: ['den grünen Zylinder', 'the green cylinder'] };
 export const sekunden = (x) => x.toFixed(1).replace('.', istEn() ? '.' : ',') + ' s';
 const schreib = (s, text) => { if (s.t.textContent !== text) s.t.textContent = text; };
 const MIKRO = [0.52, 0.17, 0.004], BEFEHLE = ['s_scan', 's_zu', 's_start'];
 export const figur = {
   raum: LABOR,
   ohneKlein: true,
+  zeile: true,
   kamera: [
     { c: [1.42, -1.62, 0.78], t: [0.20, 0.26, 0.34], f: 42, b: 0.013, hub: 0.0 },
     { c: [1.06, -1.28, 0.72], t: [0.27, 0.24, 0.40], f: 42, b: 0.006 },
     { c: [1.10, -1.30, 0.66], t: [0.31, 0.26, 0.40], f: 42, b: 0.006 },
     { c: [1.95, -1.75, 1.25], t: [0.48, 0.36, 0.0], f: 50, b: 0 }
   ],
-  /** folge: diese Abläufe laufen im Kapitel nacheinander (Übergabe, Blick, Sprache, Annäherung) */
-  async bau(A, k, folge = [0, BLICK, SPRACHE, NAH]) {
+  /** folge: diese Abläufe laufen im Kapitel nacheinander (Übergabe, Blick, Sprache, Annäherung) · saetze: Untertitel für die Zeit, in der niemand fragt (blick.satz) */
+  async bau(A, k, folge = [0, BLICK, SPRACHE, NAH], saetze = []) {
     await welten(A).bereit('raum');
     const P = await person(A), F = A.F, am = new Tisch(A, k, P), hand = am.hand, sage = (...x) => am.sage(...x), mk = new Marke(A, k, 'blau', { ohneName: true });
     let modus = -1, wahl = null, wahlU = 0, teilWahl = null, gemeint = null, an = false, ende = 0;
@@ -128,8 +128,6 @@ export const figur = {
       spur = new Spurbild(A, 5),
       auge = new V(),
       von = new V(),
-      /* Der Roboter fragt, also steht die Frage an seinem Arm und verdeckt kein Teil */
-      frage = A.schilder.neu({ kap: k, text: [''], still: true, rang: 2, art: 'stark', seite: 'o', ort: () => np2.copy(A.arm.spitze).setZ(A.arm.spitze.z + 0.13), da: () => fragt }),
       dauer = A.schilder.neu({
         kap: k,
         text: [''],
@@ -144,16 +142,18 @@ export const figur = {
         },
         da: () => dauerK
       });
-    for (const s of [frage, dauer]) s.t.removeAttribute('data-en');
-    let zn = 0, ruht = 0, fragt = 0, gefragt = false, blickK = 0, dauerK = 0;
+    dauer.t.removeAttribute('data-en');
+    let zn = 0, ruht = 0, gefragt = false, blickK = 0, dauerK = 0;
     /** Ablauf für das Brillenfenster (blickbild.js) · zeiten: Dauer je Schritt (s) · ring: großer Zählring am Teil statt des Fensters */
-    const blick = { phase: ANSEHEN, teil: null, ort: new V(0.27, 0, 0), ruht: 0, seit: 0, gefragt: false, zeiten: [], ring: false }, weiter = (p) => {
+    const blick = { phase: ANSEHEN, teil: null, ort: new V(0.27, 0, 0), ruht: 0, seit: 0, gefragt: false, zeiten: [], ring: false, satz: -1 }, weiter = (p) => {
       if (p === ANSEHEN) blick.zeiten = [];
       else blick.zeiten[p - 1] = A.zeit - blick.seit;
       blick.phase = p;
       blick.seit = A.zeit;
     };
-    const REIHE = ['rot', 'gruen', 'blau'], zuTeil = (n) => {
+    /* Die Frage steht als Untertitel unten im Bild: am Arm lag sie über Arm und Person (User 2026-12-27) */
+    const REIHE = ['rot', 'gruen', 'blau'], text = new Bildtext(A, k, [...saetze, ...fragen(REIHE)]);
+    const zuTeil = (n) => {
       const t = A.teile[n];
       return new V(t.p.x, t.p.y, t.p.z + t.h * 0.7);
     }, schauen = async (da) => {
@@ -449,14 +449,14 @@ export const figur = {
         if (!ruht) weiter(HAELT);
         ruht = Math.min(RUHT, ruht + dt);
       } else if (!gemeint) ruht = 0;
-      fragt = nach(fragt, gefragt && aktiv ? 1 : 0, 12, dt);
       if (gemeint && mk.n !== gemeint) mk.n = gemeint;
       const gross = blick.ring && ziel && !gefragt;
       mk.b.U.uBreite.value = blick.ring ? 9 : 4.4;
       mk.bild(dt, ziel && aktiv ? 1 : 0, ruht / RUHT, blick.ring ? A.teile[mk.n].r + 0.036 : 0);
       dauerK = nach(dauerK, gross && aktiv && ruht > 0 ? 1 : 0, 12, dt);
       if (dauerK > 0.02) schreib(dauer, `${sekunden(ruht)} ${T('von', 'of')} ${RUHT} s`);
-      if (gefragt) schreib(frage, T(`„Soll ich ${GREIFEN[gemeint][0]} greifen?“`, `“Shall I grasp ${GREIFEN[gemeint][1]}?”`));
+      text.zeig(!aktiv ? -1 : gefragt ? saetze.length + REIHE.indexOf(gemeint) : blick.satz);
+      text.bild();
       /* Beim Umsehen gehört der Blick noch zu keinem Teil */
       blick.teil = blick.phase === ANSEHEN ? null : gemeint || blick.teil;
       blick.ruht = ruht;
@@ -491,6 +491,7 @@ export const figur = {
       teile: HEIMAT,
       blick,
       brille,
+      text,
       tu,
       an() {
         an = true;

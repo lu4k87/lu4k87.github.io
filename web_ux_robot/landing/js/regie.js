@@ -248,7 +248,12 @@ export class Regie {
   platzVon(k) {
     const zu = this.quer && this.zu, P = zu ? { ...this.platz, x: GRIFF, w: this.platz.x + this.platz.w - GRIFF } : this.platz;
     if (this.band && k.el.dataset.form === 'szene') return { x: 24, y: P.y, w: innerWidth - 48, h: this.Hv - this.band - P.y - (zu ? 0 : k.hoch * 0.62) };
-    return k.fuss ? { ...P, h: P.h - k.fuss } : P;
+    const u = (k.fuss || 0) + this.zeile(k);
+    return u ? { ...P, h: P.h - u } : P;
+  }
+  /** Platz unter dem Bild für den Untertitel (helfer.js, Bildtext), damit er kein Teil auf dem Tisch verdeckt (Kapitel: zeile) */
+  zeile(k) {
+    return k.zeile ? (this.quer && this.band ? 84 : 46) : 0;
   }
   /** Inhalt ein- oder ausgeklappt (klappe.js): Das 3D-Bild rückt im selben Takt nach */
   klappe(zu) {

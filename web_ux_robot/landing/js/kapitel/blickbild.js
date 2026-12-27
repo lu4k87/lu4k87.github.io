@@ -7,7 +7,7 @@ import { NAMEN, V } from './helfer.js';
 import { ANSEHEN, FERTIG, FRAGT, GREIFT, HAELT, RUHT, sekunden } from './mensch.js';
 import { MASSE } from './sicher.js';
 
-const SCHRITTE = [['Ansehen', 'Look'], [`${RUHT} Sekunden halten`, `Hold for ${RUHT} seconds`], ['Roboter fragt', 'Robot asks'], ['Ja: Arm greift', 'Yes: arm grasps']];
+const SCHRITTE = [['Ansehen', 'Look'], [`${RUHT} Sekunden halten`, `Hold for ${RUHT} seconds`], ['KI fragt', 'AI asks'], ['Ja: Arm greift', 'Yes: arm grasps']];
 /** So lange wartet das Programm auf die Antwort (s, confirm_timeout) · Mitte der drei Teile, dorthin schaut die Kamera der Brille */
 const ANTWORT = 10, MITTE = new V(0.262, 0, 0.03), WINKEL = 28; // Bildwinkel (Grad) zwischen Kasten oben und Schrittleiste unten
 const STAND = {

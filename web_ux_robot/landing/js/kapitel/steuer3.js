@@ -6,7 +6,7 @@ import { SITZ, START } from '../schablone.js';
 import { Schirm, zahlenfeld } from '../schirm.js';
 import { Faden, kreis } from '../faden.js';
 import { farbe, uni } from '../buehne.js';
-import { V, sicht, sichtfeld, schein, Worte, Marke, Blick, Spurbild, NAMEN, tonTaste } from './helfer.js';
+import { V, sicht, sichtfeld, schein, Worte, Bildtext, fragen, Marke, Blick, Spurbild, NAMEN, tonTaste } from './helfer.js';
 import { klemm, nach, stufe, misch, rad, RUHIG, T, istEn } from '../hilfe.js';
 import { ton } from '../ton.js';
 
@@ -389,18 +389,8 @@ export const blick = {
         if (fr && fr !== n) stell(null);
       }
     });
-    const f1 = A.schilder.neu({
-      kap: k,
-      text: ['„Soll ich greifen?“', '“Do you want to grasp object?”'],
-      ort: () => {
-        const t = A.teile[fr || nk || 'blau'];
-        return h.set(t.p.x, t.p.y, t.p.z + t.h + 0.075);
-      },
-      seite: 'o',
-      still: true,
-      da: () => (fr ? 1 : 0)
-    });
-    void f1;
+    /* Breit steht die Frage mit Ja und Nein neben dem Bild; am Handy liegt sie weiter unten, dort zeigt sie der Untertitel (User 2026-12-27: kein Schild über dem Teil) */
+    const TEILE = Object.keys(NAMEN), text = new Bildtext(A, k, fragen(TEILE));
     const s2 = A.schilder.neu({
       kap: k,
       text: ['zwei Augenkameras je Auge', 'two eye cameras per eye'],
@@ -437,6 +427,8 @@ export const blick = {
         }]))
       },
       bild({ e, aktiv, dt, t }) {
+        text.zeig(aktiv && !A.regie.quer ? TEILE.indexOf(fr) : -1);
+        text.bild();
         P.zeige(stufe(e, 0.1, 0.8));
         const da = stufe(e, 0.6, 1);
         if (!P.g.visible) {
