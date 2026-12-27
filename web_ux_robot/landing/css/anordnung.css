@@ -105,22 +105,6 @@
     }
 
     /* ---------- Evaluierung und Schluss ---------- */
-    .tafeln li {
-      text-align: center;
-    }
-    :is(.werte-k, .felder) li {
-      display: grid;
-      align-content: center;
-      justify-items: center;
-    }
-    .werte-k b {
-      font-size: min(2rem, 7cqw, 3.4svh);
-    }
-    @container (max-width: 30rem) {
-      .werte-k .mini {
-        display: none;
-      }
-    }
     .tafeln p {
       text-wrap: balance;
     }
@@ -180,7 +164,7 @@
     .bau:not(.b-geraet, .b-szene) > .kk > .rest {
       font-size: 1em;
     }
-    .bau:not(.b-geraet) :is(.zreihe, .werte-k, .rad-z li, .nenn, .st-w) span {
+    .bau:not(.b-geraet) :is(.zreihe, .rad-z li, .nenn, .st-w) span {
       line-height: 1.5;
     }
     .st-w {
@@ -188,16 +172,6 @@
       padding: 1rem 1.2rem;
       border-radius: var(--radius-karte);
       background: var(--hauch);
-    }
-    .werte-k li {
-      grid-template-columns: minmax(0, 1fr);
-      > .mini {
-        grid-area: 1 / 1;
-        margin-inline: auto;
-      }
-      > div {
-        display: block;
-      }
     }
     .zreihe li:nth-child(n) {
       grid-template-columns: minmax(0, 1fr);

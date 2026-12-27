@@ -21,7 +21,8 @@ const WELT = {
     sz_amr: ['amr'],
     sz_bau: ['bau'],
     sz_bar: ['bar'],
-    sz_labor: ['raum', 'labor']
+    sz_labor: ['raum', 'labor'],
+    evaluierung: ['raum']
   };
 /** Aufeinanderfolgende Kapitel in Hallen (Einstieg, Szenen), dazwischen liegt die Bühne. block = Kapitel mit derselben Szene: nur an deren Rändern läuft die Welle */
 const folgen = (K) => {

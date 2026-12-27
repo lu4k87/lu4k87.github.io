@@ -976,25 +976,25 @@ input[type="range"]:active::-moz-range-thumb {
     row-gap: 0;
   }
   .mliste [data-gruppe="start"] {
-    grid-area: 1 / 1 / span 5 / auto;
+    grid-area: 1 / 1 / span 6 / auto;
   }
   .mliste [data-gruppe="sicher"] {
-    grid-area: 6 / 1 / span 5 / auto;
+    grid-area: 7 / 1 / span 5 / auto;
   }
   .mliste [data-gruppe="ende"] {
-    grid-area: 11 / 1 / span 4 / auto;
+    grid-area: 12 / 1 / span 5 / auto;
   }
   .mliste [data-gruppe="steuer"] {
-    grid-area: 1 / 2 / span 14 / auto;
+    grid-area: 1 / 2 / span 16 / auto;
   }
   .mliste [data-gruppe="steuer"] ul {
     columns: auto;
   }
   .mliste [data-gruppe="szenen"] {
-    grid-area: 1 / 3 / span 8 / auto;
+    grid-area: 1 / 3 / span 10 / auto;
   }
   .mliste [data-gruppe="technik"] {
-    grid-area: 9 / 3 / span 6 / auto;
+    grid-area: 11 / 3 / span 6 / auto;
   }
 }
 

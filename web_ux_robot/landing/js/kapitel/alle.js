@@ -14,6 +14,7 @@ import { schichten } from './schichten.js';
 import { apps } from './technik1.js';
 import { stapel } from './stapel.js';
 import { messen, hardware, ende } from './technik2.js';
+import { monitoring, evaluierung } from './auswertung.js';
 import { angeschlossen } from './leitungen.js';
 import { multi } from './multi.js';
 /** Reihenfolge wie auf dem Ring der Übersicht (tools/landing/texte.py, nr) */
@@ -41,6 +42,8 @@ export const KAPITEL = {
   stapel,
   apps,
   messen,
+  monitoring,
+  evaluierung,
   hardware,
   ende
 };

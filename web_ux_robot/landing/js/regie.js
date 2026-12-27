@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { klemm, anteil, sanft, stufe, misch, nach, feder, rad, winkelnah, RUHIG } from './hilfe.js';
 import { entzerren, luftWeg } from './luft.js';
 const V = THREE.Vector3;
-/** Kameralage: c Ort · t Ziel · f Bildwinkel° · b Unschärfe · fo Schärfeabstand (sonst bis Ziel) · v Versatz im Bild (Anteil der freien Fläche) · vs zusätzlicher Versatz quer, nur wenn der Text unter der Bühne läuft · s weiter aufziehen, wenn der Text unter der Bühne läuft (Kapitel: schmal) */
+/** Kameralage: c Ort · t Ziel · f Bildwinkel° · b Unschärfe · fo Schärfeabstand (sonst bis Ziel) · v Versatz im Bild (Anteil der freien Fläche) · vs zusätzlicher Versatz quer, nur wenn der Text unter der Bühne läuft · s weiter aufziehen, wenn der Text unter der Bühne läuft (Kapitel: schmal) · q bis zu diesem Seitenverhältnis der Bühne neben dem Text bleibt die ganze Breite im Bild (Kapitel: quer) */
 const lage = (o) => {
   const [x, y, z] = o.c, [a, b, c] = o.t;
   return {
@@ -19,6 +19,7 @@ const lage = (o) => {
     v: o.v || [0, 0],
     vs: o.vs || 0,
     s: o.s || 1,
+    q: o.q || 1.02,
     hub: o.hub,
     ring: o.ring
   };
@@ -41,7 +42,8 @@ const mischLage = (A, B, k) => {
     fo: m(A.fo, B.fo),
     v: [m(A.v[0], B.v[0]), m(A.v[1], B.v[1])],
     vs: m(A.vs, B.vs),
-    s: m(A.s, B.s)
+    s: m(A.s, B.s),
+    q: m(A.q, B.q)
   };
 };
 /** Lage auf einer glatten Kurve durch alle Lagen (x = 0 … Anzahl − 1): läuft durch die mittleren Lagen hindurch, ohne dort anzuhalten oder überzuschwingen */
@@ -63,7 +65,8 @@ const kurve = (P, x) => {
     fo: m((o) => o.fo),
     v: [0, 1].map((j) => m((o) => o.v[j])),
     vs: m((o) => o.vs),
-    s: m((o) => o.s)
+    s: m((o) => o.s),
+    q: m((o) => o.q)
   };
 };
 /** Lage P, die mit dem Tempo V (je s) noch s Sekunden weiterläuft */
@@ -161,7 +164,7 @@ export class Regie {
     this.zoomAuf(0); // zoom, zSoll: Verhältnis zum Abstand der Kapitelansicht, logarithmisch: < 0 näher, > 0 weiter weg
     this.weiter = null;
     this.nahK = 0; // 0 = Ansicht des Kapitels, 1 = gerade vor der Fläche aus vorFlaeche()
-    for (const k of kap) k.poses = (k.kamera || []).map((o) => lage({ s: k.schmal, ...o }));
+    for (const k of kap) k.poses = (k.kamera || []).map((o) => lage({ s: k.schmal, q: k.quer, ...o }));
     this.messen();
     this.g = this.soll();
   }
@@ -452,7 +455,8 @@ export class Regie {
       fo: d,
       v: [0, ((o + u) / 2 - F.y) / F.h - 0.5],
       vs: 0,
-      s: 1
+      s: 1,
+      q: 1.02
     }, klemm(this.nahK));
   }
   /** Ansicht des Kapitels wiederherstellen */
@@ -872,7 +876,7 @@ export class Regie {
       H = this.Hv,
       hr = F.h,
       form = F.w / F.h,
-      eng = Math.max(1, (this.quer ? 1.02 : 0.98) / form) * (this.quer ? 1 : P.s),
+      eng = Math.max(1, (this.quer ? P.q : 0.98) / form) * (this.quer ? 1 : P.s),
       tf = Math.tan(P.f * rad / 2) * (H / hr) * eng;
     cam.fov = klemm(2 * Math.atan(tf) / rad, 5, 100);
     const mx = F.x + F.w * (0.5 + P.v[0] + (this.quer ? 0 : P.vs)), my = F.y + F.h * (0.5 + P.v[1]);
