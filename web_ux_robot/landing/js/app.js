@@ -22,6 +22,7 @@ import { Mehr } from './mehr.js';
 import { bild as fadenBild } from './faden.js';
 import { uni as stoffUni } from './stoffe.js';
 import { RUHIG, T, setzeSprache, istEn, beiSprache, nach, stufe, winkelnah, klemm, nochmal, pausiere } from './hilfe.js';
+import { ton } from './ton.js';
 import { Twin } from './twin.js';
 import { KAPITEL } from './kapitel/alle.js';
 
@@ -575,7 +576,7 @@ const geladen = (k) => {
   $(`.laden [data-k="${k.id}"]`)?.classList.add('da');
   const n = $$('.laden .da').length;
   $('.laden-stand b').textContent = n;
-  $('.laden').setAttribute('aria-valuenow', n);
+  $('.laden-stand').setAttribute('aria-valuenow', n);
 };
 async function start() {
   const flaeche = $('#buehne');
@@ -651,7 +652,8 @@ async function start() {
   });
   for (const t of text) spalten.observe(t);
   /* Erst alles laden, dann starten (User 2026-12-27). Die Bildschleife läuft erst danach: Neben ihr brauchten die Kapitel viermal so lang.
-     Dauert es zu lang (langsames Netz), startet die Seite trotzdem, der Rest kommt dann im Leerlauf */
+     Den Start löst der Besucher aus (Knopf), damit darf der Browser auch klingen. Dauert es zu lang (langsames Netz), kommt der Knopf
+     trotzdem, der Rest lädt nach dem Start im Leerlauf */
   A.starte = () => {
     if (A.laeuft || A.aus) return;
     A.laeuft = true;
@@ -659,7 +661,16 @@ async function start() {
     requestAnimationFrame(laufe);
     W.classList.add('bereit');
   };
-  setTimeout(A.starte, Math.max(0, LADEZEIT - performance.now()));
+  const knopf = $('.laden-start'), startklar = () => {
+    if (A.laeuft || A.aus || $('.laden').classList.contains('startklar')) return;
+    $('.laden').classList.add('startklar');
+    knopf.focus({ preventScroll: true }); // Eingabetaste startet
+  };
+  knopf.addEventListener('click', () => {
+    if (ton.wecke()) ton.spiel('klick', { laut: 0.8 });
+    A.starte();
+  });
+  setTimeout(startklar, Math.max(0, LADEZEIT - performance.now()));
   // vom aktuellen Kapitel aus vorwärts
   const ruhe = () => new Promise(
     (r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 700 }) : setTimeout(r, 60))
@@ -674,7 +685,8 @@ async function start() {
     geladen(offen[0]);
     A.schmutz = true;
   }
-  A.starte();
+  $('.laden').classList.add('voll');
+  startklar();
   A.alles = true;
 }
 
@@ -1021,7 +1033,11 @@ window.__bei = (id, x) => {
 window.__schritt = (n = 1, dt = 1 / 60) => {
   for (let i = 0; i < n; i++) schritt(dt);
 };
-window.__fertig = () => !!A.alles && document.fonts.status === 'loaded';
+/** Für Tests und Aufnahmen: fertig geladen; drückt dann auch „Starten“ */
+window.__fertig = () => {
+  if (A.alles) A.starte();
+  return !!A.alles && document.fonts.status === 'loaded';
+};
 window.__kap = () => kap.map((k) => ({ id: k.id, s: k.s, L: k.L, da: !!k.o }));
 start().catch((e) => {
   A.fehler.push(String(e.stack || e));

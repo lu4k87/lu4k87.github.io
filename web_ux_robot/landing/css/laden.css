@@ -1,4 +1,4 @@
-/* Ladebildschirm (User 2026-12-27, Vorschau „dezenter Ladebildschirm“, Lade:B): erst alle Kapitel laden, dann starten.
+/* Ladebildschirm (User 2026-12-27, Vorschau „dezenter Ladebildschirm“, Lade:B): erst alle Kapitel laden, dann per Knopf starten.
    Steht nur, solange 3D geladen wird (.live ohne .bereit); js/app.js füllt je fertigem Kapitel einen Strich. Ohne WebGL oder ohne app.js entfällt er */
 .laden {
   display: none;
@@ -38,6 +38,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--a2) var(--a6);
+  min-height: 2.75rem; /* Platz des Knopfs: Er tritt an die Stelle der Zahl, ohne dass etwas rückt */
 }
 .laden-name {
   margin: 0;
@@ -53,6 +54,16 @@
 }
 .laden-stand b {
   font-weight: inherit;
+}
+.laden-start {
+  display: none;
+  min-width: 9rem;
+}
+.laden.startklar .laden-start {
+  display: inline-flex;
+}
+.laden.voll .laden-stand {
+  display: none;
 }
 .laden-teile {
   display: grid;
