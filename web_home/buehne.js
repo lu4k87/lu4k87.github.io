@@ -1,7 +1,6 @@
 /* Studio: geschwungene Wand, runder Labortisch, Kartenrack, Licht */
 import * as THREE from './three/three.module.min.js';
-import {HINTER} from './geist.js?v=d9c1e940';
-import {filmU,FILMKOPF,FILMBILD} from './kino.js?v=d9c1e940';
+import {filmU,FILMKOPF,FILMBILD} from './kino.js?v=ae152923';
 /* weiche Schatten: nah scharf, fern weich (Halbschatten wächst mit dem Abstand) */
 THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragment.replace('#if defined( SHADOWMAP_TYPE_PCF )',`#if defined( SHADOWMAP_TYPE_PCF )
  float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853,zb=0.,nb=0.,sm=0.;
@@ -76,19 +75,14 @@ export function panel(map,M){
   const body=mk(G.b,M.frame);body.castShadow=body.receiveShadow=true;const tab=mk(G.tg,M.tab);tab.castShadow=tab.receiveShadow=true;
   const z=PT/2+.00015,front=mk(G.f,im,z),back=mk(G.f,im,-z,Math.PI);if(M.glass){mk(G.f,M.glass,z+.0002);mk(G.f,M.glass,-z-.0002,Math.PI)}
   g.userData={im,front,back};return g}
-/* Feine Zeichen im Raum: geplante Bahn, Zeiger auf der Winkelskala, Lichtring beim Greifen */
+/* Feine Zeichen im Raum: Zeiger auf der Winkelskala, Lichtring beim Greifen */
 export function signs(){
-  const g=new THREE.Group(),N=90,col={value:new THREE.Color()},pos=new Float32Array(N*6),pre=new Float32Array(N*6),side=new Float32Array(N*2),k=new Float32Array(N*2),idx=[];
-  for(let i=0;i<N;i++){side[i*2]=-1;side[i*2+1]=1;k[i*2]=k[i*2+1]=i/(N-1);if(i<N-1)idx.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)}
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('dir',new THREE.BufferAttribute(pre,3));geo.setAttribute('side',new THREE.BufferAttribute(side,1));geo.setAttribute('k',new THREE.BufferAttribute(k,1));geo.setIndex(idx);
-  const u={col,uA:{value:0},uPx:{value:.001}};
-  const line=new THREE.Mesh(geo,new THREE.ShaderMaterial({uniforms:u,...HINTER,transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:'attribute vec3 dir;attribute float side,k;varying float vK,vS;uniform float uPx;void main(){vK=k;vS=side;vec4 a=modelViewMatrix*vec4(position,1.);vec3 d=mat3(modelViewMatrix)*dir;vec2 n=normalize(vec2(-d.y,d.x)+1e-6);a.xy+=n*side*uPx*-a.z*2.1;gl_Position=projectionMatrix*a;}',
-    fragmentShader:'varying float vK,vS;uniform vec3 col;uniform float uA;void main(){float e=1.-smoothstep(.45,1.,abs(vS)),dash=smoothstep(.35,.5,abs(fract(vK*26.)-.5)*2.);gl_FragColor=vec4(col,uA*e*smoothstep(.02,.12,vK)*(1.-smoothstep(.1,1.,vK))*dash);}'}));line.frustumCulled=false;line.renderOrder=6;g.add(line);
+  const g=new THREE.Group(),col={value:new THREE.Color()},u={col,uPx:{value:.001}};
   const flat=()=>new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-3});
   const ptr=new THREE.Group(),s=new THREE.Shape();s.moveTo(.4995,0);s.lineTo(.5165,.0065);s.lineTo(.5165,-.0065);const mP=flat(),tri=new THREE.Mesh(new THREE.ShapeGeometry(s).rotateX(-Math.PI/2),mP);tri.position.y=.0006;tri.renderOrder=4;ptr.add(tri);
   const arcM=new THREE.ShaderMaterial({uniforms:{col,uA:{value:.5}},transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,vertexShader:'varying vec2 v;void main(){v=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform vec3 col;uniform float uA;void main(){float a=abs(atan(-v.y,v.x));gl_FragColor=vec4(col,uA*pow(1.-smoothstep(0.,.42,a),1.6));}'});
   const arc=new THREE.Mesh(new THREE.RingGeometry(.4955,.4985,60,1,-.42,.84).rotateX(-Math.PI/2),arcM);arc.position.y=.0006;arc.renderOrder=4;ptr.add(arc);g.add(ptr);
   const rM=new THREE.ShaderMaterial({uniforms:{col,uT:{value:1}},transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,vertexShader:'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform vec3 col;uniform float uT;void main(){float r=length(v),q=1.-pow(1.-uT,3.),d=(r-q*.92)*22.,d2=(r-q*.62)*26.;float a=(exp(-d*d)+.5*exp(-d2*d2))*(1.-uT)*(1.-uT);gl_FragColor=vec4(col,a*.75);}'});
   const ring=new THREE.Mesh(new THREE.PlaneGeometry(.36,.36).rotateX(-Math.PI/2),rM);ring.position.y=.0009;ring.renderOrder=5;ring.visible=false;g.add(ring);
-  g.userData={N,pos:geo.attributes.position,dir:geo.attributes.dir,u,col,ptr,mP,ring,rT:rM.uniforms.uT,line};return g}
+  g.userData={u,col,ptr,mP,ring,rT:rM.uniforms.uT};return g}
 export const wallHit=(o,d)=>{const x=o.x,z=o.z-CZ,a=d.x*d.x+d.z*d.z,b=x*d.x+z*d.z,c=x*x+z*z-RW*RW,q=b*b-a*c;if(q<0||a<1e-6)return null;const t=(-b+Math.sqrt(q))/a;return[Math.atan2(x+d.x*t,-(z+d.z*t))*RW,o.y+d.y*t]};

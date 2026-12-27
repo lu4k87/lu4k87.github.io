@@ -1,15 +1,15 @@
 import * as THREE from './three/three.module.min.js';
-import {Rig,ik as ikR,decode} from './rig.js?v=d9c1e940';
-import {trail,HINTER,kartenmaske,ghostRig,ghostBody,landelicht,plumb,tone,tint} from './geist.js?v=d9c1e940';
-import {zwilling} from './zwilling.js?v=d9c1e940';
-import {backdrop,studioEnv,table,rack,props,panel,signs,wallHit,PW,PH,TOP} from './buehne.js?v=d9c1e940';
-import {filme,flug} from './kino.js?v=d9c1e940';
-import {faeden} from './finale.js?v=d9c1e940';
-import {TOR} from './motive.js?v=d9c1e940';
-import {wende} from './wende.js?v=d9c1e940';
-import {klang} from './klang.js?v=d9c1e940';
-import {schilder} from './schild.js?v=d9c1e940';
-import {FARBE,TON,MOTIV} from './regie.js?v=d9c1e940';
+import {Rig,ik as ikR,decode} from './rig.js?v=ae152923';
+import {trail,HINTER,kartenmaske,ghostRig,ghostBody,landelicht,plumb,tone,tint} from './geist.js?v=ae152923';
+import {zwilling} from './zwilling.js?v=ae152923';
+import {backdrop,studioEnv,table,rack,props,panel,signs,wallHit,PW,PH,TOP} from './buehne.js?v=ae152923';
+import {filme,flug} from './kino.js?v=ae152923';
+import {faeden} from './finale.js?v=ae152923';
+import {TOR} from './motive.js?v=ae152923';
+import {wende} from './wende.js?v=ae152923';
+import {klang} from './klang.js?v=ae152923';
+import {schilder} from './schild.js?v=ae152923';
+import {FARBE,TON,MOTIV} from './regie.js?v=ae152923';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],root=document.documentElement;
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)},rad=Math.PI/180;
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),FOV=26,WEIT=1.5,FERN=.18; // Öffnungswinkel, in der Fahrt bis WEIT Grad mehr · FERN = Anteil, um den die Kamera beim Scrollen zwischen zwei Halten weiter weg steht
@@ -258,12 +258,9 @@ async function start(){
  const band=$('.rail'),mitte=i=>{if(band.scrollWidth>band.clientWidth+1){const b=railB[i];band.scrollTo({left:b.offsetLeft+b.offsetWidth/2-band.clientWidth/2,behavior:calm.matches?'instant':'smooth'})}};
   // Freie Fahrt: erst hoch, dann hinüber – nie durch Karten oder Körper hindurch
  const KA=-44*rad,KB=-33*rad,KZ=.252,bodenZ=th=>lerp(.064,KZ,ss(KA,KB,th)),weitTh=z=>z>=KZ?9:lerp(KA,KB,clamp((z-.064)/(KZ-.064)));
- const Q=new Float32Array(6);
- function marks(dt,hw){ // geplante Bahn, Winkelzeiger, Lichtring, Bildglanz, Mauslicht
+ function marks(dt,hw){ // Winkelzeiger, Lichtring, Bildglanz, Mauslicht
   SG.ptr.rotation.y=P[0];if(pulse<1){pulse=calm.matches?1:Math.min(1,pulse+dt/1.15);SG.rT.value=pulse}SG.ring.visible=pulse<1;
-  const src=play?[play.T,play.t,play.dur]:task?[task.T,task.t,task.T.T]:hw<.5?[main,s,main.T]:null;let a=0;if(src){const[T,t,E]=src,n=SG.N,p=SG.pos.array,d=SG.dir.array;let len=0;for(let i=0;i<n;i++){T.pose(clamp(t+i/(n-1)*2.1,0,E),Q);const x=Math.cos(Q[0])*Q[1],z=-Math.sin(Q[0])*Q[1];for(const k of[0,3]){p[i*6+k]=x;p[i*6+k+1]=Q[2]+.0025;p[i*6+k+2]=z}}
-   for(let i=0;i<n;i++){const a=Math.max(0,i-1)*6,b=Math.min(n-1,i+1)*6;for(let k=0;k<3;k++){const v=p[b+k]-p[a+k];d[i*6+k]=d[i*6+3+k]=v;len+=Math.abs(v)}}SG.pos.needsUpdate=SG.dir.needsUpdate=true;a=play||task?1:ss(.02,.35,Math.min(1,len))*(dw.some(w=>s>w[0]-.25&&s<w[1]+.1)?0:1)}
-  const A=SG.u.uA;A.value=calm.matches?0:lerp(A.value,a*lerp(.62,.72,night),1-Math.exp(-dt*6));SG.line.visible=A.value>.01;SG.u.uPx.value=tf()/H;
+  SG.u.uPx.value=tf()/H;
   PROJ.forEach((_,i)=>{const lit=i===held&&P[2]>.27&&Math.abs(P[0]-slotA(i))>1.3||hw>.5&&!task&&(hov===i||hov3===i)||nx===i||FADEN.blitz[i]>.45;if(lit&&!sweeps[i].on){sweeps[i]={on:true,v:0};if(FADEN.blitz[i]>.45)kl('funke',i,ortX(pans[0][i]))}else if(!lit&&sweeps[i].on)sweeps[i]={on:false,v:1};if(sweeps[i].on&&sweeps[i].v<1)sweeps[i].v=Math.min(1,sweeps[i].v+dt*TAKT/1.3);pans[0][i].userData.im.userData.uS.value=sweeps[i].on&&!calm.matches?sweeps[i].v:-1});
   tcpV.copy(tcpW);rigs[0].tcp.getWorldPosition(tcpW);tcpV.subVectors(tcpW,tcpV).divideScalar(Math.max(dt,.004));spurOn=!calm.matches&&SP.update(tcpW.x,tcpW.y,tcpW.z,dt);spur.visible=spurOn;SP.u.uPx.value=SG.u.uPx.value;
   const kq=1-Math.exp(-dt*(place?26:8)),kf=1-Math.exp(-dt*7);ziele.forEach(g=>{const a=g.u.uA;a.value=lerp(a.value,g.on&&hw>.4?1:0,kf);g.group.visible=a.value>.004;if(!g.group.visible||!g.to)return;g.u.uPx.value=SG.u.uPx.value;const p=g.group.position;p.x=lerp(p.x,g.to[0],kq);p.z=lerp(p.z,g.to[1],kq);g.group.rotation.y=lerp(g.group.rotation.y,g.to[2],kq)});
