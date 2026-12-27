@@ -513,10 +513,6 @@
       min-height: 1.5rem;
       padding-block: 0;
     }
-    html.live[data-technik] .eng2 .b-geraet:has(> .radpult) > .s-k .ton {
-      width: 1.6rem;
-      height: 1.6rem;
-    }
     html.live[data-technik] .eng2 .b-geraet.b-geraet > .radpult + .i-z {
       gap: 1rem;
       > li:nth-child(n) {

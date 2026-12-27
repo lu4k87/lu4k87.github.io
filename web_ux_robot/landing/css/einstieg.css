@@ -20,7 +20,23 @@
 .oben > .ton {
   margin-block: calc(var(--t-satz) * .65 - 1.125rem);
 }
-/* Ton-Schalter: Zeichen im Kreis, in jedem Kapitel gleich (.ton.ton: vor den Maßen der Tasten in .s-k) */
+/* Kapitelkopf mit Ton-Schalter: erste Zeile rechts, wie im Einstieg (.kk.kk.kk: vor den Spalten der Geräte in anordnung.css) */
+.kk.kk.kk:has(> .ton) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--a2);
+  > * {
+    grid-column: 1 / -1;
+  }
+  > :first-child {
+    grid-column: 1;
+  }
+  > .ton {
+    grid-area: 1 / 2;
+    align-self: start;
+    margin-block: calc(var(--t-satz) * .65 - 1.125rem) -2.25rem; /* zählt nicht zur Zeilenhöhe, sonst rückt die Überschrift tiefer als in den Kapiteln ohne Ton */
+  }
+}
+/* Ton-Schalter: Zeichen im Kreis, in jedem Kapitel gleich (.ton.ton: vor den Maßen der übrigen Tasten) */
 .taste.ton.ton {
   position: relative;
   flex: none;
