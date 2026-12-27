@@ -12,6 +12,7 @@ import { sz_feld } from './raeumen.js';
 import { figur, guide } from './mensch.js';
 import { schichten } from './schichten.js';
 import { apps } from './technik1.js';
+import { nexus } from './nexus.js';
 import { stapel } from './stapel.js';
 import { messen, hardware, ende } from './technik2.js';
 import { monitoring, evaluierung } from './auswertung.js';
@@ -39,6 +40,7 @@ export const KAPITEL = {
   schichten,
   stapel,
   apps,
+  nexus,
   messen,
   monitoring,
   evaluierung,

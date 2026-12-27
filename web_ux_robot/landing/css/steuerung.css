@@ -22,6 +22,11 @@ html.zeigt[data-kapitel="ui"], html.zeigt[data-kapitel="ui"] main {
 html.zeigt.nah, html.zeigt.nah main {
   cursor: zoom-out;
 }
+/* vor dem Bildschirm weicht das Band unten, sonst läge es über der App (regie.js setzt die Deckung am Element) */
+html.nah .kap :is(.wegband, .textgrund) {
+  opacity: 0 !important;
+  transition: opacity .25s ease-out;
+}
 .griff.lupe {
   display: grid;
   place-items: center;
