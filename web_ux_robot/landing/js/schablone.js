@@ -92,6 +92,35 @@ const passend = (ziel, w, sym) => {
   return z + Math.round((w - z) / sym) * sym;
 };
 
+/** Ein Ausschnitt: Boden in voller Tiefe, Schatten der Kante, Leuchtrand (endet um rand vor der Kante, m), Fase und Wand */
+export function ausschnitt(f, boden, wand, sonne, rand = 0.0036) {
+  const a = umriss(f, FASE), b = umriss(f, 0), ein = (j) => new THREE.Vector2().subVectors(b[j], a[j]).normalize(), W = Math.SQRT1_2,
+    s = {
+      boden: new THREE.Mesh(flaeche(b), boden), schatten: new THREE.Mesh(flaeche(umriss(f, 0, false)), dunkel(f, sonne)),
+      rand: new THREE.Mesh(band(umriss(f, rand), 0.0005, umriss(f, 0.0019), 0.0005, () => [0, 0, 1]), leuchtband())
+    };
+  s.boden.receiveShadow = true;
+  s.boden.position.z = -TIEF;
+  s.schatten.position.set(f.x, f.y, 0.0003 - TIEF);
+  s.schatten.rotation.z = f.w;
+  s.schatten.material.uniforms.uT.value = TIEF;
+  s.schatten.renderOrder = 1;
+  s.rand.renderOrder = 2;
+  s.rand.material.uniforms.uGrundk.value = 1;
+  s.alle = [
+    s.boden, s.schatten, s.rand,
+    new THREE.Mesh(band(a, 0, b, -FASE, (j) => [ein(j).x * W, ein(j).y * W, W]), wand),
+    new THREE.Mesh(band(b, -FASE, b, -TIEF - 0.001, (j) => [ein(j).x, ein(j).y, 0]), wand)
+  ];
+  return s;
+}
+/** Dieselben Löcher für einen fertigen Tisch ohne eigenes Netz: Abstand (GLSL, m) des Punkts p (vec2) zum nächsten Ausschnitt, innen negativ. Die Kante liegt mitten unter der Fase, damit keine Fuge bleibt */
+export const lochRand = (p) => Object.values(FORM).map((f) => {
+  const z = (x) => x.toFixed(6), q = `(${p}-vec2(${z(f.x)},${z(f.y)}))`, c = z(Math.cos(f.w)), s = Math.sin(f.w);
+  return f.rund ? `length(${q})-${z(f.rund + FASE / 2)}`
+    : `length(max(abs(mat2(${c},${z(-s)},${z(s)},${c})*${q})-vec2(${z(f.b / 2 - ECKE)},${z(f.l / 2 - ECKE)}),0.))-${z(ECKE + FASE / 2)}`;
+}).reduce((a, b) => `min(${a},${b})`);
+
 export class Schablone {
   constructor(A) {
     const { B } = this.A = A, g = this.g = new THREE.Group(), wand = metall({ f: 'metall2', r: 0.34 }, 0);
@@ -105,21 +134,9 @@ export class Schablone {
     this.hoerer = [];
     this.name = new Map(Object.entries(A.teile).map(([n, t]) => [t, n]));
     this.S = Object.entries(FORM).map(([n, f], i) => {
-      const a = umriss(f, FASE), b = umriss(f, 0), ein = (j) => new THREE.Vector2().subVectors(b[j], a[j]).normalize(), W = Math.SQRT1_2,
-        boden = new THREE.Mesh(flaeche(b), B.mInnen), schatten = new THREE.Mesh(flaeche(umriss(f, 0, false)), dunkel(f, B.sonne.position)),
-        rand = new THREE.Mesh(band(umriss(f, 0.0036), 0.0005, umriss(f, 0.0019), 0.0005, () => [0, 0, 1]), leuchtband());
-      boden.receiveShadow = true;
-      schatten.position.set(f.x, f.y, 0);
-      schatten.rotation.z = f.w;
-      schatten.renderOrder = 1;
-      rand.renderOrder = 2;
-      rand.material.uniforms.uGrundk.value = 1;
-      g.add(
-        boden, schatten, rand,
-        new THREE.Mesh(band(a, 0, b, -FASE, (j) => [ein(j).x * W, ein(j).y * W, W]), wand),
-        new THREE.Mesh(band(b, -FASE, b, -TIEF - 0.001, (j) => [ein(j).x, ein(j).y, 0]), wand)
-      );
-      return { n, f, i, boden, schatten, rand, k: 0 };
+      const s = ausschnitt(f, B.mInnen, wand, B.sonne.position);
+      g.add(...s.alle);
+      return { n, f, i, ...s, k: 0 };
     });
     B.buehne.add(g);
   }

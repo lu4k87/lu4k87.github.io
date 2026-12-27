@@ -1,27 +1,29 @@
 // Gesamtübersicht (User-Wahl 2026-12-27, Szenen:A): sieben raumhohe Fenster nebeneinander, jedes mit eigener Kamera in der echten Szene.
-// Zeigen oder Tab öffnet ein Fenster, ein Klick führt in die Szene; ohne Zutun öffnen sie sich der Reihe nach. Schmal füllt immer eine Szene die Bühne.
+// Zeigen oder Tab öffnet ein Fenster und nur dieses bewegt sich, alle anderen stehen still (User 2026-12-27); ein Klick führt in die Szene.
+// Der Reihe nach laufen sie nur im Rundgang und schmal: Dort füllt immer eine Szene die Bühne, und auf dem Handy gibt es keinen Zeiger.
 import * as THREE from 'three';
 import { ik, ladeArm } from '../arm.js';
 import { RUHIG, klemm, misch, nach, rad, stufe, weich } from '../hilfe.js';
 import { Welt } from '../welt.js';
+import { Einsetzen } from './einsetzen.js';
 import { V } from './helfer.js';
 import { feldVorab } from './raeumen.js';
 import { OPT, leeresGlas, welten } from './szenen.js';
 
-/** Je Fenster: Welten · Kamera (Ort c, Ziel t, Bildwinkel f senkrecht), enger geführt als im Kapitel der Szene · weg = Greiferspitze pendelt zwischen zwei Punkten, an denen dort die Arbeit liegt (m) */
+/** Je Fenster: Welten · Kamera (Ort c, Ziel t, Bildwinkel f senkrecht), enger geführt als im Kapitel der Szene · weg = Greiferspitze pendelt zwischen zwei Punkten, an denen dort die Arbeit liegt (m); ohne weg setzt der Arm die drei Teile in die Schablone (einsetzen.js) */
 const SZENE = [
-  { welt: ['raum'], c: [1.50, -1.75, 0.92], t: [0.15, -0.02, 0.17], f: 45, weg: [[0.24, -0.20, 0.07], [0.33, 0.13, 0.07]] },
+  { welt: ['raum'], c: [1.28, -1.62, 1.30], t: [0.16, 0, 0.12], f: 45 },
   { welt: ['logistik'], c: [-0.30, -1.95, 1.20], t: [0.15, -0.04, 0.12], f: 45, weg: [[0.30, 0.04, 0.27], [0.16, -0.30, 0.22]] },
   { welt: ['amr'], c: [1.30, -1.95, 0.78], t: [0.12, 0, 0.04], f: 46, weg: [[0.36, -0.10, 0.17], [0.34, 0.14, 0.17]] },
   { welt: ['bau'], c: [0.72, -1.95, 0.92], t: [0.12, 0.03, 0.16], f: 46, weg: [[0.30, -0.12, 0.06], [0.30, 0.14, 0.06]] },
-  { welt: ['bar'], c: [0.96, -1.44, 0.59], t: [0.15, 0.02, 0.29], f: 50, weg: [[0.30, 0.17, 0.30], [0.34, -0.02, 0.26]] },
+  { welt: ['bar'], c: [0.96, -1.44, 0.59], t: [0.15, 0.02, 0.29], f: 50, weg: [[0.34, -0.02, 0.26], [0.30, 0.17, 0.30]] },
   { welt: ['raum', 'labor'], c: [1.05, -1.65, 1.02], t: [0.13, -0.02, 0.12], f: 44, weg: [[0.17, -0.24, 0.13], [0.30, 0.10, 0.13]] },
   { feld: true } // eigene Landschaft (feld.js), Kamera am Rover
 ];
 const N = SZENE.length, FELD = N - 1;
 /** Breite eines offenen Fensters und der übrigen (geschlossen: alle 1) · Fuge (px) · Schwenk (rad) und Hub (m) der Kamera zum Zeiger */
 const OFFEN = 2.7, SCHMAL = 0.86, FUGE = 5, SCHWENK = 0.13, HUB = 0.10;
-/** Ohne Zutun: Ruhe, bis sich das erste Fenster öffnet, dann der Takt (s) */
+/** Rundgang und schmal: Ruhe, bis sich das erste Fenster öffnet, dann der Takt (s) */
 const RUHE = 3, TAKT = 3.2;
 /** Ausschnitt der Aufnahme, der im Feld-Fenster läuft: Der Rover prüft mit der Sonde (s) */
 const PROBE = [80, 96];
@@ -29,7 +31,7 @@ const luft = new THREE.Color(), grund = new THREE.Color(), Z = new V(0, 0, 1), h
 
 /** Greiferspitze: hebt ab, setzt am anderen Ende auf, wartet kurz */
 const spitze = (i, t, o) => {
-  const [a, b] = SZENE[i].weg, x = (t * 0.19 + i * 0.31) % 1, hin = x < 0.5, k = weich(klemm(((hin ? x : x - 0.5) * 2 - 0.22) / 0.5)), p = hin ? a : b, q = hin ? b : a;
+  const [a, b] = SZENE[i].weg, x = t * 0.19 % 1, hin = x < 0.5, k = weich(klemm(((hin ? x : x - 0.5) * 2 - 0.22) / 0.5)), p = hin ? a : b, q = hin ? b : a;
   return o.set(misch(p[0], q[0], k), misch(p[1], q[1], k), misch(p[2], q[2], k) + 0.13 * Math.sin(Math.PI * k));
 };
 
@@ -65,11 +67,11 @@ function schneide(m, { c, t, f }) {
 /** Fenster schmaler als 0,30 × Höhe: so viel mehr muss die Kamera zeigen, damit der Arm hineinpasst */
 const eng = (b, h) => klemm(0.30 * h / b, 1, ENG);
 
-const LEER = new THREE.Scene();
+const LEER = new THREE.Scene(), NULL = new THREE.Vector2();
 /** Zeichnet die Fenster in das Bild der Bühne (buehne.js, davor) */
 class Fenster {
   constructor(A) {
-    Object.assign(this, { A, da: 0, nr: 0, breite: Array(N).fill(1), offen: Array(N).fill(0), q: SZENE.map(() => [0, 0, 0, 0, 0, 0]), maus: new THREE.Vector2(), lage: [], feldK: 0, feldDt: 0 });
+    Object.assign(this, { A, da: 0, nr: 0, breite: Array(N).fill(1), offen: Array(N).fill(0), q: SZENE.map(() => [0, 0, 0, 0, 0, 0]), uhr: Array(N).fill(0), maus: SZENE.map(() => new THREE.Vector2()), lage: [], feldK: 0, feldDt: 0 });
     this.K = new THREE.PerspectiveCamera(45, 1, 0.05, 60);
     this.K.up.copy(Z);
     /* Feld: fertiges Bild der Landschaft; bis sie geladen ist und auf kleinen Geräten steht dort ein Standbild */
@@ -101,8 +103,10 @@ class Fenster {
       return L;
     }).map((p, i) => p.catch((e) => console.warn('Fenster', i, e)))); // Datei nicht ladbar: Das Fenster bleibt leer, die übrigen stehen
     this.arm = await ladeArm(A.basis);
-    this.arm.visible = false;
-    B.S.add(this.arm);
+    this.einsatz = new Einsetzen(A, this.arm);
+    this.arm.visible = this.einsatz.g.visible = false;
+    B.S.add(this.arm, this.einsatz.g);
+    for (const w of this.welten[0] || []) Einsetzen.oeffne(w);
     await welten(A).bereit(...new Set(this.welten.flatMap((L) => (L ? [L[0].name] : [])))); // ihre Lichtkarten gelten auch hier
   }
   /** Standbild des Felds passend zum Licht der Seite */
@@ -118,16 +122,23 @@ class Fenster {
       this.A.schmutz = true;
     });
   }
-  /** Breite und Lage der Fenster (CSS-px); auf = offenes Fenster oder -1, einzeln = nur dieses ist zu sehen */
-  stelle(dt, t, da, auf, einzeln) {
-    Object.assign(this, { da, dt, t });
-    this.feldDt += dt;
+  /** Breite und Lage der Fenster (CSS-px); auf = offenes Fenster oder -1, einzeln = nur dieses ist zu sehen, zeiger = wohin seine Kamera schwenkt.
+   *  Nur das offene Fenster lebt: Seine Uhr läuft an, wenn es aufgeht, und aus, wenn es zugeht; danach steht das Bild */
+  stelle(dt, da, auf, einzeln, zeiger) {
+    Object.assign(this, { da, dt });
     const gleich = RUHIG || this.A.pause || dt > 1;
     for (let i = 0; i < N; i++) {
       const z = einzeln ? +(i === auf) : i === auf ? OFFEN : auf >= 0 ? SCHMAL : 1, k = +(i === auf);
       this.breite[i] = gleich ? z : nach(this.breite[i], z, 5.5, dt);
       if (Math.abs(this.breite[i] - z) < 1e-3) this.breite[i] = z;
       this.offen[i] = gleich ? k : nach(this.offen[i], k, 5, dt);
+      if (Math.abs(this.offen[i] - k) < 1e-3) this.offen[i] = k;
+      const lauf = gleich ? 0 : dt * this.offen[i], m = this.maus[i];
+      this.uhr[i] += lauf;
+      if (i === 0 && lauf) this.einsatz.schritt(lauf);
+      if (i === FELD) this.feldDt += lauf;
+      m.lerp(k ? zeiger : NULL, gleich ? 1 : 1 - Math.exp(-dt * 4));
+      if (!k && m.lengthSq() < 1e-6) m.set(0, 0);
     }
     const summe = this.breite.reduce((a, b) => a + b);
     let x = 0, rest = summe;
@@ -168,9 +179,9 @@ class Fenster {
       if (!L) return;
       /* Die Kamera folgt dem Zeiger leicht um ihr Ziel, geht beim Öffnen näher heran; in sehr schmalen Fenstern zeigt sie mehr, damit der Arm ganz hineinpasst */
       const { c, t, f } = SZENE[i], w = L[0], hebe = misch(1, 1.12, this.offen[i]);
-      h1.set(c[0] - t[0], c[1] - t[1], c[2] - t[2]).applyAxisAngle(Z, -SCHWENK * this.maus.x).multiplyScalar(1 - 0.12 * this.offen[i]);
+      h1.set(c[0] - t[0], c[1] - t[1], c[2] - t[2]).applyAxisAngle(Z, -SCHWENK * this.maus[i].x).multiplyScalar(1 - 0.12 * this.offen[i]);
       K.position.set(...t).add(h1);
-      K.position.z += HUB * this.maus.y;
+      K.position.z += HUB * this.maus[i].y;
       K.lookAt(...t);
       K.fov = 2 * Math.atan(Math.tan(f * rad / 2) * eng(b, H)) / rad;
       K.aspect = b / H;
@@ -184,11 +195,12 @@ class Fenster {
         y.licht();
       }
       arm.visible = true;
-      arm.stelle(this.q[i] = ik(spitze(i, this.t, h1), this.q[i], 0));
+      this.einsatz.g.visible = !i;
+      arm.stelle(i ? this.q[i] = ik(spitze(i, this.uhr[i], h1), this.q[i], 0) : this.einsatz.F.q);
       R.render(S, K);
       for (const y of L) y.g.visible = false;
     });
-    arm.visible = rt.scissorTest = false;
+    arm.visible = this.einsatz.g.visible = rt.scissorTest = false;
     rt.viewport.set(0, 0, rt.width, rt.height);
     [S.environment, S.environmentIntensity] = merk;
     R.setClearColor(grund, deckung);
@@ -204,9 +216,11 @@ class Fenster {
     [P.vig, P.dof] = this.merk;
     if (b < 1 || hoch < 1) return;
     this.standbild();
-    const live = F?.fertig && this.mitFeld, still = RUHIG || A.pause;
+    const still = RUHIG || A.pause;
+    this.feldLief ||= this.feldDt > 0; // bis das Fenster zum ersten Mal aufgeht, steht dort das Standbild
+    const live = F?.fertig && this.mitFeld && this.feldLief;
     if (live) {
-      this.landschaft(F, still);
+      this.landschaft(F);
       U.t.value = F.bildziel.texture;
     }
     /* Die Aufnahme läuft in einer Schleife: Am Ende blendet kurz das Standbild darüber, statt dass der Rover springt */
@@ -227,14 +241,16 @@ class Fenster {
     R.setScissor(0, 0, W, H);
     R.autoClear = auto;
   }
-  /** Gelände und Rover in der Größe des offenen Fensters. So teuer wie die sechs Hallen zusammen, aber langsam bewegt: nur jedes dritte Bild neu, geöffnet jedes zweite, unter Last halb so oft */
-  landschaft(F, still) {
-    const { A, maus } = this, P = A.B.nach, neu = F.groesse(Math.round(P.w * OFFEN / (OFFEN + SCHMAL * (N - 1))), P.h);
+  /** Gelände und Rover in der Größe des offenen Fensters. So teuer wie die sechs Hallen zusammen, aber langsam bewegt: nur jedes dritte Bild neu, geöffnet jedes zweite, unter Last halb so oft; steht das Fenster still, gar nicht */
+  landschaft(F) {
+    const { A } = this, maus = this.maus[FELD], P = A.B.nach, stand = [Math.round(this.lage[FELD].b), A.B.h, A.hell, maus.x, maus.y].join(),
+      neu = F.groesse(Math.round(P.w * OFFEN / (OFFEN + SCHMAL * (N - 1))), P.h);
+    if (!neu && !this.feldDt && stand === this.feldStand) return;
     if (!neu && this.nr++ % ((this.offen[FELD] > 0.3 ? 2 : 3) * (A.B.guete > 1 ? 1 : 2))) return;
-    const dt = still ? 0 : Math.min(this.feldDt, 0.2), C = F.camera, r = F.rover.state;
+    const dt = Math.min(this.feldDt, 0.2), C = F.camera, r = F.rover.state;
     this.feldDt = 0;
-    if (still) F.springe((PROBE[0] + PROBE[1]) / 2);
-    else if (F.t < PROBE[0] || F.t >= PROBE[1]) F.springe(PROBE[0]);
+    this.feldStand = stand;
+    if (F.t < PROBE[0] || F.t >= PROBE[1]) F.springe(PROBE[0]);
     else F.spiele(dt, 0.8, PROBE[1]);
     F.schritt(dt);
     const w = r.yaw - 0.62 - SCHWENK * maus.x, weit = (4.9 - 0.5 * this.offen[FELD]) * eng(this.lage[FELD].b, A.B.h), boden = F.field.height(r.x, r.y), p = C.position.set(r.x + Math.cos(w) * weit, r.y + Math.sin(w) * weit, 0);
@@ -305,7 +321,8 @@ export const gesamt = {
         if (hand || still) {
           uhr = RUHE;
           zeig = -1;
-        } else if (aktiv && ((uhr -= d) < 0 || (zeig < 0 && !quer))) {
+        } else if (quer && !A.band.spielt) zeig = -1; // breit ohne Zeiger: alle gleich breit, nichts bewegt sich
+        else if (aktiv && ((uhr -= d) < 0 || (zeig < 0 && !quer))) {
           uhr = TAKT;
           zeig = (zeig + 1) % N;
         }
@@ -314,10 +331,8 @@ export const gesamt = {
           auf = i;
           for (const M of [L, bilder]) M.forEach((x, j) => x.classList.toggle('an', j === i));
         }
-        if (hand) h1.set(maus.x, maus.y, 0);
-        else h1.set(0.5 * Math.sin(t * 0.21), 0.3 * Math.sin(t * 0.17 + 1), 0);
-        F.maus.lerp(h1, still ? 1 : 1 - Math.exp(-d * 4));
-        F.stelle(still ? 9 : d, t, da, i, !quer);
+        if (!hand) maus.set(0.5 * Math.sin(t * 0.21), 0.3 * Math.sin(t * 0.17 + 1));
+        F.stelle(still ? 9 : d, da, i, !quer, maus);
         F.lage.forEach(({ x, b }, j) => {
           const s = L[j].style, l = `${x.toFixed(1)}px`, w = `${b.toFixed(1)}px`;
           if (s.left !== l) s.left = l;
