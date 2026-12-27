@@ -260,6 +260,21 @@
   opacity: 1;
   transition: opacity .3s var(--aus);
 }
+/* Titel beim Öffnen der Seite (held.js): steht 10 s, blendet dann in 1 s aus */
+.bildtext > .titel {
+  padding: .55rem 1.6rem .75rem;
+  font-size: var(--t-h1);
+  font-weight: var(--g-titel);
+  line-height: 1.1;
+  letter-spacing: -.022em;
+}
+.bildtext > .titel.da {
+  opacity: 0;
+  animation: titel 11s var(--aus);
+}
+@keyframes titel {
+  6%, 91% { opacity: 1; }
+}
 .bildtext .z {
   flex: none;
   width: 1.6rem;
@@ -323,5 +338,8 @@
 @media (prefers-reduced-motion: reduce) {
   .live .gespraech > li > .z, .live .gespraech > li > p > span, .bildtext > span {
     transition: none !important;
+  }
+  .bildtext > .titel.da {
+    animation-timing-function: step-end;
   }
 }

@@ -128,6 +128,16 @@ export const held = {
     }, lauf = new Lauf(A, gespraech);
 
     const text = new Bildtext(A, k, [['chat', '<b>KI</b> schlägt den Weg vor', '<b>AI</b> suggests the path'], ['arm', '<b>Roboter</b> fährt den bestätigten Weg', '<b>Robot</b> runs the confirmed path']], KB.fenster);
+    /* Titel „UX Robot“ an derselben Stelle, einmal je Besuch: Dauer und Ausblenden in einstieg.css, bis dahin wartet der Untertitel */
+    const titel = document.createElement('span');
+    titel.className = 'titel';
+    titel.translate = false;
+    titel.textContent = 'UX\u00a0Robot';
+    titel.addEventListener('animationend', () => {
+      titel.remove();
+      A.schmutz = true; // auch das Standbild (reduzierte Bewegung) zeigt danach den Untertitel
+    });
+    text.el.append(titel);
 
     /* Kamerafenster: durchgehend alles, was erkannt ist; zum Greifen fallen die Wände des gewählten Teils weg */
     const alles = (n) => ({ rahmen: 1, wand: +(phase < FAEHRT || n !== teil), punkt: 1 }), nichts = () => ({});
@@ -167,6 +177,7 @@ export const held = {
       aus() {
         lauf.halt();
         ton.still();
+        titel.remove();
         inHand = null;
         am.heim();
         P.ruhe();
@@ -179,7 +190,7 @@ export const held = {
         KB.bild(d, aktiv && phase >= 0 ? alles : nichts);
         const vor = aktiv && W && (phase === PLANT || phase === WARTET);
         gk = nach(gk, vor ? 1 : 0, 8, d);
-        text.zeig(vor ? 0 : aktiv && phase === FAEHRT && !inHand ? 1 : -1);
+        text.zeig(aktiv && titel.isConnected ? 2 : vor ? 0 : aktiv && phase === FAEHRT && !inHand ? 1 : -1);
         text.bild();
         g.visible = gk > 0.01 && e > 0.004;
         if (!g.visible) return;
