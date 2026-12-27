@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { roh } from './modell.js';
 import { patch } from './stoffe.js';
 import { klemm } from './hilfe.js';
+import { greiferTeile } from './greifer.js';
 const JO = [
   [0, 0, 0.2435, 0, 0, 0],
   [0, 0, 0, 1.5708, -1.5708, 3.1416],
@@ -32,9 +33,10 @@ export function fk(q, aus = FEST.map(() => new THREE.Matrix4())) {
 /** Schulterhöhe, Oberarm, Unterarm (mit seinem Versatz) und J3 bei gestrecktem Arm; J3_MIN: Gelenkgrenze */
 const SCHULTER = JO[0][2], OBER = JO[2][0], UNTER = Math.hypot(JO[3][0], JO[3][1]),
   GESTRECKT = Math.atan2(JO[3][0], JO[3][1]), J3_MIN = -0.061;
+/** Drehung des Greifers von oben: 0 = Buchse am J6 zeigt zur Seite wie im UX | Control Interface (J6 auf 0°) */
 const richtung = (q) => {
   const e = fk(q, T)[5].elements;
-  return Math.atan2(e[5], e[4]);
+  return Math.atan2(e[1], e[0]);
 };
 /** Gelenke zur Greiferspitze p, Sauger zeigt nach unten, Drehung bleibt w. Der Ellenbogen steht immer oben, egal woher der Arm kommt;
     außer Reichweite streckt er sich in Richtung p. q liefert nur die nächste Umdrehung von J1 und J6 */
@@ -103,13 +105,15 @@ export function ikFrei(p, a, q0, n = 40) {
   }
   return q;
 }
-/** Volle Lage: Greiferspitze p, Werkzeugachse a und Drehung w des Greifers (Richtung seiner Querachse von oben); J6 gleicht aus, was die übrigen Gelenke verdrehen */
+/** Volle Lage: Greiferspitze p, Werkzeugachse a und Drehung w des Greifers (Richtung seiner x-Achse von oben, quer zur Buchse); J6 gleicht aus, was die übrigen Gelenke verdrehen */
 export function ikLage(p, a, q0, w, n = 12) {
   const q = ikFrei(p, a, q0, n), e = fk(q, T)[5].elements, c = Math.cos(w), s = Math.sin(w),
     x = c * e[0] + s * e[1], y = c * e[4] + s * e[5]; // gewünschte Richtung in den Achsen des Flansches
-  q[5] -= Math.atan2(x, y);
+  q[5] += Math.atan2(y, x);
   return q;
 }
+/** Werkzeuge der Szenen (A.arm.flansch) sind quer zur Buchse gebaut */
+const QUER = new THREE.Matrix4().makeRotationZ(-Math.PI / 2);
 const mat = (c, r, x = {}) => new THREE.MeshPhysicalMaterial({
   color: new THREE.Color().setRGB(...c),
   roughness: r,
@@ -120,7 +124,9 @@ export const armStoffe = (o = {}) => ({
   ring: patch(mat([0.13, 0.135, 0.14], 0.3, { clearcoat: 0.4 }), { ao: true, ...o }),
   alu: patch(mat([0.62, 0.63, 0.64], 0.32, { metalness: 1 }), { ao: true, ...o }),
   glanz: patch(mat([0.88, 0.88, 0.87], 0.16, { clearcoat: 1 }), { ao: true, ...o }),
-  silikon: patch(mat([0.80, 0.82, 0.82], 0.38), { ao: true, ...o })
+  silikon: patch(mat([0.80, 0.82, 0.82], 0.38), { ao: true, ...o }),
+  gummi: patch(mat([0.017, 0.0175, 0.019], 0.42), { ao: true, ...o }),
+  nickel: patch(mat([0.70, 0.69, 0.66], 0.24, { metalness: 1 }), { ao: true, ...o })
 });
 export async function ladeArm(basis, stoffe = armStoffe()) {
   const K = await roh(basis + 'geraete/arm'), g = new THREE.Group(), M = FEST.map(() => new THREE.Matrix4());
@@ -139,6 +145,14 @@ export async function ladeArm(basis, stoffe = armStoffe()) {
     m.userData.stoff = s;
     g.glied[n].add(m);
   }
+  const G = greiferTeile();
+  g.glied.sauger.children.find((m) => m.userData.stoff === 'silikon').geometry = G.napf;
+  for (const [geo, s] of [[G.gummi, 'gummi'], [G.nickel, 'nickel'], [G.schrauben, 'nickel']]) {
+    const m = new THREE.Mesh(geo, stoffe[s] || stoffe.weiss);
+    m.castShadow = m.receiveShadow = true;
+    m.userData.stoff = s;
+    g.glied.sauger.add(m);
+  }
   g.flansch = new THREE.Group();
   g.flansch.matrixAutoUpdate = false;
   g.add(g.flansch);
@@ -154,7 +168,7 @@ export async function ladeArm(basis, stoffe = armStoffe()) {
     }
     g.glied.sauger.matrix.copy(M[5]);
     g.glied.sauger.matrixWorldNeedsUpdate = true;
-    g.flansch.matrix.copy(M[5]);
+    g.flansch.matrix.multiplyMatrices(M[5], QUER);
     g.flansch.matrixWorldNeedsUpdate = true;
     const e = M[5].elements;
     g.achse.set(e[8], e[9], e[10]);

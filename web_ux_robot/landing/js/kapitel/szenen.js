@@ -1107,6 +1107,7 @@ export const sz_bar = {
     const an = new THREE.Group();
     an.visible = false;
     A.arm.flansch.add(an);
+    an.rotation.z = Math.PI / 2; // J6 steht in dieser Szene fest: Werkzeug in den Achsen der Buchse
     if (W) an.add(W);
     if (SH) {
       SH.position.set(0, 0, 0.0836);

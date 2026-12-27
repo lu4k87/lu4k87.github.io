@@ -235,8 +235,8 @@ const KNOCHEN = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8],
   [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
 /** Drehung um den Kneifpunkt: Die Fenster-Kamera sieht Daumen und Zeigefinger von der Seite statt am Unterarm entlang */
 const SEITLICH = 70 * rad;
-/** Platz der Geisterhand neben der Greiferspitze (m): seit = in Richtung ihres Unterarms, im Bild nach rechts; hoch = darüber, boden = nie tiefer über dem Tisch. Direkt an der Spitze steckte sie im Handgelenk des Arms */
-const NEBEN = { seit: 0.10, hoch: 0.02, boden: 0.055, winkel: 42 * rad, frei: 50 * rad };
+/** Platz der Geisterhand neben der Greiferspitze (m): seit = in Richtung ihres Unterarms, im Bild nach rechts; hoch = darüber, boden = nie tiefer über dem Tisch. Direkt an der Spitze steckte sie im Handgelenk des Arms; kabel = so viel weiter außen vor der Kabelschlaufe des Greifers */
+const NEBEN = { seit: 0.10, hoch: 0.02, boden: 0.055, kabel: 0.028, winkel: 42 * rad, frei: 50 * rad };
 /** Geisterhand: dieselbe Hand wie auf der Bühne (gleiches Skelett), dasselbe Hologramm */
 class Geist {
   constructor(H) {
@@ -256,12 +256,13 @@ class Geist {
     this.ort = new V(); /* Kneifpunkt */
     this.faden = new Faden(2, { farbe: new THREE.Color('#2ee6c8'), breite: 2, strich: 0.014 });
   }
-  /** Kneifpunkt der Hand (mitte, auf der Bühne) neben die Greiferspitze setzen; ein Faden zeigt die Kopplung */
-  stelle(spitze, mitte, kneif, zug) {
+  /** Kneifpunkt der Hand (mitte, auf der Bühne) neben die Greiferspitze setzen; ein Faden zeigt die Kopplung. w = Drehung des Greifers, seine Kabelschlaufe steht bei etwa w - 70° */
+  stelle(spitze, mitte, kneif, zug, w) {
     const m = new THREE.Matrix4(), ab = Math.atan2(spitze.y, spitze.x) - NEBEN.winkel,
       dreh = ab - klemm(ab, -NEBEN.frei, NEBEN.frei), a = NEBEN.winkel + dreh; /* Arm weit herumgeschwenkt: Die Hand dreht mit, ihr Unterarm zeigt immer vom Sockel weg */
+    const seit = NEBEN.seit + NEBEN.kabel * Math.max(0, Math.cos(a - w + 70 * rad));
     this.g.rotation.z = SEITLICH + dreh;
-    this.ort.set(Math.cos(a) * NEBEN.seit, Math.sin(a) * NEBEN.seit, NEBEN.hoch).add(spitze);
+    this.ort.set(Math.cos(a) * seit, Math.sin(a) * seit, NEBEN.hoch).add(spitze);
     this.ort.z = Math.max(this.ort.z, NEBEN.boden);
     this.g.position.copy(mitte).applyQuaternion(this.g.quaternion).negate().add(this.ort);
     this.faden.setze([this.ort, spitze]);
@@ -373,7 +374,7 @@ export async function gestenFenster(A, kap, { H, kneif, an, da }) {
       kreuz.stelle(K);
       gelenke(H, geist.J, mitte);
       const E = F.p, k = kneif(), g2 = an();
-      geist.stelle(E, mitte, k, RUHIG ? 0 : -t * 0.12);
+      geist.stelle(E, mitte, k, RUHIG ? 0 : -t * 0.12, F.w || 0);
       if (g2 && !war) anker.copy(E);
       if (war !== g2) {
         war = g2;
