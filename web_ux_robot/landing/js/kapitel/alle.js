@@ -1,6 +1,7 @@
 import { held } from './held.js';
 import * as grund from './grund.js';
 import { kreis } from './kreis.js';
+import { gesamt } from './gesamt.js';
 import { ui, pad } from './steuer1.js';
 import * as steuer2 from './steuer2.js';
 import * as steuer3 from './steuer3.js';
@@ -21,6 +22,7 @@ export const KAPITEL = {
   held,
   ...grund,
   kreis,
+  gesamt,
   uebersicht: angeschlossen(grund.uebersicht),
   ...Object.fromEntries(RING.map((id, i) => [id, angeschlossen(GERAETE[id], i)])),
   multi,

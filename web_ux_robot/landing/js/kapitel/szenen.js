@@ -1053,6 +1053,11 @@ const slot = (n, r = 0.30) => {
   const a = n * 2 * Math.PI / 17;
   return [Math.cos(a) * r, Math.sin(a) * r];
 };
+/** Bar: Das Glas aus dem Projekt bleibt, seine Füllung (eine große rote Fläche) nicht */
+export const leeresGlas = ({ teile: { drink0 } }) => drink0?.children.forEach((m) => {
+  const { center, radius } = m.geometry.boundingSphere;
+  if (Math.max(...center.toArray().map(Math.abs)) + radius > 0.4) m.visible = false;
+});
 export const sz_bar = {
   raum: [-0.9, 3.8, -1.46, 3.3, 1.45],
   ohneKlein: true,
@@ -1062,7 +1067,7 @@ export const sz_bar = {
     { c: [1.02, -0.60, 0.42], t: [0.20, 0.0, 0.29], f: 40, b: 0.02 }
   ],
   async bau(A, k) {
-    const [w] = await welten(A).bereit('bar'), W = w.teile.werkzeug, SH = w.teile.shaker, D = w.teile.drink0;
+    const [w] = await welten(A).bereit('bar'), W = w.teile.werkzeug, SH = w.teile.shaker;
     for (const g of [W, SH]) if (g) {
       g.position.set(0, 0, 0);
       g.quaternion.identity();
@@ -1076,13 +1081,7 @@ export const sz_bar = {
       SH.position.set(0, 0, 0.0836);
       an.add(SH);
     }
-    // Getränk: Glas aus dem Projekt bleibt, Füllung wächst mit
-    if (D)
-      for (const m of D.children)
-        if (Math.max(
-          ...m.geometry.boundingSphere.center.toArray().map(Math.abs)
-        ) + m.geometry.boundingSphere.radius > 0.4)
-          m.visible = false;
+    leeresGlas(w); // die Füllung wächst mit
     const rot = new THREE.MeshPhysicalMaterial({
       color: '#7d0f0a',
       roughness: 0.04,
