@@ -4,7 +4,7 @@ import { farbe, uni } from '../buehne.js';
 import { Faden, kreis } from '../faden.js';
 import { klemm, stufe, nach, misch, T, istEn, RUHIG } from '../hilfe.js';
 import { V, schein, Marke, Spurbild, Worte, NAMEN, LABOR, tonTaste } from './helfer.js';
-import { Tisch, HEIMAT, UEB, DARUEBER, VOR, ablage, oben, warteBis } from './tisch.js';
+import { Tisch, HEIMAT, UEB, VOR, ablage, oben, ueber, warteBis } from './tisch.js';
 import { Ablauf } from '../ablauf.js';
 import { welten, warte, Lauf } from './szenen.js';
 import { netz } from './sicher.js';
@@ -55,7 +55,7 @@ export const figur = {
       const t = A.teile.blau;
       if (t.da < 0.95 || t.wohin) return warte(A, 0.15, da);
       if (P.weg) return warte(A, 0.2, da);
-      const auf = oben(t), o = auf.clone().setZ(0.24), u = ablage(t), uo = UEB.clone().setZ(DARUEBER);
+      const auf = oben(t), o = auf.clone().setZ(0.24), u = ablage(t), uo = ueber(UEB);
       P.schau(t.p.clone());
       if (!await F.fahre([
         { p: o, w: t.w, tempo: 0.34 },
@@ -94,7 +94,7 @@ export const figur = {
       await warte(A, 1.3, da);
       if (!da()) return;
       const zu = () => new V(t.m.position.x, t.m.position.y, t.m.position.z + t.h + 0.001);
-      if (!await F.fahre([{ p: zu().setZ(DARUEBER), w: 0, tempo: 0.27 }]) || !da() || !await F.fahre([{
+      if (!await F.fahre([{ p: ueber(zu()), w: 0, tempo: 0.27 }]) || !da() || !await F.fahre([{
         p: zu(),
         tempo: 0.07,
         tu: () => {

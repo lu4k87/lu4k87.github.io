@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { roh } from './modell.js';
 import { patch } from './stoffe.js';
+import { klemm } from './hilfe.js';
 const JO = [
   [0, 0, 0.2435, 0, 0, 0],
   [0, 0, 0, 1.5708, -1.5708, 3.1416],
@@ -28,37 +29,20 @@ export function fk(q, aus = FEST.map(() => new THREE.Matrix4())) {
   }
   return aus;
 }
-const knick = (q2, q3) => {
-  const e = fk([0, q2, q3, 0, q3 - q2, 0], T)[4].elements;
-  return [e[12], e[14]];
-};
+/** Schulterhöhe, Oberarm, Unterarm (mit seinem Versatz) und J3 bei gestrecktem Arm; J3_MIN: Gelenkgrenze */
+const SCHULTER = JO[0][2], OBER = JO[2][0], UNTER = Math.hypot(JO[3][0], JO[3][1]),
+  GESTRECKT = Math.atan2(JO[3][0], JO[3][1]), J3_MIN = -0.061;
 const richtung = (q) => {
   const e = fk(q, T)[5].elements;
   return Math.atan2(e[5], e[4]);
 };
-/** Gelenke zur Greiferspitze p, Sauger zeigt nach unten, Drehung bleibt w; startet bei q (Newton) */
+/** Gelenke zur Greiferspitze p, Sauger zeigt nach unten, Drehung bleibt w. Der Ellenbogen steht immer oben, egal woher der Arm kommt;
+    außer Reichweite streckt er sich in Richtung p. q liefert nur die nächste Umdrehung von J1 und J6 */
 export function ik(p, q, w) {
-  let [, q2, q3] = q;
-  const r = Math.max(0.09, Math.hypot(p.x, p.y)), z = p.z + 0.0625 + TCP;
-  for (let i = 0; i < 14; i++) {
-    const [fr, fz] = knick(q2, q3), a = r - fr, b = z - fz;
-    if (Math.hypot(a, b) < 1e-5) break;
-    const h = 1e-4,
-      [a1, b1] = knick(q2 + h, q3),
-      [a2, b2] = knick(q2, q3 + h),
-      m = [(a1 - fr) / h, (a2 - fr) / h, (b1 - fz) / h, (b2 - fz) / h],
-      d = m[0] * m[3] - m[1] * m[2];
-    if (Math.abs(d) < 1e-7) break;
-    let u = (a * m[3] - m[1] * b) / d, v = (m[0] * b - a * m[2]) / d;
-    const g = Math.max(Math.abs(u), Math.abs(v));
-    if (g > 0.25) {
-      u *= 0.25 / g;
-      v *= 0.25 / g;
-    }
-    q2 += u;
-    q3 += v;
-  }
-  if (!isFinite(q2 + q3)) return q;
+  const r = Math.max(0.09, Math.hypot(p.x, p.y)), z = p.z + JO[5][1] + TCP - SCHULTER,
+    beuge = Math.min(Math.acos(klemm((r * r + z * z - OBER * OBER - UNTER * UNTER) / (2 * OBER * UNTER), -1, 1)), GESTRECKT - J3_MIN),
+    q2 = Math.atan2(r, z) - Math.atan2(UNTER * Math.sin(beuge), OBER + UNTER * Math.cos(beuge)),
+    q3 = GESTRECKT - beuge;
   const q1 = Math.atan2(p.y, p.x),
     n = [q[0] + Math.atan2(Math.sin(q1 - q[0]), Math.cos(q1 - q[0])), q2, q3, 0, q3 - q2, q[5]],
     ist = richtung(n),

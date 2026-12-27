@@ -5,9 +5,13 @@ import { ton } from '../ton.js';
 /** Platz der drei Teile · Punkt, an dem der Greifer übergibt */
 export const HEIMAT = { blau: [0.27, -0.13, 0.2], rot: [0.345, 0.045, 1.2], gruen: [0.20, 0.17, 0] };
 export const UEB = new V(0.18, 0.335, 0.30);
-/** Unterseite des Teils bei der Übergabe · Höhe des Greifers davor und danach */
+/** Unterseite des Teils bei der Übergabe */
 const AUF = UEB.z - 0.04;
-export const DARUEBER = UEB.z + 0.075;
+/** Greifer vor und nach der Übergabe: 7,5 cm über der Hand und näher am Roboter, denn senkrecht darüber reicht der Arm nicht hin */
+export const ueber = (p) => {
+  const r = Math.hypot(p.x, p.y), n = Math.min(r, 0.35) / r;
+  return new V(p.x * n, p.y * n, UEB.z + 0.075);
+};
 /** So weit beugt sich die Person vor, damit die Hand ohne gestreckten Arm unter das Teil reicht (rad) */
 export const VOR = 0.26;
 export const ablage = (t) => UEB.clone().setZ(AUF + t.h);
@@ -41,7 +45,7 @@ export class Tisch {
   }
   /** Teil holen und in die offene Hand legen; true, wenn sie es hat */
   async gib(t, da) {
-    const { A, P } = this, F = A.F, u = ablage(t), uo = UEB.clone().setZ(DARUEBER), auf = oben(t), o = auf.clone().setZ(0.24);
+    const { A, P } = this, F = A.F, u = ablage(t), uo = ueber(UEB), auf = oben(t), o = auf.clone().setZ(0.24);
     if (!await F.fahre([{ p: o, w: t.w, tempo: 0.42 }, { p: auf, tempo: 0.2, tu: () => F.greife(t), warte: 0.12 }, { p: o, tempo: 0.34 }]) || !da()) return false;
     P.schau(UEB);
     P.beugeSoll = VOR;
@@ -61,14 +65,14 @@ export class Tisch {
   }
   /** Der Greifer holt das Teil aus der Hand und stellt es an seinen Platz */
   async zurueck(t, [x, y, w], da) {
-    const { A, P } = this, F = A.F, uo = UEB.clone().setZ(DARUEBER), ab = new V(x, y, t.h + 0.002), hoch = ab.clone().setZ(0.24),
+    const { A, P } = this, F = A.F, uo = ueber(UEB), ab = new V(x, y, t.h + 0.002), hoch = ab.clone().setZ(0.24),
       zu = () => new V(t.m.position.x, t.m.position.y, t.m.position.z + t.h + 0.001);
     this.nah = 0;
     P.auf = true;
     P.beugeSoll = VOR;
     P.schau(() => A.arm.spitze);
     await warteBis(A, () => false, 1, da);
-    if (!da() || !await F.fahre([{ p: zu().setZ(DARUEBER), w: 0, tempo: 0.27 }]) || !da()) return;
+    if (!da() || !await F.fahre([{ p: ueber(zu()), w: 0, tempo: 0.27 }]) || !da()) return;
     if (!await F.fahre([{ p: zu(), tempo: 0.08, tu: () => { P.gib(); F.greife(t); }, warte: 0.25 }, { p: uo, tempo: 0.2 }]) || !da()) return;
     P.ruhe();
     await F.fahre([{ p: hoch, w, tempo: 0.34 }, { p: ab, tempo: 0.16, tu: () => { t.p.set(x, y, 0); F.loese(); t.p.z = 0; }, warte: 0.15 }, { p: hoch, tempo: 0.3 }]);
