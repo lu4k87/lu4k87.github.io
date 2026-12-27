@@ -37,7 +37,7 @@ export class Tisch {
   /** Sie spricht einen Satz: Wörter und Lippen im selben Takt; laut = Dauer der Aufnahme oder 0. Liefert die Dauer */
   sage(text, laut = 0) {
     const w = text.split(' ').length, D = laut || 0.2 + w * 0.32;
-    this.satz.setze(text);
+    this.satz.setze(this.stumm ? '' : text); // stumm: Der Satz steht schon im Kapiteltext
     this.satz.bis(0);
     this.P.sprich(text, D, 0.22, laut ? () => ton.pegel() : null);
     this.rede = { t: -0.22, je: D * 0.86 / w, D };
@@ -89,7 +89,7 @@ export class Tisch {
   }
   bild(dt, aktiv) {
     this.nk = nach(this.nk, this.nah, 3.4, dt);
-    this.satz.k = this.satzAn = nach(this.satzAn, this.rede && aktiv ? 1 : 0, 12, dt);
+    this.satz.k = this.satzAn = nach(this.satzAn, this.rede && aktiv && !this.stumm ? 1 : 0, 12, dt);
     const r = this.rede;
     if (!r) return;
     r.t += dt;

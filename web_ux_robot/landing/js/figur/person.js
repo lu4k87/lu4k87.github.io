@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { loadHciFigure } from './hci_figure.js';
 import { createHciGaze } from './hci_gaze.js';
 import { createStepper, planSteps, standFoot, travel, turnTo } from './hci_walk.js';
-import { Brille } from './brille.js';
 import { unterarme } from './unterarm.js';
 import { GRIFFE, greife } from './griffe.js';
 import { klemm, RUHIG } from '../hilfe.js';
@@ -144,8 +143,6 @@ export class Person {
     f.visemeW = !n || n === 'sil' ? 0 : ('aaEIOU'.includes(n) ? 0.62 : 0.5) * (r.pegel ? 0.45 + 0.75 * r.pegel() : 1);
     if (r.t > r.dauer) this.rede = f.viseme = null;
   }
-  /** Eye-Tracking-Brille auf- oder absetzen; geladen wird sie beim ersten Mal */
-  async holeBrille() { return (this.brille ||= await (this.brilleLaedt ||= Brille.lade(this.A, this.fig))); }
   ruhe() {
     this.rede = this.fig.face.viseme = null;
     this.arm('Right', null);
@@ -199,8 +196,8 @@ export class Person {
     return d;
   }
   sichtbar() {
-    const d = Math.hypot(this.k.x, this.k.y);
-    return this.r > d + 0.3 && !(this.i > Math.max(0.05, d - 0.25));
+    const d = Math.hypot(this.k.x, this.k.y), R = this.A.regie;
+    return !R.kap[R.akt]?.ohnePerson && this.r > d + 0.3 && !(this.i > Math.max(0.05, d - 0.25));
   }
   pose(dt) {
     const f = this.fig, k = this.k;
@@ -310,6 +307,5 @@ export class Person {
     if (dt > 0.2) dt = 0.05;
     this.zeit += dt;
     this.pose(dt);
-    this.brille?.bild(dt);
   }
 }

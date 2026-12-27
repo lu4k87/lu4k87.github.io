@@ -1180,184 +1180,6 @@ html.ruht .bau * {
   color: var(--akzent);
 }
 
-/* ---------- Vorstellung: sechs Stationen der Kamerafahrt ---------- */
-.b-kreis {
-  gap: 1.6rem;
-}
-.b-kreis .kk h2 {
-  font-size: 1.5rem;
-  font-weight: var(--g-text);
-  line-height: 1.3;
-  letter-spacing: 0;
-}
-.stationen {
-  display: grid;
-}
-.stationen article {
-  display: grid;
-  gap: 1rem;
-  align-content: start;
-}
-.js:not(.ohne3d) .stationen article {
-  grid-area: 1 / 1;
-  visibility: hidden;
-  opacity: 0;
-  translate: 0 1.2rem;
-  transition: opacity .45s var(--aus), translate .6s var(--aus), visibility 0s .45s;
-}
-.js:not(.ohne3d) .stationen article.da {
-  visibility: visible;
-  opacity: 1;
-  translate: none;
-  transition-delay: .12s, .12s, 0s;
-}
-.st-n {
-  display: flex;
-  align-items: center;
-  gap: .6rem;
-  color: var(--akzent);
-  font-size: 1.15em;
-  font-weight: var(--g-kern);
-}
-.st-n .z {
-  width: 1.7rem;
-  height: 1.7rem;
-}
-.stationen h3 {
-  font-size: clamp(2rem, 7.6cqw, 3.4rem);
-  font-weight: var(--g-titel);
-  line-height: 1.1;
-  letter-spacing: -.02em;
-  text-wrap: balance;
-}
-.stationen .rest {
-  font-size: 1.16em;
-}
-.st-w {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-.st-w b {
-  font-size: 3rem;
-  line-height: 1;
-  white-space: nowrap;
-}
-.st-w span {
-  max-width: 17rem;
-  font-size: 1.05em;
-  line-height: 1.35;
-  text-wrap: balance;
-}
-.st-band {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: .35rem;
-}
-.st-band button {
-  display: grid;
-  gap: .4rem;
-  justify-items: start;
-  align-content: start;
-  width: 100%;
-  height: 100%;
-  padding: .7rem 0;
-  border: 0;
-  border-top: 3px solid var(--linie-stark);
-  background: none;
-  font-size: var(--t-klein);
-  font-weight: var(--g-kern);
-  line-height: 1.25;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color .2s var(--aus), color .2s var(--aus);
-}
-.st-band .z {
-  width: 1.4rem;
-  height: 1.4rem;
-}
-.st-band button:hover {
-  border-color: var(--fg);
-}
-.st-band .war {
-  border-color: color-mix(in srgb, var(--akzent) 55%, var(--linie));
-}
-.st-band [aria-pressed="true"] {
-  border-color: var(--akzent);
-  color: var(--akzent);
-}
-
-/* ohne 3D: Ring mit dem Zeichen des Geräts statt Tasten und Live-Stand, alle Stationen untereinander */
-html:not(.js) .bild-m, .ohne3d .bild-m {
-  display: block;
-}
-html:not(.js) .bild-m.rot, .ohne3d .bild-m.rot {
-  color: var(--rot);
-}
-html:not(.js) .stationen, .ohne3d .stationen {
-  gap: 2rem;
-}
-html:not(.js) #kreis .ersatz, .ohne3d #kreis .ersatz {
-  position: sticky;
-  top: calc(var(--kopf) + 1rem);
-  align-self: start;
-}
-
-/* Text unter der Bühne: Die Vorstellung bleibt stehen, bis alle sechs Stationen vorbei sind */
-@media not all and (min-width: 900px) and (min-aspect-ratio: 1/1) {
-  @media not all and (min-width: 640px) and (max-height: 559px) and (min-aspect-ratio: 1/1) {
-    .live #kreis > .halt {
-      height: 320svh;
-    }
-    .live #kreis .text { /* haftet, solange der Abschnitt läuft */
-      position: sticky;
-      top: calc(var(--sicht) + 1rem);
-    }
-  }
-}
-@media (max-width: 599px) {
-  .live {
-    #kreis .halt {
-      padding-block: .5rem;
-    }
-    .b-kreis, .b-kreis > *, .b-kreis article {
-      gap: clamp(.55rem, 1.9svh - .35rem, 1rem);
-    }
-    .b-kreis .kk h2 {
-      font-size: clamp(.95rem, 4.3vw, 1.2rem);
-      white-space: nowrap;
-    }
-    .st-n, .stationen .rest, .st-w span {
-      font-size: 1em;
-      line-height: 1.4;
-    }
-    .st-n .z {
-      width: 1.35rem;
-      height: 1.35rem;
-    }
-    .stationen h3 {
-      font-size: clamp(1.45rem, 6.6vw, 1.75rem);
-    }
-    .st-w b {
-      font-size: 1.9rem;
-    }
-    .st-band button { /* nur das Zeichen, der Name steht darüber */
-      justify-items: center;
-      min-height: 2.75rem;
-      padding: .55rem 0;
-    }
-    .st-band button > :not(.z) {
-      position: absolute;
-      overflow: hidden;
-      width: 1px;
-      height: 1px;
-      clip-path: inset(50%);
-    }
-    .st-band {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-  }
-}
 /* breit, aber niedrig (Laptop; sehr breite Schirme mit ihrer größeren Schrift): alles rückt zusammen */
 @media (min-width: 900px) and (max-height: 1000px), (min-width: 3000px) and (max-height: 1400px) {
   .bau {
@@ -1572,7 +1394,7 @@ html:not(.js) #kreis .ersatz, .ohne3d #kreis .ersatz {
   }
 }
 @container (max-width: 34rem) {
-  .film, .st-band {
+  .film {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     row-gap: .7rem;
   }
@@ -1683,7 +1505,7 @@ html:not(.js) #kreis .ersatz, .ohne3d #kreis .ersatz {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     row-gap: .8rem;
   }
-  .film, .st-band {
+  .film {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     row-gap: .8rem;
   }
@@ -1725,10 +1547,5 @@ html:not(.js) #kreis .ersatz, .ohne3d #kreis .ersatz {
   }
   .seiten a {
     min-height: 2.75rem;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .stationen article {
-    translate: none !important;
   }
 }

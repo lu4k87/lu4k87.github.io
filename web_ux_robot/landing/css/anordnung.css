@@ -4,7 +4,7 @@
 @media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
   html.live {
     /* ---------- Kopf ---------- */
-    .kap:not(#held, #kreis) h2 {
+    .kap:not(#deckblatt, [data-form="titel"]) h2 {
       font-size: calc(var(--t-h2) * .9);
       line-height: 1.12;
     }
@@ -95,12 +95,6 @@
       white-space: nowrap;
     }
     .tore li {
-      text-align: center;
-    }
-
-    /* ---------- Einstieg und Kreislauf ---------- */
-    .st-band button {
-      justify-items: center;
       text-align: center;
     }
 
@@ -234,20 +228,14 @@
       line-height: 1.5;
     }
     /* nur an den Texten: Mehr Zeilenabstand im Kopf schöbe auch die Überschrift nach unten, wenn darüber noch eine Zeile steht */
-    .bau:not(.b-geraet, .b-szene, .b-kreis) > .kk > :is(.kern, .rest) {
+    .bau:not(.b-geraet, .b-szene) > .kk > :is(.kern, .rest) {
       margin-top: .35rem;
     }
     .bau:not(.b-geraet, .b-szene) > .kk > .rest {
       font-size: 1em;
     }
-    .bau:not(.b-geraet) :is(.zreihe, .rad-z li, .nenn, .st-w) span {
+    .bau:not(.b-geraet) :is(.zreihe, .rad-z li, .nenn) span {
       line-height: 1.5;
-    }
-    .st-w {
-      justify-content: center;
-      padding: 1rem 1.2rem;
-      border-radius: var(--radius-karte);
-      background: var(--hauch);
     }
     .zreihe li:nth-child(n) {
       grid-template-columns: minmax(0, 1fr);

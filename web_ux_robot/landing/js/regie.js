@@ -124,7 +124,9 @@ const schwenkdauer = (A, B) => {
   return klemm(Math.max(wegdauer(Math.hypot(G.dw, G.hB - G.hA) / rad), wegdauer(bildweg(A, B)), 1.875 * Math.hypot(G.rq - G.rp, G.um * Math.max(G.rp, G.rq), G.q[2] - G.p[2]) / 0.8), 2.6, 6);
 };
 /** Kapitel mit eigenem Raum (Halle, Labor): Dort gilt der Bogen um den Blickpunkt, ein Kreis um den Arm führte durch Wände */
-const imSaal = (k) => !!k.el.dataset.form;
+const imSaal = (k) => !!k.raum || ['saal', 'szene'].includes(k.el.dataset.form);
+/** Deckblatt und Titelblätter: Text ohne eigene Fläche, nichts zum Einklappen */
+export const istTitel = (k) => k.el.dataset.form === 'titel';
 /** Anfangszustand des Endfilters: Lage P mit Tempo V */
 const ansatz = (P, V) => {
   const Z = { r: P.r, w: P.w, z: P.z, f: P.f, fo: P.fo };
@@ -203,7 +205,7 @@ export class Regie {
     this.hud = hr?.width ? { x: hr.left, y: hr.top, w: hr.width } : null;
     const zl = document.querySelector('.zoomleiste output'), zr = quer && zl ? zl.getBoundingClientRect() : null;
     this.zoomFeld = zr?.width ? [zr.left, zr.top, b, zr.bottom] : null; // Wert der Zoomleiste: Schilder weichen ihm aus
-    const t1 = E[1].querySelector('.text'), textrand = t1.parentElement.getBoundingClientRect().left + t1.offsetLeft + t1.offsetWidth, // ohne die Verschiebung beim Einklappen
+    const t1 = this.kap.find((k) => !istTitel(k)).el.querySelector('.text'), textrand = t1.parentElement.getBoundingClientRect().left + t1.offsetLeft + t1.offsetWidth, // ohne die Verschiebung beim Einklappen
       leiste = document.querySelector('.leiste'),
       band = this.band = quer && leiste.offsetWidth > b / 2 ? leiste.offsetHeight : 0, // Zeitband unten; in flachen Fenstern stehen rechts nur zwei Tasten
       lb = band ? 20 : leiste.offsetWidth ? 52 : 0;
@@ -239,7 +241,7 @@ export class Regie {
   }
   /** Passt der Text eines Kapitels nicht in die Höhe des Fensters, rückt er in zwei Stufen zusammen (.eng, .eng2) */
   enger() {
-    const G = this.kap.filter((k) => k.fuss || k.el.matches('.eng, #held, #kreis'));
+    const G = this.kap.filter((k) => k.fuss || k.el.matches('.eng, #held'));
     for (const k of G) k.el.classList.remove('eng', 'eng2');
     this.spalten();
     for (const s of ['eng', 'eng2']) {
@@ -251,6 +253,10 @@ export class Regie {
   }
   /** Freie Bildfläche eines Kapitels: unten steht die Überschrift, bei Szenen Titel und Schritte über die ganze Breite */
   platzVon(k) {
+    if (this.quer && istTitel(k)) { // die Schrift ist breiter als die Textspalte
+      const x = Math.max(this.platz.x, innerWidth * 0.4);
+      return { ...this.platz, x, w: this.platz.x + this.platz.w - x };
+    }
     const zu = this.quer && this.zu, P = zu ? { ...this.platz, x: GRIFF, w: this.platz.x + this.platz.w - GRIFF } : this.platz;
     if (this.band && k.el.dataset.form === 'szene') return { x: 24, y: P.y, w: innerWidth - 48, h: this.Hv - this.band - P.y - (k.unter ? k.hoch + k.unter + 20 : zu ? 58 : k.hoch * 0.62) };
     const u = (k.fuss || 0) + this.zeile(k);

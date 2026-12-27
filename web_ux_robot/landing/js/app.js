@@ -631,7 +631,6 @@ async function start() {
     A.kleinFertig = true;
   }).catch((e) => A.fehler.push(String(e)));
   history.scrollRestoration = 'manual';
-  if (location.hash === '#multi') history.replaceState(null, '', '#uebersicht'); // Kapitel „Multimodal“ entfiel, alte Lesezeichen kommen in der Übersicht an
   const hier = Math.max(0, kap.findIndex((k) => '#' + k.id === location.hash));
   if (hier || A.regie.quer) {
     zuKapitel(hier, false);
@@ -874,7 +873,7 @@ function schritt(dt, zeichne = true) {
       const x = A.griffe.px(B.plaetze[i].getWorldPosition(tv)).x;
       o.imText = x < R.frei.x + (o.imText ? 24 : -8);
     } else o.imText = false;
-    const s = kz * (o.soll ?? 1) * (n.ohneKlein || (o.imText && n.id !== 'uebersicht') ? 0 : 1);
+    const s = kz * (o.soll ?? 1) * (n.ohneKlein || (o.imText && !n.kleinAb) ? 0 : 1);
     o.verz = s
       ? Math.min(1, (o.verz || 0) + dt * 2.4 / (1 + (A.kleinWelle ? i * 0.25 : 0)))
       : Math.max(0, (o.verz || 0) - dt * 3.2);

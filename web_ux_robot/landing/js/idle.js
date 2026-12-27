@@ -7,8 +7,16 @@ const BOGEN = { grad: 15, dauer: 60, blick: 0.5, arm: 0.35, nah: 0.05, weit: 0.0
 const GERAET = { arm: [0.42, -0.26, 0.19], bogen: [-24, 22] };
 /** Je Kapitel (m, Welt): blick = das Wichtige (fehlt: das vorgestellte Gerät) · arm = Punkt am Roboter · nah = eigener Wert statt BOGEN.nah (Arm ragte sonst oben aus dem Bild) · bogen = freie Grad nach links und rechts, gemessen bis zur Wand, bis etwas die Sicht verdeckt, bis der Arm oben aus dem Bild ragt oder bis die Kamera am Rand der Wand vorbei aus dem Raum sieht */
 export const ORTE = {
+  deckblatt: { blick: [0.29, 0, 0.12], arm: [0.04, 0, 0.24], bogen: [-14, 14] },
+  teil_start: { blick: [0.29, 0, 0.12], arm: [0.04, 0, 0.24], bogen: [-14, 14] },
+  teil_steuer: { blick: [0, 0, 0.10], arm: [0, 0, 0.22], bogen: [-14, 14] },
+  teil_sicher: { blick: [0.29, 0, 0.12], arm: [0.04, 0, 0.24], bogen: [-14, 14] },
+  teil_szenen: { blick: [0.29, 0, 0.12], arm: [0.04, 0, 0.24], bogen: [-14, 14] },
+  teil_technik: { blick: [0.29, 0, 0.12], arm: [0.04, 0, 0.24], bogen: [-14, 14] },
+  teil_ende: { blick: [0.29, 0, 0.12], arm: [0.04, 0, 0.24], bogen: [-14, 14] },
+  warum: { blick: [0.22, 0.10, 0.34], arm: [0.02, 0, 0.18], bogen: [-30, 30] },
+  was: { blick: [0, 0, 0.10], arm: [0, 0, 0.22], bogen: [-30, 30] },
   held: { blick: [0.17, 0.29, 0.34], arm: [0.04, 0.06, 0.25], bogen: [-22, 3] },
-  kreis: { blick: [0.34, 0.52, 0.52], arm: [0.10, 0.12, 0.34], bogen: [-26, 18] },
   figur: { blick: [0.62, 0.52, 0.10], arm: [0.10, 0.10, 0.16], bogen: [-26, 2] },
   gesamt: null, // eigene Kameras je Fenster (kapitel/gesamt.js)
   uebersicht: { blick: [0, 0, 0.10], arm: [0, 0, 0.22], bogen: [-30, 30] },

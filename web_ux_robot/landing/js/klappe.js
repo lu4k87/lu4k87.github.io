@@ -1,5 +1,6 @@
 // Pfeil links oben am Inhalt (breite Fenster): klappt ihn nach links ein und wieder aus; gilt für alle Kapitel, bis er wieder ausgeklappt wird. In den sieben Szenen steht er über dem Titel und holt den Text dazu (Klasse szenentext)
 import { T, beiSprache } from './hilfe.js';
+import { istTitel } from './regie.js';
 export const BREIT = matchMedia('(min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1)'); // wie klappe.css und band.css
 /** Fokus auf den Text des sichtbaren Kapitels: Der nächste Tab trifft dessen erstes Element */
 export const insKapitel = (A) => {
@@ -55,7 +56,7 @@ export class Klappe {
     if (zu === R.zu) return;
     R.klappe(zu);
     document.documentElement.classList.toggle('eingeklappt', zu);
-    for (const q of R.kap) q.text.inert = zu;
+    for (const q of R.kap) if (!istTitel(q)) q.text.inert = zu;
     this.nenne();
     this.A.schmutz = true;
   }

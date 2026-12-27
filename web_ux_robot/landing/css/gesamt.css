@@ -1,30 +1,6 @@
-/* Kapitel „Gesamtübersicht“ (js/kapitel/gesamt.js): sieben Fenster in die Szenen, darunter Überschrift und Kennzahlen */
-.g-fakt {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-}
-.g-fakt li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: .2rem .55rem;
-  align-items: center;
-  align-content: start;
-}
-.g-fakt .z {
-  width: 1.5rem;
-  height: 1.5rem;
-  color: var(--akzent);
-}
-.g-fakt b {
-  font-size: 2.1rem;
-  font-weight: var(--g-titel);
-  line-height: 1.1;
-}
-.g-fakt span {
-  grid-column: 1 / -1;
-  font-size: max(.92em, 12px);
-  line-height: 1.35;
+/* Kapitel „Gesamtübersicht“ (js/kapitel/gesamt.js): sieben Fenster in die Szenen, darunter Überschrift und ein Satz */
+.g-satz {
+  display: none;
 }
 
 /* schmal und ohne 3D: die Szenen als Bilder */
@@ -85,7 +61,7 @@
   text-decoration: none;
   pointer-events: auto;
 }
-/* Rahmen am Namen: Um das ganze Fenster liefe er durch Überschrift und Kennzahlen */
+/* Rahmen am Namen: Um das ganze Fenster liefe er durch Überschrift und Satz */
 .g-fenster a:focus-visible {
   outline: none;
 }
@@ -130,7 +106,7 @@
   color: var(--akzent);
 }
 
-/* breit: Überschrift und Kennzahlen mittig unter den Fenstern */
+/* breit: Überschrift und Satz mittig unter den Fenstern */
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) {
   .live {
     .b-gesamt {
@@ -141,16 +117,9 @@
     .b-gesamt :is(.kern, .rest), .g-orte {
       display: none;
     }
-    .g-fakt {
-      display: flex;
-      justify-content: center;
-      gap: 3rem;
-    }
-    .g-fakt li { /* Zeichen und Zahl zusammen mittig über dem Wort */
-      grid-template-columns: 1fr auto auto 1fr;
-    }
-    .g-fakt .z {
-      grid-column: 2;
+    .g-satz {
+      display: block;
+      font-size: 1.16em;
     }
     &[data-kapitel="gesamt"] {
       .textgrund {
@@ -170,23 +139,9 @@
   .live .g-fenster a {
     transition: padding .34s var(--aus);
   }
-  @media (max-height: 760px) { /* flache Fenster: Zahl und Wort in einer Zeile, der Platz gehört den Szenen */
-    .live {
-      .b-gesamt {
-        gap: .7rem;
-      }
-      .g-fakt li {
-        grid-template-columns: auto auto;
-      }
-      .g-fakt b {
-        font-size: 1.5rem;
-      }
-      .g-fakt span {
-        grid-column: auto;
-      }
-      .g-fakt .z {
-        display: none;
-      }
+  @media (max-height: 760px) {
+    .live .b-gesamt {
+      gap: .7rem;
     }
   }
 }

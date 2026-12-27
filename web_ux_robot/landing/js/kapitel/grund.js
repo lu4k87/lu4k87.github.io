@@ -514,8 +514,8 @@ export const uebersicht = {
   ring: (u) => -0.6 + u * 0.35,
   kleinAb: true,
   dreh: 'rund',
-  /** links: die elf Steuerungskomponenten; „Multimodal“ zeigt dieselben */
-  async bau(A, k, links = [...k.el.querySelectorAll('.wahl a')]) {
+  /** links: die elf Steuerungskomponenten; „Was?“ und das Titelblatt davor (titel.js) zeigen dieselben */
+  async bau(A, k, links = [...document.querySelectorAll('#uebersicht .wahl a')]) {
     await A.ladeKleinLauf;
     const F = A.F,
       p = new V(),

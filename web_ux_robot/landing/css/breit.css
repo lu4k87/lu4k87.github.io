@@ -5,14 +5,14 @@
 }
 @media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
   /* ---------- Überschrift ---------- */
-  .live .kap:not(#held, #kreis) > .halt {
+  .live .kap:not(#deckblatt, [data-form="titel"]) > .halt {
     align-items: start;
     padding-top: max(calc(var(--kopf) + 1.2rem), 7.6svh);
   }
-  .live .kap:not(#held, #kreis) .text {
+  .live .kap:not(#deckblatt, [data-form="titel"]) .text {
     padding-top: 0;
   }
-  .live .kk .skala {
+  .live .kk :is(.skala, .stichwort) {
     margin-bottom: 0;
   }
   /* Der Wert der Zoomleiste erscheint nur beim Zoomen und Zeigen (User 2026-12-27, alle Kapitel); der Platz bleibt messbar */
@@ -23,7 +23,7 @@
     margin-top: -.5rem;
   }
   /* ohne Zählung oder Umschalter über der Überschrift bleibt deren Platz frei */
-  .live .kap:not(#held, #kreis) .bau:not(:has(> .kk > :is(.skala, .paarwahl):first-child)) > .kk {
+  .live .kap:not(#deckblatt, [data-form="titel"]) .bau:not(:has(> .kk > :is(.skala, .paarwahl, .stichwort):first-child)) > .kk {
     padding-top: 1.6rem;
   }
 
@@ -346,7 +346,7 @@
     box-shadow: inset 0 0 0 1px var(--linie);
     list-style: none;
   }
-  .wegband li {
+  .wegkette li {
     display: flex;
     align-items: center;
     gap: 1.1rem;
@@ -355,14 +355,14 @@
     padding: 1.15rem 1.6rem 1.25rem 2.4rem;
     clip-path: polygon(0 0, calc(100% - var(--spitze)) 0, 100% 50%, calc(100% - var(--spitze)) 100%, 0 100%, var(--spitze) 50%);
   }
-  .wegband li:first-child {
+  .wegkette li:first-child {
     padding-left: 1.5rem;
     clip-path: polygon(0 0, calc(100% - var(--spitze)) 0, 100% 50%, calc(100% - var(--spitze)) 100%, 0 100%);
   }
-  .wegband li:last-child {
+  .wegkette li:last-child {
     margin-right: 0;
   }
-  .wegband li:nth-child(even) {
+  .wegkette li:nth-child(even) {
     background: color-mix(in srgb, var(--fg) 7%, transparent);
   }
   .wegband .z {
@@ -371,14 +371,14 @@
     height: 2.4rem;
     color: var(--akzent);
   }
-  .wegband :is(b, div > span) {
+  .wegkette :is(b, div > span) {
     display: block;
   }
-  .wegband b {
+  .wegkette b {
     font-size: 1.35rem;
     line-height: 1.25;
   }
-  .wegband div > span {
+  .wegkette div > span {
     font-size: 1.08rem;
     line-height: 1.4;
     text-wrap: balance;
@@ -390,7 +390,7 @@
   .kap:has(.b-geraet.an) .spur i:nth-of-type(2)::after {
     animation-delay: .9s;
   }
-  .kap:has(.b-geraet.an) .wegband li {
+  .kap:has(.b-geraet.an) .wegkette li {
     animation: station 2.4s linear calc(var(--i) * .5s) infinite;
   }
   .kap:has(.b-geraet.an) .wegband .z {
@@ -398,7 +398,7 @@
   }
 
   /* ---------- Szenen: Textband unten ---------- */
-  html.live .kap[data-form="szene"]:not(#held) > .halt {
+  html.live .kap[data-form="szene"]:not(#deckblatt) > .halt {
     align-items: end;
     padding: 0 max(var(--rand), 4rem) calc(var(--band) + 3.4rem) var(--rand); /* rechts bleibt Platz für die Zoomleiste */
   }
@@ -573,15 +573,15 @@
     gap: .7rem;
     font-size: 1rem;
   }
-  .live .wegband li {
+  .live .wegkette li {
     align-items: flex-start;
     margin-right: -.6rem;
     padding: .7rem .9rem .8rem 1.3rem;
   }
-  .live .wegband li:first-child {
+  .live .wegkette li:first-child {
     padding-left: .8rem;
   }
-  .live .wegband li:last-child {
+  .live .wegkette li:last-child {
     margin-right: 0;
   }
   .wegkette .z {
@@ -591,11 +591,11 @@
     width: 1.4rem;
     height: 1.4rem;
   }
-  .wegband b {
+  .wegkette b {
     font-size: 1rem;
     hyphens: auto;
   }
-  .wegband div > span {
+  .wegkette div > span {
     font-size: .9375rem;
     line-height: 1.3;
   }
@@ -637,7 +637,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wegband li, .wegband .z, .spur i::after {
+  .wegkette li, .wegband .z, .spur i::after {
     animation: none !important;
   }
 }

@@ -187,15 +187,19 @@
     flex: var(--n) 1 0;
     min-width: max-content;
   }
-  .leiste > ol > li > span {
+  .leiste > ol > li > .g { /* Name des Teils: führt zu seinem Titelblatt */
     display: block;
+    height: auto;
+    padding: 0;
+    color: var(--fg);
+    text-decoration: none;
     font-size: var(--t-klein);
     font-weight: var(--g-kern);
     line-height: 1.2;
     text-align: center;
     white-space: nowrap;
   }
-  .leiste .offen > span {
+  .leiste .offen > .g {
     color: var(--akzent);
   }
   .leiste li ol {
@@ -217,6 +221,19 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+  .leiste .g span {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+  .leiste .g:hover span {
+    color: var(--akzent);
+  }
+  .leiste .g i {
+    display: none;
   }
   .leiste a i {
     height: 1.5px;
@@ -257,17 +274,17 @@
     border-radius: var(--radius);
   }
   /* Eingeklappt (band.js): Nur die Striche bleiben, 7 px über dem Rand; beim Ausklappen läuft vom Zeiger aus ein Licht nach außen (--ab je Teil) */
-  .leiste::before, .leiste > ol, .rundgang, .leiste > .blatt, .leiste > ol > li > span {
+  .leiste::before, .leiste > ol, .rundgang, .leiste > .blatt, .leiste > ol > li > .g {
     transition: opacity .45s var(--aus) var(--ab, 0s), translate .45s var(--aus) var(--ab, 0s), scale .45s var(--aus);
   }
-  .leiste.zu::before, .leiste.zu > ol, .leiste.zu :is(.rundgang, .blatt, li > span) {
+  .leiste.zu::before, .leiste.zu > ol, .leiste.zu :is(.rundgang, .blatt, .g) {
     transition-duration: .32s;
     transition-delay: 0s;
   }
   .leiste.zu::before {
     scale: 1 .38; /* schmaler Saum: Die Striche bleiben auch vor dunklem Boden lesbar */
   }
-  .leiste.zu :is(.rundgang, .blatt, li > span) {
+  .leiste.zu :is(.rundgang, .blatt, .g) {
     opacity: 0;
   }
   .leiste.zu :is(.rundgang, .blatt) {
@@ -280,7 +297,7 @@
     animation: lichtlauf .6s var(--aus) var(--ab, 0s);
   }
   /* reicht bis zum Rand: Wer auf einen Strich zeigt, bleibt beim Ausklappen auf ihm */
-  .leiste a::after {
+  .leiste a:not(.g)::after {
     content: "";
     position: absolute;
     inset: 0 0 -1.5rem;
@@ -331,7 +348,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .leiste::before, .leiste > ol, .rundgang, .leiste > .blatt, .leiste > ol > li > span {
+  .leiste::before, .leiste > ol, .rundgang, .leiste > .blatt, .leiste > ol > li > .g {
     transition: none;
   }
   .leiste.auf a i {
@@ -359,7 +376,7 @@
   .leiste > ol > li {
     min-width: 0;
   }
-  .leiste > ol > li > span {
+  .leiste > ol > li > .g {
     display: none;
   }
 }

@@ -13,9 +13,12 @@ import { STRICHE, HALTE, OFFEN } from './plan_bau.js';
 import { finRay } from './finray.js';
 import { ladewanne, Umschlag } from './umschlag.js';
 const WELT = {
+    deckblatt: ['raum'],
+    teil_start: ['raum'],
+    warum: ['raum'],
     held: ['raum'],
-    kreis: ['raum'],
     figur: ['raum'],
+    teil_szenen: ['raum'],
     guide: ['raum'],
     sz_standard: ['raum'],
     sz_logistik: ['logistik'],

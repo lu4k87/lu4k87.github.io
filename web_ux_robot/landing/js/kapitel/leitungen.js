@@ -85,7 +85,7 @@ export function leitungen(A) {
 export const angeschlossen = (kapitel, nr) => ({
   ...kapitel,
   async bau(A, k) {
-    const f = await kapitel.bau(A, k), L = leitungen(A), { bild, aus } = f, links = nr == null ? [...k.el.querySelectorAll('.wahl a')] : null;
+    const f = await kapitel.bau(A, k), L = leitungen(A), { bild, aus } = f, links = nr == null ? [...document.querySelectorAll('#uebersicht .wahl a')] : null;
     L.schild(k);
     f.bild = (x) => {
       bild.call(f, x);

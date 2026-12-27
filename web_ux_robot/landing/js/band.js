@@ -41,7 +41,7 @@ export class Zeitband {
 
     /* Einklappen (breite Fenster, User 2026-12-26): Zeigen, Antippen oder Tab holt das Band zurück; solange Zeiger oder Tastatur darin sind, bleibt es stehen */
     let drin = false, uhr = 0, tipp = false;
-    const teile = $$('.rundgang, .blatt, [data-gruppe] > span, a');
+    const teile = $$('.rundgang, .blatt, a');
     const spaeter = () => {
       clearTimeout(uhr);
       uhr = setTimeout(() => {
