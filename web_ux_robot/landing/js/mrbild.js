@@ -489,15 +489,17 @@ export class MrBild {
       v.hr.mat.color.setHex(f);
       v.stopp.sprite.visible = lage === 'estop';
     }
+    const rest = v.gel.map((x, i) => Math.min(q[i] - x.lo, x.hi - q[i])), knappste = rest.indexOf(Math.min(...rest));
     v.gel.forEach((x, i) => {
-      const w = q[i], a = w - x.lo, b = x.hi - w, rest = Math.min(a, b), nah = rest < NAH_GELENK;
+      const w = q[i], a = w - x.lo, b = x.hi - w, nah = rest[i] < NAH_GELENK;
       x.h.visible = nah;
       if (!nah) return;
+      x.l.sprite.visible = i === knappste; // zwei Warnungen zugleich passen nicht ins Glas
       x.h.matrix.copy(M[i]).multiply(this.M.makeRotationZ(-w));
       x.n.rotation.z = w;
       x.u.visible = a < b;
       x.o.visible = a >= b;
-      const gr = Math.max(0, Math.round(rest * 180 / Math.PI));
+      const gr = Math.max(0, Math.round(rest[i] * 180 / Math.PI));
       if (gr !== x.alt) {
         x.alt = gr;
         x.l.set({ text: `${x.name} · ${gr}° left`, sub: 'close to the joint limit', tone: 'warn' });
@@ -513,6 +515,7 @@ export class MrBild {
     const { reich, z } = this.v;
     reich.rahmen = links;
     z.rahmen = rechts;
+    for (const { l } of this.v.gel) l.rahmen = rechts;
     for (const L of [reich, z]) L.sprite.name = 'karte';
   }
   /** Faktor für groesse(), bei dem ein Schrift-px in der Entfernung d (m) genau m Meter groß ist */

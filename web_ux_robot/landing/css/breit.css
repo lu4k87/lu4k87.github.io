@@ -15,8 +15,8 @@
   .live .kk .skala {
     margin-bottom: 0;
   }
-  /* Rechts steht das Live-Fenster: Der Wert der Zoomleiste erscheint dort nur beim Zoomen (Platz bleibt messbar) */
-  .live:is([data-kapitel="vr"], [data-kapitel="geste"], [data-kapitel="held"], [data-kapitel="kreis"]) .zoomleiste:not(.zieht, .zoomt, :hover, :focus-visible) output {
+  /* Der Wert der Zoomleiste erscheint nur beim Zoomen und Zeigen (User 2026-12-27, alle Kapitel); der Platz bleibt messbar */
+  .live .zoomleiste:not(.zieht, .zoomt, :hover, :focus-visible) output {
     visibility: hidden;
   }
   .live .kk > .paarwahl:first-child {
@@ -448,10 +448,6 @@
 }
 /* niedrige Fenster: Der Auftrag steht in zwei Zeilen, der Hinweis zur Bedienung entfällt dort */
 @media (min-width: 900px) and (min-height: 560px) and (max-height: 820px) and (min-aspect-ratio: 1/1) {
-  /* Zoomleiste in den Szenen: Der Wert läge auf der Szenenwahl, er erscheint dort erst beim Benutzen (Platz bleibt messbar) */
-  .live[data-form="szene"] .zoomleiste:not(.zieht, :hover, :focus-visible) output {
-    visibility: hidden;
-  }
   html.live .eng2 .auftrag .tipp {
     display: none;
   }
@@ -513,16 +509,23 @@
   html.live .b-szene .zband span {
     font-size: 1rem;
   }
-  /* Szenenwahl: nur der gewählte Name steht aus, die übrigen beim Zeigen */
-  .live .b-szene .film a:not([aria-current], :hover, :focus-visible) span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  /* Szenenwahl (User 2026-12-27, Szenen:A): Name unter jedem Bild; die Fläche hält ihn auch über dunklen Szenen lesbar */
+  .live .b-szene .film {
+    gap: .3rem;
+    padding: .4rem;
+    margin: -.4rem;
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+  }
+  .live .b-szene .film a {
+    gap: .2rem;
   }
   .live .b-szene .film span {
-    white-space: nowrap;
+    margin-inline: -.13rem; /* halbe Lücke zum Nachbarn: „Logistics“ ist 3 px breiter als das Bild */
+    font-size: 12px;
+    line-height: 1.15;
+    letter-spacing: -.02em;
+    text-align: center;
   }
 }
 @media (min-width: 900px) and (max-width: 1700px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
@@ -609,10 +612,6 @@
     }
     html.live .b-geraet .kreuz [data-halt^="z"] .ico {
       display: block;
-    }
-    html.live .psys .rolle {
-      padding-inline: .3rem;
-      font-size: 12px;
     }
   }
 }

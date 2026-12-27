@@ -149,6 +149,82 @@
     }
   }
 }
+/* Software und Hardware: eine Zeile je Gruppe, Name links (seit 2026-12-27 auch am Laptop, Stapel:A) */
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
+  html.live {
+    @container (min-width: 24rem) {
+      .psys.psys, #hardware .psys {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .psys.psys {
+        gap: .4rem;
+        .stapel {
+          display: grid;
+          border-bottom: 1px solid var(--linie);
+          > li {
+            display: grid;
+            grid-template-columns: 6rem minmax(0, 1fr);
+            align-items: center;
+            gap: .3rem;
+            padding-block: .12rem;
+            border-top: 1px solid var(--linie);
+          }
+          ul {
+            display: grid;
+            grid-template-columns: repeat(var(--spalten, 5), minmax(0, 1fr));
+            gap: .18rem;
+          }
+        }
+        .rolle {
+          grid-column: auto;
+          padding: 0;
+          border: 0;
+          font-size: .875rem;
+        }
+      }
+      #hardware .psys {
+        --spalten: 4;
+      }
+    }
+    @container (min-width: 29rem) {
+      #stapel .psys {
+        --spalten: 6;
+      }
+    }
+    @container (min-width: 34rem) {
+      #stapel .psys {
+        --spalten: 7;
+      }
+    }
+  }
+}
+/* wenig Höhe (Laptop): flache Kacheln, damit alle 44 Bausteine ins Fenster passen */
+@media (min-width: 900px) and (min-height: 560px) and (max-height: 859.98px) and (min-aspect-ratio: 1/1) {
+  html.live {
+    @container (min-width: 24rem) {
+      #stapel {
+        .marke-t {
+          gap: .05rem;
+          min-height: 2.15rem;
+          padding: .05rem .1rem;
+        }
+        .marke-t .z {
+          width: 1rem;
+          height: 1rem;
+        }
+        .name {
+          font-size: 12px;
+          letter-spacing: -.03em;
+          line-height: 1.05;
+        }
+        .wofuer {
+          min-height: 2rem;
+          padding-block: .1rem;
+        }
+      }
+    }
+  }
+}
 /* genug Höhe: kleinere Schrift, 1,5 Zeilenabstand überall, klare Abstände zwischen den Gruppen, Zeichen über den Kennzahlen */
 @media (min-width: 900px) and (min-height: 860px) and (min-aspect-ratio: 1/1) {
   html.live {
@@ -197,38 +273,18 @@
     }
     @container (min-width: 34rem) {
       .psys.psys {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
         gap: .6rem;
-        .stapel {
-          display: grid;
-          border-bottom: 1px solid var(--linie);
-          > li {
-            display: grid;
-            grid-template-columns: 6.9rem minmax(0, 1fr);
-            align-items: center;
-            gap: .5rem;
-            padding-block: clamp(.2rem, .55svh, .4rem);
-            border-top: 1px solid var(--linie);
-          }
-          ul {
-            display: grid;
-            grid-template-columns: repeat(7, minmax(0, 1fr));
-            gap: .2rem;
-          }
+        .stapel > li {
+          grid-template-columns: 6.9rem minmax(0, 1fr);
+          gap: .5rem;
+          padding-block: clamp(.2rem, .55svh, .4rem);
+        }
+        .stapel ul {
+          gap: .2rem;
         }
         .rolle {
-          padding: 0;
-          border: 0;
-          background: none;
           font-size: 1em;
           line-height: 1.35;
-        }
-        .an .rolle {
-          color: var(--akzent);
-        }
-        .wofuer {
-          grid-column: 1;
         }
       }
       #stapel :is(.marke-t, .wofuer) {
@@ -242,15 +298,6 @@
         padding-inline: .15rem;
         font-size: max(12px, .74rem);
         letter-spacing: -.03em;
-      }
-      #hardware .psys {
-        grid-template-columns: minmax(0, 1fr);
-        .stapel ul {
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-        }
-        .wofuer {
-          grid-column: 1;
-        }
       }
       .apps {
         grid-template-columns: minmax(0, 1fr);

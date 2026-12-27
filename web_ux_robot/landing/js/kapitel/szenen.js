@@ -235,8 +235,8 @@ export const sz_standard = {
   raum: LABOR,
   ohneKlein: true,
   kamera: [
-    { c: [1.35, -1.62, 0.72], t: [0.12, 0.02, 0.16], f: 30, b: 0.012, hub: 0.0 },
-    { c: [1.70, -2.05, 0.88], t: [0.24, 0, 0.09], f: 34, b: 0.006 },
+    { c: [1.45, -1.80, 0.74], t: [0.32, 0.01, 0.25], f: 37, b: 0.008, hub: 0.0 },
+    { c: [1.70, -2.05, 0.80], t: [0.40, 0, 0.22], f: 38, b: 0.006 }, // die Person steht ganz im Bild, auch in breiten Fenstern
     { c: [-0.45, -1.72, 0.78], t: [0.33, 0.09, 0.22], f: 36, b: 0.004 }
   ],
   async bau(A, k) {
@@ -251,7 +251,7 @@ export const sz_standard = {
         if (P) {
           P.ruhe();
           P.schau(null);
-          P.geh(1.62, 1.86, -0.6); // Blick zum Tisch
+          P.geh(1.05, 1.55, -0.45); // Blick zum Tisch
         }
       },
       bild({ aktiv, dt }) {

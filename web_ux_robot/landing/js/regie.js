@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { klemm, anteil, sanft, stufe, misch, nach, feder, rad, winkelnah, RUHIG } from './hilfe.js';
 import { entzerren, luftWeg } from './luft.js';
+import { BREIT } from './klappe.js';
 const V = THREE.Vector3;
 /** Kameralage: c Ort · t Ziel · f Bildwinkel° · b Unschärfe · fo Schärfeabstand (sonst bis Ziel) · v Versatz im Bild (Anteil der freien Fläche) · vs zusätzlicher Versatz quer, nur wenn der Text unter der Bühne läuft · s weiter aufziehen, wenn der Text unter der Bühne läuft (Kapitel: schmal) · q bis zu diesem Seitenverhältnis der Bühne neben dem Text bleibt die ganze Breite im Bild (Kapitel: quer) */
 const lage = (o) => {
@@ -264,6 +265,7 @@ export class Regie {
   }
   /** Breit: Wie weit ragt ein Text über das Fenster hinaus? */
   spalten() {
+    const taste = BREIT.matches ? 3 * parseFloat(getComputedStyle(document.documentElement).fontSize) : 0; // Platz für „Mehr anzeigen“, --mehr in band.css
     for (const k of this.kap) {
       const t = k.text ||= k.el.querySelector('.text'), h = t.parentElement;
       k.ueber = 0;
@@ -274,9 +276,13 @@ export class Regie {
         k.oben = parseFloat(c.paddingTop);
         k.unten = this.Hv - parseFloat(c.paddingBottom);
         const u = Math.ceil(k.hoch - k.unten + k.oben);
-        k.ueber = u > 2 ? u : 0;
+        k.taste = u > 12 ? taste : 0; // für wenige Pixel lohnt sich keine Taste, da reicht das Mausrad
+        k.ueber = u > 2 ? u + k.taste : 0;
+        k.unten -= k.taste;
+        k.mitte = t.offsetLeft + t.offsetWidth / 2;
       }
       h.classList.toggle('lang', k.ueber > 0);
+      h.classList.toggle('mit-mehr', k.ueber > 0 && k.taste > 0);
     }
   }
   /** Ein zu hoher Text lässt sich mit Rad oder Finger verschieben (k.schub); k.hol = Element, das im Bild bleibt (Tastaturfokus, eigene Rückfrage) */

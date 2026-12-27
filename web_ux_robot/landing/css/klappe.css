@@ -1,5 +1,5 @@
 /* Pfeil zum Ein- und Ausklappen des Inhalts (js/klappe.js, User 2026-12-26, Vorschau „Inhalt links je Kapitel einklappen“, Pfeil:A): nur breite Fenster, dort steht der Inhalt neben oder unter dem 3D-Bild */
-.klappe {
+.klappe, .mehr-taste {
   display: none;
 }
 @media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
@@ -50,6 +50,34 @@
     transition: rotate .34s var(--aus);
   }
   .eingeklappt .klappe svg {
+    rotate: 180deg;
+  }
+  /* „Mehr anzeigen“ (js/mehr.js): mittig unter einem Text, der höher ist als das Fenster */
+  .live .mehr-taste:not([hidden]) {
+    position: fixed;
+    z-index: 11;
+    bottom: calc(var(--band) + .3rem);
+    translate: -50% 0;
+    display: inline-flex;
+    min-height: 2.3rem;
+    border-color: var(--akzent);
+    background: var(--flaeche);
+    white-space: nowrap;
+  }
+  .live .mehr-taste:hover {
+    background: color-mix(in srgb, var(--akzent) 15%, var(--flaeche));
+  }
+  .mehr-taste svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: var(--akzent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: rotate .25s var(--aus);
+  }
+  .mehr-taste.hoch svg {
     rotate: 180deg;
   }
   /* Kapitel mit eigener Fläche: Der Griff sitzt direkt an ihrer linken Kante */

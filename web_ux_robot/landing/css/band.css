@@ -1,4 +1,10 @@
 /* Zeitband (band.js), Einstieg „KI schlägt vor“ (kapitel/held.js), Zeigerring (zeigerring.js), Kapitelwechsel */
+/* Länge der weichen Kante unter einem zu hohen Text; angemeldet, damit sie sich weich ändern lässt */
+@property --weich {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
 
 /* ---------- Tasten vor und zurück: flache Fenster (Smartphone quer) zeigen nur sie, rechts übereinander ---------- */
 .live .leiste {
@@ -106,6 +112,16 @@
   /* Text höher als das Fenster: Er endet über dem Band, das Mausrad schiebt ihn weiter */
   .live .halt.lang {
     clip-path: inset(calc(var(--kopf) - .125rem) 0 var(--band));
+  }
+  .live .halt.mit-mehr {
+    --mehr: 3rem; /* Platz der Taste „Mehr anzeigen“ (mehr.js), auch in regie.js, spalten */
+    --weich: 3.2rem;
+    -webkit-mask-image: linear-gradient(0deg, transparent calc(var(--band) + var(--mehr)), #000 calc(var(--band) + var(--mehr) + var(--weich)));
+    mask-image: linear-gradient(0deg, transparent calc(var(--band) + var(--mehr)), #000 calc(var(--band) + var(--mehr) + var(--weich)));
+    transition: --weich .25s var(--aus);
+  }
+  .live .halt.mit-mehr.unten {
+    --weich: 0px;
   }
   .live .werte {
     right: var(--a5);

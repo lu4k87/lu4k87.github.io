@@ -17,7 +17,8 @@ import { Zeitband } from './band.js';
 import { zeigerring } from './zeigerring.js';
 import { radpulte } from './radpult.js';
 import { Zoomleiste } from './zoomleiste.js';
-import { Klappe } from './klappe.js';
+import { Klappe, insKapitel } from './klappe.js';
+import { Mehr } from './mehr.js';
 import { bild as fadenBild } from './faden.js';
 import { uni as stoffUni } from './stoffe.js';
 import { RUHIG, T, setzeSprache, istEn, beiSprache, nach, stufe, winkelnah, klemm, nochmal, pausiere } from './hilfe.js';
@@ -408,7 +409,7 @@ addEventListener('dblclick', (e) => {
 });
 
 // ── Zeitband, Menü ──
-const menue = $('#menue'), band = A.band = new Zeitband(A, kap, (d) => blaettern(d)), leiste = new Zoomleiste(A, zoome), klappe = new Klappe(A);
+const menue = $('#menue'), band = A.band = new Zeitband(A, kap, (d) => blaettern(d)), leiste = new Zoomleiste(A, zoome), klappe = new Klappe(A), mehr = A.mehr = new Mehr(A);
 $('#kapitelknopf').addEventListener('click', () => {
   menue.showModal();
   $(`#menue a[href="#${kap[A.regie?.akt || 0].id}"]`)?.focus();
@@ -416,11 +417,21 @@ $('#kapitelknopf').addEventListener('click', () => {
 menue.addEventListener('click', (e) => {
   if (e.target === menue) menue.close();
 });
+/** Name im Browser-Tab, im Verlauf und in Lesezeichen: ab dem zweiten Kapitel mit dessen Namen */
+const titel = (i) => (i ? `${band.name(i).replace(/\u2060/g, '')} · UX Robot` : T(W.dataset.titelDe, W.dataset.titelEn));
+$('.sprung').addEventListener('click', (e) => { if (insKapitel(A)) e.preventDefault(); });
+beiSprache(() => { document.title = titel(A.regie?.akt || 0); });
 const zeigeAktiv = (i) => {
   W.dataset.kapitel = kap[i].id;
   W.toggleAttribute('data-form', !!kap[i].el.dataset.form);
   if (kap[i].el.dataset.form) W.dataset.form = kap[i].el.dataset.form; // Halle oder Szene: Text auf eigener Fläche, kein Schleier
   band.zeige(i);
+  $('.sprung').href = '#' + kap[i].id;
+  document.title = titel(i);
+  for (const a of $$('#menue .mliste a')) {
+    if (a.hash === '#' + kap[i].id) a.setAttribute('aria-current', 'step');
+    else a.removeAttribute('aria-current');
+  }
 };
 const schleier = $('.schleier'), wegBalken = $('.kopf .weg');
 let dicht = 0, wegWert = '';
@@ -861,6 +872,7 @@ function schritt(dt, zeichne = true) {
   band.bild(dt);
   leiste.bild();
   klappe.bild();
+  mehr.bild();
   A.griffe.bild();
   A.schilder.bild();
   A.ring(dt);

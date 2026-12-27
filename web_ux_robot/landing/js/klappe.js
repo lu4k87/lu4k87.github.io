@@ -1,6 +1,18 @@
 // Pfeil links oben am Inhalt (breite Fenster): klappt ihn nach links ein und wieder aus, in den Szenen nach unten; gilt für alle Kapitel, bis er wieder ausgeklappt wird
 import { T, beiSprache } from './hilfe.js';
 export const BREIT = matchMedia('(min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1)'); // wie klappe.css und band.css
+/** Fokus auf den Text des sichtbaren Kapitels: Der nächste Tab trifft dessen erstes Element */
+export const insKapitel = (A) => {
+  const t = A.regie?.kap[A.regie.akt]?.text;
+  if (!t) return false;
+  t.tabIndex = -1;
+  t.focus({ preventScroll: true });
+  return true;
+};
+/** Tab von einem Knopf neben dem Inhalt führt ins sichtbare Kapitel, nicht an den Anfang der Seite */
+export const tabInsKapitel = (b, A, wenn = () => true) => b.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab' && !e.shiftKey && !A.regie?.zu && wenn()) insKapitel(A);
+});
 export class Klappe {
   constructor(A) {
     const b = this.el = document.createElement('button');
@@ -16,6 +28,7 @@ export class Klappe {
       this.trotz = this.zu;
       A.schmutz = true;
     });
+    tabInsKapitel(b, A, () => A.mehr?.el.hidden !== false); // sonst ist „Mehr anzeigen“ an der Reihe
     beiSprache(() => this.nenne());
   }
   nenne() {
