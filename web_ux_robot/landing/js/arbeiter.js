@@ -1,7 +1,7 @@
 // Entpackt Gerätedateien neben dem Hauptfaden: gzip( u32 Länge Kopf | Kopf JSON | Bytes ) → fertige Felder je Teil
 self.onmessage = async ({ data: { id, url } }) => {
   try {
-    const r = await fetch(url);
+    const r = await fetch(url, { cache: 'no-cache' }); // immer nachfragen (meist nur „unverändert“): sonst zeigt der Browser bis zu 10 min das alte Modell zur neuen Seite
     if (!r.ok) throw new Error(url + ' ' + r.status);
     const b = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),
       n = new DataView(b).getUint32(0, true),
