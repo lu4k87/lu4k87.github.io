@@ -19,12 +19,12 @@ const h1 = new V(), h2 = new V(), h4 = new THREE.Matrix4(), box = new THREE.Box3
 /** Szene je Insel (Reihenfolge der Kapitel): Welten, Ausschnitt der Szene in Metern (Mitte m, Radius r, Unterkante b, Oberkante h), Blickhöhe auf der Insel; oben = Höhe des Schilds, wenn etwas höher ist als der Arm, ohne(x, y, z) = Teile, die der Rand sonst nur anschneidet.
  *  Nah am Roboter (User 2026-12-27): Tische und Tresen enden knapp unter der Arbeitsfläche, vom Rest der Halle bleibt nur, was der Arm erreicht. */
 const SZENE = [
-  { welt: ['raum'], m: [0.16, 0, 0], r: 0.60, b: -0.025, h: 1.1, blick: 0.24 },
+  { welt: ['raum'], m: [0, 0, 0], r: 0.60, b: -0.025, h: 1.1, blick: 0.24 },
   { welt: ['logistik'], m: [0.24, 0, 0], r: 0.66, b: -0.025, h: 1.2, blick: 0.24, ohne: (x, y, z) => x < -0.2 || y < -0.445 || y > 0.4 || (y < -0.42 && z < -0.01) || (y < -0.34 && z > 0.012) || (x > 0.85 && z > 0.06) }, // Schutzzaun, Untergestell, Monitor (sein Fuß bleibt: der Schatten ist eingerechnet), Bandende
   { welt: ['amr'], m: [0.10, 0, -0.1], r: 0.66, b: -0.2, h: 0.9, blick: 0.28 },
   { welt: ['bau'], m: [0.02, 0, 0], r: 0.74, b: -0.06, h: 1.2, blick: 0.40, oben: 1.0 },
   { welt: ['bar'], m: [0.14, 0, 0], r: 0.60, b: -0.06, h: 0.74, blick: 0.38, oben: 0.83 },
-  { welt: ['raum', 'labor'], m: [0.16, 0, 0], r: 0.60, b: -0.025, h: 1.1, blick: 0.24 },
+  { welt: ['raum', 'labor'], m: [0, 0, 0], r: 0.60, b: -0.025, h: 1.1, blick: 0.24 },
   { welt: [], blick: 0.2 } // Feld: eigener Boden mit dem Rover
 ];
 

@@ -12,9 +12,10 @@ import { SAGT, KLANG } from './steuer3.js';
 import { ton } from '../ton.js';
 import { Schirm, textur } from '../schirm.js';
 import { ladeModell, LAPTOP } from '../modell.js';
-import { bauU, rund } from '../teile.js';
+import { bauU, rund, walze } from '../teile.js';
 import { person, BODEN, PLATZ } from '../figur/person.js';
-const TISCH = { x0: -0.082, x1: 1.118, y: 0.4 }, ZONE = { stopp: 0.45, langsam: 0.78, frei: 1.10 };
+/** Radius des runden Tischs um den Roboter (gebacken in raum.bin, tools/landing/rundtisch.mjs) */
+const TISCH = 0.54, ZONE = { stopp: 0.45, langsam: 0.78, frei: 1.10 };
 const ZUG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M9.5 5.5 12 3l2.5 2.5M9.5 18.5 12 21l2.5-2.5M5.5 9.5 3 12l2.5 2.5M18.5 9.5 21 12l-2.5 2.5"/></svg>';
 /** Zustand der Ablauf-Tasten im Text */
 const tasten = (k, wahl) => {
@@ -32,7 +33,7 @@ const AUFNAHME = 5;
 export const ANSEHEN = 0, HAELT = 1, FRAGT = 2, GREIFT = 3, FERTIG = 4;
 export const sekunden = (x) => x.toFixed(1).replace('.', istEn() ? '.' : ',') + ' s';
 const schreib = (s, text) => { if (s.t.textContent !== text) s.t.textContent = text; };
-const MIKRO = [0.52, 0.17, 0.004], BEFEHLE = ['s_scan', 's_zu', 's_start'];
+const MIKRO = [0.40, 0.18, 0.004], BEFEHLE = ['s_scan', 's_zu', 's_start'];
 export const figur = {
   raum: LABOR,
   ohneKlein: true,
@@ -305,7 +306,7 @@ export const figur = {
     const ring = (z, tisch) => {
       const m = schein(
         new THREE.CircleGeometry(1.12, 128),
-        `float r=length(p.xy), w=fwidth(r)*1.2; ${tisch ? `if(p.x<${TISCH.x0.toFixed(3)}||p.x>${TISCH.x1.toFixed(3)}||abs(p.y)>${TISCH.y.toFixed(3)}) discard;` : ''} int i=r<.45?0:r<.78?1:2; float a0=i==0?0.:i==1?.45:.78,a1=i==0?.45:i==1?.78:1.1,t=clamp((r-a0)/(a1-a0),0.,1.); float hit=i==uAn?1.:0.; c=i==0?uS:i==1?uL:uF; a=(.05+.14*hit+(.16+.26*hit)*pow(t,3.))*step(r,1.1)+smoothstep(w*1.4,0.,abs(r-a1))*(.55+.45*hit); a*=smoothstep(uAuf*1.25,uAuf*1.25-.12,r);`,
+        `float r=length(p.xy), w=fwidth(r)*1.2; ${tisch ? `if(r>${TISCH.toFixed(3)}) discard;` : ''} int i=r<.45?0:r<.78?1:2; float a0=i==0?0.:i==1?.45:.78,a1=i==0?.45:i==1?.78:1.1,t=clamp((r-a0)/(a1-a0),0.,1.); float hit=i==uAn?1.:0.; c=i==0?uS:i==1?uL:uF; a=(.05+.14*hit+(.16+.26*hit)*pow(t,3.))*step(r,1.1)+smoothstep(w*1.4,0.,abs(r-a1))*(.55+.45*hit); a*=smoothstep(uAuf*1.25,uAuf*1.25-.12,r);`,
         { kopf: 'uniform vec3 uS,uL; uniform int uAn; uniform float uAuf;', u: ringU, ordnung: tisch ? 3 : 2 }
       );
       m.position.z = z;
@@ -371,7 +372,7 @@ export const figur = {
     let start = [0, 0], tast = [0, 0];
     const grenze = (x, y) => {
       x = klemm(x, -0.55, 1.7);
-      y = klemm(y, 0.62, 1.7);
+      y = klemm(y, Math.max(0.62, Math.sqrt(Math.max(0, (TISCH + 0.16) ** 2 - x * x))), 1.7); // der Körper bleibt vor der runden Kante
       return { x, y };
     };
     for (const n of REIHE) A.griffe.neu({
@@ -575,7 +576,7 @@ const THEMEN = [
   { y: [3218, 3892], hand: 'Right', n: ['Gamepad teleoperation', '6 Schritte, 3 min', '6 steps, 3 min'] },
   { y: [3890, 4080], hand: 'Right', n: ['Record a demo', '4 Schritte, 5 min', '4 steps, 5 min'] },
 ];
-const LISTE = { b: 720, h: 4090, kopf: 126 }, GPLATZ = { x: 0.80, y: 0.68, yaw: 0.06 };
+const LISTE = { b: 720, h: 4090, kopf: 126 }, GPLATZ = { x: 0.80, y: 0.68, yaw: 0.06 }, NEBEN = { x: 0.86, y: -0.20, r: 0.28 }, PAD = [0.72, -0.31];
 /** Info-Stele mit der echten Guide-Liste: Kopf steht, Liste rollt, gewählte Gruppe leuchtet */
 class Stele {
   constructor(A, ort, dreh) {
@@ -724,8 +725,17 @@ export const guide = {
       b.uBis.value = x.max.z + 0.004;
       return { m, b };
     };
-    const lap = await geraet('laptop', [0.83, -0.13, 0], 0.08),
-      pad = await geraet('pad', [0.52, -0.29, 0], 0.35),
+    // Laptop und Gamepad stehen neben dem Arm auf einem kleinen runden Tisch im Stil des großen
+    const neben = { g: new THREE.Group(), b: bauU(BODEN, 0, farbe('akzent')) };
+    for (const [r, h, z, stoff] of [[0.19, 0.016, BODEN + 0.001, 'alu_dunkel'], [0.042, 0.704, BODEN + 0.016, 'alu'], [NEBEN.r, 0.03, -0.034, 'weiss']]) {
+      const m = netz(walze(r, h, 0.0025, 96), stoff, neben.b, stoff === 'weiss' ? { c: [0.52, 0.565, 0.62] } : {}); // Platte so kühl wie die gebackene des großen Tischs
+      m.position.z = z;
+      neben.g.add(m);
+    }
+    neben.g.position.set(NEBEN.x, NEBEN.y, 0);
+    sz.add(neben.g);
+    const lap = await geraet('laptop', [0.83, -0.13, -0.004], 0.08),
+      pad = await geraet('pad', [...PAD, -0.004], 0.35),
       T = lap.m.teile,
       scr = await Schirm.lade(
         A,
@@ -758,7 +768,7 @@ export const guide = {
             ? zp.set(A.teile.blau.p.x, A.teile.blau.p.y, A.teile.blau.p.z + 0.03)
             : th === 3
               ? zp.copy(A.arm.spitze).setZ(A.arm.spitze.z + 0.035)
-              : th === 4 ? zp.set(0.52, -0.27, 0.045) : zp.set(0.83, -0.10, 0.20)),
+              : th === 4 ? zp.set(PAD[0], PAD[1] + 0.02, 0.045) : zp.set(0.83, -0.10, 0.20)),
       str = new Strahl(A);
     const nimm = async (t, [x, y, w], da) => {
       if (t.da < 0.95 || t.wohin) return warte(A, 0.2, da);
@@ -838,7 +848,7 @@ export const guide = {
       ['o', () => z2.set(0.07, -0.06, 0.455)],
       ['r', () => z2.set(zp.x + 0.03, zp.y, zp.z)],
       ['r', () => z2.copy(A.arm.spitze).setZ(A.arm.spitze.z + 0.01)],
-      ['l', () => z2.set(0.45, -0.31, 0.03)],
+      ['l', () => z2.set(PAD[0] - 0.07, PAD[1] - 0.02, 0.03)],
       ['o', () => z2.set(0.83, -0.10, 0.25)]
     ];
     for (const [i, t] of THEMEN.entries())
@@ -879,6 +889,8 @@ export const guide = {
         sz.visible = e > 0.02;
         st.bild(d, e);
         const b = stufe(e, 0.25, 0.85);
+        neben.b.uBau.value = stufe(e, 0.1, 0.6);
+        neben.g.visible = neben.b.uBau.value > 0.01;
         lap.b.uBau.value = pad.b.uBau.value = b;
         lap.m.visible = pad.m.visible = b > 0.01;
         e0 = stufe(e, 0.6, 1);
