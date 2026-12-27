@@ -1,0 +1,1 @@
+var e={mass:5e5,count:1e5,volume:5e3,area:5e4};function t(t,n){return r(t,n)<=e[n.dimension]}function n(e,t){return e.dimension===t.dimension}function r(e,t){return a(e*t.toBase)}function i(e,t,r){return n(t,r)?a(e/t.toBase*r.toBase):null}function a(e){return Math.round(e*1e6)/1e6}export{t as n,i as t};
