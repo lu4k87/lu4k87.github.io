@@ -11,6 +11,7 @@ import { V, schein, LABOR } from './helfer.js';
 import { Ablauf } from '../ablauf.js';
 import { STRICHE, HALTE, OFFEN } from './plan_bau.js';
 import { finRay } from './finray.js';
+import { Umschlag } from './umschlag.js';
 const WELT = {
     held: ['raum'],
     kreis: ['raum'],
@@ -415,7 +416,7 @@ export function kontakt(l, b, z, x = 0) {
   m.renderOrder = 1;
   return m;
 }
-// ── 3 Intralogistik: Basis fährt durch die Halle, Arm gibt erst nach dem Halt frei ──
+// ── 3 Intralogistik: Arm lädt Kartons auf die Basis, sie fährt durch die Halle, nach dem Halt lädt er ab ──
 const BL = [0.60, 0.43, 0.004]; // Grundfläche der fahrenden Basis
 const STATION = [
   [['Regal', 'Shelf'], 1.5, 5.35, 1.95],
@@ -423,7 +424,12 @@ const STATION = [
   [['Palettierzelle', 'Palletizing cell'], 7.0, 1.6, 1.15],
   [['Ladestation', 'Charging station'], 0.35, 1.2, 0.62]
 ];
+/** höchstens so viel der Strecke je Sekunde: Die Basis hat gewartet, bis der Karton steht, und holt auf, ohne zu springen */
+const AUFHOLEN = 1;
+/** Stellen im Kapitel, bis zu denen (Start) und ab denen (Ziel) die Basis auf den Arm wartet; dazwischen ist die Kamera schon so weit, dass sie am Tisch in der Wand stünde */
+const WARTET = [0.35, 0.72];
 export const sz_amr = {
+  dauer: 26, // laden, fahren, abladen
   raum: [-2.8, 4.4, -1.9, 3.3, 2.2],
   ohneKlein: true,
   kamera: [
@@ -434,7 +440,8 @@ export const sz_amr = {
     { c: [-1.42, -1.30, 0.88], t: [0.30, 0.02, 0.12], f: 35, b: 0.004 }
   ],
   async bau(A, k) {
-    const [w] = await welten(A).bereit('amr'), H = k.raumIn = w.teile.halle, X0 = 3.2, Y0 = 2.3;
+    const [w] = await welten(A).bereit('amr'), H = k.raumIn = w.teile.halle, X0 = 3.2, Y0 = 2.3, lager = await new Welt(A, 'logistik').lade();
+    lager.u = w.u; // die Kartons der Logistik gehören hier zur Welle dieser Halle
     w.teile.basis.traverse((m) => {
       if (m.isMesh) m.castShadow = true;
     });
@@ -474,6 +481,12 @@ export const sz_amr = {
       H.rotation.z = -yaw;
       H.position.set(dx * c - dy * si, dx * si + dy * c, 0);
     };
+    const ware = ['M1', 'M2', 'M3'].map((n) => {
+      const m = lager.teile['karton_' + n];
+      w.g.add(m);
+      return new Stueck(m, HOCH.M);
+    }), U = new Umschlag(A.F, H, pose, ware);
+    U.beginne(false);
     pose(0);
     for (const [text, x, y, z] of STATION) A.schilder.neu({
       kap: k,
@@ -502,19 +515,31 @@ export const sz_amr = {
       zs = zust.el.lastElementChild;
     zs.removeAttribute('data-en');
     let alt = '';
-    const PARK = new V(0.16, 0, 0.30),
-      WEIT = [new V(0.38, -0.10, 0.22), new V(0.38, 0.14, 0.20), new V(0.34, 0.0, 0.34)];
-    let nr = 0;
+    const PARK = new V(0.16, 0, 0.30), ENDE = 0.004;
+    /** Stelle auf der Strecke; an beiden Enden des Kapitels steht die Basis am Tisch */
+    const stelle = (u) => klemm((u - 0.10) / 0.76);
+    /** Ende der Strecke, an dem die Basis gerade steht: 0, 1 oder null */
+    const ende = () => (s < ENDE ? 0 : s > 1 - ENDE ? 1 : null);
     return {
       fuehrt: true,
       an() {
-        s = klemm(k.u);
+        s = stelle(k.u);
+        U.beginne(s > ENDE);
       },
+      aus() {
+        A.F.abbruch();
+        U.lass();
+      },
+      strecke: () => s,
+      /** An diesem Ende ist nichts mehr zu tun */
+      fertig: () => ende() !== null && !A.F.plan && !U.naechster(ende()),
       bild({ u, e, dt, aktiv }) {
-        const soll = klemm(u / 0.86), alt_ = s;
-        s = dt >= 9 || !dt ? soll : nach(s, soll, 5, dt);
+        const an = ende(), warten = aktiv && A.F.plan && (an === 0 ? u < WARTET[0] : an === 1 && u > WARTET[1]);
+        const soll = warten ? s : stelle(u), alt_ = s;
+        s = dt >= 9 || !dt ? soll : s + klemm(nach(s, soll, 5, dt) - s, -AUFHOLEN * dt, AUFHOLEN * dt);
         v = dt && dt < 1 ? nach(v, Math.abs(s - alt_) / dt, 8, dt) : 0;
         pose(s);
+        U.bild(s);
         zieh.U.uBis.value = s * zieh.laenge;
         weg.U.uVon.value = s * zieh.laenge;
         weg.U.uZug.value = -A.zeit * 0.05;
@@ -524,7 +549,11 @@ export const sz_amr = {
           if (faehrt) {
             F.abbruch();
             F.folge(o.copy(PARK), 0);
-          } else if (frei > 0.7 && !F.plan) F.fahre([{ p: WEIT[nr++ % 3], w: 0, tempo: 0.16, warte: 0.5 }]);
+          } else if (frei > 0.7 && !F.plan) {
+            if (F.teil) U.setzeAb(); // schnell weitergescrollt: Der Karton fuhr am Greifer mit
+            else if (ende() !== null && U.naechster(ende())) U.setzeUm(ende());
+            else F.folge(o.copy(PARK), 0);
+          }
         }
         const te = faehrt
           ? T('Basis fährt, Arm gesperrt', 'Base moving, arm locked')

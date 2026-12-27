@@ -17,7 +17,6 @@ export class Einsetzen {
   constructor(A, arm) {
     const g = this.g = new THREE.Group(), loch = new THREE.Group(), stoff = (c, r, m) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }),
       boden = stoff('#3a4048', 0.6, 0.2), wand = stoff('#8d949c', 0.38, 0.85);
-    this.arm = arm;
     this.F = new Fuehrung(arm);
     this.t = 0;
     this.teile = baueTeile(farbe('akzent'));
@@ -72,8 +71,7 @@ export class Einsetzen {
     F.fahre([...L, { p: HEIM, w: 0, tempo: QUER, warte: SCHAU, tu: () => { this.voll = true; } }]);
   }
   schritt(dt) {
-    const { F, arm, teile } = this, T = Object.values(teile);
-    arm.stelle(F.q); // Der Arm ist in allen Fenstern derselbe
+    const { F, teile } = this, T = Object.values(teile);
     if (dt && !F.plan) {
       /* Schablone voll: Die Teile lösen sich auf und stehen wieder am Start */
       if (this.voll) for (const n in FORM) teile[n].nach(...START[n].slice(0, 3), TISCH);
