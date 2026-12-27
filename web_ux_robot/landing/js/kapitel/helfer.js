@@ -150,10 +150,12 @@ export class Achsenkreuz {
         kap: k,
         text: w.map((x) => `<b class="ax-${n.toLowerCase()}">${n}</b> ${x}`),
         ort: () => ende,
-        seite: ['u', 'r', 'o'][i],
+        seite: ['u', 'o', 'o'][i],
+        schmal: ['u', 'r', 'o'][i],
+        rand: 120, // bei 1440 × 900 ragt die Pfeilspitze zeitweise bis 90 px aus dem Fenster
         still: true,
         rang: 4,
-        da: () => +A.schilder.passt(G) // Handy: ragt der Pfeil aus dem Bild, läge der Name sonst auf dem Greifer
+        da: () => +(A.regie.quer || A.schilder.passt(G)) // Handy: ragt der Pfeil aus dem Bild, läge der Name sonst auf dem Greifer; breit rückt er am Rand ein
       });
       return { f, s, r, ende };
     });
