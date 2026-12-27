@@ -57,6 +57,10 @@
   background: var(--akzent);
   color: var(--auf-akzent);
 }
+/* Satzende auf der Taste: überall zwei Zeilen („den blauen“ / „Würfel“) */
+.teilwahl .taste > span {
+  width: min-content;
+}
 /* Farben der echten Teile */
 .teilwahl .form {
   fill: #164fc4;
