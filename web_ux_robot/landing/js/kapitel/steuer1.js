@@ -133,6 +133,7 @@ export const ui = {
     beiSprache(sagLeer);
     return {
       ...s.lupe(k, [0.614, 0.356]),
+      schirm: s,
       gruppe: P.g,
       fuehrt: true,
       teile: B.satz,

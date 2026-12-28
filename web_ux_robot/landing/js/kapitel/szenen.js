@@ -14,6 +14,7 @@ const WELT = {
     teil_start: ['raum'],
     warum: ['raum'],
     held: ['raum'],
+    rcu: ['raum'],
     figur: ['raum'],
     teil_szenen: ['logistik'],
     guide: ['raum'],
@@ -120,7 +121,7 @@ export class Welten {
       if (geht && e > LICHT && v > 0 && v <= LICHT) dip = Math.min(dip, klemm((LICHT - v) / 0.14));
     });
     if (A.person) {
-      const s = sicht.get('raum');
+      const s = K[a].ohnePerson ? null : sicht.get('raum');
       A.person.r = s?.mensch ? s.r : 0; // am Tisch mit den Reagenzgläsern steht niemand
       A.person.i = s?.mensch ? s.i : 0;
     }

@@ -112,6 +112,11 @@ export class Teil {
     this.bau.uBis.value = this.m.position.z + this.h + 0.001;
   }
 }
+/** Höhe, auf der t liegen bleibt: der Tisch oder ein Teil genau darunter */
+export const unter = (t, alle) => alle.reduce((h, u) => {
+  const q = u.wohin || u.p;
+  return u !== t && u.los && (u.soll || u.wohin) && t.p.z > q.z + u.h - 0.012 && Math.hypot(q.x - t.p.x, q.y - t.p.y) < 0.02 ? Math.max(h, (q.z || 0) + u.h) : h;
+}, 0);
 export function baueTeile(glut) {
   return {
     blau: new Teil('blue cube', rund(0.04, 0.04, 0.04), '#164fc4', 0.04, glut, 0.028),

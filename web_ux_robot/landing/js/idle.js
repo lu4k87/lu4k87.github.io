@@ -19,6 +19,7 @@ export const ORTE = {
   held: { blick: [0.17, 0.29, 0.34], arm: [0.04, 0.06, 0.25], bogen: [-22, 3] },
   figur: { blick: [0.55, 0.50, 0], arm: [0.10, 0.10, 0.10], bogen: [-10, 2] },
   gesamt: null, // eigene Kameras je Fenster (kapitel/gesamt.js)
+  rcu: null, // die Kamera der Oberfläche steht (kapitel/oberflaeche.js)
   uebersicht: { blick: [0, 0, 0.10], arm: [0, 0, 0.22], bogen: [-30, 30] },
   mr: { blick: [0.27, -0.05, 0.14], arm: [0.05, 0, 0.24], bogen: [-20, 20] },
   blick: { ...GERAET, bogen: [-24, 15] },

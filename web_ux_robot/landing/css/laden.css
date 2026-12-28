@@ -1,5 +1,5 @@
-/* Ladebildschirm (User 2026-12-27: erst alle Kapitel laden, dann per Knopf starten; 2026-12-28, Vorschau „Startbildschirm mit 3D-Roboterarm“, Arm:C):
-   links Name, Satz und Taste, rechts fährt der Roboterarm je geladenem Kapitel eine Marke ab, unten stehen die sechs Fragen.
+/* Ladebildschirm (User 2026-12-27: erst alle Kapitel laden, dann per Knopf starten; 2026-12-28, Vorschau „Roboter-Animation mit Kamerafahrt und Leerlauf“, Film:C):
+   links Name und Satz, rechts baut sich der Roboterarm zusammen, ein Gelenk je Frage, und zeigt dann auf „Starten“; unten stehen die sechs Fragen.
    Steht nur, solange 3D geladen wird (.live ohne .bereit); js/app.js meldet jedes fertige Kapitel. Ohne WebGL oder ohne app.js entfällt er */
 .laden {
   display: none;
@@ -50,17 +50,9 @@
   line-height: 1.45;
   text-wrap: balance;
 }
-/* ---------- Taste und Zahl: gleicher Platz, nichts springt ---------- */
-.laden-lauf {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--a3) var(--a5);
-  min-height: 4.5rem;
-  margin-top: var(--a6);
-}
+/* ---------- Zahl der Kapitel: bleibt als Platz stehen, damit nichts springt ---------- */
 .laden-stand {
-  margin: 0;
+  margin: var(--a6) 0 0;
   font-size: var(--t-daten);
   font-weight: var(--g-kern);
   font-variant-numeric: tabular-nums;
@@ -72,7 +64,11 @@
     line-height: 1;
   }
 }
-.laden.voll .laden-stand, .laden-start {
+.laden.voll .laden-stand {
+  visibility: hidden;
+}
+/* ---------- Taste: vor der Greiferspitze, der Arm zeigt auf sie (User 2026-12-28) ---------- */
+.laden-start {
   display: none;
 }
 .laden.startklar .laden-start {
@@ -90,6 +86,23 @@
     fill: currentColor;
   }
 }
+@media (min-width: 1101px) {
+  .laden-start {
+    position: absolute;
+    z-index: 1;
+    top: calc(100cqh - var(--fb) * 912 / 1440 * (1 - var(--fy)));
+    right: calc(50cqw + var(--fb) * (.5 - var(--fx)));
+    translate: 0 -50%;
+  }
+}
+/* wenig Breite: kleinere Taste, sonst reicht sie bis an den Satz */
+@media (min-width: 1101px) and (max-width: 1599px) {
+  .laden.startklar .laden-start {
+    min-height: 3.5rem;
+    padding: 0 1.5rem 0 1.125rem;
+    font-size: var(--t-h3);
+  }
+}
 .laden.startklar .laden-start:active {
   transform: scale(.98);
 }
@@ -99,37 +112,27 @@
     transform: translateX(-1rem);
   }
 }
-/* ---------- Roboterarm und Bahn: Film und Marken decken sich, beide füllen den Kasten gleich ---------- */
+/* ---------- Roboterarm: zwei Filme übereinander, die Taste rechnet mit ihrem Ausschnitt ---------- */
 .laden-bahn {
+  --fb: min(100cqw, 100cqh * 1440 / 912); /* Breite des Films, er steht unten in der Mitte */
   display: grid;
+  position: relative;
+  container-type: size;
   min-width: 0;
   min-height: 0;
-  > * {
+  video {
     grid-area: 1 / 1;
     width: 100%;
     height: 100%;
     min-height: 0;
-  }
-  video {
     object-fit: contain;
     object-position: 50% 100%;
   }
-  path {
-    fill: var(--linie-stark);
-    transition: fill .4s var(--aus), opacity .25s var(--aus);
-  }
-  .da {
-    fill: var(--akzent);
-  }
-}
-/* Zeigt die Maus auf eine Frage, treten ihre Marken hervor */
-.laden:has([data-teil]:hover) .laden-bahn path {
-  opacity: .35;
-}
-.laden:has([data-teil="1"]:hover) [data-bogen="1"], .laden:has([data-teil="2"]:hover) [data-bogen="2"], .laden:has([data-teil="3"]:hover) [data-bogen="3"],
-.laden:has([data-teil="4"]:hover) [data-bogen="4"], .laden:has([data-teil="5"]:hover) [data-bogen="5"], .laden:has([data-teil="6"]:hover) [data-bogen="6"] {
-  path {
-    opacity: 1;
+  video + video {
+    opacity: 0;
+    &.da {
+      opacity: 1;
+    }
   }
 }
 /* ---------- Fragen mit ihren Kapiteln ---------- */
@@ -236,9 +239,21 @@
     grid-template-rows: auto minmax(0, 1fr) auto;
     gap: var(--a5);
   }
-  .laden-lauf {
-    min-height: 3.5rem;
+  .laden-stand {
     margin-top: var(--a4);
+  }
+  /* die Taste steht über dem Arm, ihre Zeile ist von Anfang an frei */
+  .laden-bahn {
+    grid-template-rows: 3.5rem minmax(0, 1fr);
+    gap: var(--a4);
+    container-type: normal;
+    video {
+      grid-area: 2 / 1;
+    }
+  }
+  .laden-start {
+    grid-area: 1 / 1;
+    justify-self: start;
   }
   .laden.startklar .laden-start {
     min-height: 3.5rem;
@@ -283,7 +298,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .live .laden, .laden > *, .laden-teil i, .laden-bahn path {
+  .live .laden, .laden > *, .laden-teil i {
     transition: none;
   }
   .laden.startklar .laden-start {

@@ -1,25 +1,29 @@
-// Film im Ladebildschirm (tools/landing/ladefilm.py): Der Roboterarm fährt so weit, wie Kapitel geladen sind.
-// Ein Film statt 3D: Er läuft weiter, während die Kapitel den Rechner belegen; gesteuert wird nur sein Tempo
+// Filme im Ladebildschirm (tools/landing/ladefilm.py): Der Roboterarm baut sich so weit zusammen, wie Kapitel geladen sind, danach wartet er mit ruhiger Kamera.
+// Filme statt 3D: Sie laufen weiter, während die Kapitel den Rechner belegen; gesteuert wird nur das Tempo
 import { RUHIG, klemm } from './hilfe.js';
-/** So lange (s) nimmt sich der Arm für den Weg zur nächsten Marke, höchstens so schnell (fach) holt er auf */
-const TAKT = 0.6, SCHNELL = 4;
+/** So lange (s) nimmt sich der Arm für den Weg zum nächsten Stand, höchstens so schnell (fach) holt er auf */
+const TAKT = 0.8, SCHNELL = 3;
 export class Ladefilm {
   constructor(kasten) {
-    this.v = kasten.querySelector('video');
-    this.marken = [...kasten.querySelectorAll('[data-t]')];
+    [this.v, this.warte] = kasten.querySelectorAll('video');
+    this.zeiten = this.v.dataset.t.split(',').map(Number);
     this.ziel = 0;
     this.v.addEventListener('timeupdate', () => this.lenke());
     if (RUHIG) this.v.addEventListener('loadeddata', () => { this.v.currentTime = this.v.duration - 0.05; }, { once: true }); // nur das Schlussbild
+    else this.v.addEventListener('ended', () => this.leerlauf(), { once: true });
   }
   /** n Kapitel geladen */
   stand(n) {
-    this.marken.forEach((m, i) => m.classList.toggle('da', i < n));
-    this.ziel = +(this.marken[n - 1]?.dataset.t || 0);
+    this.ziel = this.zeiten[n - 1] || 0;
     this.lenke();
   }
-  /** alles geladen: zu Ende fahren und auf „Starten“ zeigen */
+  /** alles geladen: zu Ende bauen, auf „Starten“ zeigen; den Leerlauf erst jetzt holen, vorher zählt jede Leitung für die Kapitel */
   zeige() {
     this.ziel = Infinity;
+    if (!RUHIG && !this.vorbei) {
+      this.warte.preload = 'auto';
+      this.warte.src = this.warte.dataset.src;
+    }
     this.lenke();
   }
   lenke() {
@@ -27,19 +31,27 @@ export class Ladefilm {
     const v = this.v, rest = this.ziel - v.currentTime;
     if (RUHIG || this.vorbei || v.ended) return;
     if (rest < 0.03) return v.pause();
-    const letzte = +this.marken.at(-1).dataset.t, bahn = Math.min(this.ziel, letzte) - v.currentTime; // das Zeigen am Schluss läuft im Tempo des Films
-    v.playbackRate = bahn > 0 ? klemm(bahn / TAKT, this.ziel === Infinity ? 1 : 0.25, SCHNELL) : 1;
-    if (v.paused) v.play().catch(() => { /* Stromsparmodus: Der Arm bleibt stehen, die Marken zählen trotzdem */ });
+    const bau = Math.min(this.ziel, this.zeiten.at(-1)) - v.currentTime; // das Zeigen am Schluss läuft im Tempo des Films
+    v.playbackRate = bau > 0 ? klemm(bau / TAKT, this.ziel === Infinity ? 1 : 0.25, SCHNELL) : 1;
+    if (v.paused) v.play().catch(() => { /* Stromsparmodus: Der Arm bleibt stehen, die Zahl der Kapitel zählt trotzdem */ });
     if (rest < 9) this.wecker = setTimeout(() => this.lenke(), rest / v.playbackRate * 1000);
   }
-  /** Die Seite beginnt: Film anhalten und nach dem Ausblenden aus dem Speicher nehmen */
+  /** Der zweite Film beginnt mit dem Bild, mit dem der erste endet: erst zeigen, wenn es gezeichnet ist */
+  leerlauf() {
+    if (this.vorbei) return;
+    this.warte.addEventListener('timeupdate', () => this.warte.classList.add('da'), { once: true });
+    this.warte.play().catch(() => { /* Stromsparmodus: Das Schlussbild bleibt stehen */ });
+  }
+  /** Die Seite beginnt: Filme anhalten und nach dem Ausblenden aus dem Speicher nehmen */
   aus() {
     this.vorbei = true;
     clearTimeout(this.wecker);
-    this.v.pause();
+    for (const v of [this.v, this.warte]) v.pause();
     setTimeout(() => {
-      this.v.removeAttribute('src');
-      this.v.load();
+      for (const v of [this.v, this.warte]) {
+        v.removeAttribute('src');
+        v.load();
+      }
     }, 1200);
   }
 }

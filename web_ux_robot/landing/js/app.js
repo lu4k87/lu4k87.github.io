@@ -4,7 +4,7 @@ import { Buehne, MASS, uni, farbe, setzeAlarm } from './buehne.js';
 import { ladeHalter } from './halter.js';
 import { ladeArm, armStoffe, ik } from './arm.js';
 import { Fuehrung, HEIM } from './fuehrung.js';
-import { baueTeile, bauU } from './teile.js';
+import { baueTeile, bauU, unter } from './teile.js';
 import { Schablone } from './schablone.js';
 import { Auftrag } from './auftrag.js';
 import { nachbarn } from './nachbarn.js';
@@ -867,7 +867,7 @@ function schritt(dt, zeichne = true) {
     A.fehler.push('person: ' + (f.stack || f));
     A.person = null;
   }
-  for (const t of Object.values(A.teile)) t.schritt(dt, 0);
+  for (const t of Object.values(A.teile)) t.schritt(dt, unter(t, Object.values(A.teile)));
   A.schablone.bild(dt);
   A.auftrag.bild(dt);
   // Ring + kleine Geräte

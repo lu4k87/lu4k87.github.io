@@ -6,6 +6,7 @@ import * as titel from './titel.js';
 import { warum } from './warum.js';
 import { was } from './was.js';
 import { ui, pad } from './steuer1.js';
+import { rcu } from './oberflaeche.js';
 import * as steuer2 from './steuer2.js';
 import * as steuer3 from './steuer3.js';
 import { vla } from './vla.js';
@@ -42,6 +43,7 @@ export const KAPITEL = {
   was,
   gesamt,
   uebersicht: angeschlossen(grund.uebersicht),
+  rcu,
   ...Object.fromEntries(RING.map((id, i) => [id, angeschlossen(GERAETE[id], i)])),
   kette,
   sehen,

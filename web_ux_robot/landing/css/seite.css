@@ -875,7 +875,7 @@ input[type="range"]:active::-moz-range-thumb {
   opacity: .35;
 }
 .schild.kurz .zahl {
-  font-weight: 500;
+  font-weight: var(--g-kern);
 }
 .schild.stark > span {
   background: var(--akzent);

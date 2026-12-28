@@ -1,0 +1,1881 @@
+<!doctype html>
+<html lang="en" data-ui-zoom="1" class="vp-tall" data-theme="dark" data-ui-theme="dark" style="--ui-zoom: 1; --app-dock-left: 72px; --status-dock-h: 52px; --bottom-dock-h: 52px; --work-top: 84px;"><head><meta charset="utf-8"><title>UX | Control Interface</title>
+<link rel="stylesheet" href="css/rcu.css"><link rel="stylesheet" href="nachbau.css"></head>
+<body class="" data-k="1">
+  
+  <div class="bg-shape bg-shape-1" data-k="2"></div>
+  <div class="bg-shape bg-shape-2" data-k="3"></div>
+  
+  <div class="app-container" data-k="4">
+    
+    <header>
+      <div class="header-status">
+        
+        <div class="status-group hdr-main">
+          <div class="hdr-app">
+            <i class="fa-solid fa-robot"></i><span class="hdr-app-name">UX | Control Interface</span><span class="hdr-app-robot">xArm Lite 6</span>
+          </div>
+          
+          <div class="hdr-pop-wrap hdr-win-wrap">
+            <button type="button" class="status-pill hdr-pop-btn hdr-win btn-no-debounce" id="hdr-btn-window" data-rec="off" aria-haspopup="dialog" aria-expanded="false" aria-controls="hdr-pop-window" aria-label="Window" data-k="13">
+              <i class="fa-solid fa-display" aria-hidden="true"></i><span class="pill-label">Window</span><span class="hdr-win-live" id="hdr-win-live" hidden=""></span>
+              <i class="fa-solid fa-chevron-down hdr-caret" aria-hidden="true"></i>
+            </button>
+            <div class="hdr-pop hdr-pop-window" id="hdr-pop-window" role="dialog" aria-label="Window" hidden="" data-k="18">
+              <div class="hdr-pop-head"><span>Window</span><span class="hdr-pop-hint">this browser</span></div>
+              
+              <div class="hdr-win-grp hdr-rec" id="hdr-rec" role="group" aria-label="Capture window" data-state="idle">
+                <button type="button" class="hdr-win-item hdr-win-act hdr-rec-btn" id="hdr-rec-btn" data-action="toggleScreenRecord" aria-pressed="false" aria-label="Start video recording">
+                  <i class="fa-solid fa-circle" id="hdr-rec-ico" aria-hidden="true"></i><span class="hdr-win-lbl" id="hdr-rec-label">Record</span><span class="hdr-rec-live" id="hdr-rec-live" hidden=""></span>
+                </button>
+                <button type="button" class="hdr-win-item hdr-win-act hdr-rec-btn" id="hdr-shot-btn" data-action="takeScreenshot" aria-label="Save a screenshot">
+                  <i class="fa-solid fa-camera" aria-hidden="true"></i><span class="hdr-win-lbl" id="hdr-shot-label">Screenshot</span>
+                </button>
+                
+                <button type="button" class="hdr-win-item hdr-rec-btn btn-no-debounce" id="hdr-rec-set-btn" aria-expanded="false" aria-controls="hdr-pop-rec">
+                  <i class="fa-solid fa-gear" aria-hidden="true"></i><span class="hdr-win-lbl">Recording settings</span><i class="fa-solid fa-chevron-down hdr-caret" aria-hidden="true"></i>
+                </button>
+                <div class="hdr-pop-rec" id="hdr-pop-rec" role="group" aria-label="Recording settings" hidden=""></div>
+              </div>
+              
+              <div class="hdr-win-grp hdr-view-tools" role="group" aria-label="View">
+                <div class="hdr-win-row">
+                  <span class="hdr-win-lbl">Theme</span>
+                  <button type="button" class="ui-theme-btn btn-no-debounce" id="hdr-theme-btn" data-theme-picker="" aria-label="Theme: Dark" aria-haspopup="dialog" translate="no" aria-expanded="false"><i class="fa-solid fa-moon" aria-hidden="true"></i><span>Dark</span><i class="fa-solid fa-chevron-down ui-theme-caret" aria-hidden="true"></i></button>
+                </div>
+                <div class="hdr-win-row">
+                  <span class="hdr-win-lbl">Zoom</span>
+                  <div class="hdr-zoom" role="group" aria-label="UI zoom">
+                    <button type="button" class="hdr-zoom-btn btn-no-debounce" data-action="stepUiZoom" data-args="[-1]" id="hdr-zoom-out" aria-label="Zoom out"><i class="fa-solid fa-minus"></i></button>
+                    <button type="button" class="hdr-zoom-val btn-no-debounce" data-action="setUiZoom" data-args="[&quot;auto&quot;]" data-zoom-reset="" id="hdr-zoom-val">100 %</button>
+                    <button type="button" class="hdr-zoom-btn btn-no-debounce" data-action="stepUiZoom" data-args="[1]" id="hdr-zoom-in" aria-label="Zoom in"><i class="fa-solid fa-plus"></i></button>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="hdr-win-grp">
+                <button type="button" class="hdr-win-item hdr-win-act hdr-win-close" id="btn-close-window" data-action="closeAppWindow" aria-label="Close window">
+                  <i class="fa-solid fa-xmark" aria-hidden="true"></i><span class="hdr-win-lbl">Close window</span><span class="hdr-pop-hint">ROS keeps running</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <button type="button" class="status-pill hdr-settings btn-no-debounce" id="hdr-btn-settings" data-action="toggleSettingsModal" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-modal" aria-label="Settings" data-k="89">
+            <i class="fa-solid fa-gear" aria-hidden="true"></i><span class="pill-label">Settings</span><span class="hdr-settings-dot" id="hdr-settings-dot" hidden=""></span>
+          </button>
+          
+          <div class="hdr-mr" id="hdr-mr" role="group" aria-label="Mixed Reality">
+            <button type="button" class="status-pill hdr-mr-btn btn-no-debounce" id="btn-mr" aria-label="Mixed Reality" aria-pressed="false" disabled=""><i class="fa-solid fa-vr-cardboard" aria-hidden="true"></i><span class="pill-label">Mixed Reality</span></button>
+            <button type="button" class="status-pill hdr-mr-opts btn-no-debounce" id="btn-mr-opts" hidden="" aria-haspopup="dialog" aria-expanded="false" aria-label="Mixed Reality settings"></button>
+          </div>
+        </div>
+
+        <div class="header-right">
+          
+          <div class="status-group estop-group" data-state="idle" data-k="100">
+            
+            <div class="hdr-flds">
+              <div class="hdr-fld" data-fld="mode" role="group" aria-labelledby="hdr-lbl-mode">
+                <span class="hdr-fld-lbl" id="hdr-lbl-mode">Mode</span>
+                <div class="hdr-fld-row">
+                  
+                  <div class="status-pill" id="mode-pill" data-mode="fake">
+                    <div id="mode-dot" class="dot glow-blue"></div><span class="pill-val" id="mode-status">Robot | Digital Twin</span>
+                  </div>
+                </div>
+              </div>
+              <div class="hdr-fld" data-fld="conn" role="group" aria-labelledby="hdr-lbl-conn">
+                <span class="hdr-fld-lbl" id="hdr-lbl-conn">Connection</span>
+                <div class="hdr-fld-row">
+                  
+                  <div class="status-pill hdr-conn" id="pill-port-9090">
+                    <div id="connection-dot" class="dot glow-green"></div><span class="pill-val" id="connection-status">This PC</span><span class="pill-rtt" id="ros-rtt">&lt;1 ms</span>
+                  </div>
+                  
+                  <div class="hdr-pop-wrap hdr-ros-wrap" id="hdr-ros-wrap" hidden=""></div>
+                </div>
+              </div>
+              <div class="hdr-fld" data-fld="robot" role="group" aria-labelledby="hdr-lbl-robot">
+                <span class="hdr-fld-lbl" id="hdr-lbl-robot">Robot</span>
+                <div class="hdr-fld-row">
+                  <span class="hdr-robot-state" id="hdr-robot-state" data-state="idle" data-k="132">
+                    
+                    <span class="hdr-mini-dot"></span><span id="hdr-robot-state-text"><span id="hdr-robot-state-main" data-k="135">IDLE</span><span class="hdr-rs-src" id="hdr-robot-state-src" data-k="136"></span></span>
+                  </span>
+                  
+                  <button type="button" class="hdr-halt-btn btn-no-debounce" id="hdr-btn-halt" data-action="haltBusyMotion" aria-label="Stop the running motion" hidden="" data-k="137">
+                    <i class="fa-solid fa-stop" aria-hidden="true"></i><span>Stop</span>
+                  </button>
+                </div>
+              </div>
+              <div class="hdr-fld" data-fld="speed" role="group" aria-labelledby="hdr-lbl-speed">
+                <span class="hdr-fld-lbl" id="hdr-lbl-speed">Speed</span>
+                <div class="hdr-fld-row">
+                  
+                  <div class="hdr-speed" id="hdr-speed" role="group" aria-label="Speed override" data-level="5" data-label="5/7 (100%)" data-k="143">
+                    <button type="button" class="hdr-speed-btn btn-no-debounce" id="hdr-speed-down" data-action="stepSpeed" data-args="[-1]" aria-label="Slower"><i class="fa-solid fa-minus"></i></button>
+                    <span class="hdr-speed-val"><b id="hdr-speed-val" data-k="147">100%</b></span>
+                    <button type="button" class="hdr-speed-btn btn-no-debounce" id="hdr-speed-up" data-action="stepSpeed" data-args="[1]" aria-label="Faster"><i class="fa-solid fa-plus"></i></button>
+                  </div>
+                </div>
+              </div>
+              <div class="hdr-fld" data-fld="control" role="group" aria-labelledby="hdr-lbl-control">
+                <span class="hdr-fld-lbl" id="hdr-lbl-control">Control</span>
+                <div class="hdr-fld-row">
+                  
+                  <div class="hdr-pop-wrap hdr-ctl-wrap">
+                    <button type="button" class="status-pill hdr-pop-btn hdr-ctl btn-no-debounce" id="hdr-btn-control" data-state="mine" aria-haspopup="true" aria-expanded="false" aria-controls="hdr-pop-control" data-k="154">
+                      <i class="fa-solid fa-lock hdr-ctl-icon" id="hdr-ctl-icon" aria-hidden="true"></i><span class="pill-val" id="hdr-ctl-val">this PC</span>
+                      <i class="fa-solid fa-chevron-down hdr-caret"></i>
+                    </button>
+                    <div class="hdr-pop hdr-pop-control" id="hdr-pop-control" role="dialog" aria-label="Control" hidden="" data-k="158">
+                      <div class="hdr-pop-head"><span>Control</span><span class="hdr-pop-hint" id="hdr-ctl-mode">Robot | Digital Twin</span></div>
+                      <p class="hdr-ctl-text" id="hdr-ctl-text">You have control. Everyone else is a viewer; the E-STOP always works for all.</p>
+                      <div class="hdr-ctl-actions">
+                        <button type="button" class="btn btn-sm hdr-ctl-act" id="hdr-ctl-take" data-action="remoteTakeControl" hidden=""></button>
+                        <button type="button" class="btn btn-sm hdr-ctl-act" id="hdr-ctl-reload" data-action="reloadPage" hidden=""></button>
+                        <button type="button" class="btn btn-sm hdr-ctl-act" id="hdr-ctl-release" data-action="remoteReleaseControl"><i class="fa-solid fa-hand"></i><span>Release control</span></button>
+                        <button type="button" class="btn btn-sm hdr-ctl-act" id="hdr-ctl-cancel" data-action="remoteCancelRequest" hidden=""></button>
+                        <button type="button" class="btn btn-sm hdr-ctl-act is-danger" id="hdr-ctl-force" data-action="remoteForceControl" hidden=""></button>
+                      </div>
+                      <small class="hdr-ctl-more">Clients, gamepad and access: section <b>Remote Control</b></small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="estop-header-btn" id="btn-estop-header" data-action="emergencyStop" data-k="181">
+              <i class="fa-solid fa-hand"></i>
+              <span>E-STOP</span>
+              <kbd>Space</kbd>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      
+      <div class="estop-banner" id="estop-banner" role="alert" hidden="" data-k="185">
+        <i class="fa-solid fa-hand estop-banner-icon"></i>
+        <div class="estop-banner-text">
+          <strong>E-STOP ACTIVE · robot stopped, all motions blocked</strong>
+          <span>Check the work area first. Reset acknowledges the emergency stop and resumes Teleop Live.</span>
+        </div>
+        <button type="button" class="estop-header-reset" id="btn-estop-banner-reset" data-action="resetEmergencyStop">
+          <i class="fa-solid fa-rotate-left"></i>
+          <span>Reset E-STOP</span>
+        </button>
+      </div>
+    </header>
+
+    
+    <div class="narrow-note" role="status"></div>
+
+    
+    
+    <div class="app-body" id="app-body">
+      
+      <nav class="area-rail is-collapsed" id="area-rail" aria-label="Tasks" style="--sect-gap: 6px;" data-k="198">
+        <div class="area-list" data-more="bottom" data-k="199">
+          
+          <div class="area-sect" role="group" aria-labelledby="area-grp-scene" data-sect="scene">
+            <span class="area-group" id="area-grp-scene">Scene</span>
+            
+            <div class="area-btn-row" role="group" aria-label="Scene save">
+              <button type="button" class="area-btn btn-no-debounce" data-action="saveScene" aria-label="Save scene"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i></button>
+              <button type="button" class="area-btn btn-no-debounce" data-action="exportScene" aria-label="Export scene"><i class="fa-solid fa-file-export" aria-hidden="true"></i></button>
+              <button type="button" class="area-btn btn-no-debounce" data-action="loadScene" aria-label="Load scene"><i class="fa-solid fa-folder-open" aria-hidden="true"></i></button>
+            </div>
+            <button type="button" class="area-btn btn-no-debounce active" data-action="setScene" data-args="[&quot;standard&quot;]" data-scene="standard" aria-pressed="true" aria-label="Scene: Standard"><i class="fa-solid fa-shapes" aria-hidden="true"></i><span>Standard</span></button>
+            <button type="button" class="area-btn btn-no-debounce" data-action="setScene" data-args="[&quot;palletizing&quot;]" data-scene="palletizing" aria-pressed="false" aria-controls="task-win-pallet" aria-label="Scene: Logistics – auto palletizing"><i class="fa-solid fa-pallet" aria-hidden="true"></i><span>Palletizing</span></button>
+            <button type="button" class="area-btn btn-no-debounce" data-action="setScene" data-args="[&quot;mobile&quot;]" data-scene="mobile" aria-pressed="false" aria-controls="task-win-drive" aria-label="Scene: Intralogistics – AMR" data-title-free="Scene Intralogistics – AMR (AMR = Autonomous Mobile Robot): Lite 6 on a mobile base in a 1:1 hall with shelf, machine, palletizing cell and charger. Opens the Drive window (stations, manual driving, target in the viewport). Robot | Digital Twin only – locked with Robot | Hardware" aria-disabled="false"><i class="fa-solid fa-route" aria-hidden="true"></i><span>AMR</span></button>
+            <button type="button" class="area-btn btn-no-debounce" data-action="setScene" data-args="[&quot;tiling&quot;]" data-scene="tiling" aria-pressed="false" aria-label="Scene: Construction – tiling/painting" data-title-free="Scene Construction – tiling/painting: Lite 6 on a mobile base with lift column in a 1:1 hall – taped tiling field on the floor, free-standing DEMO wall, material station and line laser. Tiles 30 × 30 cm are display only (the Lite 6 carries 0.6 kg). Robot | Digital Twin only – locked with Robot | Hardware" aria-disabled="false"><i class="fa-solid fa-trowel-bricks" aria-hidden="true"></i><span>Tiling / Painting</span></button>
+            <button type="button" class="area-btn btn-no-debounce" data-action="setScene" data-args="[&quot;cocktail&quot;]" data-scene="cocktail" aria-pressed="false" aria-controls="task-win-cocktail" aria-label="Scene: Bar – cocktail mixer"><i class="fa-solid fa-martini-glass-citrus" aria-hidden="true"></i><span>Cocktail</span></button>
+            <button type="button" class="area-btn btn-no-debounce" data-action="setScene" data-args="[&quot;tube&quot;]" data-scene="tube" aria-pressed="false" aria-controls="task-win-tube" aria-label="Scene: Lab – tube inspection" data-title-free="Scene Lab – tube inspection: Lite 6 on the lab table with an inspection station for test tubes (16 × 100 mm) on a pegboard – rack IN with 20 tubes, a scanner and the racks OK and DEFECT, all 30 cm from the robot axis. Printed gripper jaws and the scanner type can be switched. Some tubes get a visible crack at random (simulated verdict). Opens the Tube inspection window. Robot | Digital Twin only for now" aria-disabled="false"><i class="fa-solid fa-vials" aria-hidden="true"></i><span>Tubes</span></button>
+            <button type="button" class="area-btn btn-no-debounce" data-action="setScene" data-args="[&quot;demining&quot;]" data-scene="demining" aria-pressed="false" aria-controls="task-win-demining" aria-label="Scene: Field – demining" data-title-free="Scene Field – demining: hilly wasteland with ruins, puddles, grass, sand and rubble (80 × 80 m). A Clearpath Warthog with an xArm 6 searches the ground with metal detector, ground radar, magnetometer and thermal camera, checks every find with a probe and burns it out from a safe distance. Drive with the window, the mouse or the Xbox controller. Training simulation – Robot | Digital Twin only." aria-disabled="false"><i class="fa-solid fa-land-mine-on" aria-hidden="true"></i><span>Demining</span></button>
+          </div>
+          
+          <div class="area-sect" role="group" aria-labelledby="area-grp-operate" data-sect="operate">
+            <span class="area-group" id="area-grp-operate">Operate</span>
+            <button type="button" class="area-btn btn-no-debounce" data-action="toggleTask" data-args="[&quot;move&quot;]" data-task="move" aria-expanded="true" aria-controls="col-right" aria-label="Move / Jog"><i class="fa-solid fa-arrows-up-down-left-right" aria-hidden="true"></i><span>Move / Jog</span></button>
+            <button type="button" class="area-btn btn-no-debounce" data-action="toggleTask" data-args="[&quot;teach&quot;]" data-task="teach" aria-expanded="false" aria-controls="task-win-teach" aria-label="Teach Robot" data-k="235"><i class="fa-solid fa-diagram-next" aria-hidden="true"></i><span>Teach Robot</span></button>
+            <button type="button" class="area-btn btn-no-debounce" data-action="toggleTask" data-args="[&quot;assist&quot;]" data-task="assist" aria-expanded="false" aria-controls="task-win-assist" aria-label="Assistant (VLA-M)" data-k="238"><i class="fa-solid fa-comments" aria-hidden="true"></i><span>Assistant (VLA-M)</span></button>
+            <button type="button" class="area-btn btn-no-debounce" data-action="toggleTask" data-args="[&quot;remote&quot;]" data-task="remote" aria-expanded="false" aria-controls="task-win-remote" aria-label="Remote Teleop" data-k="241"><i class="fa-solid fa-vr-cardboard" aria-hidden="true"></i><span>Remote Teleop</span></button>
+          </div>
+          
+          <div class="area-sect" role="group" aria-labelledby="area-grp-world" data-sect="world">
+            <span class="area-group" id="area-grp-world">World</span>
+            <button type="button" class="area-btn btn-no-debounce" data-action="toggleTask" data-args="[&quot;vision&quot;]" data-task="vision" aria-expanded="false" aria-controls="task-win-vision" aria-label="Vision" data-k="246"><i class="fa-solid fa-eye" aria-hidden="true"></i><span>Vision</span></button>
+            
+            <button type="button" class="area-btn btn-no-debounce" data-action="toggleAreaFly" data-args="[&quot;physics&quot;]" data-task="physics" aria-expanded="false" aria-haspopup="menu" aria-controls="area-fly-physics" aria-label="Objects" data-k="249"><i class="fa-solid fa-cubes" aria-hidden="true"></i><span>Objects</span></button>
+            <button type="button" class="area-btn btn-no-debounce" data-action="toggleAreaFly" data-args="[&quot;view&quot;]" data-task="view" aria-expanded="false" aria-haspopup="menu" aria-controls="area-fly-view" aria-label="Viewport" data-k="252"><i class="fa-solid fa-cube" aria-hidden="true"></i><span>Viewport</span></button>
+          </div>
+        </div>
+        <div class="area-foot">
+          <div class="area-sect" role="group" aria-labelledby="area-grp-system" data-sect="system">
+            <span class="area-group" id="area-grp-system">System</span>
+            
+            <button type="button" class="area-btn btn-no-debounce" id="btn-guides" data-action="toggleGuides" data-task="guides" aria-pressed="false" aria-controls="guides-drawer" aria-label="Guides" data-k="258"><i class="fa-solid fa-circle-question" aria-hidden="true"></i><span>Guides</span></button>
+            <button type="button" class="area-btn btn-no-debounce" data-action="toggleTask" data-args="[&quot;diag&quot;]" data-task="diag" aria-expanded="false" aria-controls="console-drawer" aria-label="Diagnostics" data-k="261"><i class="fa-solid fa-stethoscope" aria-hidden="true"></i><span>Diagnostics</span></button>
+            
+            <button type="button" class="area-btn area-btn-settings btn-no-debounce" id="rail-btn-settings" data-action="toggleSettingsModal" data-task="settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-modal" aria-label="Settings" data-k="264"><i class="fa-solid fa-gear" aria-hidden="true"></i><span>Settings</span></button>
+          </div>
+          <button type="button" class="area-collapse btn-no-debounce" id="btn-area-pin" data-action="toggleAreaRail" aria-pressed="false" aria-label="Pin the area bar open (moves the columns aside)"><i class="fa-solid fa-thumbtack" aria-hidden="true"></i></button>
+        </div>
+      </nav>
+    <div class="app-main" id="app-main">
+    <div class="work-row" id="work-row">
+      
+      <aside class="guides" id="guides-drawer" data-task="guides" aria-label="Guides" hidden="" data-k="271"></aside>
+      
+      <aside class="task-dock" id="task-dock" aria-label="Task window" hidden="" data-k="272">
+        
+          
+          
+
+          
+          
+      <section class="task-win" id="task-win-teach" data-task="teach" hidden="" role="region" aria-labelledby="task-win-teach-title" data-k="273">
+    <header class="task-win-head">
+      <i class="fa-solid fa-diagram-next task-win-logo" aria-hidden="true"></i>
+      <h2 id="task-win-teach-title">Teach Robot</h2>
+      <button type="button" class="wn-btn is-sq is-quiet task-win-close btn-no-debounce" data-task-close="" aria-label="Close Teach Robot"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </header>
+    
+    <div class="task-win-info" role="note" aria-label="About this page" data-k="279"></div>
+    <div class="task-win-body"><div class="task-win-page" id="task-page-teach-seq" data-page="seq"><section id="panel-sequences" class="glass-panel sequences-section wn-panel" data-snap-initialized="1" data-k="282">
+            <h2 class="panel-collapse-header"></h2>
+            <div id="twin-seq-overlay" class="twin-seq-overlay">
+              
+              <div class="wn-scroll">
+                <div class="wn-sec">
+                  <div class="wn-row seq-pick-row">
+                    <div class="wn-in wn-field wn-grow">
+                      <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
+                      <select id="seq-select" class="wn-in" aria-label="Saved sequence" data-k="293"><option value="demo">Pick &amp; Place  (6)</option></select>
+                      <input type="text" id="seq-name-input" class="wn-in" maxlength="60" aria-label="Sequence name" hidden="">
+                    </div>
+                    <button type="button" class="wn-btn" id="btn-seq-new" data-action="seqNew" aria-label="New sequence" data-k="296"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>New</span></button>
+                  </div>
+                  <div class="wn-tiles seq-tools" role="group" aria-label="Edit sequence">
+                    <button type="button" class="wn-btn is-tile" id="btn-seq-rename" data-action="seqRename" data-k="300"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>Rename</span></button>
+                    <button type="button" class="wn-btn is-tile" id="btn-seq-duplicate" data-action="seqDuplicate" data-k="303"><i class="fa-solid fa-copy" aria-hidden="true"></i><span>Duplicate</span></button>
+                    <button type="button" class="wn-btn is-tile" id="btn-seq-export" data-action="seqExport"><i class="fa-solid fa-file-export" aria-hidden="true"></i><span>Export</span></button>
+                    <button type="button" class="wn-btn is-tile" id="btn-seq-import" data-action="seqImport" data-k="309"><i class="fa-solid fa-file-import" aria-hidden="true"></i><span>Import</span></button>
+                    <button type="button" class="wn-btn is-tile" id="btn-seq-delete" data-action="seqDelete" data-k="312"><i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Delete</span></button>
+                  </div>
+                  <input type="file" id="seq-import-file" accept=".json,application/json" hidden="">
+                </div>
+                <div class="wn-sec">
+                  <h3 class="wn-h" id="seq-add-h"><i class="fa-solid fa-circle-plus" aria-hidden="true"></i><span>Add step</span></h3>
+                  
+                  <div class="wn-tiles seq-add-grid" role="group" aria-labelledby="seq-add-h">
+                    <button type="button" class="wn-btn is-tile seq-add-btn" data-type="move" data-action="seqAddStep" data-args="[&quot;move&quot;]" data-k="321">
+                      <img class="seq-pic" alt="" width="300" height="210" draggable="false" data-pic="move" src="img/steps/move.webp"><span>Waypoint</span>
+                    </button>
+                    <button type="button" class="wn-btn is-tile seq-add-btn" data-type="home" data-action="seqAddStep" data-args="[&quot;home&quot;]" data-k="324">
+                      <img class="seq-pic" alt="" width="300" height="210" draggable="false" data-pic="home" src="img/steps/home.webp"><span>Home</span>
+                    </button>
+                    <button type="button" class="wn-btn is-tile seq-add-btn" data-type="approach" data-action="seqAddStep" data-args="[&quot;approach&quot;]" data-k="327">
+                      <img class="seq-pic" alt="" width="300" height="210" draggable="false" data-pic="approach" src="img/steps/approach.webp"><span>Object</span>
+                    </button>
+                    <button type="button" class="wn-btn is-tile seq-add-btn" data-type="gripper" data-grip="open" data-action="seqAddStep" data-args="[&quot;gripper&quot;, &quot;open&quot;]" data-k="330">
+                      <img class="seq-pic" alt="" width="300" height="210" draggable="false" data-pic="open" src="img/steps/open.webp"><span>Open</span>
+                    </button>
+                    <button type="button" class="wn-btn is-tile seq-add-btn" data-type="gripper" data-grip="closed" data-action="seqAddStep" data-args="[&quot;gripper&quot;, &quot;closed&quot;]" data-k="333">
+                      <img class="seq-pic" alt="" width="300" height="210" draggable="false" data-pic="closed" src="img/steps/closed.webp"><span>Close</span>
+                    </button>
+                    <button type="button" class="wn-btn is-tile seq-add-btn" data-type="grasp" data-soon="1" disabled="">
+                      <img class="seq-pic" alt="" width="300" height="210" draggable="false" data-pic="grasp" src="img/steps/grasp.webp"><span>Grasp</span>
+                    </button>
+                    <button type="button" class="wn-btn is-tile seq-add-btn" data-type="wait" data-action="seqAddStep" data-args="[&quot;wait&quot;]" data-k="339">
+                      <img class="seq-pic" alt="" width="300" height="210" draggable="false" data-pic="wait" src="img/steps/wait.webp"><span>Wait</span>
+                    </button>
+                    <button type="button" class="wn-btn is-tile is-dashed" data-action="openGuide" data-args="[&quot;program&quot;]">
+                      <i class="fa-solid fa-list-check" aria-hidden="true"></i><span>Step by step</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="wn-sec seq-steps-group">
+                  <h3 class="wn-h"><i class="fa-solid fa-list-ol" aria-hidden="true"></i><span>Steps</span><small class="wn-push" id="seq-drag-hint" data-k="349">drag to reorder</small></h3>
+                  <ol class="seq-steps" id="seq-steps" aria-label="Sequence steps" data-k="350"><li class="seq-step" data-id="s1" data-type="home"><span class="seq-step-idx">1</span><img class="seq-pic" alt="" width="300" height="210" draggable="false" data-pic="home" src="img/steps/home.webp"><span class="seq-step-name">Home</span><div class="seq-step-meta">home pose</div><button class="wn-btn is-sq is-quiet seq-step-more btn-no-debounce" type="button" aria-label="More for step 1" aria-haspopup="menu" aria-expanded="false"><i class="fa-solid fa-ellipsis"></i></button></li><li class="seq-step" data-id="s2" data-type="gripper" data-grip="open"><span class="seq-step-idx">2</span><img class="seq-pic" alt="" width="300" height="210" draggable="false" data-pic="open" src="img/steps/open.webp"><span class="seq-step-name">Open gripper</span><div class="seq-step-meta"><select class="seq-step-input seq-step-select" data-field="state" aria-label="Open gripper: gripper command"><option value="open">Gripper open</option><option value="closed">Gripper close</option><option value="off">Gripper off</option></select></div><button class="wn-btn is-sq is-quiet seq-step-more btn-no-debounce" type="button" aria-label="More for step 2" aria-haspopup="menu" aria-expanded="false"><i class="fa-solid fa-ellipsis"></i></button></li><li class="seq-step" data-id="s3" data-type="approach"><span class="seq-step-idx">3</span><img class="seq-pic" alt="" width="300" height="210" draggable="false" data-pic="approach" src="img/steps/approach.webp"><span class="seq-step-name">Above cube</span><div class="seq-step-meta"><input class="seq-step-input is-wide" type="text" data-field="object" list="seq-obj-list" aria-label="Above cube: object name" value="Cube"></div><button class="wn-btn is-sq is-quiet seq-step-more btn-no-debounce" type="button" aria-label="More for step 3" aria-haspopup="menu" aria-expanded="false"><i class="fa-solid fa-ellipsis"></i></button></li><li class="seq-step" data-id="s4" data-type="gripper" data-grip="closed"><span class="seq-step-idx">4</span><img class="seq-pic" alt="" width="300" height="210" draggable="false" data-pic="closed" src="img/steps/closed.webp"><span class="seq-step-name">Close gripper</span><div class="seq-step-meta"><select class="seq-step-input seq-step-select" data-field="state" aria-label="Close gripper: gripper command"><option value="open">Gripper open</option><option value="closed">Gripper close</option><option value="off">Gripper off</option></select></div><button class="wn-btn is-sq is-quiet seq-step-more btn-no-debounce" type="button" aria-label="More for step 4" aria-haspopup="menu" aria-expanded="false"><i class="fa-solid fa-ellipsis"></i></button></li><li class="seq-step" data-id="s5" data-type="move"><span class="seq-step-idx">5</span><img class="seq-pic" alt="" width="300" height="210" draggable="false" data-pic="move" src="img/steps/move.webp"><span class="seq-step-name">Waypoint 1</span><div class="seq-step-meta is-text" data-k="392">312 · -148 · 186 mm</div><button class="wn-btn is-sq is-quiet seq-step-more btn-no-debounce" type="button" aria-label="More for step 5" aria-haspopup="menu" aria-expanded="false"><i class="fa-solid fa-ellipsis"></i></button></li><li class="seq-step" data-id="s6" data-type="wait"><span class="seq-step-idx">6</span><img class="seq-pic" alt="" width="300" height="210" draggable="false" data-pic="wait" src="img/steps/wait.webp"><span class="seq-step-name">Wait</span><div class="seq-step-meta"><input class="seq-step-input" type="number" min="0.1" max="600" step="0.5" data-field="sec" aria-label="Wait: seconds" value="1.5"><span>s</span></div><button class="wn-btn is-sq is-quiet seq-step-more btn-no-debounce" type="button" aria-label="More for step 6" aria-haspopup="menu" aria-expanded="false"><i class="fa-solid fa-ellipsis"></i></button></li></ol>
+                  <datalist id="seq-obj-list"></datalist>
+                </div>
+                
+                <figure class="wn-sec seq-map" id="seq-map">
+                  <figcaption><b>Path from above</b><span>Grid 100 mm</span></figcaption>
+                  <svg role="img" aria-label="Path from above" viewBox="0 0 440 186" data-k="409"><path class="seq-map-grid" d="M19.1 0V186M59.3 0V186M99.5 0V186M139.6 0V186M179.8 0V186M220.0 0V186M260.2 0V186M300.4 0V186M340.5 0V186M380.7 0V186M420.9 0V186M0 35.1H440M0 75.3H440M0 115.5H440M0 155.7H440" data-k="410"/><circle class="seq-map-reach" cx="220" cy="155.67857142857142" r="176.78571428571428" data-k="411"/><circle class="seq-map-reach is-min" cx="220" cy="155.67857142857142" r="55.44642857142857" data-k="412"/><rect class="seq-map-base" x="211" y="146.67857142857142" width="18" height="18" rx="4" data-k="413"/><polyline class="seq-map-line" points="220.0,75.3 279.5,30.3" data-k="414"></polyline><rect class="seq-map-dot" x="208" y="63.32142857142857" width="24" height="24" rx="12" data-k="415"/><text class="seq-map-num" x="220" y="79.92142857142856" data-k="416">1</text><rect class="seq-map-dot" x="267.4642857142857" y="18.321428571428577" width="24" height="24" rx="12" data-k="417"/><text class="seq-map-num" x="279.4642857142857" y="34.92142857142858" data-k="418">5</text></svg>
+                </figure>
+              </div>
+              <div class="wn-foot">
+                <div class="seq-progress" id="seq-progress" hidden="" data-k="420">
+                  <div class="seq-progress-bar"><div class="seq-progress-fill" id="seq-progress-fill" data-k="422"></div></div>
+                  <div class="seq-progress-text"><span id="seq-progress-left" data-k="424"></span><span id="seq-progress-right" data-k="425"></span></div>
+                </div>
+                <button type="button" class="wn-btn is-main is-big" id="btn-seq-play" data-action="seqPlay" data-title-free="Play the sequence (asks for confirmation)" data-k="426">
+                  <i class="fa-solid fa-play" aria-hidden="true"></i><span id="seq-play-text">Play 6 steps</span>
+                </button>
+                <button type="button" class="wn-btn is-big is-stop seq-stop-btn" id="btn-seq-stop" data-action="seqStop" hidden="" data-k="429">
+                  <i class="fa-solid fa-stop" aria-hidden="true"></i><span>Stop</span>
+                </button>
+              </div>
+            </div>
+          <div class="panel-resize-grip-left"><span class="resize-grip-dots">⋰</span></div></section></div></div></section><section class="task-win" id="task-win-vision" data-task="vision" hidden="" role="region" aria-labelledby="task-win-vision-title" data-k="434">
+    <header class="task-win-head">
+      <i class="fa-solid fa-eye task-win-logo" aria-hidden="true"></i>
+      <h2 id="task-win-vision-title">Vision</h2>
+      <div class="wn-head-tools" data-win-head="objects">
+              <span class="wn-chip" id="yolo-count" hidden="" data-k="439"></span>
+              <button type="button" class="wn-btn is-quiet wn-push" id="btn-vis-calibrate" aria-label="Calibrate"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Calibrate</span></button>
+            </div><button type="button" class="wn-btn is-sq is-quiet task-win-close btn-no-debounce" data-task-close="" aria-label="Close Vision"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </header>
+    
+    <div class="task-win-info" role="note" aria-label="About this page" data-k="445"></div>
+    <div class="task-win-body"><div class="task-win-page" id="task-page-vision-objects" data-page="objects"><section id="panel-yolo" class="glass-panel wn-panel" data-snap-initialized="1">
+            <h2 class="panel-collapse-header"></h2>
+            
+            <div class="wn-scroll">
+              <div class="wn-sec is-tight">
+                
+                <div class="wn-tiles" style="--cols: 3" role="group" aria-label="Sources of the detected objects">
+                  <a class="wn-btn is-tile" id="vis-src-cam" target="_blank" rel="noopener" data-k="455"><i class="fa-solid fa-video" aria-hidden="true" data-k="456"></i><b>Camera (real)</b><span data-src-state="" data-k="458">checking …</span></a>
+                  <button type="button" class="wn-btn is-tile" id="btn-yolo-src-virt" role="switch" aria-checked="false" data-k="459"><i class="fa-solid fa-shapes" aria-hidden="true"></i><b>Object detection</b><span data-src-state="" data-k="462">checking …</span></button>
+                  <button type="button" class="wn-btn is-tile" id="btn-vis-keep" aria-pressed="true" data-k="463"><i class="fa-solid fa-thumbtack" aria-hidden="true"></i><b>Keep virtual</b><span data-src-state="">On</span></button>
+                </div>
+              </div>
+              <div class="wn-sec">
+                <h3 class="wn-h"><i class="fa-solid fa-cubes" aria-hidden="true"></i><span>Detected Objects</span><small class="wn-push">[mm] from the robot base</small></h3>
+                <p class="wn-note" data-level="warn" id="vis-real-note" hidden=""></p>
+                <table class="wn-tbl is-pick vis-tbl" id="vis-tbl">
+                  <thead><tr><th scope="col" id="vis-tbl-src" data-k="478"><span data-k="479">Object</span></th><th scope="col" class="is-r">X</th><th scope="col" class="is-r">Y</th><th scope="col" class="is-r">Z</th><th scope="col" class="is-r">Away</th><th scope="col" aria-label="Move above"></th></tr></thead>
+                  <tbody data-src="cam"></tbody>
+                  <tbody data-src="virt" data-k="486"></tbody>
+                  <tbody id="vis-empty" hidden=""></tbody>
+                  
+                  <tbody>
+                    <tr class="vis-row" data-key="own">
+                      <th scope="row"><button type="button" class="wn-pick vis-pick btn-no-debounce" aria-pressed="false"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i><span class="vis-name">Own target</span></button></th>
+                      <td class="is-r"><input type="number" class="wn-in vis-own-in" id="vis-own-x" step="1" min="-1000" max="1500" aria-label="Own target X in mm" value="300"></td>
+                      <td class="is-r"><input type="number" class="wn-in vis-own-in" id="vis-own-y" step="1" min="-1000" max="1500" aria-label="Own target Y in mm" value="0"></td>
+                      <td class="is-r"><input type="number" class="wn-in vis-own-in" id="vis-own-z" step="1" min="-1000" max="1500" aria-label="Own target Z in mm" value="50"></td>
+                      <td class="is-r vis-away" data-k="506"></td>
+                      <td class="is-r"><button type="button" class="wn-btn is-sq vis-go motion-lockable" aria-label="Move above your own target" data-title-free="" data-k="508"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="wn-sec" id="vis-cams">
+                <h3 class="wn-h"><i class="fa-solid fa-video" aria-hidden="true"></i><span>Cameras</span><small class="wn-push" id="vis-cams-n">3 of 7 on</small></h3>
+                
+                <div class="vis-cams-on" id="vis-cams-on"><section id="panel-vcam-rg7wgox6" class="glass-panel vis-cam vcam-section" data-vcam="rg7wgox6" data-stream-state="live"><div class="vis-cam-head"></div>
+    <div class="stream-box vcam-box">
+      <canvas class="vcam-canvas" role="img" aria-label="Virtual camera image: Camera (digital twin)" width="192" height="108" data-k="529"></canvas>
+      <span class="vcam-badge" data-off="0">VIRTUAL</span>
+    </div>
+    <button type="button" class="vis-cam-btn btn-no-debounce" aria-expanded="false" data-audit-ignore=""><i class="fa-solid fa-expand" aria-hidden="true"></i><span class="vis-cam-name">Camera</span></button></section><section id="panel-vcam-sy8stcsd" class="glass-panel vis-cam vcam-section" data-vcam="sy8stcsd" data-stream-state="live" data-why="Robot model not loaded yet – the TCP mount appears with the robot."><div class="vis-cam-head"></div>
+    <div class="stream-box vcam-box">
+      <canvas class="vcam-canvas" role="img" aria-label="Virtual camera image: Camera 2 (digital twin)" width="192" height="108" data-k="547"></canvas>
+      <span class="vcam-badge" data-off="0">VIRTUAL</span>
+    </div>
+    <button type="button" class="vis-cam-btn btn-no-debounce" aria-expanded="false" data-audit-ignore=""><i class="fa-solid fa-expand" aria-hidden="true"></i><span class="vis-cam-name">Camera 2</span></button></section><section id="panel-vcam-2m1z4mws" class="glass-panel vis-cam vcam-section" data-vcam="2m1z4mws" data-stream-state="live" data-k="552"><div class="vis-cam-head"></div>
+    <div class="stream-box vcam-box">
+      <canvas class="vcam-canvas" role="img" aria-label="Virtual camera image: Tool camera (digital twin)" width="192" height="108" data-k="565"></canvas>
+      <span class="vcam-badge" data-off="0">VIRTUAL</span>
+    </div>
+    <button type="button" class="vis-cam-btn btn-no-debounce" aria-expanded="false" data-audit-ignore=""><i class="fa-solid fa-expand" aria-hidden="true"></i><span class="vis-cam-name">Tool camera</span></button></section></div>
+                <div class="vis-cams-off" id="vis-cams-off">
+                  <section id="panel-zed-camera" class="glass-panel vis-cam" data-stream-state="idle">
+                    <div class="vis-cam-head"></div>
+                    
+                    <div class="vis-cam-mode"></div>
+                    <div class="stream-box">
+                      <div id="zed-cam-stream-err" class="stream-err" data-state="idle" style="display: flex;">
+                        <i data-stream-err-icon="" class="fa-solid fa-power-off"></i>
+                        <span data-stream-err-text="" data-k="600">Waiting for stream</span>
+                      </div>
+                      <img id="zed-cam-stream" style="display: block;" alt="ZED M Camera Stream" class="stream-noframe">
+                    </div>
+                    <button type="button" class="vis-cam-btn btn-no-debounce" aria-expanded="false" data-audit-ignore=""><i class="fa-solid fa-play" aria-hidden="true"></i><span class="vis-cam-name">ZED M</span></button>
+                  </section>
+                  <section id="panel-camera" class="glass-panel vis-cam" data-stream-state="idle">
+                    <div class="vis-cam-head"></div>
+                    <div class="stream-box">
+                      <div id="cam-stream-err" class="stream-err" data-state="idle" style="display: flex;">
+                        <i data-stream-err-icon="" class="fa-solid fa-power-off"></i>
+                        <span data-stream-err-text="">Waiting for stream</span>
+                      </div>
+                      <img id="cam-stream" style="display: none;" alt="Camera Stream">
+                    </div>
+                    <button type="button" class="vis-cam-btn btn-no-debounce" aria-expanded="false" data-audit-ignore=""><i class="fa-solid fa-play" aria-hidden="true"></i><span class="vis-cam-name">Live Stream</span></button>
+                  </section>
+                  <section id="panel-camera-2" class="glass-panel vis-cam" data-stream-state="idle">
+                    <div class="vis-cam-head"></div>
+                    <div class="stream-box">
+                      <div id="cam-stream-2-err" class="stream-err" data-state="idle" style="display: flex;">
+                        <i data-stream-err-icon="" class="fa-solid fa-power-off"></i>
+                        <span data-stream-err-text="">Waiting for stream</span>
+                      </div>
+                      <img id="cam-stream-2" style="display: none;" alt="Camera Stream 2">
+                    </div>
+                    <button type="button" class="vis-cam-btn btn-no-debounce" aria-expanded="false" data-audit-ignore=""><i class="fa-solid fa-play" aria-hidden="true"></i><span class="vis-cam-name">Live Stream 2</span></button>
+                  </section>
+                <section id="panel-vcam-mln9eys2" class="glass-panel vis-cam vcam-section" data-vcam="mln9eys2" data-stream-state="idle" data-why="The HCI mode is off – switch it on (viewport toolbar › HCI) to see what the figure sees."><div class="vis-cam-head"></div>
+    <div class="stream-box vcam-box">
+      <canvas class="vcam-canvas" role="img" aria-label="Virtual camera image: Her view (digital twin)" data-k="660"></canvas>
+      <span class="vcam-badge" data-off="0">VIRTUAL</span>
+    </div>
+    <button type="button" class="vis-cam-btn btn-no-debounce" aria-expanded="false" data-audit-ignore=""><i class="fa-solid fa-eye-slash" aria-hidden="true"></i><span class="vis-cam-name">Her view</span></button></section></div>
+                <p class="wn-note" id="vis-cams-why" role="status" hidden=""></p>
+              </div>
+            </div>
+            <div class="wn-foot vis-foot">
+              <div id="vis-foot-acts">
+                <div class="vis-mark">
+                  <span class="vobj-swatch" id="vis-mark-dot" data-k="671"></span>
+                  <p class="wn-grow"><b id="vis-mark-name" data-k="673"></b><span id="vis-mark-away"><b data-k="675"></b> <span data-k="676"></span></span></p>
+                  <button type="button" class="wn-btn" id="btn-vis-coll" aria-pressed="true" data-k="677"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span hidden=""></span></button>
+                  <button type="button" class="wn-btn is-sq" id="btn-vis-more" aria-haspopup="menu" aria-label="More actions"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
+                </div>
+                <p class="wn-note" id="vis-why" hidden=""></p>
+                <div class="vis-acts">
+                  <button type="button" class="wn-btn is-big motion-lockable" id="btn-vis-above" data-title-free="" data-k="684"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i><span>Move above</span></button>
+                  <button type="button" class="wn-btn is-big is-main motion-lockable" id="btn-vis-grasp" data-title-free="" data-k="687"><i class="fa-solid fa-hand-holding" aria-hidden="true"></i><span>Grasp</span></button>
+                </div>
+              </div>
+              
+              <div id="vis-ask" role="alertdialog" aria-labelledby="vis-ask-text" hidden=""></div>
+            </div>
+          <div class="panel-resize-grip-left"><span class="resize-grip-dots">⋰</span></div></section></div></div></section><section class="task-win" id="task-win-physics" data-task="physics" hidden="" role="region" aria-labelledby="task-win-physics-title" data-k="699">
+    <header class="task-win-head">
+      <i class="fa-solid fa-cubes task-win-logo" aria-hidden="true"></i>
+      <h2 id="task-win-physics-title">Objects</h2>
+      <div class="wn-head-tools" data-win-head="tf">
+              <button type="button" class="wn-btn saved" id="btn-tuner-save" data-action="saveTunerValues" aria-labelledby="tuner-save-label"><i class="fa-solid fa-check" aria-hidden="true"></i><span id="tuner-save-label">Saved</span></button>
+              <button type="button" class="wn-btn is-quiet wn-push" id="btn-tuner-broadcast" data-action="toggleTFBroadcast" aria-label="Live TF" aria-pressed="false"><i class="fa-solid fa-satellite-dish" aria-hidden="true"></i><span>Live TF</span></button>
+            </div><div class="wn-head-tools" data-win-head="phys" data-k="710"></div><button type="button" class="wn-btn is-sq is-quiet task-win-close btn-no-debounce" data-task-close="" aria-label="Close Objects"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </header>
+    
+    <div class="task-win-info" role="note" aria-label="About this page" data-k="717"></div>
+    <div class="task-win-body"><div class="task-win-page" id="task-page-physics-tf" data-page="tf"><section id="panel-tf-objects" class="glass-panel wn-panel" data-snap-initialized="1">
+            <h2 class="panel-collapse-header"></h2>
+            
+            <div class="wn-scroll">
+              <div class="wn-sec">
+                <h3 class="wn-h"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Transform</span><small class="wn-push">m and degrees</small></h3>
+                <table class="wn-tbl is-pick obj-tbl" id="obj-tbl">
+                  <thead><tr><th scope="col">Element</th><th scope="col" class="is-r wn-num" data-axis="x">X</th><th scope="col" class="is-r wn-num" data-axis="y">Y</th><th scope="col" class="is-r wn-num" data-axis="z">Z</th><th scope="col" class="is-r wn-num" data-axis="x">R</th><th scope="col" class="is-r wn-num" data-axis="y">P</th><th scope="col" class="is-r wn-num" data-axis="z">Yaw</th></tr></thead>
+                  <tbody id="obj-rows" data-k="740"></tbody>
+                  <tbody id="obj-rows-more" hidden=""></tbody>
+                </table>
+                <button type="button" class="wn-btn is-dashed btn-no-debounce" id="btn-obj-more" aria-expanded="false" aria-controls="obj-rows-more"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i><span data-k="744"></span></button>
+              </div>
+              
+              <div class="wn-sec" id="tuner-edit">
+                <div class="wn-h"><h3 id="tuner-name" data-k="747"></h3><small id="tuner-note" hidden=""></small><small class="wn-num wn-push" id="tuner-frame" translate="no" data-k="749"></small><button type="button" class="wn-btn is-sq is-quiet" id="btn-tuner-reset" data-action="resetCurrentTFElement" aria-label="Back to the factory values of this element, not to the saved ones"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button></div>
+                <div class="wn-row tuner-fine">
+                  <b>Fine step</b>
+                  <div class="wn-seg wn-grow" role="group" aria-label="Step of the − / + buttons">
+                    <button type="button" class="wn-num btn-no-debounce" data-action="setTunerFineStep" data-args="[&quot;coarse&quot;]" aria-pressed="false">5 mm · 5°</button>
+                    <button type="button" class="wn-num btn-no-debounce" data-action="setTunerFineStep" data-args="[&quot;mid&quot;]" aria-pressed="true">1 mm · 1°</button>
+                    <button type="button" class="wn-num btn-no-debounce" data-action="setTunerFineStep" data-args="[&quot;fine&quot;]" aria-pressed="false">0.1 mm · 0.1°</button>
+                  </div>
+                </div>
+                <div class="tuner-row">
+                  <label for="tuner-num-x" data-axis="x">X</label>
+                  <button type="button" class="wn-btn is-sq tuner-step-btn btn-no-debounce" data-tuner-step="x" data-dir="-1" aria-label="X minus"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+                  <input type="range" class="wn-range" id="tuner-slider-x" aria-label="X position [m] slider" min="-0.5" max="1" step="0.005" data-input="onTunerSliderInput" data-args="[&quot;x&quot;]" style="background-size: calc(45% + 0.8px) 100%;" data-k="762" value="0.175">
+                  <button type="button" class="wn-btn is-sq tuner-step-btn btn-no-debounce" data-tuner-step="x" data-dir="1" aria-label="X plus"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+                  <input type="number" class="wn-in wn-num" id="tuner-num-x" aria-label="X position [m]" step="0.001" data-change="onTunerNumChange" data-args="[&quot;x&quot;]" data-k="765" value="0.176">
+                </div>
+                <div class="tuner-row">
+                  <label for="tuner-num-y" data-axis="y">Y</label>
+                  <button type="button" class="wn-btn is-sq tuner-step-btn btn-no-debounce" data-tuner-step="y" data-dir="-1" aria-label="Y minus"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+                  <input type="range" class="wn-range" id="tuner-slider-y" aria-label="Y position [m] slider" min="-0.5" max="0.5" step="0.005" data-input="onTunerSliderInput" data-args="[&quot;y&quot;]" style="background-size: calc(52.5% - 0.4px) 100%;" data-k="770" value="0.025">
+                  <button type="button" class="wn-btn is-sq tuner-step-btn btn-no-debounce" data-tuner-step="y" data-dir="1" aria-label="Y plus"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+                  <input type="number" class="wn-in wn-num" id="tuner-num-y" aria-label="Y position [m]" step="0.001" data-change="onTunerNumChange" data-args="[&quot;y&quot;]" data-k="773" value="0.024">
+                </div>
+                <div class="tuner-row">
+                  <label for="tuner-num-z" data-axis="z">Z</label>
+                  <button type="button" class="wn-btn is-sq tuner-step-btn btn-no-debounce" data-tuner-step="z" data-dir="-1" aria-label="Z minus"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+                  <input type="range" class="wn-range" id="tuner-slider-z" aria-label="Z position [m] slider" min="-0.5" max="1" step="0.005" data-input="onTunerSliderInput" data-args="[&quot;z&quot;]" style="background-size: calc(33.333% + 2.667px) 100%;" value="0">
+                  <button type="button" class="wn-btn is-sq tuner-step-btn btn-no-debounce" data-tuner-step="z" data-dir="1" aria-label="Z plus"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+                  <input type="number" class="wn-in wn-num" id="tuner-num-z" aria-label="Z position [m]" step="0.001" data-change="onTunerNumChange" data-args="[&quot;z&quot;]" data-k="781" value="-0.000">
+                </div>
+                <div class="tuner-row">
+                  <label for="tuner-num-roll" data-axis="x">R</label>
+                  <button type="button" class="wn-btn is-sq tuner-step-btn btn-no-debounce" data-tuner-step="roll" data-dir="-1" aria-label="Roll minus"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+                  <input type="range" class="wn-range" id="tuner-slider-roll" aria-label="Roll [°] slider" min="-180" max="180" step="1" data-input="onTunerSliderInput" data-args="[&quot;roll&quot;]" style="background-size: calc(50% + 0px) 100%;" value="0">
+                  <button type="button" class="wn-btn is-sq tuner-step-btn btn-no-debounce" data-tuner-step="roll" data-dir="1" aria-label="Roll plus"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+                  <input type="number" class="wn-in wn-num" id="tuner-num-roll" aria-label="Roll [°]" step="1" data-change="onTunerNumChange" data-args="[&quot;roll&quot;]" value="-0.0">
+                </div>
+                <div class="tuner-row">
+                  <label for="tuner-num-pitch" data-axis="y">P</label>
+                  <button type="button" class="wn-btn is-sq tuner-step-btn btn-no-debounce" data-tuner-step="pitch" data-dir="-1" aria-label="Pitch minus"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+                  <input type="range" class="wn-range" id="tuner-slider-pitch" aria-label="Pitch [°] slider" min="-180" max="180" step="1" data-input="onTunerSliderInput" data-args="[&quot;pitch&quot;]" style="background-size: calc(50% + 0px) 100%;" value="0">
+                  <button type="button" class="wn-btn is-sq tuner-step-btn btn-no-debounce" data-tuner-step="pitch" data-dir="1" aria-label="Pitch plus"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+                  <input type="number" class="wn-in wn-num" id="tuner-num-pitch" aria-label="Pitch [°]" step="1" data-change="onTunerNumChange" data-args="[&quot;pitch&quot;]" value="0.0">
+                </div>
+                <div class="tuner-row">
+                  <label for="tuner-num-yaw" data-axis="z">Yaw</label>
+                  <button type="button" class="wn-btn is-sq tuner-step-btn btn-no-debounce" data-tuner-step="yaw" data-dir="-1" aria-label="Yaw minus"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+                  <input type="range" class="wn-range" id="tuner-slider-yaw" aria-label="Yaw [°] slider" min="-180" max="270" step="1" data-input="onTunerSliderInput" data-args="[&quot;yaw&quot;]" style="background-size: calc(40% + 1.6px) 100%;" value="0">
+                  <button type="button" class="wn-btn is-sq tuner-step-btn btn-no-debounce" data-tuner-step="yaw" data-dir="1" aria-label="Yaw plus"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+                  <input type="number" class="wn-in wn-num" id="tuner-num-yaw" aria-label="Yaw [°]" step="1" data-change="onTunerNumChange" data-args="[&quot;yaw&quot;]" value="0.0">
+                </div>
+                <div class="tuner-row" id="tuner-size-row">
+                  <label for="tuner-num-size">Size</label>
+                  <button type="button" class="wn-btn is-sq tuner-step-btn btn-no-debounce" data-tuner-step="size" data-dir="-1" aria-label="Size minus"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+                  <input type="range" class="wn-range" id="tuner-slider-size" aria-label="Object size [%] slider" min="25" max="300" step="1" data-input="onTunerSliderInput" data-args="[&quot;size&quot;]" style="background-size: calc(27.273% + 3.636px) 100%;" value="100">
+                  <button type="button" class="wn-btn is-sq tuner-step-btn btn-no-debounce" data-tuner-step="size" data-dir="1" aria-label="Size plus"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+                  <input type="number" class="wn-in wn-num" id="tuner-num-size" aria-label="Object size [%]" step="1" data-change="onTunerNumChange" data-args="[&quot;size&quot;]" value="100.0">
+                </div>
+                <div class="tuner-row" id="tuner-radius-row" hidden=""></div>
+                <div class="tuner-row" id="tuner-stand-row" hidden=""></div>
+              </div>
+              <div class="wn-sec" id="obj-phys">
+                <div class="wn-h"><i class="fa-solid fa-atom" aria-hidden="true"></i><h3>Physics-Sandbox</h3><span class="wn-chip" data-phys-state="" data-level="">OFF</span><button type="button" class="wn-btn wn-push" data-phys-reset="" data-action="resetSandboxObjects" data-click-sound="" disabled=""><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>Objects</span></button></div>
+                <div class="phys-grid is-top">
+                  <label class="phys-f"><span>Grip gap</span><span class="wn-in"><input type="number" class="wn-num" data-phys="gripGapMm" data-change="physSet" data-args="[&quot;gripGapMm&quot;]" min="3" max="20" step="0.5" value="5.0"><small>mm</small></span></label>
+                  <label class="phys-f"><span>Max press-in</span><span class="wn-in"><input type="number" class="wn-num" data-phys="gripPressMm" data-change="physSet" data-args="[&quot;gripPressMm&quot;]" min="0" max="30" step="0.5" value="12.0"><small>mm</small></span></label>
+                  <label class="phys-f"><span>Max tilt</span><span class="wn-in"><input type="number" class="wn-num" data-phys="gripTiltDeg" data-change="physSet" data-args="[&quot;gripTiltDeg&quot;]" min="1" max="60" step="1" value="20"><small>°</small></span></label>
+                  <label class="phys-f"><span>Release speed</span><span class="wn-in"><input type="number" class="wn-num" data-phys="releaseSpeed" data-change="physSet" data-args="[&quot;releaseSpeed&quot;]" min="0" max="3" step="0.05" value="1.00"><small>m/s</small></span></label>
+                </div>
+                <p class="grip-note" data-grip-note="" role="status" data-state="ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Gripping works: the cup stops 2 mm above the object, suction grips up to 5 mm.</span></p>
+                <button type="button" class="wn-btn is-dashed btn-no-debounce" data-phys-page="phys"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>All values: world, material, solver</span></button>
+              </div>
+            </div>
+            <div class="wn-foot">
+              <p class="wn-note" data-phys-hint="" hidden=""></p>
+              <button type="button" class="wn-btn is-big is-main" data-phys-run="" data-action="toggleSandbox" data-click-sound="" aria-pressed="false"><i class="fa-solid fa-play" aria-hidden="true"></i><span>Start Physics-Sandbox</span></button>
+            </div>
+          <div class="panel-resize-grip-left"><span class="resize-grip-dots">⋰</span></div></section></div><div class="task-win-page" id="task-page-physics-phys" data-page="phys" data-k="872"></div></div></section><section class="task-win" id="task-win-assist" data-task="assist" hidden="" role="region" aria-labelledby="task-win-assist-title" data-k="1019">
+    <header class="task-win-head">
+      <i class="fa-solid fa-comments task-win-logo" aria-hidden="true"></i>
+      <h2 id="task-win-assist-title">Assistant (VLA-M)</h2>
+      <span class="wn-head-tools" data-win-head="chat">
+              <span class="wn-chip vla-state-chip" id="vla-state" data-state="idle" data-k="1024">IDLE</span>
+              <button type="button" class="wn-btn is-sq is-quiet wn-push btn-no-debounce" id="btn-vla-flow-open" data-action="openVlaFlow" aria-haspopup="dialog" aria-controls="vla-modal" aria-label="Open the visual flow editor"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i></button>
+              <button type="button" class="wn-btn is-sq is-quiet btn-no-debounce" id="btn-vla-popup" data-action="toggleVlaModal" aria-haspopup="dialog" aria-expanded="false" aria-controls="vla-modal" aria-label="Open VLA-M in a large window"><i class="fa-solid fa-up-right-and-down-left-from-center" aria-hidden="true"></i></button>
+            </span><button type="button" class="wn-btn is-sq is-quiet task-win-close btn-no-debounce" data-task-close="" aria-label="Close Assistant (VLA-M)"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </header>
+    <nav class="task-win-nav" role="tablist" aria-label="Assistant (VLA-M) pages"><button type="button" class="task-win-tab btn-no-debounce" data-page="chat" role="tab" aria-selected="false" aria-controls="task-page-assist-chat" data-k="1032"><span>VLA-M chat</span></button><button type="button" class="task-win-tab btn-no-debounce" data-page="speech" role="tab" aria-selected="false" aria-controls="task-page-assist-speech"><span>Speech</span></button><button type="button" class="task-win-tab btn-no-debounce" data-page="teach" role="tab" aria-selected="false" aria-controls="task-page-assist-teach"><span>Teach</span></button></nav>
+    <div class="task-win-info" role="note" aria-label="About this page" data-k="1038"></div>
+    <div class="task-win-body"><div class="task-win-page" id="task-page-assist-chat" data-page="chat" role="tabpanel"><section id="panel-vla" class="glass-panel vla-section wn-panel" data-state="idle" data-snap-initialized="1" data-k="1041">
+            <h2 class="panel-collapse-header"></h2>
+            
+            
+
+            <div class="wn-scroll vla-talk">
+              
+              <div class="vla-chat" id="vla-chat" aria-live="polite" data-k="1048">
+                <div class="vla-heads" data-k="1049"><h3 class="wn-h">You said</h3><h3 class="wn-h">Robot understood</h3></div>
+                <div class="vla-empty" id="vla-empty" data-k="1052">
+                  <p class="vla-hint-on is-ask">Type or dictate a task. Here you see what the robot understood, and it moves only after your Yes.</p>
+                  <p class="vla-hint-on is-run"></p>
+                  <div class="vla-hint-off"></div>
+                </div>
+              </div>
+
+              <div class="vla-map" id="vla-map-box">
+                <svg class="vla-map-svg" id="vla-map" role="group" aria-label="Objects the VLA model knows, seen from above" viewBox="-241.99999999999997 -462 483.99999999999994 512" preserveAspectRatio="xMidYMid meet" style="--k: 1;" data-k="1061"><rect x="-241.99999999999997" y="-462" width="483.99999999999994" height="512" class="vla-map-bg" rx="10"/><clipPath id="vla-map-clip"><rect x="-241.99999999999997" y="-462" width="483.99999999999994" height="512" rx="10"/></clipPath><g clip-path="url(#vla-map-clip)"><g transform="matrix(0 -1 -1 0 0 0)"><line x1="-600" y1="-600" x2="-600" y2="600" class="vla-map-grid"/><line x1="-600" y1="-600" x2="600" y2="-600" class="vla-map-grid"/><line x1="-500" y1="-600" x2="-500" y2="600" class="vla-map-grid"/><line x1="-600" y1="-500" x2="600" y2="-500" class="vla-map-grid"/><line x1="-400" y1="-600" x2="-400" y2="600" class="vla-map-grid"/><line x1="-600" y1="-400" x2="600" y2="-400" class="vla-map-grid"/><line x1="-300" y1="-600" x2="-300" y2="600" class="vla-map-grid"/><line x1="-600" y1="-300" x2="600" y2="-300" class="vla-map-grid"/><line x1="-200" y1="-600" x2="-200" y2="600" class="vla-map-grid"/><line x1="-600" y1="-200" x2="600" y2="-200" class="vla-map-grid"/><line x1="-100" y1="-600" x2="-100" y2="600" class="vla-map-grid"/><line x1="-600" y1="-100" x2="600" y2="-100" class="vla-map-grid"/><line x1="0" y1="-600" x2="0" y2="600" class="vla-map-grid"/><line x1="-600" y1="0" x2="600" y2="0" class="vla-map-grid"/><line x1="100" y1="-600" x2="100" y2="600" class="vla-map-grid"/><line x1="-600" y1="100" x2="600" y2="100" class="vla-map-grid"/><line x1="200" y1="-600" x2="200" y2="600" class="vla-map-grid"/><line x1="-600" y1="200" x2="600" y2="200" class="vla-map-grid"/><line x1="300" y1="-600" x2="300" y2="600" class="vla-map-grid"/><line x1="-600" y1="300" x2="600" y2="300" class="vla-map-grid"/><line x1="400" y1="-600" x2="400" y2="600" class="vla-map-grid"/><line x1="-600" y1="400" x2="600" y2="400" class="vla-map-grid"/><line x1="500" y1="-600" x2="500" y2="600" class="vla-map-grid"/><line x1="-600" y1="500" x2="600" y2="500" class="vla-map-grid"/><line x1="600" y1="-600" x2="600" y2="600" class="vla-map-grid"/><line x1="-600" y1="600" x2="600" y2="600" class="vla-map-grid"/><circle cx="0" cy="0" r="440" class="vla-map-reach"/><circle cx="0" cy="0" r="140" class="vla-map-reach is-min"/><rect x="-28" y="-28" width="56" height="56" rx="10.08" class="vla-map-base"/><g class="vla-map-obj is-virtual" role="button" tabindex="0" data-action="vlaSuggest" data-args="[&quot;Pick up the cube&quot;]" aria-label="cube – insert &quot;Pick up the cube&quot; into the input"><title>Insert "Pick up the cube" into the input</title><circle cx="300" cy="85" r="22"/></g><g class="vla-map-obj is-virtual" role="button" tabindex="0" data-action="vlaSuggest" data-args="[&quot;Pick up the rectangle&quot;]" aria-label="rectangle – insert &quot;Pick up the rectangle&quot; into the input"><title>Insert "Pick up the rectangle" into the input</title><circle cx="305" cy="-80" r="22"/></g><g class="vla-map-obj is-virtual" role="button" tabindex="0" data-action="vlaSuggest" data-args="[&quot;Pick up the cylinder&quot;]" aria-label="cylinder – insert &quot;Pick up the cylinder&quot; into the input"><title>Insert "Pick up the cylinder" into the input</title><circle cx="350" cy="25" r="22"/></g></g></g><g class="vla-map-labels"><text text-anchor="middle" class="vla-map-name" x="-85" y="-262">Cube</text><text text-anchor="middle" class="vla-map-name" x="80" y="-267">Rectangle</text><text text-anchor="middle" class="vla-map-name" x="-25" y="-380">Cylinder</text></g></svg>
+                
+                <span class="vla-map-empty wn-note" id="vla-map-empty" data-audit-ignore="" hidden=""></span>
+              </div>
+            </div>
+
+            
+            <div class="vla-answer">
+              
+              <div class="vla-plan" id="vla-plan" data-phase="await" hidden="" data-k="1111">
+                <div class="vla-plan-head">
+                  <strong id="vla-plan-state" role="status" data-k="1113">waiting for confirmation</strong>
+                  <span id="vla-plan-count"></span>
+                </div>
+                <ol class="vla-plan-list" id="vla-plan-list"></ol>
+                <div class="vla-plan-actions">
+                  <button type="button" class="wn-btn is-main is-big vla-exec" id="btn-vla-execute" data-action="vlaExecute" data-click-sound="" disabled="" data-k="1117"><i class="fa-solid fa-play" aria-hidden="true"></i> Yes, execute</button>
+                  <button type="button" class="wn-btn is-big vla-change" id="btn-vla-change" data-action="vlaChange"><i class="fa-solid fa-pen" aria-hidden="true"></i> No, change it</button>
+                  <button type="button" class="wn-btn is-big is-stop vla-abort" id="btn-vla-abort" data-action="vlaAbort" data-click-sound=""><i class="fa-solid fa-stop" aria-hidden="true"></i> Abort</button>
+                </div>
+              </div>
+
+              <div class="vla-suggest" id="vla-suggest" role="group" aria-label="Examples" data-k="1123"><button type="button" class="wn-btn" translate="no" data-action="vlaSuggest" data-args="[&quot;Put the cube onto the rectangle&quot;]">Put the cube onto the rectangle</button><button type="button" class="wn-btn" translate="no" data-action="vlaSuggest" data-args="[&quot;What do you see?&quot;]">What do you see?</button></div>
+            </div>
+
+            
+            <button type="button" class="wn-line btn-no-debounce" id="btn-vla-model" data-action="vlaToggleModel" aria-expanded="false" aria-controls="vla-model-bar">
+              <i class="fa-solid fa-microchip" aria-hidden="true"></i><b id="vla-line-state">Model is on</b>
+              <span id="vla-line-name">Local strong</span><span id="vla-line-gpu">19.4 of 24 GB</span>
+              <i class="fa-solid fa-chevron-right wn-line-go" aria-hidden="true"></i>
+            </button>
+            <div class="wn-more vla-model-bar is-closed" id="vla-model-bar"></div>
+
+            <div class="wn-foot vla-foot">
+              
+              <div class="vla-off-note" id="vla-off-note" role="status" hidden=""></div>
+              <div class="vla-composer">
+                <button type="button" class="wn-btn is-sq vla-mic" id="btn-vla-mic" data-action="vlaToggleMic" aria-pressed="false" aria-label="Dictate the instruction">
+                  <i class="fa-solid fa-microphone" aria-hidden="true"></i>
+                </button>
+                <textarea id="vla-input" class="wn-in vla-input" rows="1" placeholder="Instruction for the robot…" aria-label="Instruction for the VLA model" data-k="1194"></textarea>
+                <button type="button" class="wn-btn is-sq is-main vla-send" id="btn-vla-send" data-action="vlaSend" data-click-sound="" aria-label="Send" data-k="1195">
+                  <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div class="vla-options">
+                <label class="wn-check">
+                  <input type="checkbox" id="chk-vla-confirm" checked=""> <span>Confirm before execute</span>
+                </label>
+                <label class="wn-in wn-field vla-cam">
+                  <i class="fa-solid fa-video" aria-hidden="true"></i>
+                  <select id="vla-camera" class="wn-in" aria-label="Camera stream the policy sees">
+                    <option value="zed">ZED (scene)</option>
+                    <option value="cam1">Camera 1</option>
+                    <option value="cam2">Camera 2</option>
+                  </select>
+                </label>
+                <button type="button" class="wn-btn vla-clear" data-action="vlaClearChat" aria-label="Clear the chat"><i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Clear</span></button>
+              </div>
+            </div>
+          <div class="panel-resize-grip-left"><span class="resize-grip-dots">⋰</span></div></section></div><div class="task-win-page" id="task-page-assist-speech" data-page="speech" role="tabpanel" data-k="1212"></div><div class="task-win-page" id="task-page-assist-teach" data-page="teach" role="tabpanel" data-k="1368"></div></div></section><section class="task-win" id="task-win-pallet" data-task="pallet" hidden="" role="region" aria-labelledby="task-win-pallet-title"></section><section class="task-win" id="task-win-tiling" data-task="tiling" hidden="" role="region" aria-labelledby="task-win-tiling-title"></section><section class="task-win" id="task-win-cocktail" data-task="cocktail" hidden="" role="region" aria-labelledby="task-win-cocktail-title"></section><section class="task-win" id="task-win-tube" data-task="tube" hidden="" role="region" aria-labelledby="task-win-tube-title"></section><section class="task-win" id="task-win-demining" data-task="demining" hidden="" role="region" aria-labelledby="task-win-demining-title"></section><section class="task-win" id="task-win-drive" data-task="drive" hidden="" role="region" aria-labelledby="task-win-drive-title"></section><section class="task-win" id="task-win-remote" data-task="remote" hidden="" role="region" aria-labelledby="task-win-remote-title" data-k="2789">
+    <header class="task-win-head">
+      <i class="fa-solid fa-vr-cardboard task-win-logo" aria-hidden="true"></i>
+      <h2 id="task-win-remote-title">Remote Teleop</h2>
+      <span class="wn-head-tools" data-win-head="all">
+              <span class="wn-chip rm-owner" id="remote-owner" role="status" data-state="mine" data-level="ok"><i class="fa-solid fa-lock" id="remote-owner-icon" aria-hidden="true"></i><span class="rm-owner-name" id="remote-owner-name" translate="no" hidden=""></span><span class="rm-owner-where" id="remote-owner-where" hidden=""></span><span id="remote-owner-txt">You have control</span></span>
+            </span><button type="button" class="wn-btn is-sq is-quiet task-win-close btn-no-debounce" data-task-close="" aria-label="Close Remote Teleop"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </header>
+    <nav class="task-win-nav" role="tablist" aria-label="Remote Teleop pages"><button type="button" class="task-win-tab btn-no-debounce" data-page="remote" role="tab" aria-selected="false" aria-controls="task-page-remote-remote" data-k="2802"><span>Remote Control</span></button><button type="button" class="task-win-tab btn-no-debounce" data-page="gestures" role="tab" aria-selected="false" aria-controls="task-page-remote-gestures" data-k="2804"><span>Gestures</span></button><button type="button" class="task-win-tab btn-no-debounce" data-page="vr" role="tab" aria-selected="false" aria-controls="task-page-remote-vr"><span>VR headset</span></button><button type="button" class="task-win-tab btn-no-debounce" data-page="mr" role="tab" aria-selected="false" aria-controls="task-page-remote-mr"><span>MR headset</span></button></nav>
+    <div class="task-win-info" role="note" aria-label="About this page" data-k="2810"></div>
+    <div class="task-win-body"><div class="task-win-page" id="task-page-remote-remote" data-page="remote" role="tabpanel" data-k="2812"><section id="panel-remote" class="glass-panel wn-panel" data-snap-initialized="1">
+            <h2 class="panel-collapse-header"></h2>
+            
+            
+
+            <div class="wn-scroll">
+              
+              <div class="wn-sec is-tight rm-request" id="remote-request-row" data-state="info" hidden=""></div>
+
+              <div class="wn-sec">
+                <h3 class="wn-h"><i class="fa-solid fa-users" aria-hidden="true"></i><span id="remote-h-clients">Clients</span><small class="wn-push" id="remote-clients-count">2 connected</small></h3>
+                <table class="wn-tbl rm-clients" aria-labelledby="remote-h-clients">
+                  <thead><tr><th scope="col">Client</th><th scope="col" class="is-c">View</th><th scope="col" class="is-c">Control</th></tr></thead>
+                  <tbody id="remote-clients" aria-live="polite" data-sig="[[&quot;pc&quot;,&quot;Chrome · Linux · server PC&quot;,null,true,false,&quot;control&quot;,false],[&quot;t1&quot;,&quot;UX | Compact Interface&quot;,&quot;touch&quot;,false,false,&quot;viewer&quot;,false]]"><tr><td><div class="rm-client"><i class="fa-solid fa-desktop"></i><div class="rm-client-txt"><b translate="no">Chrome · Linux</b><span class="wn-num">Server PC</span></div></div></td><td class="is-c"><span class="rm-mark"><i class="fa-solid fa-check" aria-hidden="true"></i><span class="sr-only">Viewer</span></span></td><td class="is-c"><span class="rm-mark" data-role="control"><i class="fa-solid fa-lock" aria-hidden="true"></i><span class="sr-only">Control</span></span></td></tr><tr><td><div class="rm-client"><i class="fa-solid fa-tablet-screen-button"></i><div class="rm-client-txt"><b translate="no">UX | Compact Interface</b><span class="wn-num">Touch</span></div></div></td><td class="is-c"><span class="rm-mark"><i class="fa-solid fa-check" aria-hidden="true"></i><span class="sr-only">Viewer</span></span></td><td class="is-c"><span class="rm-mark" data-role="viewer"><span aria-hidden="true">–</span><span class="sr-only">Viewer</span></span></td></tr></tbody>
+                </table>
+              </div>
+
+              <div class="wn-sec">
+                <h3 class="wn-h"><i class="fa-solid fa-gauge-high" aria-hidden="true"></i><span>Speed and gamepad</span></h3>
+                <div class="wn-item is-slim">
+                  <label for="remote-speed-slider">Max speed</label>
+                  <input type="range" id="remote-speed-slider" class="tuner-slider rm-speed" min="10" max="100" step="5" value="50" data-input="remoteSetSpeed" style="background-size: calc(44.444% + 0.889px) 100%;">
+                  <span class="rm-pct"><input type="number" id="remote-speed-num" class="wn-num" min="10" max="100" step="5" value="50" data-change="remoteSetSpeed" aria-label="Max speed"><span class="wn-num">%</span></span>
+                </div>
+                <div class="wn-item is-slim">
+                  <span id="remote-limit-lbl">Robot | Digital Twin limit</span>
+                  <span class="rm-val"><b id="remote-limit">100 %</b> <span id="remote-limit-eff"></span></span>
+                </div>
+                <div class="wn-item is-slim">
+                  <span>Stop without heartbeat</span>
+                  <b class="rm-val" id="remote-stop">after 1000 ms</b>
+                </div>
+                <div class="wn-item is-slim">
+                  <label class="wn-check" for="chk-remote-gamepad"><input type="checkbox" id="chk-remote-gamepad" data-action="remoteSetGamepad"><span>Remote gamepad</span></label>
+                  <span class="rm-val"><b id="remote-gamepad-name">No gamepad detected</b><span id="remote-gamepad-state" data-state="off"></span></span>
+                </div>
+                
+                <div class="wn-item is-slim" id="remote-arm-row" hidden=""></div>
+              </div>
+
+              
+              <div class="wn-sec">
+                <h3 class="wn-h"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span>Other ways to control</span></h3>
+                <ul class="wn-list" id="remote-ways">
+                  <li class="wn-item" data-way="gestures">
+                    <i class="fa-solid fa-hand" aria-hidden="true"></i>
+                    <div><b class="wn-name" id="rm-way-gestures">Gestures</b><span data-way-state="" data-level="">No hand source</span></div>
+                    <button type="button" class="wn-btn btn-no-debounce" id="rm-go-gestures" data-link="#btn-gesture" aria-labelledby="rm-way-gestures rm-go-gestures" aria-pressed="false"><span>Switch on</span></button>
+                    <button type="button" class="wn-btn is-sq is-quiet btn-no-debounce" data-action="openTaskPage" data-args="[&quot;remote&quot;,&quot;gestures&quot;]" aria-label="Open the page Gestures"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                  </li>
+                  <li class="wn-item" data-way="vr">
+                    <i class="fa-solid fa-vr-cardboard" aria-hidden="true"></i>
+                    <div><b class="wn-name" id="rm-way-vr">VR headset</b><span data-way-state="">Not connected</span></div>
+                    <button type="button" class="wn-btn btn-no-debounce" id="rm-go-vr" data-link="#btn-twin-xr-vr" aria-labelledby="rm-way-vr rm-go-vr" aria-pressed="false" disabled=""><span>Enter VR</span></button>
+                    <button type="button" class="wn-btn is-sq is-quiet btn-no-debounce" data-action="openTaskPage" data-args="[&quot;remote&quot;,&quot;vr&quot;]" aria-label="Open the page VR headset"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                  </li>
+                  <li class="wn-item" data-way="mr">
+                    <i class="fa-solid fa-glasses" aria-hidden="true"></i>
+                    <div><b class="wn-name" id="rm-way-mr">MR headset</b><span data-way-state="">Not ready</span></div>
+                    <button type="button" class="wn-btn btn-no-debounce" id="rm-go-mr" data-link="#btn-twin-xr-mr" aria-labelledby="rm-way-mr rm-go-mr" aria-pressed="false"><span>MR preview</span></button>
+                    <button type="button" class="wn-btn is-sq is-quiet btn-no-debounce" data-action="openTaskPage" data-args="[&quot;remote&quot;,&quot;mr&quot;]" aria-label="Open the page MR headset"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                  </li>
+                  <li class="wn-item" data-way="access">
+                    <i class="fa-solid fa-house-signal" aria-hidden="true"></i>
+                    <div><b class="wn-name" id="remote-h-access">Access from home network</b><span id="remote-access-state" data-state="off">Off – this PC only</span></div>
+                    <button type="button" class="wn-btn" data-open-port="8080" data-open-path="/#start-http_robot_control_ui">Open Nexus</button>
+                    <span class="rm-gap" aria-hidden="true"></span>
+                  </li>
+                </ul>
+                <table class="wn-tbl rm-urls" aria-labelledby="remote-h-access" id="remote-urls-tbl" hidden=""></table>
+              </div>
+            </div>
+
+            
+            <div class="wn-foot rm-foot">
+              <p class="wn-note" id="remote-foot-note" hidden=""></p>
+              <button type="button" id="btn-remote-take" class="wn-btn is-main is-big" data-action="remoteTakeControl" data-click-sound="" hidden="" data-label="take"></button>
+              <button type="button" id="btn-remote-release" class="wn-btn is-main is-big" data-action="remoteReleaseControl" data-click-sound=""><i class="fa-solid fa-lock-open" aria-hidden="true"></i><span>Release control</span></button>
+              <button type="button" id="btn-remote-force" class="wn-btn is-big rm-force" data-action="remoteForceControl" data-click-sound="" hidden=""></button>
+              <button type="button" id="btn-remote-cancel" class="wn-btn is-big" data-action="remoteCancelRequest" data-click-sound="" hidden=""></button>
+              <button type="button" id="btn-remote-reload" class="wn-btn is-main is-big" data-action="reloadPage" hidden=""></button>
+              <button type="button" id="btn-remote-nexus" class="wn-btn is-big" data-open-port="8080" data-open-path="/#start-http_robot_control_ui" hidden=""></button>
+            </div>
+          <div class="panel-resize-grip-left"><span class="resize-grip-dots">⋰</span></div></section></div><div class="task-win-page" id="task-page-remote-gestures" data-page="gestures" role="tabpanel" data-k="2959"><section class="wn-panel rt-page gs-page gs-free"><div class="wn-scroll"><div class="wn-sec">
+      <h3 class="wn-h"><i class="fa-solid fa-hand" aria-hidden="true"></i><span>Hand tracking</span><span class="wn-chip wn-push" role="status" data-gs-src="" data-k="2966"></span></h3>
+      <svg class="gf-top" viewBox="-230 -160 460 320" role="img" aria-label="Your hand seen from above. The frame is the 3D view; the dot is your index fingertip.">
+        <rect class="gf-sensing" x="-220" y="-150" width="440" height="300" rx="14"/>
+        <rect class="gf-field" data-gf-field="" x="-170" y="-106" width="340" height="212" rx="6"/>
+        <text class="gf-field-lbl" data-gf-field-lbl="" x="-161" y="-87" style="font-size: 14px;" data-k="2970">3D view</text>
+        <g data-gf-marks="" data-sig=""></g>
+        <circle class="gf-sensor" r="9"/>
+        <path class="gf-hand" data-gf-hands="" d=""/>
+        <circle class="gf-tip" data-gf-tip="" r="9" hidden=""/>
+      </svg>
+      <p class="gf-now"><span data-gf-state="" role="status">No data from the Leap node</span><span data-gs-hand="" data-k="2977"></span></p>
+      <div class="gf-card" data-gf-card="" hidden="" data-state=""></div>
+    </div>
+    <div class="wn-sec">
+      <table class="wn-tbl gf-tbl">
+        <thead><tr><th scope="col">Gesture</th><th scope="col">Command</th><th scope="col">Threshold</th><th scope="col" class="is-r">Now</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Pinch</th><td data-gf-do="pinch">Robot follows the hand</td><td><span class="gf-track"><i class="gf-fill" data-gf-pinch="" style="width: 0%;"></i><i class="gf-tick" data-gf-tick-on="" style="left: 85%;"></i><i class="gf-tick gf-tick-off" data-gf-tick-off="" style="left: 60%;"></i></span></td><td class="is-r wn-num" data-gf-pinch-val="" translate="no">–</td></tr>
+          <tr><th scope="row">Spread</th><td data-gf-do="spread">Not used</td><td><span class="gf-track"><i class="gf-fill" data-gf-spread="" style="width: 0%;"></i><i class="gf-tick" data-gf-spread-on="" hidden="" style="left: 47%;"></i><i class="gf-tick gf-tick-off" data-gf-spread-off="" hidden="" style="left: 30%;"></i></span></td><td class="is-r wn-num" data-gf-spread-val="" translate="no">–</td></tr>
+          <tr><th scope="row">Height</th><td>Best 9–30 cm</td><td><span class="gf-track"><i class="gf-zone"></i><i class="gf-fill gf-fill-h" data-gf-height="" style="width: 0%;"></i></span></td><td class="is-r wn-num" data-gf-height-val="" translate="no">–</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="wn-sec">
+      <h3 class="wn-h"><span>Calibrate for your hand</span><small>Ten steps, about two minutes</small></h3>
+      <ol class="wn-tiles gf-steps" data-gf-steps=""><li data-state="todo"><b class="wn-num" translate="no">1</b><span>Far left</span></li><li data-state="todo"><b class="wn-num" translate="no">2</b><span>Far right</span></li><li data-state="todo"><b class="wn-num" translate="no">3</b><span>Near</span></li><li data-state="todo"><b class="wn-num" translate="no">4</b><span>Far away</span></li><li data-state="todo"><b class="wn-num" translate="no">5</b><span>Open hand</span></li><li data-state="todo"><b class="wn-num" translate="no">6</b><span>Pinch</span></li><li data-state="todo"><b class="wn-num" translate="no">7</b><span>Together</span></li><li data-state="todo"><b class="wn-num" translate="no">8</b><span>Apart</span></li><li data-state="todo"><b class="wn-num" translate="no">9</b><span>Rotate</span></li><li data-state="todo"><b class="wn-num" translate="no">10</b><span>Tilt</span></li></ol>
+    </div><button type="button" class="wn-line btn-no-debounce" aria-expanded="false" aria-controls="gf-box-profile"><i class="fa-solid fa-sliders" aria-hidden="true"></i><b>Profile</b><span data-gf-active="">Built-in values</span><i class="fa-solid fa-chevron-right wn-line-go" aria-hidden="true"></i></button><div class="wn-more" id="gf-box-profile" hidden=""></div><button type="button" class="wn-line btn-no-debounce" aria-expanded="false" aria-controls="gs-box-commands"><i class="fa-solid fa-link" aria-hidden="true"></i><b>Gestures and commands</b><i class="fa-solid fa-chevron-right wn-line-go" aria-hidden="true"></i></button><div class="wn-more" id="gs-box-commands" hidden=""></div></div><div class="wn-foot"><p class="wn-note" data-gs-mode="" data-k="3289"></p>
+    <button type="button" class="wn-btn is-main is-big btn-no-debounce" data-link="#btn-gesture" data-off="Switch on" data-on="Switch off" aria-pressed="false"><i class="fa-solid fa-power-off" aria-hidden="true"></i><span>Switch on</span></button>
+    <button type="button" class="wn-btn is-big btn-no-debounce" data-gf="start"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Calibrate</span></button>
+    <button type="button" class="wn-btn is-big btn-no-debounce" data-gf="back" hidden=""></button>
+    <button type="button" class="wn-btn is-big btn-no-debounce" data-gf="skip" hidden=""></button>
+    <button type="button" class="wn-btn is-big btn-no-debounce" data-gf="cancel" hidden=""></button></div></section></div><div class="task-win-page" id="task-page-remote-vr" data-page="vr" role="tabpanel" data-k="3305"></div><div class="task-win-page" id="task-page-remote-mr" data-page="mr" role="tabpanel" data-k="3351"></div></div></section><section class="task-win" id="task-win-view" data-task="view" hidden="" role="region" aria-labelledby="task-win-view-title"></section></aside>
+      <main class="grid-layout">
+
+        <div class="col-left" id="col-left"></div>
+
+        
+        <div class="col-splitter" id="col-splitter-left" data-side="left"></div>
+
+        <div class="col-middle" id="col-middle">
+        
+
+
+          
+          
+
+
+          
+          <section id="panel-3d-centerpiece" class="glass-panel" data-snap-initialized="1">
+            
+            <div class="centerpiece-header panel-drag-handle"></div>
+
+            
+            <div class="vcam-bar" id="vcam-bar" role="region" aria-label="Virtual camera perspective" hidden=""></div>
+            
+            <div class="pp-bar" id="pp-bar" role="status" aria-live="polite" hidden=""></div>
+
+            <div class="mb-vp-bar" id="mb-vp-bar" role="group" aria-label="Mobile base: stations as targets" hidden=""></div><div class="viewport-container twin-viewport-large" id="digital-twin-container" style="position: relative; width: 100%; flex: 1; min-height: 240px; background: #0a0e17; border-radius: 6px; overflow: hidden; border: 2px solid rgba(255, 255, 255, 0.10);" data-k="4400">
+              
+              <div id="digital-twin-viewport" style="position: absolute; inset: 0; cursor: grab;"><canvas data-engine="three.js r186" width="1480" height="892" style="display: block; width: 1480px; height: 892px; cursor: auto; touch-action: none;" data-k="4402"></canvas><div class="twin-tilt-layer"><button type="button" class="twin-tilt-dot btn-no-debounce" aria-haspopup="dialog" aria-expanded="false" aria-label="ZED M: rotate, height, tilt" data-x="1112" data-y="254" style="transform: translate(1112px, 254px);" data-k="4404"></button><div class="twin-tilt-pop" role="dialog" hidden=""></div></div></div>
+              
+              <div class="dem-view" id="dem-view" hidden=""></div>
+              
+              <div class="vcam-frame" id="vcam-frame" aria-hidden="true" hidden=""></div>
+
+              
+              <div class="layer-fly-host" id="layer-fly-host">
+                
+                <div class="layer-fly layer-fly-scene" id="layer-fly-scene" data-layer="scene" data-own-count="" role="dialog" aria-label="Scene" hidden=""></div>
+                <div class="layer-fly layer-fly-layers" id="layer-fly-layers" data-layer="layers" role="dialog" aria-label="Layers" hidden="" data-k="4648">
+                  <div class="layer-fly-head"><i class="fa-solid fa-layer-group"></i><span class="layer-fly-title">Layers</span>
+                    
+                    <div class="layer-presets" role="group" aria-label="Quick select">
+                      <button type="button" class="layer-preset btn-no-debounce" data-preset="minimal" data-action="applyLayerPreset" data-args="[&quot;minimal&quot;]" aria-pressed="false"><i class="fa-solid fa-minus" aria-hidden="true"></i><span>Minimal</span></button>
+                      <button type="button" class="layer-preset btn-no-debounce" data-preset="standard" data-action="applyLayerPreset" data-args="[&quot;standard&quot;]" aria-pressed="true"><i class="fa-solid fa-star" aria-hidden="true"></i><span>Standard</span></button>
+                      <button type="button" class="layer-preset btn-no-debounce" data-preset="analysis" data-action="applyLayerPreset" data-args="[&quot;analysis&quot;]" aria-pressed="false"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>Analysis</span></button>
+                      <button type="button" class="layer-preset btn-no-debounce" data-preset="safety" data-action="applyLayerPreset" data-args="[&quot;safety&quot;]" aria-pressed="false"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Safety</span></button>
+                      <span class="layer-preset-custom" data-preset-custom="" hidden=""></span>
+                    </div>
+                    <span class="layer-fly-cnt" data-layer-count="">15/19</span>
+                    <kbd class="layer-fly-key">L</kbd>
+                    <button type="button" class="layer-fly-close btn-no-debounce" data-action="closeLayerFly" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+                  </div>
+                  
+                  <div class="layer-tabs" role="group" aria-label="Layer sections">
+                    <button type="button" class="layer-tab btn-no-debounce" data-group="rob" data-action="selectLayerTab" data-args="[&quot;rob&quot;]" aria-pressed="true"><i class="fa-solid fa-robot" aria-hidden="true"></i><span class="layer-tab-lbl">Robot</span></button>
+                    <button type="button" class="layer-tab btn-no-debounce" data-group="aids" data-action="selectLayerTab" data-args="[&quot;aids&quot;]" aria-pressed="false"><i class="fa-solid fa-ruler-combined" aria-hidden="true"></i><span class="layer-tab-lbl">Aids</span></button>
+                    <button type="button" class="layer-tab btn-no-debounce" data-group="tiling" data-action="selectLayerTab" data-args="[&quot;tiling&quot;]" aria-pressed="false" hidden=""></button>
+                    <button type="button" class="layer-tab btn-no-debounce" data-group="vis" data-action="selectLayerTab" data-args="[&quot;vis&quot;]" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i><span class="layer-tab-lbl">Vision</span></button>
+                    <button type="button" class="layer-tab btn-no-debounce" data-group="grip" data-action="selectLayerTab" data-args="[&quot;grip&quot;]" aria-pressed="false"><i class="fa-solid fa-hand-sparkles" aria-hidden="true"></i><span class="layer-tab-lbl">Gripper</span></button>
+                    <button type="button" class="layer-tab btn-no-debounce" data-group="saf" data-action="selectLayerTab" data-args="[&quot;saf&quot;]" aria-pressed="false"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span class="layer-tab-lbl">Safety</span></button>
+                  </div>
+                  <div class="layer-grps">
+                    
+                    <div class="layer-grp-stack">
+                      <section class="layer-grp" data-group="rob" aria-labelledby="layer-grp-rob">
+                        <header class="layer-grp-head">
+                          <button type="button" class="layer-grp-chk btn-no-debounce" role="checkbox" aria-checked="true" data-action="toggleLayerGroup" data-args="[&quot;rob&quot;]" aria-label="All robot layers"></button>
+                          <i class="fa-solid fa-robot"></i><span class="layer-grp-title" id="layer-grp-rob">Robot</span><span class="layer-grp-cnt" data-group-count="">2/2</span>
+                        </header>
+                        <div class="layer-fly-list">
+                          <button class="lp-row active btn-no-debounce" id="btn-twin-edges" data-action="toggleDigitalTwinEdges" style="color: var(--cyan);" role="switch" aria-checked="true">
+                            <i class="fa-solid fa-draw-polygon"></i><span class="lp-txt"><span class="layer-row-lbl">CAD edges</span></span>
+                          </button>
+                          <button class="lp-row active btn-no-debounce" id="btn-twin-twotone" data-action="toggleDigitalTwinTwoTone" style="color: var(--cyan);" role="switch" aria-checked="true">
+                            <i class="fa-solid fa-palette"></i><span class="lp-txt"><span class="layer-row-lbl">Two-tone paint</span><span class="lp-sub">Elbow, wrist, base dark grey</span></span>
+                          </button>
+                        </div>
+                      </section>
+                      <section class="layer-grp tab-off" data-group="aids" aria-labelledby="layer-grp-aids"></section>
+                    </div>
+                    
+                    <section class="layer-grp tab-off" data-group="tiling" aria-labelledby="layer-grp-tiling" hidden=""></section>
+                    <section class="layer-grp tab-off" data-group="vis" aria-labelledby="layer-grp-vis"></section>
+                    
+                    <section class="layer-grp tab-off" data-group="grip" aria-labelledby="layer-grp-grip"></section>
+                    <section class="layer-grp tab-off" data-group="saf" aria-labelledby="layer-grp-saf"></section>
+                  </div>
+                  <div class="layer-fly-foot">
+                    <i class="fa-solid fa-circle-info" aria-hidden="true"></i><span class="layer-fly-foot-txt">Display only – robot motion and collision checks stay the same. What is in the scene: Scene · how the robot moves: Planning.</span>
+                    <button type="button" class="layer-fly-link btn-no-debounce" data-action="toggleLayerFly" data-args="[&quot;scene&quot;]"><i class="fa-solid fa-box-open"></i> Scene</button>
+                    <button type="button" class="layer-fly-link btn-no-debounce" data-action="toggleLayerFly" data-args="[&quot;planning&quot;]"><i class="fa-solid fa-bezier-curve"></i> Planning</button>
+                  </div>
+                </div>
+                <div class="layer-fly layer-fly-planning" id="layer-fly-planning" data-layer="planning" role="dialog" aria-label="Planning" hidden="" data-k="5016">
+                  <div class="layer-fly-head"><i class="fa-solid fa-bezier-curve"></i><span class="layer-fly-title">Planning</span>
+                    <button type="button" class="layer-fly-close btn-no-debounce" data-action="closeLayerFly" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+                  </div>
+                  <section class="layer-grp" data-group="moveit" aria-labelledby="layer-grp-moveit">
+                    <header class="layer-grp-head">
+                      <i class="fa-solid fa-diagram-project"></i><span class="layer-grp-title" id="layer-grp-moveit">MoveIt</span>
+                      <span class="lp-chip" id="lp-moveit-chip" data-state="on"><i class="fa-solid fa-circle" aria-hidden="true"></i><span id="lp-moveit-chip-txt">running</span></span>
+                    </header>
+                    <p class="lp-why" id="lp-moveit-why" hidden=""></p>
+                    <div class="layer-fly-list">
+                      <button class="layer-row lp-row" id="btn-scene-confirm-path" data-action="toggleMoveToPreview" style="color: var(--dim); opacity: 0.6;" role="switch" aria-checked="false">
+                        <i class="fa-solid fa-circle-check"></i><span class="lp-txt"><span class="layer-row-lbl">Confirm path (ghost)</span><span class="lp-sub">Robot waits for <kbd>Enter</kbd> / <kbd>Del</kbd></span></span>
+                      </button>
+                      <button class="layer-row lp-row coll-on" id="btn-moveit-coll-objects" data-action="toggleMoveitCollision" data-args="[&quot;objects&quot;]" data-warn-off="" data-confirm="Turn off object collision?" data-confirm-text="The planner will ignore detected objects. E-STOP and pre-collision check stay active." style="color: var(--green); opacity: 1;" role="switch" aria-checked="true">
+                        <i class="fa-solid fa-box-open"></i><span class="lp-txt"><span class="layer-row-lbl">Object collision</span><span class="lp-sub">Detected objects are obstacles</span><span class="lp-warn-txt"></span></span>
+                      </button>
+                    </div>
+                  </section>
+                  <section class="layer-grp" data-group="sim" aria-labelledby="layer-grp-sim">
+                    <header class="layer-grp-head">
+                      <i class="fa-solid fa-atom"></i><span class="layer-grp-title" id="layer-grp-sim">Simulation</span>
+                      <span class="hud-physics-status" id="sandbox-status" data-state="off">Off</span>
+                    </header>
+                    <div class="layer-fly-list">
+                      <button class="layer-row lp-row" id="btn-twin-sandbox" data-action="toggleSandbox" role="switch" aria-checked="false">
+                        <i class="fa-solid fa-hand-sparkles"></i><span class="lp-txt"><span class="layer-row-lbl">Physics-Sandbox</span><span class="lp-sub">Objects fall and can be gripped</span><span class="lp-lock-txt" id="sandbox-lock-txt" data-src=""></span></span>
+                      </button>
+                      <button class="layer-row lp-row active" id="btn-twin-virtual-objects" data-action="toggleVirtualDetections" style="color: var(--cyan); opacity: 1;" role="switch" aria-checked="true">
+                        <i class="fa-solid fa-shapes"></i><span class="lp-txt"><span class="layer-row-lbl">Object detection<span class="scope-chip">GLOBAL</span></span><span class="lp-sub">All graspable objects · Standard + Auto palletizing</span></span>
+                      </button>
+                      <div class="heat-thresholds">
+                        <label class="tb-pop-slider"><span><i class="fa-solid fa-magnet" aria-hidden="true"></i> Grips at ≤<span class="scope-chip is-critical">CRITICAL</span></span>
+                          <input type="range" id="gap-beam-grip-slider" data-phys="gripGapMm" data-input="physSet" data-args="[&quot;gripGapMm&quot;]" aria-label="Grip threshold in mm" min="3" max="20" step="0.5" style="background-size: calc(11.765% + 6.118px) 100%;" value="5"><output class="tb-pop-val" data-phys="gripGapMm" data-unit="mm">5.0 mm</output></label>
+                        <p class="grip-note" data-grip-note="" role="status" data-state="ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Gripping works: the cup stops 2 mm above the object, suction grips up to 5 mm.</span></p>
+                      </div>
+                      <button class="layer-row lp-row layer-row-action" id="btn-twin-sandbox-reset" data-action="resetSandboxObjects" disabled="">
+                        <i class="fa-solid fa-rotate-left"></i><span class="lp-txt"><span class="layer-row-lbl">Reset objects</span></span>
+                      </button>
+                    </div>
+                  </section>
+                  <div class="layer-fly-foot lp-foot-info">
+                    <i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span class="layer-fly-foot-txt">These switches change how the robot moves. E-STOP and pre-collision check stay active. Collision of table, floor, conveyors and fence: shield in the Scene panel.</span>
+                    <button type="button" class="layer-fly-link btn-no-debounce" data-action="toggleLayerFly" data-args="[&quot;scene&quot;]"><i class="fa-solid fa-box-open"></i> Scene</button>
+                  </div>
+                </div>
+                
+                <div class="layer-fly layer-fly-hci" id="layer-fly-hci" data-layer="hci" data-align="end" role="dialog" aria-label="Human interaction" hidden=""></div>
+              </div>
+              
+              
+              <div class="twin-overlay-grid">
+
+                
+                <div class="hud-dock hud-dock-top" data-edge="top">
+                  <div class="hud-dock-top-lead">
+                  
+                  <div class="dem-map dem-only" id="dem-map" hidden=""></div>
+                  
+                  <div class="twin-nav-wrap" id="twin-nav-wrap" style="--nav-gizmo-scale: 1;">
+                    <canvas id="twin-nav-gizmo" class="twin-nav-gizmo" width="142" height="142" data-k="5455"></canvas>
+                    <div class="twin-cam-row" role="toolbar" aria-label="Camera">
+                      <button type="button" class="twin-cam-btn" data-action="resetDigitalTwinView" aria-label="Fit view">
+                        <i class="fa-solid fa-expand"></i>
+                      </button>
+                      <button type="button" class="twin-cam-btn" data-action="setDigitalTwinTopView" aria-label="Top view">
+                        <i class="fa-solid fa-down-long"></i>
+                      </button>
+                      <button type="button" class="twin-cam-btn btn-no-debounce" id="btn-nav-gizmo-size" aria-expanded="false" aria-controls="twin-nav-size-pop" aria-label="View gizmo size">
+                        <i class="fa-solid fa-up-right-and-down-left-from-center"></i>
+                      </button>
+                    </div>
+                    <div class="twin-nav-size-pop" id="twin-nav-size-pop" hidden=""></div>
+                  </div>
+                  <div class="hud-dock-top-bars">
+                  
+                  <div class="twin-view-tools twin-toolbar" id="twin-view-tools" role="toolbar" aria-label="Viewport tools">
+                    
+                    <div class="tb-grp tb-grp-fold" role="group" aria-labelledby="tb-cap-tools">
+                      <span class="tb-cap" id="tb-cap-tools">Tools</span>
+                      <div class="tb-row">
+                      <button type="button" class="btn btn-icon-small tb-fold-btn btn-no-debounce" id="btn-tb-fold" data-action="toggleViewportToolbar" aria-expanded="true" aria-controls="twin-tb-main" aria-label="Tools">
+                        <i class="fa-solid fa-angles-left tb-fold-in" aria-hidden="true"></i><i class="fa-solid fa-angles-right tb-fold-out" aria-hidden="true"></i><span class="tb-dot" id="tb-fold-dot" hidden=""></span>
+                      </button>
+                      </div>
+                    </div>
+                    <div class="twin-tb-main" id="twin-tb-main">
+                      
+                      <div class="tb-grp tb-grp-gizmo" role="group" aria-labelledby="tb-cap-gizmo">
+                        <span class="tb-cap" id="tb-cap-gizmo">TCP gizmo</span>
+                        <div class="tb-row">
+                        <span class="tb-cap-in"></span>
+                        <button class="btn btn-icon-small active tb-mirror-only" id="btn-twin-gizmo" data-action="toggleTCPGizmo" style="color: var(--cyan);" tabindex="-1" aria-hidden="true"></button>
+                        <div class="tb-seg" id="tb-gizmo-seg" role="group" aria-label="TCP gizmo: move or rotate, click the active one again to switch off">
+                          <button type="button" class="btn tb-seg-btn btn-no-debounce" id="btn-gizmo-off" data-action="setTCPGizmoTool" data-args="[&quot;off&quot;]" aria-pressed="false" tabindex="-1" aria-hidden="true"></button>
+                          <button type="button" class="btn tb-seg-btn btn-no-debounce active" data-action="toggleTCPGizmoTool" data-args="[&quot;translate&quot;]" data-gizmo-mode="translate" aria-pressed="true"><i class="fa-solid fa-up-down-left-right" aria-hidden="true"></i><span class="tb-seg-lbl">Move</span><kbd class="tb-lbl-2"></kbd></button>
+                          <button type="button" class="btn tb-seg-btn btn-no-debounce" data-action="toggleTCPGizmoTool" data-args="[&quot;rotate&quot;]" data-gizmo-mode="rotate" aria-pressed="false"><i class="fa-solid fa-rotate" aria-hidden="true"></i><span class="tb-seg-lbl">Rotate</span><kbd class="tb-lbl-2"></kbd></button>
+                        </div>
+                        <button class="btn btn-icon-small tb-mirror-only" id="btn-twin-gizmo-mode" data-action="cycleTCPGizmoMode" style="color: var(--cyan);" tabindex="-1" aria-hidden="true"></button>
+                        <button class="btn btn-icon-small" id="btn-twin-gizmo-sync" data-action="syncTCPGizmoToRobot" aria-label="Gizmo back to the robot TCP" style="color: var(--mut);">
+                          <i class="fa-solid fa-crosshairs"></i>
+                        </button>
+                        <button type="button" class="btn btn-icon-small tb-caret btn-no-debounce" id="btn-gizmo-look" popovertarget="gizmo-look-menu" aria-haspopup="dialog" aria-expanded="false" aria-label="Gizmo look">
+                          <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                        </button>
+                        
+                        <div class="tb-menu tb-pop gizmo-look-menu" id="gizmo-look-menu" popover="" role="dialog" aria-label="TCP gizmo look"></div>
+                        </div>
+                      </div>
+                      
+                      <div class="tb-grp tb-grp-move" id="twin-motion-overlay" role="group" aria-labelledby="tb-cap-pose">
+                        <span class="tb-cap" id="tb-cap-pose">Robot pose</span>
+                        <div class="tb-row">
+                        <button class="btn btn-icon-small tb-labeled motion-lockable" data-action="requestMotion" data-args="[&quot;initial&quot;]" data-title-free="Move to the home pose" data-k="5538">
+                          <i class="fa-solid fa-house"></i><span class="tb-label tb-lbl-2">Home</span>
+                        </button>
+                        <button id="btn-align-tcp" class="btn btn-icon-small tb-labeled motion-lockable" data-action="requestMotion" data-args="[&quot;align&quot;]" data-title-free="Align TCP: point the tool straight down again (like at startup), keep position" data-k="5541">
+                          <i class="fa-solid fa-arrow-down-long"></i><span class="tb-label tb-lbl-2">Align</span>
+                        </button>
+                        <button id="btn-show-scene" class="btn btn-icon-small tb-labeled motion-lockable" data-action="requestMotion" data-args="[&quot;scene&quot;]" data-title-free="Scan pose: move to Scan Position" data-k="5544">
+                          <i class="fa-solid fa-eye"></i><span class="tb-label tb-lbl-2">Scan</span>
+                        </button>
+                        </div>
+                      </div>
+                      
+                      <div class="tb-grp tb-grp-show" role="group" aria-labelledby="tb-cap-scene">
+                        <span class="tb-cap" id="tb-cap-scene">Scene &amp; plan</span>
+                        <div class="tb-row">
+                        <button type="button" class="btn btn-icon-small tb-labeled tb-menu-btn btn-no-debounce" id="btn-scene" data-layer="scene" data-action="toggleLayerFly" data-args="[&quot;scene&quot;]" aria-haspopup="dialog" aria-expanded="false" aria-controls="layer-fly-scene" aria-label="Scene: 3 of 8 objects in the scene">
+                          <i class="fa-solid fa-box-open" aria-hidden="true"></i><span class="tb-label tb-lbl-2">Scene</span><span class="tb-cnt" data-scene-count="">3/8</span><span class="tb-dot" data-dot="scene" hidden=""></span><i class="fa-solid fa-chevron-down tb-car" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="btn btn-icon-small tb-labeled tb-menu-btn btn-no-debounce" id="btn-layers" data-layer="layers" data-action="toggleLayerFly" data-args="[&quot;layers&quot;]" aria-haspopup="dialog" aria-expanded="false" aria-controls="layer-fly-layers" aria-label="Layers: 15 of 19 on" data-k="5556">
+                          <i class="fa-solid fa-layer-group" aria-hidden="true"></i><span class="tb-cnt" data-layer-count="">15/19</span><span class="tb-dot" data-dot="layers" hidden=""></span><i class="fa-solid fa-chevron-down tb-car" aria-hidden="true"></i>
+                        </button>
+                        <span class="tb-vsep" aria-hidden="true"></span>
+                        <button type="button" class="btn btn-icon-small tb-labeled tb-menu-btn btn-no-debounce" id="btn-planning" data-layer="planning" data-action="toggleLayerFly" data-args="[&quot;planning&quot;]" aria-haspopup="dialog" aria-expanded="false" aria-controls="layer-fly-planning" aria-label="Planning: 2 of 4 on" data-k="5562">
+                          <i class="fa-solid fa-bezier-curve" aria-hidden="true"></i><span class="tb-label tb-lbl-2">Planning</span><span class="tb-status-dot" id="tb-moveit-state" data-state="on"></span><span class="tb-dot" data-dot="planning" hidden=""></span><i class="fa-solid fa-chevron-down tb-car" aria-hidden="true"></i>
+                        </button>
+                        </div>
+                      </div>
+                      
+                      <div class="tb-grp tb-grp-xr" role="group" aria-labelledby="tb-cap-xr">
+                        <span class="tb-cap" id="tb-cap-xr">Gesture &amp; XR</span>
+                        <div class="tb-row">
+                        
+                        <button type="button" class="btn btn-icon-small tb-labeled tb-menu-btn btn-no-debounce" id="btn-hci" data-layer="hci" data-action="toggleLayerFly" data-args="[&quot;hci&quot;]" aria-haspopup="dialog" aria-expanded="false" aria-controls="layer-fly-hci" aria-label="Human interaction: 4 of 10 on">
+                          <i class="fa-solid fa-person" aria-hidden="true"></i><span class="tb-label tb-lbl-3">HCI</span><span class="tb-status-dot" id="tb-hci-state" data-state="off"></span><i class="fa-solid fa-chevron-down tb-car" aria-hidden="true"></i>
+                        </button>
+                        
+                        <button type="button" class="btn btn-icon-small btn-no-debounce" id="btn-gesture" data-action="toggleGestureControl" data-state="off" aria-pressed="false" aria-label="Gestures"><i class="fa-solid fa-hand" aria-hidden="true"></i></button>
+                        <button class="btn btn-icon-small tb-labeled btn-xr" id="btn-twin-xr-vr" data-action="enterTwinXR" data-args="[&quot;vr&quot;]" style="display: none;"></button>
+                        
+                        <button type="button" class="btn btn-icon-small tb-labeled btn-xr btn-no-debounce" id="btn-twin-xr-mr" data-action="enterTwinMR" aria-pressed="false">
+                          <i class="fa-solid fa-glasses" aria-hidden="true"></i><span class="tb-label tb-lbl-3">MR</span>
+                        </button>
+                        <button type="button" class="btn btn-icon-small tb-caret btn-no-debounce" id="btn-xr-more" popovertarget="xr-menu" aria-haspopup="menu" aria-expanded="false" aria-label="More XR">
+                          <i class="fa-solid fa-vr-cardboard tb-xr-alone" aria-hidden="true"></i><i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                        </button>
+                        
+                        <div class="tb-menu tb-pop" id="xr-menu" popover="" role="menu" aria-label="XR"></div>
+                        </div>
+                      </div>
+                      
+                      <div class="tb-grp dem-only" role="group" aria-labelledby="tb-cap-dem-tool"></div>
+                      <div class="tb-grp dem-only" role="group" aria-labelledby="tb-cap-dem-cam"></div>
+                      <div class="tb-grp dem-only" role="group" aria-labelledby="tb-cap-dem-show"></div>
+                      <span class="tb-spacer" aria-hidden="true"></span>
+                      <div class="tb-grp tb-grp-misc" role="group" aria-labelledby="tb-cap-system">
+                        <span class="tb-cap" id="tb-cap-system">System</span>
+                        <div class="tb-row">
+                        
+                        <button type="button" class="btn btn-icon-small btn-no-debounce active" id="btn-sound-toggle" popovertarget="sound-menu" aria-haspopup="dialog" aria-expanded="false" aria-label="Sounds" style="color: var(--cyan); opacity: 1;">
+                          <i class="fa-solid fa-volume-high" id="sound-toggle-icon" aria-hidden="true"></i>
+                        </button>
+                        <div class="tb-menu sound-menu" id="sound-menu" popover="" role="dialog" aria-label="Sounds"></div>
+                        
+                        <div class="tb-more-wrap">
+                          <button type="button" class="btn btn-icon-small btn-no-debounce" id="btn-tb-more" data-action="toggleToolbarMenu" aria-haspopup="true" aria-expanded="false" aria-label="More">
+                            <i class="fa-solid fa-ellipsis-vertical"></i>
+                          </button>
+                          <div class="tb-menu" id="tb-menu" role="menu" hidden=""></div>
+                        </div>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div class="centerpiece-collapse-stack" role="group" aria-labelledby="tb-cap-window">
+                      <span class="tb-cap" id="tb-cap-window">Window</span>
+                      <div class="tb-row">
+                      <button type="button" class="v-tab-hud-toggle" id="btn-hud-tabs-toggle" data-action="toggleAllHudTabs" aria-label="Collapse / expand all viewport panels">
+                        <i class="fa-solid fa-window-minimize" id="hud-tabs-toggle-icon"></i>
+                      </button>
+                      <button type="button" class="btn btn-icon-small viewport-clean-btn btn-no-debounce" id="btn-viewport-clean" data-action="toggleViewportClean" aria-pressed="false" aria-label="Show only the viewport: close all other windows, hide tools and the TCP gizmo">
+                        <i class="fa-solid fa-chevron-up" aria-hidden="true"></i>
+                      </button>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div id="moveit-popup" class="moveit-popup mp-hidden" role="status" aria-live="polite" data-k="5832">
+                    <div class="mp-head">
+                      <div class="mp-head-left">
+                        <i class="fa-solid fa-route mp-icon" id="mp-icon"></i>
+                        <span class="mp-title">MOVEIT</span>
+                        <span class="mp-phase" id="mp-phase" data-k="5837">IDLE</span>
+                        
+                        <span class="mp-target-label"><i class="fa-solid fa-crosshairs"></i> TARGET:</span>
+                        <span class="mp-object-badge" id="mp-object-badge" style="display: none;" data-k="5840">
+                          <i class="fa-solid fa-cube"></i>
+                          <span id="mp-object-name" data-k="5842"></span>
+                        </span>
+                      </div>
+                      <div class="mp-head-right">
+                        <span class="mp-timer" id="mp-timer" data-k="5844">0.0 s</span>
+                        
+                        <button type="button" class="mp-close mp-collapse" id="mp-collapse" data-action="toggleMoveitPopupCollapse" aria-label="Collapse MoveIt status to one line" aria-expanded="true" aria-controls="moveit-popup">
+                          <i class="fa-solid fa-chevron-up"></i>
+                        </button>
+                        <button type="button" class="mp-close" data-action="hideMoveitPopup">
+                          <i class="fa-solid fa-xmark"></i>
+                        </button>
+                      </div>
+                    </div>
+
+                    
+                    <div class="mp-target-row" id="twin-gizmo-hud">
+                      <div class="mp-target-left">
+                        <span id="gizmo-hud-coords" class="gizmo-hud-val" style="color: inherit;">
+                          <span class="gizmo-ax gizmo-ax-x">X:</span> <span id="gizmo-hud-x">200</span>
+                          <span class="gizmo-ax gizmo-ax-y">Y:</span> <span id="gizmo-hud-y">0</span>
+                          <span class="gizmo-ax gizmo-ax-z">Z:</span> <span id="gizmo-hud-z">89</span>
+                        </span>
+                        <span id="gizmo-hud-delta" class="gizmo-hud-delta" style="color: var(--mut); background: rgba(255, 255, 255, 0.06);">Δ 0 mm</span>
+                        
+                        <button type="button" class="mp-ghost-toggle" id="mp-btn-path-preview" data-action="toggleMoveToPreview">
+                          <i class="fa-solid fa-ghost"></i>
+                        </button>
+                        
+                        <button type="button" class="mp-ghost-toggle active" id="mp-btn-distance-line" data-action="toggleTwinDistanceLine">
+                          <i class="fa-solid fa-ruler-horizontal"></i>
+                        </button>
+                      </div>
+                      <div class="mp-target-right">
+                        <label class="gizmo-auto-toggle">
+                          <input type="checkbox" id="chk-gizmo-auto-drop">
+                          <span>Auto-Move</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div class="mp-steps">
+                      <div class="mp-step" data-step="ik" data-k="5868">
+                        <span class="mp-dot"></span><span class="mp-step-label">IK</span><span class="mp-step-time" id="mp-t-ik">–</span>
+                      </div>
+                      <div class="mp-step" data-step="plan" data-k="5872">
+                        <span class="mp-dot"></span><span class="mp-step-label">PLAN</span><span class="mp-step-time" id="mp-t-plan">–</span>
+                      </div>
+                      
+                      <div class="mp-step" data-step="confirm" data-k="5876">
+                        <span class="mp-dot"></span><span class="mp-step-label">CONFIRM</span><span class="mp-step-time" id="mp-t-confirm" data-k="5879">–</span>
+                      </div>
+                      <div class="mp-step" data-step="exec" data-k="5880">
+                        <span class="mp-dot"></span><span class="mp-step-label">EXECUTE</span><span class="mp-step-time" id="mp-t-exec">–</span>
+                      </div>
+                    </div>
+                    
+                    <div class="mp-metrics" id="mp-metrics" hidden=""></div>
+                    <div class="mp-bar"><div class="mp-bar-fill" id="mp-bar-fill" data-k="5898"></div></div>
+                    <div class="mp-detail" id="mp-detail" data-k="5899">Waiting for MoveIt...</div>
+                    
+                    <div class="mp-actions"></div>
+                  </div>
+                  <div class="hud-dock-slot" data-slot="top-start" data-pos="start"></div>
+                  </div>
+                  </div>
+                  <div class="hud-dock-slot" data-slot="top-center" data-pos="center"></div>
+                  <div class="hud-dock-slot" data-slot="top-end" data-pos="end"></div>
+                </div>
+
+                
+                <div class="twin-ov-top-center">
+                  <div id="twin-warning-banner" class="twin-hud-banner banner-hidden"></div>
+                </div>
+
+                
+                
+                <div class="hud-dock hud-dock-right" data-edge="right">
+                  <div class="hud-dock-slot" data-slot="right-start" data-pos="start" style="min-height: 49px;">
+                    
+                    <div class="twin-hud-tab" id="hud-tab-cams" data-hud="cams" data-edge="right" data-pos="start" style="min-height: 49px;">
+                      <button type="button" class="hud-tab-head" data-action="toggleHudTab" data-args="[&quot;cams&quot;]" aria-expanded="true">
+                        <i class="fa-solid fa-video hud-tab-icon"></i>
+                        <span class="hud-tab-title">CAMERAS</span>
+                        <i class="fa-solid fa-chevron-down hud-tab-caret"></i>
+                      </button>
+                      <div class="hud-tab-body">
+                        <div class="cam-pip" id="cam-pip" style="--cam-fit: 168px; --cam-fit-big: 336px;" data-k="5925"><div class="cam-grid" style="width: 168px;" data-k="5926"><div class="cam-tile" data-cam="vcam-rg7wgox6"><button type="button" class="cam-tile-view btn-no-debounce" data-pip="size" aria-label="Virtual camera &quot;Camera&quot; (World (fixed) · 48° (23 mm) · 16:9): show larger"><canvas class="cam-tile-canvas" aria-hidden="true" width="166" height="93" data-k="5929"></canvas><span class="vcam-badge" data-off="0">VIRTUAL</span></button><div class="cam-tile-bar"><span class="cam-dot cam-dot-virtual" aria-hidden="true"></span><span class="cam-tile-name">Camera</span><button type="button" class="cam-tile-btn" data-pip="area" aria-label="Show all cameras in Vision"></button><button type="button" class="cam-tile-btn" data-pip="settings" aria-label="Camera settings"><i class="fa-solid fa-gear"></i></button></div></div><div class="cam-tile" data-cam="vcam-sy8stcsd"><button type="button" class="cam-tile-view btn-no-debounce" data-pip="size" aria-label="Virtual camera &quot;Camera 2&quot; (TCP (follows the arm) · 40° (28 mm) · 16:9): show larger"><canvas class="cam-tile-canvas" aria-hidden="true" width="166" height="93" data-k="5940"></canvas><span class="vcam-badge" data-off="0">VIRTUAL</span></button><div class="cam-tile-bar"><span class="cam-dot cam-dot-virtual" aria-hidden="true"></span><span class="cam-tile-name">Camera 2</span><button type="button" class="cam-tile-btn" data-pip="area" aria-label="Show all cameras in Vision"></button><button type="button" class="cam-tile-btn" data-pip="settings" aria-label="Camera settings"><i class="fa-solid fa-gear"></i></button></div></div><div class="cam-tile" data-cam="vcam-2m1z4mws"><button type="button" class="cam-tile-view btn-no-debounce" data-pip="size" aria-label="Virtual camera &quot;Tool camera&quot; (TCP (follows the arm) · 62° (17 mm) · 16:9): show larger"><canvas class="cam-tile-canvas" aria-hidden="true" width="166" height="93" data-k="5951"></canvas><span class="vcam-badge" data-off="0">VIRTUAL</span></button><div class="cam-tile-bar"><span class="cam-dot cam-dot-virtual" aria-hidden="true"></span><span class="cam-tile-name">Tool camera</span><button type="button" class="cam-tile-btn" data-pip="area" aria-label="Show all cameras in Vision"></button><button type="button" class="cam-tile-btn" data-pip="settings" aria-label="Camera settings"><i class="fa-solid fa-gear"></i></button></div></div><div class="cam-tile" data-cam="vcam-mln9eys2" data-k="5960"><button type="button" class="cam-tile-view btn-no-debounce" data-pip="size" aria-label="Virtual camera &quot;Her view&quot; (HCI figure (her eyes) · 60° (23 mm) · 4:3): show larger"><canvas class="cam-tile-canvas" aria-hidden="true" width="166" height="93" data-k="5962"></canvas><span class="vcam-badge" data-off="0">VIRTUAL</span></button><div class="cam-tile-bar"><span class="cam-dot cam-dot-virtual" aria-hidden="true"></span><span class="cam-tile-name">Her view</span><button type="button" class="cam-tile-btn" data-pip="area" aria-label="Show all cameras in Vision"><i class="fa-solid fa-table-cells-large"></i></button><button type="button" class="cam-tile-btn" data-pip="settings" aria-label="Camera settings"><i class="fa-solid fa-gear"></i></button></div></div></div><div class="cam-pip-foot"><button type="button" class="cam-off" data-state="idle" data-html="&lt;i class=&quot;fa-solid fa-video-slash&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span&gt;3 cameras off&lt;/span&gt;"><i class="fa-solid fa-video-slash" aria-hidden="true"></i><span>3 cameras off</span></button><button type="button" class="cam-tile-btn cam-add" disabled="" aria-label="Limit of 4 virtual cameras reached – delete one first (each camera costs GPU time)"><i class="fa-solid fa-plus" aria-hidden="true"></i></button></div></div>
+                      </div>
+                    </div>
+                    
+                    <div class="hci-intro" id="hci-intro" role="dialog" aria-labelledby="hci-intro-title" hidden=""></div>
+                  </div>
+                  <div class="hud-dock-slot" data-slot="right-center" data-pos="center" style="min-height: 0px;"></div>
+                  <div class="hud-dock-slot" data-slot="right-end" data-pos="end" style="min-height: 0px;">
+                    
+                    <div class="twin-hud-tab" id="hud-tab-leap" data-hud="leap" data-edge="right" data-pos="end" hidden=""></div>
+                    
+                    <div class="hci-mini" id="hci-mini" role="group" aria-labelledby="hci-mini-title" hidden=""></div>
+                  </div>
+                </div>
+
+                
+                <div class="hud-dock hud-dock-left" data-edge="left">
+                  <div class="hud-dock-slot" data-slot="left-start" data-pos="start" style="min-height: 0px;"></div>
+                  <div class="hud-dock-slot" data-slot="left-center" data-pos="center" style="min-height: 0px;"></div>
+                  <div class="hud-dock-slot" data-slot="left-end" data-pos="end" style="min-height: 0px;"></div>
+                </div>
+
+                
+                <div class="twin-ov-estop" id="twin-estop-wrap" hidden="" data-k="6112">
+                  <button type="button" class="estop-header-btn" id="btn-estop" data-action="emergencyStop" data-k="6113">
+                    <i class="fa-solid fa-hand"></i>
+                    <span>E-STOP</span>
+                    <kbd>Space</kbd>
+                  </button>
+                  <button type="button" class="estop-header-reset estop-reset-hidden" id="btn-estop-reset" data-action="resetEmergencyStop" data-k="6117">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>Reset</span>
+                  </button>
+                </div>
+
+                
+                <div class="twin-ov-center-stack">
+                  <div class="pad-map" id="pad-map" role="region" aria-labelledby="pad-map-title" hidden=""></div>
+
+                  
+                  <div class="twin-ov-ground" id="ground-coll-popup" data-state="unknown" hidden=""></div>
+                </div>
+
+                
+                <div class="twin-ov-bottom-row hud-dock hud-dock-bottom" data-edge="bottom">
+                  <div class="twin-ov-bottom-left hud-dock-slot" data-slot="bottom-start" data-pos="start">
+                  </div>
+
+                  
+                  <div class="twin-ov-bottom-center hud-dock-slot" data-slot="bottom-center" data-pos="center">
+                    
+                    <div class="dem-bar dem-only" id="dem-bar" hidden=""></div>
+                    <div class="twin-hud-tab" id="hud-tab-pose" data-hud="pose" data-edge="bottom" data-pos="center">
+                      <button type="button" class="hud-tab-head" data-action="toggleHudTab" data-args="[&quot;pose&quot;]" aria-expanded="true">
+                        <i class="fa-solid fa-location-crosshairs hud-tab-icon"></i>
+                        <span class="hud-tab-title">POSE</span>
+                        <i class="fa-solid fa-chevron-down hud-tab-caret"></i>
+                      </button>
+                      <div class="hud-tab-body">
+                        <div id="twin-pose-overlay" class="twin-pose-overlay">
+                          
+                          <span class="pose-unit">(mm)</span>
+                          <div class="input-group x"><label for="inp-x"><span style="color: var(--rviz-x); font-weight: 700;">X</span></label><input type="number" id="inp-x" step="1" value="200"></div>
+                          <div class="input-group y"><label for="inp-y"><span style="color: var(--rviz-y); font-weight: 700;">Y</span></label><input type="number" id="inp-y" step="1" value="0"></div>
+                          <div class="input-group z"><label for="inp-z"><span style="color: var(--rviz-z); font-weight: 700;">Z</span></label><input type="number" id="inp-z" step="1" value="89"></div>
+                          <span class="pose-unit">(°)</span>
+                          <div class="input-group x"><label for="inp-r"><span style="color: var(--rviz-x); font-weight: 700;">R</span></label><input type="number" id="inp-r" step="any" value="180.0"></div>
+                          <div class="input-group y"><label for="inp-p"><span style="color: var(--rviz-y); font-weight: 700;">P</span></label><input type="number" id="inp-p" step="any" value="0.0"></div>
+                          <div class="input-group z"><label for="inp-yw"><span style="color: var(--rviz-z); font-weight: 700;">Yaw</span></label><input type="number" id="inp-yw" step="any" value="0.0"></div>
+                          <button class="btn btn-action motion-lockable pose-go-btn" data-action="requestMotion" data-args="[&quot;pose&quot;]" data-title-free="Move to entered pose" data-k="6306">
+                            <i class="fa-solid fa-crosshairs"></i><span class="pose-go-label">Go</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  
+                  <div class="twin-ov-bottom-right hud-dock-slot" data-slot="bottom-end" data-pos="end">
+                  </div>
+                </div>
+              </div>
+            </div>
+          <div class="panel-resize-grip-left"><span class="resize-grip-dots">⋰</span></div></section>
+
+        </div>
+
+        
+        <div class="col-splitter" id="col-splitter-right" data-side="right">
+          <button type="button" class="col-splitter-btn" id="col-splitter-btn-right">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+
+        <div class="col-right" id="col-right" data-task="move">
+          <section id="panel-jogging" class="glass-panel joystick-section" data-snap-initialized="1">
+            <h2 class="panel-collapse-header"><i class="fa-solid fa-arrows-up-down-left-right"></i> Cartesian Jogging<button type="button" class="btn btn-icon-small panel-collapse-btn" data-panel-title="Cartesian Jogging" aria-expanded="true"><i class="fa-solid fa-chevron-up"></i></button></h2>
+
+            
+            <div class="jog-ctl-box">
+            <div class="jog-ctl">
+              
+              <div class="jog-pose-acts" role="group" aria-label="Move robot to pose">
+                <button type="button" class="btn motion-lockable" data-action="requestMotion" data-args="[&quot;initial&quot;]" data-title-free="Home: move to the home pose" data-k="6324"><i class="fa-solid fa-house" aria-hidden="true"></i><span translate="no">Home</span></button>
+                <button type="button" class="btn motion-lockable" data-action="requestMotion" data-args="[&quot;align&quot;]" data-title-free="Align TCP: point the tool straight down again (like at startup), keep position" data-k="6327"><i class="fa-solid fa-arrow-down-long" aria-hidden="true"></i><span>Align</span></button>
+                <button type="button" class="btn motion-lockable" data-action="requestMotion" data-args="[&quot;scene&quot;]" data-title-free="Scan pose: move to Scan Position" data-k="6330"><i class="fa-solid fa-eye" aria-hidden="true"></i><span translate="no">Scan</span></button>
+              </div>
+              <div class="jog-ctl-row">
+                <span class="jog-ctl-lbl" aria-hidden="true">Frame</span>
+                <div class="jog-seg jog-seg-frame" role="group" aria-label="Control frame">
+                  <button class="btn frame-btn active btn-primary" id="btn-frame-base" data-action="setFrame" data-args="[&quot;link_base&quot;]" data-click-sound="">Base</button>
+                  <button class="btn frame-btn" id="btn-frame-tcp" data-action="setFrame" data-args="[&quot;link_tcp&quot;]" data-click-sound="">TCP</button>
+                </div>
+              </div>
+              <div class="jog-ctl-row">
+                <span class="jog-ctl-lbl" aria-hidden="true">Step</span>
+                <div class="jog-seg jog-seg-step" role="group" aria-label="Jog step" id="jog-step-seg">
+                  <button type="button" class="btn jog-step-btn btn-no-debounce active" data-action="setJogStep" data-args="[0]" aria-pressed="true">Hold</button>
+                  <button type="button" class="btn jog-step-btn btn-no-debounce" data-action="setJogStep" data-args="[1]" aria-pressed="false">1</button>
+                  <button type="button" class="btn jog-step-btn btn-no-debounce" data-action="setJogStep" data-args="[5]" aria-pressed="false">5</button>
+                  <button type="button" class="btn jog-step-btn btn-no-debounce" data-action="setJogStep" data-args="[10]" aria-pressed="false">10</button>
+                  <span class="jog-seg-unit" aria-hidden="true">mm·°</span>
+                </div>
+              </div>
+              <div class="jog-ctl-row">
+              <span class="jog-ctl-lbl" aria-hidden="true">Speed</span>
+              <div class="jog-speed" id="jog-speed" role="group" aria-label="Speed override" data-level="5" data-k="6348">
+                <button type="button" class="jog-speed-btn btn-no-debounce" id="jog-speed-down" data-action="stepSpeed" data-args="[-1]" aria-label="Slower"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+                <div class="jog-speed-bars" role="group" aria-label="Speed level">
+                  <button type="button" class="jog-speed-seg btn-no-debounce is-on" data-action="updateSpeed" data-args="[0]" data-click-sound="" aria-label="Speed level 1/7 (20 %)" aria-pressed="false"></button>
+                  <button type="button" class="jog-speed-seg btn-no-debounce is-on" data-action="updateSpeed" data-args="[1]" data-click-sound="" aria-label="Speed level 2/7 (40 %)" aria-pressed="false"></button>
+                  <button type="button" class="jog-speed-seg btn-no-debounce is-on" data-action="updateSpeed" data-args="[2]" data-click-sound="" aria-label="Speed level 3/7 (60 %)" aria-pressed="false"></button>
+                  <button type="button" class="jog-speed-seg btn-no-debounce is-on" data-action="updateSpeed" data-args="[3]" data-click-sound="" aria-label="Speed level 4/7 (80 %)" aria-pressed="false" data-k="6355"></button>
+                  <button type="button" class="jog-speed-seg btn-no-debounce is-on" data-action="updateSpeed" data-args="[4]" data-click-sound="" aria-label="Speed level 5/7 (100 %)" aria-pressed="true" data-k="6356"></button>
+                  <button type="button" class="jog-speed-seg btn-no-debounce" data-action="updateSpeed" data-args="[5]" data-click-sound="" aria-label="Speed level 6/7 (120 %)" aria-pressed="false"></button>
+                  <button type="button" class="jog-speed-seg btn-no-debounce" data-action="updateSpeed" data-args="[6]" data-click-sound="" aria-label="Speed level 7/7 (140 %)" aria-pressed="false"></button>
+                </div>
+                <button type="button" class="jog-speed-btn btn-no-debounce" id="jog-speed-up" data-action="stepSpeed" data-args="[1]" aria-label="Faster"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+                <span class="jog-speed-val"><b id="jog-speed-val" data-k="6362">100</b> %</span>
+              </div>
+              </div>
+            </div>
+            </div>
+
+            
+            <div class="jog-cartesian is-open" id="jog-sec-cartesian" data-k="6363">
+              <button type="button" class="jog-cart-head jog-stack-toggle btn-no-debounce" id="jog-cart-toggle" data-action="toggleJogCard" data-args="[&quot;cartesian&quot;]" aria-expanded="true" aria-controls="jog-sec-cartesian" data-k="6364">
+                <span class="jog-cart-title"><i class="fa-solid fa-arrows-up-down-left-right" aria-hidden="true"></i><span>Cartesian Jogging</span></span>
+                <span class="jog-stack-sum" id="jog-cart-sum" aria-hidden="true">X 202 · Y 0 · Z 263 mm</span>
+                <i class="fa-solid fa-chevron-up jog-stack-chev" aria-hidden="true" data-k="6369"></i>
+              </button>
+              
+              <div class="jog-sticks">
+              <div class="jog-stick-col" id="jog-translate-col" role="group" aria-label="Translate X / Y and lift Z">
+                <button type="button" class="jog-stick-head jog-stick-toggle btn-no-debounce" data-action="toggleJogCard" data-args="[&quot;translate&quot;]" aria-expanded="true" aria-controls="jog-translate-body">
+                  <span class="jog-card-lbl"><span>Translate</span> <small>mm</small></span>
+                  <span class="jog-pose"><span class="jog-pose-cell ax-x">X<b id="jog-pose-x">201.6</b></span><span class="jog-pose-cell ax-y">Y<b id="jog-pose-y">0.0</b></span><span class="jog-pose-cell ax-z">Z<b id="jog-pose-z">263.4</b></span><span class="jog-pose-empty"></span></span>
+                  <i class="fa-solid fa-chevron-up jog-stick-chev" aria-hidden="true"></i>
+                </button>
+                <div class="jog-stick-body" id="jog-translate-body">
+                  <div class="jog-ring-row">
+                  
+                  <div class="jog-ring">
+                    <svg class="jog-ring-svg" viewBox="0 0 200 200" data-smoke-ignore="">
+                    <circle class="jog-ring-well" cx="100" cy="100" r="99"/>
+                    <path class="jog-ring-seg ax-x joy-label top" id="btn-arrow-x-plus" data-arrow-jog="1,0" role="button" aria-label="Jog X+ (forward)" d="M36.4,29.4 A95,95 0 0 1 163.6,29.4 L133.5,62.8 A50,50 0 0 0 66.5,62.8Z" tabindex="0" data-k="6390"><title>Jog X+ (forward)</title></path>
+                    <path class="jog-ring-seg-chev ax-x" d="M92.3,18.8 L100.0,12.4 L107.7,18.8"/>
+                    <text class="jog-ring-seg-lbl ax-x" x="100.0" y="34.0">X+</text>
+                    <path class="jog-ring-seg ax-y joy-label right" id="btn-arrow-y-minus" data-arrow-jog="0,-1" role="button" aria-label="Jog Y− (right)" d="M170.6,36.4 A95,95 0 0 1 170.6,163.6 L137.2,133.5 A50,50 0 0 0 137.2,66.5Z" tabindex="0"><title>Jog Y− (right)</title></path>
+                    <path class="jog-ring-seg-chev ax-y" d="M181.2,92.3 L187.6,100.0 L181.2,107.7"/>
+                    <text class="jog-ring-seg-lbl ax-y" x="166.0" y="100.0">Y−</text>
+                    <path class="jog-ring-seg ax-x joy-label bottom" id="btn-arrow-x-minus" data-arrow-jog="-1,0" role="button" aria-label="Jog X− (backward)" d="M163.6,170.6 A95,95 0 0 1 36.4,170.6 L66.5,137.2 A50,50 0 0 0 133.5,137.2Z" tabindex="0"><title>Jog X− (backward)</title></path>
+                    <path class="jog-ring-seg-chev ax-x" d="M107.7,181.2 L100.0,187.6 L92.3,181.2"/>
+                    <text class="jog-ring-seg-lbl ax-x" x="100.0" y="166.0">X−</text>
+                    <path class="jog-ring-seg ax-y joy-label left" id="btn-arrow-y-plus" data-arrow-jog="0,1" role="button" aria-label="Jog Y+ (left)" d="M29.4,163.6 A95,95 0 0 1 29.4,36.4 L62.8,66.5 A50,50 0 0 0 62.8,133.5Z" tabindex="0" data-k="6402"><title>Jog Y+ (left)</title></path>
+                    <path class="jog-ring-seg-chev ax-y" d="M18.8,107.7 L12.4,100.0 L18.8,92.3"/>
+                    <text class="jog-ring-seg-lbl ax-y" x="34.0" y="100.0">Y+</text>
+                    </svg>
+                    <div class="pad-c" id="joystick-zone" data-audit-ignore="">
+                      <div id="joystick-stick" style="transform: translate(0px, 0px);" data-k="6407"></div>
+                    </div>
+                  </div>
+                  
+                  <div class="jog-lever" role="group" aria-label="Lift Z">
+                    <button type="button" class="jog-lever-end btn-z btn-no-debounce" data-jog="0,0,1,0,0,0"><i class="fa-solid fa-angles-up" aria-hidden="true"></i><span>Z+</span></button>
+                    <div class="jog-lever-track" id="jog-lever-track">
+                      <span class="jog-lever-knob" id="jog-lever-knob"><i class="fa-solid fa-grip-lines" aria-hidden="true"></i></span>
+                    </div>
+                    <button type="button" class="jog-lever-end btn-z btn-no-debounce" data-jog="0,0,-1,0,0,0"><span>Z−</span><i class="fa-solid fa-angles-down" aria-hidden="true"></i></button>
+                  </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="jog-stick-col" id="jog-orient-col" role="group" aria-label="Orient roll / pitch and yaw">
+                <button type="button" class="jog-stick-head jog-stick-toggle btn-no-debounce" data-action="toggleJogCard" data-args="[&quot;orient&quot;]" aria-expanded="true" aria-controls="jog-orient-body">
+                  <span class="jog-card-lbl"><span>Orient</span> <small>degrees</small></span>
+                  <span class="jog-pose jog-pose-deg"><span class="jog-pose-cell ax-x">R<b id="jog-pose-r">180.0</b></span><span class="jog-pose-cell ax-y">P<b id="jog-pose-p">0.0</b></span><span class="jog-pose-cell ax-z">Yaw<b id="jog-pose-w">0.0</b></span><span class="jog-pose-empty"></span></span>
+                  <i class="fa-solid fa-chevron-up jog-stick-chev" aria-hidden="true"></i>
+                </button>
+                <div class="jog-stick-body" id="jog-orient-body">
+                  <div class="jog-ring-row">
+                  <div class="jog-ring jog-ring-orient">
+                    <svg class="jog-ring-svg" viewBox="0 0 200 200">
+                    <circle class="jog-ring-well" cx="100" cy="100" r="99"/>
+                    <path class="jog-ring-seg ax-y" data-jog="0,0,0,0,1,0" role="button" aria-label="Pitch + (rotate about Y)" d="M36.4,29.4 A95,95 0 0 1 163.6,29.4 L133.5,62.8 A50,50 0 0 0 66.5,62.8Z" tabindex="0"><title>Pitch + (rotate about Y)</title></path>
+                    <path class="jog-ring-seg-chev ax-y" d="M92.3,18.8 L100.0,12.4 L107.7,18.8"/>
+                    <text class="jog-ring-seg-lbl ax-y" x="100.0" y="34.0">P+</text>
+                    <path class="jog-ring-seg ax-x" data-jog="0,0,0,1,0,0" role="button" aria-label="Roll + (rotate about X)" d="M170.6,36.4 A95,95 0 0 1 170.6,163.6 L137.2,133.5 A50,50 0 0 0 137.2,66.5Z" tabindex="0"><title>Roll + (rotate about X)</title></path>
+                    <path class="jog-ring-seg-chev ax-x" d="M181.2,92.3 L187.6,100.0 L181.2,107.7"/>
+                    <text class="jog-ring-seg-lbl ax-x" x="166.0" y="100.0">R+</text>
+                    <path class="jog-ring-seg ax-y" data-jog="0,0,0,0,-1,0" role="button" aria-label="Pitch − (rotate about Y)" d="M163.6,170.6 A95,95 0 0 1 36.4,170.6 L66.5,137.2 A50,50 0 0 0 133.5,137.2Z" tabindex="0"><title>Pitch − (rotate about Y)</title></path>
+                    <path class="jog-ring-seg-chev ax-y" d="M107.7,181.2 L100.0,187.6 L92.3,181.2"/>
+                    <text class="jog-ring-seg-lbl ax-y" x="100.0" y="166.0">P−</text>
+                    <path class="jog-ring-seg ax-x" data-jog="0,0,0,-1,0,0" role="button" aria-label="Roll − (rotate about X)" d="M29.4,163.6 A95,95 0 0 1 29.4,36.4 L62.8,66.5 A50,50 0 0 0 62.8,133.5Z" tabindex="0"><title>Roll − (rotate about X)</title></path>
+                    <path class="jog-ring-seg-chev ax-x" d="M18.8,107.7 L12.4,100.0 L18.8,92.3"/>
+                    <text class="jog-ring-seg-lbl ax-x" x="34.0" y="100.0">R−</text>
+                    <g class="jog-ring-gimbal" transform="translate(68 68) scale(1.6)"><circle cx="20" cy="20" r="15"/><ellipse cx="20" cy="20" rx="15" ry="5.5"></ellipse><ellipse cx="20" cy="20" rx="5.5" ry="15"></ellipse><circle cx="20" cy="20" r="2" class="dot"/></g>
+                    </svg>
+                  </div>
+                  
+                  <div class="jog-lever jog-yaw" role="group" aria-label="Yaw">
+                    <button type="button" class="jog-lever-end btn-rot btn-no-debounce" data-jog="0,0,0,0,0,1" aria-label="Yaw + (rotate about Z)"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>+</span></button>
+                    <span class="jog-yaw-lbl" aria-hidden="true">Yaw</span>
+                    <button type="button" class="jog-lever-end btn-rot btn-no-debounce" data-jog="0,0,0,0,0,-1" aria-label="Yaw − (rotate about Z)"><span>−</span><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
+                  </div>
+                  </div>
+                </div>
+              </div>
+              </div>
+
+              <span class="jog-hint" id="jog-hint" data-k="6466">Hold to move · release = stop</span>
+
+              
+              <div class="jog-status" id="jog-status" role="group" aria-label="Motion status">
+                <div class="jog-status-item" id="hud-moveit-item">
+                  <span class="jog-status-lbl">MoveIt</span>
+                  <span id="moveit-badge" class="moveit-status ready" data-k="6470">Ready</span>
+                </div>
+                <div class="jog-status-item" id="hud-manip-item">
+                  <span class="jog-status-lbl">Reach</span>
+                  
+                  <div class="hud-bar-bg"></div>
+                  <span id="hud-manip-val" class="jog-status-val is-warn">32%</span>
+                </div>
+                <div class="jog-status-item" id="hud-floor-item">
+                  <span class="jog-status-lbl">Floor</span>
+                  <span id="hud-floor-val" class="jog-status-val">263 mm</span>
+                </div>
+              </div>
+            </div>
+
+            
+            <div class="jog-grip is-collapsed" id="jog-sec-gripper" data-k="6479">
+              <button type="button" class="jog-grip-head jog-stack-toggle btn-no-debounce" id="jog-grip-toggle" data-action="toggleJogCard" data-args="[&quot;gripper&quot;]" aria-expanded="false" aria-controls="jog-sec-gripper" data-k="6480">
+                <span class="jog-grip-title"><i class="fa-solid fa-hand" aria-hidden="true"></i><span>Gripper</span></span>
+                
+                <span class="jog-grip-sim" id="jog-grip-sim">SIM</span>
+                <span class="jog-grip-state" id="jog-grip-state" data-state="open" data-k="6485">OPEN</span>
+                <span class="jog-stack-sum jog-grip-vac-sum" id="jog-grip-vac-sum" hidden="" aria-hidden="true"></span>
+                <i class="fa-solid fa-chevron-down jog-stack-chev" aria-hidden="true" data-k="6487"></i>
+              </button>
+              <div class="jog-grip-btns">
+                <button id="btn-grip-open" class="btn grip-flash-open gripper-active" data-action="setGripper" data-args="[&quot;open&quot;]" data-click-sound="" data-k="6489">
+                  <i class="fa-solid fa-hand"></i>
+                  <span>Open</span>
+                </button>
+                <button id="btn-grip-close" class="btn" data-action="setGripper" data-args="[&quot;close&quot;]" data-click-sound="" data-k="6492">
+                  <i class="fa-solid fa-hand-fist"></i>
+                  <span>Close</span>
+                </button>
+                <button id="btn-grip-off" class="btn" data-action="setGripper" data-args="[&quot;off&quot;]" data-click-sound="">
+                  <i class="fa-solid fa-power-off"></i>
+                  <span>Off</span>
+                </button>
+              </div>
+              
+              <div class="vac-gauge" id="vac-gauge" data-src="sim" data-level="idle" hidden="" data-k="6498"></div>
+            </div>
+
+            
+            <div class="jog-joints is-collapsed" id="jog-sec-joints">
+              <button type="button" class="jog-sub-head jog-stack-toggle btn-no-debounce" id="jog-joints-toggle" data-action="toggleJogCard" data-args="[&quot;joints&quot;]" aria-expanded="false" aria-controls="jog-sec-joints">
+                <span class="jog-sub-title"><i class="fa-solid fa-gears" aria-hidden="true"></i><span>Joints</span></span>
+                <span class="jog-sub-hint"></span>
+                <span class="jog-stack-sum jog-joints-sum" id="jog-joints-sum" aria-hidden="true" translate="no"><span><small>J1</small><b>0°</b></span><span><small>J2</small><b>24°</b></span><span><small>J3</small><b>32°</b></span><span><small>J4</small><b>0°</b></span><span><small>J5</small><b>8°</b></span><span><small>J6</small><b>0°</b></span></span>
+                <i class="fa-solid fa-chevron-down jog-stack-chev" aria-hidden="true"></i>
+              </button>
+              <div class="joints-bars"></div>
+
+              <div class="linear-axis-box" id="linear-axis-box"></div><details class="mb-box" id="mobile-base-box" data-task="move" hidden="" open=""></details>
+            </div>
+          <div class="panel-resize-grip-left"><span class="resize-grip-dots">⋰</span></div></section>
+
+          
+
+          
+          
+
+          
+          
+          
+          
+
+          
+          
+
+          
+          
+
+          
+          
+
+          
+          
+
+          
+          
+
+          
+
+        </div>
+      </main>
+      
+      <div hidden=""></div>
+    </div>
+
+    
+      <section class="console-drawer" id="console-drawer" data-task="diag" data-view="todo" aria-label="Diagnostics" hidden="" style="--console-h: 240px;" data-k="6659">
+        <div class="console-resize" id="console-resize" role="separator" aria-orientation="horizontal" aria-controls="console-drawer" aria-label="Diagnostics height" aria-valuemin="120" tabindex="0" aria-valuenow="240" aria-valuemax="648"></div>
+        
+        <div class="console-head">
+          <h2 class="console-title"><i class="fa-solid fa-stethoscope" aria-hidden="true"></i> Diagnostics</h2>
+          <span class="diag-sum" id="diag-sum" role="status" data-k="6664">0 messages are only information</span>
+          
+          <div class="log-toolbar"></div>
+          <div class="diag-acts log-tools">
+            <button type="button" class="wn-btn btn-no-debounce" id="btn-diag-view" data-action="toggleDiagView" aria-pressed="false" aria-controls="log-window"><i class="fa-solid fa-list" aria-hidden="true"></i><span id="btn-diag-view-text" data-k="6682">Show all 0 messages</span></button>
+            
+            <button type="button" class="wn-btn log-tool-btn" id="btn-log-blackbox" data-action="saveBlackbox"><i class="fa-solid fa-box-archive" aria-hidden="true"></i><span>Save blackbox</span></button>
+            <button type="button" class="wn-btn is-sq log-tool-btn btn-no-debounce" id="btn-log-pause" data-action="toggleLogPause" aria-pressed="false" aria-label="Pause auto-scroll"></button>
+            <button type="button" class="wn-btn is-sq log-tool-btn" id="btn-log-copy" data-action="copyLog" aria-label="Copy the messages"><i class="fa-regular fa-copy" aria-hidden="true"></i></button>
+            <button type="button" class="wn-btn is-sq log-tool-btn" id="btn-log-clear" data-action="clearLogView" aria-label="Clear the messages"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+            <button type="button" class="wn-btn is-sq console-close btn-no-debounce" data-action="toggleConsoleDrawer" aria-label="Close Diagnostics"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+          </div>
+        </div>
+        <ul class="diag-cards" id="diag-cards" aria-label="Messages that need action" data-sig="" data-k="6694"><li class="diag-none"></li></ul>
+        <div id="log-window" translate="no"></div>
+      </section>
+    </div>
+    </div>
+
+    
+    <div class="bottom-dock" id="bottom-dock">
+      
+      <footer class="status-bar" id="status-bar">
+        <div class="sb-left" id="sb-left">
+          <div class="sb-line" id="sb-line" data-state="ok" role="status" data-k="6702">
+            <i class="fa-solid fa-circle-check sb-line-ico" id="sb-line-ico" aria-hidden="true" data-k="6703"></i><b id="sb-line-text" data-src="Everything needed is running" data-k="6704">Everything needed is running</b>
+            <button type="button" class="btn btn-sm sb-fix" id="sb-line-fix" data-open-port="8080" data-open-path="/#start-http_robot_control_ui" disabled="" hidden=""></button>
+          </div>
+          <span class="hdr-sep" aria-hidden="true"></span>
+          
+          <div class="hdr-pop-wrap">
+            <button type="button" class="status-pill hdr-pop-btn sb-btn btn-no-debounce" id="hdr-btn-services" aria-haspopup="true" aria-expanded="false" aria-controls="hdr-pop-services" data-state="ok" data-k="6710">
+              <span class="pill-label">Services</span><b class="sb-num" id="hdr-services-count">6/6</b>
+              <i class="fa-solid fa-triangle-exclamation hdr-services-warn" id="hdr-services-warn" hidden=""></i>
+              <i class="fa-solid fa-chevron-down hdr-caret"></i>
+            </button>
+            <div class="hdr-pop" id="hdr-pop-services" role="dialog" aria-label="Services" hidden="" data-k="6715">
+              <div class="hdr-pop-head"><span>Services</span><button type="button" class="settings-pill" id="svc-open-mon" data-open-port="8083" data-open-path="/#services">All in UX | Monitoring <i class="fa-solid fa-arrow-up-right-from-square"></i></button></div>
+              <div class="status-pill" id="pill-port-8080" data-open-port="8080">
+                <div id="dot-port-8080" class="dot glow-green"></div>
+                <span class="pill-label">UX | Nexus Launcher</span><span class="pill-proto">HTTP</span><span class="pill-val">8080</span>
+              </div>
+              <div class="status-pill" id="pill-touch-ui" data-open-port="8080" data-open-path="/touch">
+                <div id="dot-touch-ui" class="dot glow-green"></div>
+                <span class="pill-label">UX | Compact Interface</span><span class="pill-proto">HTTP</span><span class="pill-val">8080</span>
+              </div>
+              <div class="status-pill" id="pill-port-8081">
+                <div id="dot-port-8081" class="dot glow-green"></div>
+                <span class="pill-label">UX | Control Interface</span><span class="pill-proto">HTTP</span><span class="pill-val">8081</span>
+              </div>
+              <div class="status-pill" id="pill-port-8082" data-open-port="8082">
+                <div id="dot-port-8082" class="dot glow-green"></div>
+                <span class="pill-label">Video Streams</span><span class="pill-proto">HTTP</span><span class="pill-val">8082</span>
+              </div>
+              <div class="status-pill" id="pill-port-8083" data-open-port="8083" data-open-path="/">
+                <div id="dot-port-8083" class="dot glow-green"></div>
+                <span class="pill-label">UX | Monitoring</span><span class="pill-proto">HTTP</span><span class="pill-val">8083</span>
+              </div>
+              <div class="status-pill" id="pill-port-9091">
+                <div id="dot-port-9091" class="dot glow-green"></div>
+                <span class="pill-label">VR Teleop</span><span class="pill-proto">WSS</span><span class="pill-val">9091</span>
+              </div>
+            </div>
+          </div>
+          
+          <button type="button" class="btn btn-sm sb-fix" id="sb-svc-start" hidden=""></button>
+
+          
+          <div class="status-pill hdr-eval" id="pill-eval" hidden=""></div>
+          
+          <div class="hdr-pop-wrap" id="hdr-part-wrap" hidden=""></div>
+        </div>
+        <div class="sb-right">
+          
+          <div class="hdr-pop-wrap">
+            <button type="button" class="status-pill hdr-pop-btn sb-btn btn-no-debounce" id="hdr-btn-conn" data-state="warn" aria-haspopup="true" aria-expanded="false" aria-controls="hdr-pop-conn" data-k="6776">
+              <i class="fa-solid fa-network-wired" aria-hidden="true"></i><span class="pill-label">Connections and devices</span><b class="sb-num" id="sb-conn-note" hidden=""></b>
+              <i class="fa-solid fa-chevron-down hdr-caret"></i>
+            </button>
+            <div class="hdr-pop sb-pop-conn align-right" id="hdr-pop-conn" role="dialog" aria-label="Connections and devices" hidden="" data-k="6781">
+              <section class="sb-conn-grp" aria-labelledby="sb-conn-dev">
+                <h3 class="sb-conn-h" id="sb-conn-dev"><i class="fa-solid fa-gamepad" aria-hidden="true"></i>Input devices</h3>
+              <div class="status-pill" id="quest-pill">
+                <div id="quest-dot" class="dot glow-red"></div>
+                <span class="pill-label">Quest 3</span><span class="pill-proto">WSS</span><span class="pill-val" id="quest-status">Offline</span>
+              </div>
+              <div class="status-pill" id="gamepad-pill">
+                <div id="gp-dot" class="dot glow-green"></div>
+                <span class="pill-label">Gamepad</span><span class="pill-proto">USB</span><span class="pill-val" id="gamepad-status">Online</span>
+              </div>
+              <div class="status-pill" id="eye-pill">
+                <div id="eye-dot" class="dot glow-red"></div>
+                <span class="pill-label">Tobii</span><span class="pill-proto">RTSP</span><span class="pill-val" id="eye-status">Offline</span>
+              </div>
+              <button type="button" class="btn btn-no-debounce" id="btn-open-gaze" data-action="openGazeControl">
+                <i class="fa-solid fa-eye"></i> Open Gaze Control
+              </button>
+              <div class="status-pill" id="leap-pill">
+                <div id="leap-dot" class="dot glow-red"></div>
+                <span class="pill-label">Leap Motion</span><span class="pill-proto">USB</span><span class="pill-val" id="leap-status">Offline</span>
+              </div>
+              <div class="status-pill" id="mouse-pill">
+                <div id="mouse-dot" class="dot glow-green"></div>
+                <span class="pill-label">Mouse</span><span class="pill-proto">HID</span><span class="pill-val" id="mouse-status">Active</span>
+              </div>
+              <div class="status-pill" id="keyboard-pill">
+                <div id="keyboard-dot" class="dot glow-red" data-k="6813"></div>
+                <span class="pill-label">Keyboard</span><span class="pill-proto">HID</span><span class="pill-val" id="keyboard-status" data-k="6816">Not seen</span>
+              </div>
+              </section>
+              <section class="sb-conn-grp" aria-labelledby="sb-conn-env">
+                <h3 class="sb-conn-h" id="sb-conn-env"><i class="fa-solid fa-network-wired" aria-hidden="true"></i>ROS 2 environment</h3>
+              <div class="status-pill">
+                <div class="dot glow-blue"></div>
+                <span class="pill-label">Domain</span><span class="pill-val" id="val-domain-id">0</span>
+              </div>
+              <div class="status-pill">
+                <div class="dot glow-blue"></div>
+                <span class="pill-label">RMW</span><span class="pill-val" id="val-rmw-impl">fastrtps</span>
+              </div>
+              <div class="status-pill" id="pill-localhost-only">
+                <div class="dot glow-orange" id="dot-localhost-only"></div>
+                <span class="pill-label">Localhost</span><span class="pill-val" id="val-localhost-only">On</span>
+              </div>
+              </section>
+              <section class="sb-conn-grp sb-pop-sysload" aria-labelledby="sb-conn-load">
+                <h3 class="sb-conn-h" id="sb-conn-load"><i class="fa-solid fa-microchip" aria-hidden="true"></i>System load of this PC</h3>
+                <div class="sysload-list">
+                  <div class="sysload-row" id="sysload-cpu" data-kind="cpu" data-state="ok">
+                    <span class="sysload-lbl">CPU</span>
+                    <span class="sysload-val" id="sysload-cpu-val" data-k="6838">18%</span>
+                    <svg class="sysload-spark" id="sysload-cpu-spark" viewBox="0 0 120 22" preserveAspectRatio="none" aria-hidden="true" data-k="6839"><path class="sl-area" d="M97.6 17.5 L99.7 17.6 L101.7 17.5 L103.7 17.3 L105.8 17.0 L107.8 16.7 L109.8 16.5 L111.9 16.5 L113.9 16.6 L115.9 16.9 L118.0 17.3 L120.0 17.5 L120 22 L97.6 22 Z"/><path class="sl-line" d="M97.6 17.5 L99.7 17.6 L101.7 17.5 L103.7 17.3 L105.8 17.0 L107.8 16.7 L109.8 16.5 L111.9 16.5 L113.9 16.6 L115.9 16.9 L118.0 17.3 L120.0 17.5"/></svg>
+                  </div>
+                  <div class="sysload-row" id="sysload-gpu" data-kind="gpu" data-state="ok">
+                    <span class="sysload-lbl">GPU</span>
+                    <span class="sysload-val" id="sysload-gpu-val" data-k="6844">31%</span>
+                    <svg class="sysload-spark" id="sysload-gpu-spark" viewBox="0 0 120 22" preserveAspectRatio="none" aria-hidden="true" data-k="6845"><path class="sl-area" d="M97.6 15.0 L99.7 15.1 L101.7 15.1 L103.7 14.8 L105.8 14.5 L107.8 14.2 L109.8 14.0 L111.9 14.0 L113.9 14.2 L115.9 14.5 L118.0 14.8 L120.0 15.0 L120 22 L97.6 22 Z"/><path class="sl-line" d="M97.6 15.0 L99.7 15.1 L101.7 15.1 L103.7 14.8 L105.8 14.5 L107.8 14.2 L109.8 14.0 L111.9 14.0 L113.9 14.2 L115.9 14.5 L118.0 14.8 L120.0 15.0"/></svg>
+                  </div>
+                  <div class="sysload-row" id="sysload-ram" data-kind="ram" data-state="ok">
+                    <span class="sysload-lbl">RAM</span>
+                    <span class="sysload-val" id="sysload-ram-val">38%</span>
+                    <svg class="sysload-spark" id="sysload-ram-spark" viewBox="0 0 120 22" preserveAspectRatio="none" aria-hidden="true" data-k="6851"><path class="sl-area" d="M97.6 13.8 L99.7 13.8 L101.7 13.8 L103.7 13.8 L105.8 13.8 L107.8 13.8 L109.8 13.8 L111.9 13.8 L113.9 13.8 L115.9 13.8 L118.0 13.8 L120.0 13.8 L120 22 L97.6 22 Z"/><path class="sl-line" d="M97.6 13.8 L99.7 13.8 L101.7 13.8 L103.7 13.8 L105.8 13.8 L107.8 13.8 L109.8 13.8 L111.9 13.8 L113.9 13.8 L115.9 13.8 L118.0 13.8 L120.0 13.8"/></svg>
+                  </div>
+                  <div class="sysload-row" id="sysload-vram" data-kind="vram" data-state="ok">
+                    <span class="sysload-lbl">VRAM</span>
+                    <span class="sysload-val" id="sysload-vram-val">42%</span>
+                    <svg class="sysload-spark" id="sysload-vram-spark" viewBox="0 0 120 22" preserveAspectRatio="none" aria-hidden="true" data-k="6857"><path class="sl-area" d="M97.6 13.0 L99.7 13.0 L101.7 13.0 L103.7 13.0 L105.8 13.0 L107.8 13.0 L109.8 13.0 L111.9 13.0 L113.9 13.0 L115.9 13.0 L118.0 13.0 L120.0 13.0 L120 22 L97.6 22 Z"/><path class="sl-line" d="M97.6 13.0 L99.7 13.0 L101.7 13.0 L103.7 13.0 L105.8 13.0 L107.8 13.0 L109.8 13.0 L111.9 13.0 L113.9 13.0 L115.9 13.0 L118.0 13.0 L120.0 13.0"/></svg>
+                  </div>
+                </div>
+                
+                <div class="sysload-kv">
+                  <span><i class="fa-solid fa-temperature-half"></i>CPU <b id="sysload-cpu-temp">47°C</b></span>
+                  <span><i class="fa-solid fa-temperature-half"></i>GPU <b id="sysload-gpu-temp">51°C</b></span>
+                  <span><i class="fa-solid fa-clock"></i>Up <b id="sysload-uptime">2h 2m</b></span>
+                </div>
+              </section>
+            </div>
+          </div>
+          
+          <button type="button" class="status-pill sb-btn sb-console-btn btn-no-debounce" id="btn-console-toggle" data-action="toggleConsoleDrawer" aria-expanded="false" aria-controls="console-drawer" aria-label="Diagnostics" data-k="6870">
+            <i class="fa-solid fa-stethoscope" aria-hidden="true" data-k="6871"></i><span class="pill-label">Diagnostics</span><b class="sb-console-count" id="console-unread" hidden="" data-k="6873">0</b><i class="fa-solid fa-chevron-up sb-console-caret" aria-hidden="true" data-k="6874"></i>
+          </button>
+          <button type="button" class="status-pill sb-collapse-btn btn-no-debounce" id="btn-status-collapse" data-action="toggleStatusBarCollapsed" aria-expanded="true" aria-controls="sb-left" aria-label="Collapse the status bar">
+            <i class="fa-solid fa-chevron-down"></i>
+          </button>
+        </div>
+      </footer>
+    </div>
+
+  </div>
+
+  
+  
+  <div class="cmd-palette" id="cmd-palette" role="dialog" aria-modal="true" aria-label="Command palette" hidden="" data-k="6877"></div>
+
+  <div class="kbd-help" id="kbd-help" role="dialog" aria-modal="true" aria-labelledby="kbd-help-title" hidden="" data-k="6906"></div>
+
+  
+  <div id="ros-offline-overlay" class="ros-offline-overlay is-hidden" role="alertdialog" aria-live="assertive" aria-labelledby="ros-offline-title" style="--ros-hold: 10000ms;" data-k="6943"></div>
+
+  
+  <div class="settings-modal" id="settings-modal" data-page="look" data-dock="center" hidden="" data-preview="" data-k="6984">
+    <div class="settings-modal-backdrop" data-action="closeSettingsModal"></div>
+    <div class="settings-modal-window" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+      <div class="settings-modal-head">
+        <div id="settings-modal-title"><i class="fa-solid fa-gear" aria-hidden="true"></i><span>Settings</span></div>
+        <button type="button" class="settings-modal-dock btn-no-debounce" id="settings-modal-dock" data-action="toggleSettingsDock" aria-label="Dock the settings next to the area bar" aria-pressed="false">
+          <i class="fa-solid fa-table-columns"></i>
+        </button>
+        <button type="button" class="settings-modal-close btn-no-debounce" data-action="closeSettingsModal" aria-label="Close settings">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="settings-modal-main">
+        <nav class="settings-nav" aria-label="Settings pages"><label class="set-search" id="settings-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" id="settings-search-input" placeholder="Search settings" aria-label="Search settings" autocomplete="off" spellcheck="false"></label>
+          
+          
+          <div class="settings-nav-list" role="tablist" aria-label="Settings pages" aria-orientation="vertical">
+            <div class="settings-nav-label">Interface</div>
+            <button type="button" class="settings-nav-item btn-no-debounce active" id="settings-nav-look" role="tab" data-page="look" data-action="showSettingsPage" data-args="[&quot;look&quot;]" aria-label="Appearance" aria-selected="true" aria-controls="tf-tuner-body" tabindex="0">
+              <i class="fa-solid fa-palette" aria-hidden="true"></i><span class="settings-nav-text">Appearance</span><span class="settings-nav-short" aria-hidden="true"></span><span class="settings-nav-dot"></span>
+            </button>
+            <button type="button" class="settings-nav-item btn-no-debounce" id="settings-nav-sound" role="tab" data-page="sound" data-action="showSettingsPage" data-args="[&quot;sound&quot;]" aria-label="Sounds" aria-selected="false" aria-controls="tf-tuner-body" tabindex="-1">
+              <i class="fa-solid fa-volume-high" aria-hidden="true"></i><span class="settings-nav-text">Sounds</span><span class="settings-nav-short" aria-hidden="true"></span><span class="settings-nav-dot"></span>
+            </button>
+            <button type="button" class="settings-nav-item btn-no-debounce" id="settings-nav-layout" role="tab" data-page="layout" data-action="showSettingsPage" data-args="[&quot;layout&quot;]" aria-label="Layout &amp; profiles" aria-selected="false" aria-controls="tf-tuner-body" tabindex="-1">
+              <i class="fa-solid fa-table-columns" aria-hidden="true"></i><span class="settings-nav-text">Layout &amp; profiles</span><span class="settings-nav-short" aria-hidden="true"></span><span class="settings-nav-dot"></span>
+            </button>
+            <div class="settings-nav-label">3D viewport</div>
+            <button type="button" class="settings-nav-item btn-no-debounce" id="settings-nav-gizmo" role="tab" data-page="gizmo" data-action="showSettingsPage" data-args="[&quot;gizmo&quot;]" aria-label="TCP Gizmo" aria-selected="false" aria-controls="tf-tuner-body" tabindex="-1">
+              <i class="fa-solid fa-up-down-left-right" aria-hidden="true"></i><span class="settings-nav-text">TCP Gizmo</span><span class="settings-nav-short" aria-hidden="true"></span><span class="settings-nav-dot"></span>
+            </button>
+            <button type="button" class="settings-nav-item btn-no-debounce" id="settings-nav-axes" role="tab" data-page="axes" data-action="showSettingsPage" data-args="[&quot;axes&quot;]" aria-label="Frame Axes" aria-selected="false" aria-controls="tf-tuner-body" tabindex="-1">
+              <i class="fa-solid fa-diagram-project" aria-hidden="true"></i><span class="settings-nav-text">Frame Axes</span><span class="settings-nav-short" aria-hidden="true"></span><span class="settings-nav-dot"></span>
+            </button>
+            <button type="button" class="settings-nav-item btn-no-debounce" id="settings-nav-vcam" role="tab" data-page="vcam" data-action="showSettingsPage" data-args="[&quot;vcam&quot;]" aria-label="Virtual cameras" aria-selected="false" aria-controls="tf-tuner-body" tabindex="-1">
+              <i class="fa-solid fa-cube" aria-hidden="true"></i><span class="settings-nav-text">Virtual cameras</span><span class="settings-nav-short" aria-hidden="true"></span><span class="settings-nav-dot"></span>
+            </button>
+            <button type="button" class="settings-nav-item btn-no-debounce" id="settings-nav-aids" role="tab" data-page="aids" data-action="showSettingsPage" data-args="[&quot;aids&quot;]" aria-label="Display aids" aria-selected="false" aria-controls="tf-tuner-body" tabindex="-1">
+              <i class="fa-solid fa-sliders" aria-hidden="true"></i><span class="settings-nav-text">Display aids</span><span class="settings-nav-short" aria-hidden="true"></span><span class="settings-nav-dot"></span>
+            </button>
+            <div class="settings-nav-label">Input devices</div>
+            <button type="button" class="settings-nav-item btn-no-debounce" id="settings-nav-mouse" role="tab" data-page="mouse" data-action="showSettingsPage" data-args="[&quot;mouse&quot;]" aria-label="Mouse + keyboard" aria-selected="false" aria-controls="tf-tuner-body" tabindex="-1">
+              <i class="fa-solid fa-computer-mouse" aria-hidden="true"></i><span class="settings-nav-text">Mouse + keyboard</span><span class="settings-nav-short" aria-hidden="true"></span><small class="settings-nav-live" data-live="mouse" data-state=""><span></span></small><span class="settings-nav-dot"></span>
+            </button>
+            <button type="button" class="settings-nav-item btn-no-debounce" id="settings-nav-pad" role="tab" data-page="pad" data-action="showSettingsPage" data-args="[&quot;pad&quot;]" aria-label="Gamepad" aria-selected="false" aria-controls="tf-tuner-body" tabindex="-1">
+              <i class="fa-solid fa-gamepad" aria-hidden="true"></i><span class="settings-nav-text">Gamepad</span><span class="settings-nav-short" aria-hidden="true"></span><small class="settings-nav-live" data-live="pad" data-state=""><span>Not detected</span></small><span class="settings-nav-dot"></span>
+            </button>
+            <button type="button" class="settings-nav-item btn-no-debounce" id="settings-nav-voice" role="tab" data-page="voice" data-action="showSettingsPage" data-args="[&quot;voice&quot;]" aria-label="Voice control" aria-selected="false" aria-controls="tf-tuner-body" tabindex="-1">
+              <i class="fa-solid fa-microphone" aria-hidden="true"></i><span class="settings-nav-text">Voice control</span><span class="settings-nav-short" aria-hidden="true"></span><small class="settings-nav-live" data-live="voice" data-state=""><span>Ready</span></small><span class="settings-nav-dot"></span>
+            </button>
+            <button type="button" class="settings-nav-item btn-no-debounce" id="settings-nav-vla" role="tab" data-page="vla" data-action="showSettingsPage" data-args="[&quot;vla&quot;]" aria-label="Assistant VLA-M" aria-selected="false" aria-controls="tf-tuner-body" tabindex="-1">
+              <i class="fa-solid fa-robot" aria-hidden="true"></i><span class="settings-nav-text">Assistant VLA-M</span><span class="settings-nav-short" aria-hidden="true"></span><small class="settings-nav-live" data-live="vla" data-state="" data-k="7064"><span data-k="7065">Offline</span></small><span class="settings-nav-dot"></span>
+            </button>
+            <button type="button" class="settings-nav-item btn-no-debounce" id="settings-nav-vr" role="tab" data-page="vr" data-action="showSettingsPage" data-args="[&quot;vr&quot;]" aria-label="VR · Meta Quest 3" aria-selected="false" aria-controls="tf-tuner-body" tabindex="-1">
+              <i class="fa-solid fa-vr-cardboard" aria-hidden="true"></i><span class="settings-nav-text">VR · Meta Quest 3</span><span class="settings-nav-short" aria-hidden="true"></span><small class="settings-nav-live" data-live="vr" data-state=""><span>No VR</span></small><span class="settings-nav-dot"></span>
+            </button>
+            <button type="button" class="settings-nav-item btn-no-debounce" id="settings-nav-gest" role="tab" data-page="gest" data-action="showSettingsPage" data-args="[&quot;gest&quot;]" aria-label="Gestures" aria-selected="false" aria-controls="tf-tuner-body" tabindex="-1">
+              <i class="fa-solid fa-hand" aria-hidden="true"></i><span class="settings-nav-text">Gestures</span><span class="settings-nav-short" aria-hidden="true"></span><small class="settings-nav-live" data-live="gest" data-state=""><span>Off</span></small><span class="settings-nav-dot"></span>
+            </button>
+          </div>
+        </nav>
+
+        <div class="settings-modal-content">
+          <div class="settings-page-head">
+            <h2 id="settings-page-title">Appearance</h2>
+            <p id="settings-page-desc">Theme, zoom and area bar of this browser</p>
+          </div>
+
+          <div id="tf-tuner-body" class="tf-tuner-body settings-modal-body" role="tabpanel" aria-labelledby="settings-page-title">
+
+          <div class="set-group" data-group="look">
+            <h3 class="set-group-h"></h3>
+            <section class="set-card is-plain" data-card="look-display">
+              <h3 class="set-card-h"></h3>
+              <div class="set-rows" id="set-rows-look-display">
+              <div class="set-row">
+                <span class="set-l">Theme</span>
+                <div class="set-c">
+                  
+                  <div class="set-seg" role="radiogroup" aria-label="Theme" data-theme-options="" data-option-class="btn-no-debounce" data-option-action="setTheme" data-built="4en"><button type="button" class="btn-no-debounce is-active" role="radio" translate="no" data-ui-theme-opt="dark" data-action="setTheme" data-args="[&quot;dark&quot;]" aria-checked="true"><i class="fa-solid fa-moon" aria-hidden="true"></i><span>Dark</span></button><button type="button" class="btn-no-debounce" role="radio" translate="no" data-ui-theme-opt="light" data-action="setTheme" data-args="[&quot;light&quot;]" aria-checked="false"><i class="fa-solid fa-sun" aria-hidden="true"></i><span>Light</span></button><button type="button" class="btn-no-debounce" role="radio" translate="no" data-ui-theme-opt="jarvis" data-action="setTheme" data-args="[&quot;jarvis&quot;]" aria-checked="false"><i class="fa-solid fa-atom" aria-hidden="true"></i><span>Jarvis</span></button><button type="button" class="btn-no-debounce" role="radio" translate="no" data-ui-theme-opt="nord-blue" data-action="setTheme" data-args="[&quot;nord-blue&quot;]" aria-checked="false"><i class="fa-solid fa-snowflake" aria-hidden="true"></i><span>Nord Blue</span></button></div>
+                </div>
+                <span class="set-d">Colors of every page in this browser</span>
+              </div>
+              <div class="set-row">
+                <span class="set-l">Page zoom</span>
+                <div class="set-c">
+                  <div class="set-seg" role="group" aria-label="Page zoom">
+                    <button type="button" class="btn-no-debounce active" data-action="setUiZoom" data-args="[&quot;auto&quot;]" data-default="" aria-pressed="true">Auto</button>
+                    <button type="button" class="btn-no-debounce" data-action="setUiZoom" data-args="[&quot;1&quot;]" aria-pressed="false">100 %</button>
+                    <button type="button" class="btn-no-debounce" data-action="setUiZoom" data-args="[&quot;1.25&quot;]" aria-pressed="false">125 %</button>
+                    <button type="button" class="btn-no-debounce" data-action="setUiZoom" data-args="[&quot;1.5&quot;]" aria-pressed="false">150 %</button>
+                  </div>
+                </div><button type="button" class="set-undo btn-no-debounce" aria-label="Reset Page zoom to the default"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+                <span class="set-d">Auto: 100 % on the PC, 150 % in the Quest browser</span>
+              </div>
+              <div class="set-row" data-k="7122">
+                <span class="set-l">Language</span>
+                <div class="set-c">
+                  <div class="set-seg" role="group" aria-label="Language">
+                    <button type="button" class="btn-no-debounce" data-in-lang="auto" data-default="" aria-pressed="false">Auto</button>
+                    <button type="button" class="btn-no-debounce active" data-in-lang="en" aria-pressed="true">English</button>
+                    <button type="button" class="btn-no-debounce" data-in-lang="de" aria-pressed="false">Deutsch</button>
+                  </div>
+                </div><button type="button" class="set-undo btn-no-debounce" aria-label="Reset Language to the default"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+                <span class="set-d">Auto follows the language of the browser</span>
+              </div>
+              <div class="set-row">
+                <span class="set-l">Motion</span>
+                <div class="set-c">
+                  <div class="set-seg" role="group" aria-label="Motion">
+                    <button type="button" class="btn-no-debounce active" data-in-pref="ui_motion" data-in-val="auto" data-default="" aria-pressed="true">Auto</button>
+                    <button type="button" class="btn-no-debounce" data-in-pref="ui_motion" data-in-val="on" aria-pressed="false">Reduced</button>
+                  </div>
+                </div><button type="button" class="set-undo btn-no-debounce" aria-label="Reset Motion to the default"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+                <span class="set-d">Reduced: almost no transitions or animations</span>
+              </div>
+              </div>
+            </section>
+            <section class="set-card is-plain" data-card="look-bar">
+              <h3 class="set-card-h"></h3>
+              <div class="set-rows" id="set-rows-look-bar">
+              <div class="set-row">
+                <span class="set-l">Area bar</span>
+                <div class="set-c">
+                  <div class="set-seg" role="group" aria-label="Area bar">
+                    <button type="button" class="btn-no-debounce active" data-action="setAreaRailPinned" data-args="[false]" data-rail-pin="0" data-default="" aria-pressed="true">Auto-hide</button>
+                    <button type="button" class="btn-no-debounce" data-action="setAreaRailPinned" data-args="[true]" data-rail-pin="1" aria-pressed="false">Pinned open</button>
+                  </div>
+                </div><button type="button" class="set-undo btn-no-debounce" aria-label="Reset Area bar to the default"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+                <span class="set-d">Auto-hide: opens while the mouse is over it</span>
+              </div>
+              <div class="set-row">
+                <span class="set-l">Area bar order</span>
+                <div class="set-c"><div class="set-btns"><button type="button" class="set-btn btn-no-debounce" data-action="resetAreaRailOrder">Reset order</button></div></div>
+                <span class="set-d">Puts all groups back in their original order</span>
+              </div>
+              <div class="set-row">
+                <span class="set-l">Viewport panels</span>
+                <div class="set-c"><div class="set-btns"><button type="button" class="set-btn btn-no-debounce" data-action="resetHudLayout">Reset positions</button></div></div>
+                <span class="set-d">Moves every panel back to its place in the 3D view</span>
+              </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="set-group" data-group="sound" hidden=""></div>
+
+          
+          <button type="button" id="btn-sound-save" class="saved" data-action="saveSoundFiles" hidden=""></button>
+          <div class="set-group" data-group="layout" hidden=""></div>
+
+          <div class="set-group" data-group="gizmo" hidden=""></div>
+
+          
+          <button type="button" id="btn-gizmo-save" class="saved" data-action="saveSettingsGroup" data-args="[&quot;gizmo&quot;]" hidden=""></button>
+          <div class="set-group" data-group="axes" hidden=""></div>
+
+          
+          <button type="button" id="btn-axes-save" class="saved" data-action="saveSettingsGroup" data-args="[&quot;axes&quot;]" hidden=""></button>
+          
+          <div class="set-group" id="vcam-settings" data-group="vcam" hidden=""></div>
+
+          
+          <div class="set-group" id="aids-settings" data-group="aids" hidden=""></div>
+
+          <div class="set-group" id="set-grp-mouse" data-group="mouse" hidden=""></div>
+
+          <div class="set-group" id="set-grp-pad" data-group="pad" hidden=""></div>
+
+          <div class="set-group" id="set-grp-voice" data-group="voice" hidden=""></div>
+
+          <div class="set-group" id="set-grp-vla" data-group="vla" hidden=""></div>
+
+          <div class="set-group" id="set-grp-vr" data-group="vr" hidden=""></div>
+
+          <div class="set-group" id="set-grp-gest" data-group="gest" hidden=""></div>
+
+          <p class="set-empty" id="settings-search-empty" role="status" hidden=""></p>
+          </div>
+        </div>
+
+        
+        <aside class="settings-preview" id="settings-preview" aria-label="Preview">
+          <h3>Now</h3>
+          <div class="sp-pic" id="set-prev-now" aria-hidden="true" data-audit-ignore="" data-k="9258"></div>
+          <h3 id="set-prev-with-h" aria-live="polite">With your choice</h3>
+          <div class="sp-pic" id="set-prev-with" aria-hidden="true" data-audit-ignore="" data-k="9260"></div>
+          <p class="sp-hint" id="set-prev-hint">Point at an option: it shows here first. Only a click applies it.</p>
+        </aside>
+      </div>
+
+      <div class="settings-modal-foot">
+        <span class="set-scope" id="settings-page-scope"><i class="fa-solid fa-display" aria-hidden="true"></i><span id="settings-page-scope-text">This browser, applied at once</span></span>
+        <div class="settings-unsaved" id="settings-unsaved" role="status" hidden=""></div>
+        <button type="button" class="set-btn btn-no-debounce" id="settings-page-reset" data-action="resetSettingsPage">Reset page</button>
+        <button type="button" class="set-btn is-primary settings-done btn-no-debounce" data-action="closeSettingsModal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="settings-modal vla-modal" id="vla-modal" data-dock="side" data-state="idle" hidden="" data-view="chat" data-k="9272"></div>
+
+  
+  
+  
+  
+  
+  
+
+
+</body>
+<script type="module" src="nachbau.js"></script></html>

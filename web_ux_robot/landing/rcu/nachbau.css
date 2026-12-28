@@ -1,0 +1,12 @@
+/* Nachbau der Oberfläche: Die 3D-Ansicht ist ein Loch, dahinter läuft die Szene der Seite */
+html, body { background: transparent !important; overflow: hidden !important; }
+html { width: 1920px; height: 1080px; }
+.grund { position: fixed; inset: 0; z-index: -2; overflow: hidden; background: var(--bg); }
+body .bg-shape { display: none; }
+html[data-theme] body #digital-twin-container { background: transparent !important; opacity: var(--ueber, 1); }
+/* Die Tafel um die 3D-Ansicht behält ihre Farbe, nur nicht im Loch */
+#panel-3d-centerpiece { background: none !important; backdrop-filter: none !important; isolation: isolate; }
+#panel-3d-centerpiece::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10, 16, 30, .82), rgba(6, 11, 22, .78)); clip-path: var(--loch-tafel); pointer-events: none; }
+html[data-theme="light"] #panel-3d-centerpiece::before { background: var(--tafel-hell, transparent); }
+/* Der Punkt an der Kamera schwebte sonst an der Wand: Das Labor der Seite hat dort keine Kamera */
+.twin-tilt-layer { display: none !important; }
