@@ -115,7 +115,7 @@
     z-index: 1;
     top: calc(100cqh - var(--fb) * 912 / 2880 * (1 - var(--fy)));
     left: calc(50cqw + var(--fb) * (var(--fx) - .5));
-    translate: 0 -50%;
+    translate: var(--druck, 0) -50%; /* --druck: so weit hat der Greifer sie gerade eingedrückt (js/ladefilm.js) */
   }
 }
 /* wenig Breite: kleinere Taste, sonst reicht sie bis an den Rand */
@@ -148,6 +148,9 @@
 .laden-bahn.zeigt .laden-start::after {
   animation: laden-ruf 1.6s var(--aus) 2;
 }
+.laden-bahn .laden-start.getippt::after {
+  animation: laden-ruf .7s var(--aus);
+}
 @keyframes laden-ruf {
   from {
     opacity: .9;
@@ -157,7 +160,7 @@
     transform: scale(1.14, 1.42);
   }
 }
-/* ---------- Roboterarm: zwei Filme übereinander, die Taste rechnet mit ihrem Ausschnitt ---------- */
+/* ---------- Roboterarm: drei Filme übereinander, die Taste rechnet mit ihrem Ausschnitt ---------- */
 .laden-bahn {
   --fb: min(100cqw * 1.28, 100cqh * 2880 / 912); /* Breite des Films: so hoch wie der Bereich, seine leeren Seiten dürfen überstehen; schmal so, dass die Taste noch passt */
   display: grid;

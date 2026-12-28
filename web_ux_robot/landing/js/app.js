@@ -695,7 +695,9 @@ async function start() {
     knopf.focus({ preventScroll: true }); // Eingabetaste startet
   };
   knopf.addEventListener('click', () => {
-    if (ton.wecke()) ton.spiel('klick', { laut: 0.8 });
+    const klingt = ton.wecke(), klick = () => klingt && ton.spiel('klick', { laut: 0.8 }), weg = ladefilm.druecke(knopf, klick);
+    if (weg) return weg.then(A.starte);
+    if (!knopf.classList.contains('getippt')) klick();
     A.starte();
   });
   setTimeout(startklar, Math.max(0, LADEZEIT - performance.now()));
