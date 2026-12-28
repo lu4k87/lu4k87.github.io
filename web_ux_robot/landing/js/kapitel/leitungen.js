@@ -67,7 +67,7 @@ export function leitungen(A) {
       g.visible = false;
     },
     /** Schild „UX Robot Software“: am Sockel auf der Seite der Kamera, bei Gerät nr auf dessen Lichtbahn */
-    schild(k, nr) {
+    schild(k, nr, fest) {
       A.schilder.neu({
         kap: k,
         text: ['<b>UX Robot Software</b>'],
@@ -76,6 +76,7 @@ export function leitungen(A) {
         rang: 4,
         seite: (nr != null && SCHILD[k.id]?.[1]) || 'u',
         ort: () => {
+          if (fest) return fest(v);
           if (nr != null) {
             A.B.plaetze[nr].getWorldPosition(v);
             const [r = 0.47, , neben = 0] = SCHILD[k.id] || [], w = Math.atan2(v.y, v.x) + neben;
@@ -88,17 +89,18 @@ export function leitungen(A) {
     }
   });
 }
-/** Kapitel anschließen; nr = Platz der Komponente (0 … 10), ohne = Übersicht: Dort leuchtet die Bahn des Geräts, das gerade dran ist */
+/** Kapitel anschließen; nr = Platz der Komponente (0 … 10), ohne = Übersicht: Dort leuchtet die Bahn des Geräts, das gerade dran ist.
+ *  Wechselt im Kapitel, wer steuert (Remote Control), liefert es dran() = Plätze, die gerade steuern, und softwareOrt() = fester Ort für das Schild */
 export const angeschlossen = (kapitel, nr) => ({
   ...kapitel,
   async bau(A, k) {
     const f = await kapitel.bau(A, k), L = leitungen(A), { bild, aus } = f, links = nr == null ? [...document.querySelectorAll('#uebersicht .wahl a')] : null;
-    L.schild(k, nr);
+    L.schild(k, nr, f.softwareOrt);
     f.bild = (x) => {
       bild.call(f, x);
       if (!x.aktiv) return;
       const i = links ? links.findIndex((a) => a.matches('.stark, .an')) : nr;
-      L.bild(x.dt, x.e > 0.35 ? 1 : 0, i < 0 ? [] : [i]);
+      L.bild(x.dt, x.e > 0.35 ? 1 : 0, f.dran ? f.dran() : i < 0 ? [] : [i]);
     };
     f.aus = (n) => {
       aus?.call(f, n);

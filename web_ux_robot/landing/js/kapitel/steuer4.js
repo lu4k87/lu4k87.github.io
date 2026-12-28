@@ -4,7 +4,7 @@ import { Auftritt } from '../auftritt.js';
 import { Ablauf } from '../ablauf.js';
 import { LAPTOP } from '../modell.js';
 import { Schirm, zahlenfeld } from '../schirm.js';
-import { Faden, kreis } from '../faden.js';
+import { Faden } from '../faden.js';
 import { rund, walze } from '../teile.js';
 import { farbe } from '../buehne.js';
 import { geistStoff } from './grund.js';
@@ -216,11 +216,15 @@ const RJ = {
   'z+': [1358, 398.3, 46, 44],
   'z-': [1358, 524.3, 46, 44]
 };
+/** Schulter des Roboters: Dort steht der Arm in jeder Haltung, die Linie endet sichtbar an ihm */
+const SCHULTER = new V(0, 0, 0.24);
+/** Linie vom offenen Schloss zum Roboter: Breite in Bildpunkten (hell: Zugabe auf hellem Grund), Deckung, Auslauf an beiden Enden in m */
+const LINIE = { breite: 2.4, hell: 1.6, deckung: 0.66, weich: 0.20, schein: 30, glut: 0.26, glutHell: 0.36 };
 export const remote = {
   schmal: 1.1,
   kamera: [
     { c: [1.44, -0.50, 0.42], t: [0.752, -0.515, 0.12], f: 27, b: 0.006, fo: 0.72 },
-    /* ab der Mitte beide Rechner im Bild: das Schloss wandert sichtbar zwischen ihnen */
+    /* ab der Mitte beide Rechner im Bild: Dort sind beide Schlösser zu sehen */
     { c: [1.74, -0.42, 0.56], t: [0.66, -0.27, 0.215], f: 37, b: 0.002, fo: 1.10 },
     { c: [1.78, -0.32, 0.56], t: [0.64, -0.26, 0.215], f: 35.5, b: 0.002, fo: 1.15 }
   ],
@@ -256,31 +260,24 @@ export const remote = {
     mo.add(sw.m);
     P.spanne();
     PW.spanne();
-    const Sl = schloss();
-    Sl.scale.setScalar(1.25);
-    S.add(Sl);
-    const lin = [
-      new Faden(48, { farbe: ak, breite: 2.6, schweif: 0.08, grundk: 0.5 }),
-      new Faden(48, { farbe: ak, breite: 2.6, schweif: 0.08, grundk: 0.5 })
-    ];
-    S.add(...lin);
-    /* auf hellem Grund trägt Licht allein nicht: Dort sind die Linien breiter und ihr Grund kräftiger (ring.js ruft das je Bild) */
-    (A.immer ||= []).push(() => {
-      for (const l of lin) if (l.visible) {
-        l.U.uBreite.value = 2.6 + 2.2 * A.hell;
-        l.U.uGrundk.value = 0.5 + 0.45 * A.hell;
-      }
-    });
+    /* Über jedem Platz ein Schloss: offen = steuert, zu = sieht zu. Eine Linie führt vom offenen Schloss zum Roboter (User 2026-12-28, Vorschau Steuer:A:
+       weich auslaufend, leicht durchsichtig, dezenter Schein) */
+    const recht = new THREE.Group(), sL = schloss(), sW = schloss(),
+      linie = new Faden(48, { farbe: ak.clone(), schweif: 0.16, weich: LINIE.weich }),
+      schein = new Faden(48, { farbe: linie.U.uF.value, breite: LINIE.schein, weich: LINIE.weich * 1.3, schein: true, ordnung: 5 });
+    recht.add(sL, sW, linie, schein);
+    recht.visible = false;
+    S.add(recht);
     const z = mauszeiger();
     z.scale.setScalar(0.010);
     L.m.teile.glas.add(z);
     const pL = new V(),
       pW = new V(),
-      pA = new V(0.02, 0, 0.36),
       h = new V(),
       zp = new V(0, -0.0036, 0.10),
       hm = new V();
-    let ph = 'a', pt = 0, tok = 0, riss = 0, halt = 0, eigen = false; /* eigen: Der Besucher hat die Übergabe erlaubt */
+    let ph = 'a', pt = 0, wer = 0, lage = 0, seit = 9, riss = 0, von = 0, blende = 1, bahn = [], halt = 0, eigen = false; /* eigen: Der Besucher hat die Übergabe erlaubt */
+    /* wer: 0 = Arbeitsplatz steuert, 1 = Laptop · seit: Sekunden seit dem letzten Wechsel, erst geht das alte Schild, dann kommt das neue · von: Platz, an dem die Linie gerade beginnt */
     const sagt = A.schilder.neu({
       kap: k,
       text: ['Halt nach 0,4&nbsp;s', 'Stopped after 0.4&nbsp;s'],
@@ -289,31 +286,6 @@ export const remote = {
       ort: () => h.copy(A.arm.spitze).setZ(A.arm.spitze.z + 0.05),
       da: () => halt
     }),
-      n1 = A.schilder.neu({
-        kap: k,
-        text: ['Laptop<span class="nam"> im Heimnetz</span>', 'Laptop<span class="nam"> on the home network</span>'],
-        still: true,
-        seite: 'o',
-        ort: () => L.m.teile.glas.localToWorld(h.set(-0.105, 0, 0.212)),
-        da: () => stufe(k.u, 0.1, 0.4)
-      }),
-      n2 = A.schilder.neu({
-        kap: k,
-        text: ['Arbeitsplatz', 'Workstation'],
-        still: true,
-        seite: 'o',
-        ort: () => mo.localToWorld(h.set(-0.20, 0, 0.518)),
-        da: () => stufe(k.u, 0.1, 0.4)
-      }),
-      n3 = A.schilder.neu({
-        kap: k,
-        text: ['Nur einer steuert', 'Only one controls'],
-        still: true,
-        art: 'weit',
-        seite: 'r',
-        ort: () => h.setFromMatrixColumn(A.B.K.matrixWorld, 0).multiplyScalar(0.018).add(Sl.position),
-        da: () => stufe(k.u, 0.2, 0.5)
-      }),
       n4 = A.schilder.neu({
         kap: k,
         text: ['Erlauben oder ablehnen?', 'Allow or deny?'],
@@ -323,10 +295,24 @@ export const remote = {
         da: () => (ph === 'b' ? stufe(pt, 0.5, 0.8) : 0)
       });
     void sagt;
-    void n1;
-    void n2;
-    void n3;
     void n4;
+    const amLaptop = () => L.m.teile.glas.localToWorld(h.set(-0.105, 0, 0.212)), amPlatz = () => mo.localToWorld(h.set(-0.20, 0, 0.518));
+    for (const [text, art, ort, gilt] of [
+      [['Laptop steuert', 'Laptop controls'], 'stark', amLaptop, () => wer && !riss],
+      [['Laptop sieht zu', 'Laptop watches'], '', amLaptop, () => !wer && !riss],
+      [['Laptop getrennt', 'Laptop disconnected'], '', amLaptop, () => riss],
+      [['Arbeitsplatz steuert', 'Workstation controls'], 'stark', amPlatz, () => !wer && !riss],
+      [['Arbeitsplatz sieht zu', 'Workstation watches'], '', amPlatz, () => wer || riss]
+    ]) A.schilder.neu({ kap: k, text, still: true, art, seite: 'o', ort, da: () => (gilt() && seit > 0.2 ? stufe(k.u, 0.1, 0.4) : 0) });
+    const satz = A.schilder.neu({
+      kap: k,
+      text: ['Nur einer steuert', 'Only one controls'],
+      still: true,
+      art: 'weit',
+      seite: 'o',
+      ort: () => h.copy(bahn[von ? 20 : 12] || SCHULTER),
+      da: () => stufe(k.u, 0.2, 0.5)
+    });
     const kn = {};
     k.el.querySelectorAll('[data-tu]').forEach((b) => {
       kn[b.dataset.tu] = b;
@@ -365,13 +351,17 @@ export const remote = {
         B.an();
         s.setze('a', true);
         geh('a');
-        tok = 0;
-        riss = 0;
+        wer = lage = von = riss = 0;
+        seit = 9;
+        blende = 1;
       },
       aus: () => {
         F.faktor = 1;
       },
       tu,
+      recht: { laptop: sL, platz: sW, linie, schein }, // für tools/test_project_docs.py
+      dran: () => (riss ? [] : [wer ? 10 : 0]),
+      softwareOrt: (v) => v.set(0.50, -0.17, 0.004), // frei zwischen beiden Plätzen
       mit: () => eigen,
       bild({ e, aktiv, dt, t }) {
         P.zeige(stufe(e, 0.1, 0.7));
@@ -379,10 +369,7 @@ export const remote = {
         if (aktiv || e > 0.02) A.klein[0].soll = e > 0.02 ? 0 : 1;
         if (!P.g.visible) {
           A.klein[0].soll = 1;
-          Sl.visible = false;
-          lin.forEach((f) => {
-            f.visible = false;
-          });
+          recht.visible = false;
           return;
         }
         L.auf(stufe(e, 0.25, 0.85));
@@ -410,28 +397,44 @@ export const remote = {
           if (ph === 'a' && F.teil && !F.plan) { /* Teil bleibt gehalten */ }
           B.schritt(dt, null);
         }
-        tok = nach(tok, ph === 'c' || (ph === 'r' && pt < 1.4) ? 1 : 0, 5, dt);
+        const nun = riss ? 2 : +(ph === 'c');
+        seit = RUHIG ? 9 : nun !== lage ? 0 : seit + (dt || 0);
+        lage = nun;
+        wer = +(nun > 0);
+        recht.visible = da > 0.02;
         L.m.teile.glas.updateWorldMatrix(true, true);
-        L.m.teile.glas.localToWorld(pL.set(0, 0, 0.205));
         mo.updateWorldMatrix(true, true);
         mo.localToWorld(pW.set(0, 0, 0.51));
-        const Q1 = bogen(pL, pW, 0.10, 48), Q2 = bogen(tok > 0.5 ? pL : pW, pA, 0.10, 48);
-        lin[0].setze(Q1);
-        lin[1].setze(Q2);
-        lin[0].visible = lin[1].visible = da > 0.01;
-        const ris = riss ? 0.12 + 0.12 * (Math.sin(t * 60) > 0.4 ? 1 : 0) * (pt < 0.5 ? 1 : 0) : 1;
-        lin[0].U.uK.value = da * (ph === 'a' ? 0.4 : 0.9);
-        lin[1].U.uK.value = da * ris;
-        lin[0].U.uKopf.value = ph === 'b' ? (pt * 0.9 % 1.2) * lin[0].laenge : -1;
-        lin[1].U.uKopf.value = F.v > 0.006 ? (t * 1.1 % 1.2) * lin[1].laenge : -1;
-        lin[1].U.uF.value = farbe(riss ? 'rot' : 'akzent');
-        const j = tok * 47, i = Math.min(46, Math.floor(47 - j));
-        Sl.visible = da > 0.02;
-        h.lerpVectors(Q1[i], Q1[i + 1], klemm(47 - j - i));
-        Sl.position.copy(h);
-        Sl.position.z += 0.028 * (1 - 0.0) + (RUHIG ? 0 : Math.sin(t * 1.6) * 0.003);
-        Sl.rotation.z = A.regie.pose.w + Math.PI / 2 + Math.sin(t * 0.8) * 0.25;
-        Sl.scale.setScalar(1.25 * da);
+        L.m.teile.glas.localToWorld(sL.position.set(0.045, 0, 0.232));
+        mo.localToWorld(sW.position.set(0.07, 0, 0.545));
+        [sL, sW].forEach((q, i) => {
+          if (!A.regie.quer) q.position.z += 0.085; // schmales Fenster: Die Schilder sind im Verhältnis größer, das Schloss steht darüber
+          if (!RUHIG) q.position.z += Math.sin(t * 1.5 + i * 2) * 0.0015;
+          /* Anfrage: Das Schloss am Laptop rüttelt */
+          q.rotation.z = A.regie.pose.w + Math.PI / 2 + (ph === 'b' && !i && !RUHIG ? Math.sin(pt * 22) * 0.16 * Math.max(0, Math.sin(pt * 3)) : 0);
+          q.scale.setScalar((i ? 1.02 : 1.2) * da);
+          q.auf(+(i ? !wer : wer && !riss), dt || 1);
+        });
+        /* Übergabe: Die Linie blendet am alten Platz aus und am neuen ein */
+        if (von !== wer && !riss) {
+          blende = RUHIG || !dt ? 0 : Math.max(0, blende - dt * 3.5);
+          if (!blende) von = wer;
+        }
+        if (von === wer && !riss) blende = RUHIG || !dt ? 1 : Math.min(1, blende + dt * 1.6);
+        if (riss && pt > 1.4) von = blende = 0; // ausgelaufen; am Arbeitsplatz blendet sie wieder ein, sobald er übernimmt
+        bahn = bogen(pL.copy((von ? sL : sW).position).setZ((von ? sL : sW).position.z + 0.03), SCHULTER, 0.10, 48);
+        satz.seite = von ? 'o' : 'r'; // vom Arbeitsplatz läuft die Linie steil vor den Arm: Der Satz steht daneben
+        linie.setze(bahn);
+        schein.setze(bahn);
+        const st = da * sanft(blende) * (riss ? klemm(1.4 - pt) : 1);
+        linie.U.uF.value.copy(farbe(riss ? 'rot' : 'akzent'));
+        linie.U.uStrich.value = riss ? 0.03 : 0;
+        const fein = klemm(innerWidth / 1400, 0.5, 1);
+        linie.U.uBreite.value = (LINIE.breite + LINIE.hell * A.hell) * fein;
+        schein.U.uBreite.value = LINIE.schein * fein;
+        linie.U.uK.value = LINIE.deckung * st;
+        schein.U.uK.value = misch(LINIE.glut, LINIE.glutHell, A.hell) * st;
+        linie.U.uKopf.value = F.v > 0.006 && !RUHIG ? (t * 0.7 % 1.4) * linie.laenge : -1;
         const a = B.achse(0.10);
         let b = 0.24, w = null;
         if (ph === 'c') for (const n in RJ) {

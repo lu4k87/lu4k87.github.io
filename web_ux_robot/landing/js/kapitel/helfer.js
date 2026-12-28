@@ -4,6 +4,7 @@ import { ladeHand } from '../hand.js';
 import { Faden, kreis } from '../faden.js';
 import { farbe, uni } from '../buehne.js';
 import { klemm, nach, stufe, T, beiSprache, sprachlich } from '../hilfe.js';
+import { rund } from '../teile.js';
 import { ton } from '../ton.js';
 export const V = THREE.Vector3;
 const C43 = Math.cos(43 * Math.PI / 180), S43 = Math.sin(43 * Math.PI / 180);
@@ -488,63 +489,39 @@ export class Zielkreuz {
     });
   }
 }
-/** Vorhängeschloss: das Zeichen für das Steuerungsrecht (Control-Lock) */
+/** Vorhängeschloss: das Zeichen für das Steuerungsrecht (Control-Lock). Vorderseite −y; auf(soll, dt): 1 = offen und grün, 0 = zu und grau */
 export function schloss() {
-  const g = new THREE.Group(),
-    f = farbe('akzent'),
-    m = new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.6, metalness: 0.2, emissiveIntensity: 0.55 });
-  m.color = f;
-  m.emissive = f;
-  const s = new THREE.Shape(), b = 0.0125, h = 0.010, r = 0.0035;
-  s.moveTo(-b + r, -h);
-  s.lineTo(b - r, -h);
-  s.quadraticCurveTo(b, -h, b, -h + r);
-  s.lineTo(b, h - r);
-  s.quadraticCurveTo(b, h, b - r, h);
-  s.lineTo(-b + r, h);
-  s.quadraticCurveTo(-b, h, -b, h - r);
-  s.lineTo(-b, -h + r);
-  s.quadraticCurveTo(-b, -h, -b + r, -h);
-  const k = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(
-      s,
-      {
-        depth: 0.007,
-        bevelEnabled: true,
-        bevelThickness: 0.0012,
-        bevelSize: 0.0012,
-        bevelSegments: 4,
-        curveSegments: 8
-      }
-    ),
-    m
-  );
-  k.geometry.translate(0, 0, -0.0035);
-  k.rotation.x = Math.PI / 2;
-  const c = new THREE.CatmullRomCurve3(
-    [
-      [-0.008, 0.008],
-      [-0.008, 0.016],
-      [-0.0055, 0.0215],
-      [0, 0.0235],
-      [0.0055, 0.0215],
-      [0.008, 0.016],
-      [0.008, 0.008]
-    ].map(
-      ([x, z]) => new V(x, 0, z)
-    )
-  ),
-    q = new THREE.Mesh(
-      new THREE.TubeGeometry(c, 40, 0.0019, 12),
-      new THREE.MeshPhysicalMaterial({ color: '#e8eeee', metalness: 1, roughness: 0.22 })
-    ),
-    l = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0026, 0.0026, 0.012, 20),
-      new THREE.MeshBasicMaterial({ color: '#04211c' })
-    );
-  g.add(k, q, l);
+  const g = new THREE.Group(), ak = farbe('akzent'), grau = new THREE.Color('#79858a'), R = 0.0135, H = 0.036,
+    lack = new THREE.MeshPhysicalMaterial({ roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.2, metalness: 0.25 }),
+    stahl = new THREE.MeshPhysicalMaterial({ color: '#dfe6e8', metalness: 1, roughness: 0.24 }),
+    dunkel = new THREE.MeshStandardMaterial({ color: '#0c1012', roughness: 0.6 }),
+    leib = new THREE.Mesh(rund(0.046, 0.017, H, 0.0055, 5), lack),
+    loch = new THREE.Mesh(new THREE.CylinderGeometry(0.0046, 0.0046, 0.0012, 32), dunkel),
+    schlitz = new THREE.Mesh(new THREE.BoxGeometry(0.0034, 0.0012, 0.011), dunkel),
+    buegel = new THREE.Group();
+  /* linker Schenkel kurz, rechter lang: Angehoben steht nur der rechte noch im Schloss, um ihn schwenkt der Bügel auf */
+  const weg = [[-R, -0.003], [-R, 0.004], [-R, 0.010]];
+  for (let i = 1; i < 12; i++) weg.push([-Math.cos(Math.PI * i / 12) * R, 0.010 + Math.sin(Math.PI * i / 12) * R]);
+  weg.push([R, 0.010], [R, -0.004], [R, -0.022]);
+  const linie = new THREE.CatmullRomCurve3(weg.map(([x, z]) => new V(x - R, 0, H + z)), false, 'centripetal');
+  buegel.add(new THREE.Mesh(new THREE.TubeGeometry(linie, 90, 0.0032, 16), stahl));
+  buegel.position.x = R;
+  loch.position.set(0, -0.0087, 0.021);
+  schlitz.position.set(0, -0.0087, 0.0155);
+  g.add(leib, buegel, loch, schlitz);
   g.traverse((o) => {
     o.userData.ohneBau = true;
+    o.castShadow = !!o.isMesh;
   });
+  lack.emissive = ak;
+  g.offen = 0;
+  g.auf = (soll, dt) => {
+    const k = g.offen = nach(g.offen, soll, 7, dt);
+    buegel.position.z = k * 0.0125;
+    buegel.rotation.z = -k * 0.62;
+    lack.color.copy(grau).lerp(ak, k);
+    lack.emissiveIntensity = 0.42 * k;
+  };
+  g.auf(0, 1);
   return g;
 }
