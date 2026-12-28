@@ -209,7 +209,7 @@ const RES = 2;
 const NEAR_M = 0.85;        // bis hier Mindestgröße, danach wächst das Etikett mit dem Abstand
 const GROW_MAX = 3.2;
 /** Wert, Einheit, Wort darunter */
-const F_WERT = `600 34px ${FONT}`, F_EINHEIT = `500 21px ${FONT}`, F_WORT = `500 18px ${FONT}`;
+const F_WERT = `500 24px ${FONT}`, F_EINHEIT = `400 15px ${FONT}`, F_WORT = `400 14px ${FONT}`;
 const labels = [];
 const mctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
 
@@ -220,22 +220,30 @@ function tw(font, text) {
 /** Warnung: Schrift mit fester dunkler Kontur, vor jedem Hintergrund zu sehen */
 function txt(c, text, x, y, font, color) {
   c.font = font; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-  c.lineJoin = 'round'; c.lineWidth = Math.max(4, parseInt(font.split(' ')[1], 10) * 0.2);
+  c.lineJoin = 'round'; c.lineWidth = Math.max(3, parseInt(font.split(' ')[1], 10) * 0.2);
   c.strokeStyle = 'rgba(6,11,24,0.94)'; c.strokeText(text, x, y);
   c.fillStyle = color; c.fillText(text, x, y);
 }
 let hellesBild = false;
+const WEIT = 4000; // so weit links liegt die Schrift, die nur ihren Schein ins Bild wirft
 const TXT_HELL = { n: '#0f1b24', info: '#0369a1', ok: '#047857', warn: '#92400e', err: '#b91c1c' }, tinte = (ton = 'n') => (hellesBild ? TXT_HELL : TXT)[ton];
-/** Anzeige ohne Kasten: Nur ein weicher Schein trennt die Schrift vom Bild, dunkel auf hell oder umgekehrt */
-function sanft(c, text, x, y, font, ton, seite = 'left') {
-  c.font = font; c.textAlign = seite; c.textBaseline = 'alphabetic';
-  c.fillStyle = tinte(ton);
+/** Dunkle Schrift auf hellem Bild wirkt dünner und verliert ihre Querstriche: dort zwei Stufen kräftiger */
+const kraeftig = (font) => font.replace(/^\d+/, (w) => +w + 200), schrift = (font) => (hellesBild ? kraeftig(font) : font);
+/** Anzeige ohne Kasten: Nur ein weicher Schein trennt die Schrift vom Bild, dunkel auf hell oder umgekehrt. zeilen = [Text, x, y, Schrift, Ton]; erst alle Scheine, dann alle Texte, sonst überstrahlt eine Zeile die andere */
+function sanft(c, zeilen, seite = 'left') {
+  c.textAlign = seite; c.textBaseline = 'alphabetic';
+  const male = (dx) => {
+    for (const [text, x, y, font, ton] of zeilen) {
+      c.font = schrift(font); c.fillStyle = tinte(ton);
+      c.fillText(text, x - dx, y);
+    }
+  };
   c.save();
-  c.shadowColor = hellesBild ? 'rgba(236,242,242,0.95)' : 'rgba(4,12,16,0.9)'; c.shadowBlur = 14 * RES;
-  for (let i = 0; i < 4; i++) c.fillText(text, x, y);
+  c.shadowColor = hellesBild ? 'rgba(236,242,242,0.85)' : 'rgba(4,12,16,0.9)'; c.shadowBlur = 9 * RES;
+  c.shadowOffsetX = WEIT * RES;
+  for (let i = 0; i < 3; i++) male(WEIT); // nur der Schein: Mehrfach gezeichnet würden die Buchstaben selbst fetter
   c.restore();
-  c.fillText(text, x, y); // ohne Schein: Er hellt sonst die Ränder dünner Buchstaben auf
-  c.fillText(text, x, y);
+  male(0);
 }
 
 // measure() -> [Breite, Hoehe] in px; draw(ctx, w, h, data, label)
@@ -280,34 +288,34 @@ const widest = (samples, fn) => samples.reduce((m, s) => Math.max(m, fn(s)), 0);
 // samples = breiteste Inhalte -> feste Größe; set({ value, unit, wort, zustand, an, tone, dev })
 function wertLabel(samples) {
   const zwei = samples.some((s) => s.zustand),
-    breit = (s) => Math.max(tw(F_WERT, s.value) + 7 + tw(F_EINHEIT, s.unit), tw(F_WORT, s.wort), s.zustand ? 20 + tw(F_WORT, s.zustand) : 0);
-  return makeLabel(() => [widest(samples, breit) + 36, zwei ? 111 : 84], (c, w, h, d) => {
-    sanft(c, d.value, 18, 42, F_WERT, d.tone);
-    sanft(c, d.unit, 25 + tw(F_WERT, d.value), 42, F_EINHEIT, d.tone);
-    sanft(c, d.wort, 18, 66, F_WORT, d.tone);
+    [fw, fe, fo] = [F_WERT, F_EINHEIT, F_WORT].map(kraeftig), // Platz für die breitere Fassung
+    breit = (s) => Math.max(tw(fw, s.value) + 5 + tw(fe, s.unit), tw(fo, s.wort), s.zustand ? 14 + tw(fo, s.zustand) : 0);
+  return makeLabel(() => [widest(samples, breit) + 28, zwei ? 82 : 61], (c, w, h, d) => {
+    const zeilen = [[d.value, 14, 31, F_WERT, d.tone], [d.unit, 19 + tw(schrift(F_WERT), d.value), 31, F_EINHEIT, d.tone], [d.wort, 14, 50, F_WORT, d.tone]];
+    if (d.zustand) zeilen.push([d.zustand, 28, 70, F_WORT]);
+    sanft(c, zeilen);
     if (!d.zustand) return;
     c.beginPath();
-    c.arc(24, 87, 5, 0, TAU);
-    c.lineWidth = 1.6;
+    c.arc(17.5, 65, 3.5, 0, TAU);
+    c.lineWidth = 1.2;
     c.fillStyle = c.strokeStyle = tinte(d.an ? 'info' : 'n');
     d.an ? c.fill() : c.stroke();
-    sanft(c, d.zustand, 38, 93, F_WORT);
   });
 }
 
 // Freier Text in der Mitte: Warnung (tone) mit fester Kontur, Hinweis leise. samples [{ text, sub }]; set({ text, sub, tone })
-function bareLabel(samples, { size = 30, weight = 800 } = {}) {
-  const font = `${weight} ${size}px ${FONT}`, subSize = Math.max(17, Math.round(size * 0.6)), subFont = `600 ${subSize}px ${FONT}`;
+function bareLabel(samples, { size = 24, weight = 700 } = {}) {
+  const font = `${weight} ${size}px ${FONT}`, subSize = Math.max(14, Math.round(size * 0.6)), subFont = `500 ${subSize}px ${FONT}`;
   const hasSub = samples.some((s) => s.sub);
   return makeLabel(
-    () => [widest(samples, (s) => Math.max(tw(font, s.text), s.sub ? tw(subFont, s.sub) : 0)) + 20,
+    () => [widest(samples, (s) => Math.max(tw(kraeftig(font), s.text), s.sub ? tw(kraeftig(subFont), s.sub) : 0)) + 20,
       size * 1.3 + (hasSub ? subSize * 1.45 : 0) + 8],
     (c, w, h, d) => {
       if (!d.text) return;
       const zeile = (t, y, f, ton) => {
-        c.font = f;
+        c.font = d.tone ? f : schrift(f);
         t = fitText(c, t, w - 12);
-        d.tone ? txt(c, t, w / 2, y, f, TXT[ton]) : sanft(c, t, w / 2, y, f, 'n', 'center');
+        d.tone ? txt(c, t, w / 2, y, f, TXT[ton]) : sanft(c, [[t, w / 2, y, f]], 'center');
       };
       zeile(d.text, size * 1.05 + 2, font, d.tone);
       if (d.sub) zeile(d.sub, size * 1.05 + 2 + subSize * 1.4, subFont, 'n');
@@ -318,7 +326,7 @@ function bareLabel(samples, { size = 30, weight = 800 } = {}) {
 // der Canvas mit der Ersatzschrift -> falsche Breiten).
 function whenLabelFonts() {
   if (!document.fonts?.load) return;
-  Promise.all([F_WERT, F_EINHEIT, F_WORT].map((f) => document.fonts.load(f).catch(() => null)))
+  Promise.all([F_WERT, F_EINHEIT, F_WORT].flatMap((f) => [f, kraeftig(f)]).map((f) => document.fonts.load(f).catch(() => null)))
     .then(() => { for (const L of labels) L.layout(); });
 }
 
@@ -403,47 +411,47 @@ export class MrBild {
     // Arbeitsfläche: Eckwinkel der Tischplatte, Güte der Ausrichtung
     const ecken = [], leg = 0.09, { x0, x1, y } = TISCH;
     for (const [x, sx] of [[x0, 1], [x1, -1]]) for (const [w, sy] of [[-y, 1], [y, -1]]) ecken.push(x, w, x + sx * leg, w, x, w, x, w + sy * leg);
-    put(segLines(8, INK.line, { opacity: 0.45 }).set(ecken, 0.0024));
+    put(segLines(8, INK.line, { opacity: 0.35 }).set(ecken, 0.0015));
     v.aus = etikett(wertLabel(beide('aus', (w) => ({ value: '±4', unit: 'mm', wort: w }))), 0.47, -0.33, 0.014);
     // Reichweite auf dem Tisch
-    put(band(AUSSEN - 0.05, AUSSEN, 0, 0.2, INK.info));
-    put(arcLine(INK.line, { opacity: 0.5 }).set(AUSSEN, 0.002));
+    put(band(AUSSEN - 0.03, AUSSEN, 0, 0.13, INK.info));
+    put(arcLine(INK.line, { opacity: 0.4 }).set(AUSSEN, 0.0013));
     v.dreh = new THREE.Group();
     v.dreh.position.z = SURF_Z;
-    v.dreh.add(segLines(1, INK.line, { opacity: 0.28 }).set([INNEN, 0, AUSSEN, 0], 0.0014).obj);
-    v.marke = arcLine(INK.info, { seg: 16, opacity: 0.75 }).set(AUSSEN + 0.009, 0.004, -0.13, 0.13);
+    v.dreh.add(segLines(1, INK.line, { opacity: 0.22 }).set([INNEN, 0, AUSSEN, 0], 0.001).obj);
+    v.marke = arcLine(INK.info, { seg: 16, opacity: 0.6 }).set(AUSSEN + 0.007, 0.0024, -0.13, 0.13);
     v.dreh.add(v.marke.obj);
     g.add(v.dreh);
-    v.punkt = put(dot(0.0045, INK.line));
+    v.punkt = put(dot(0.003, INK.line));
     v.reich = etikett(wertLabel(beide('reich', (w) => ({ value: '100', unit: '%', wort: w }))));
     // Greiferspitze: Lot, Ringe, Abstand zur Grenze, Greifer
-    v.lot = rod(0.0008, INK.line, { opacity: 0.6 });
-    v.grenz = rod(0.0013, INK.warn, { opacity: 0.8 });
+    v.lot = rod(0.0005, INK.line, { opacity: 0.5 });
+    v.grenz = rod(0.0009, INK.warn, { opacity: 0.8 });
     v.fuss = new THREE.Group();
-    v.fi = arcLine(INK.line, { seg: 32, opacity: 0.7 }).set(0.01, 0.002);
-    v.fa = arcLine(INK.line, { opacity: 0.4, seg: 64 });
+    v.fi = arcLine(INK.line, { seg: 32, opacity: 0.55 }).set(0.008, 0.0013);
+    v.fa = arcLine(INK.line, { opacity: 0.32, seg: 64 });
     v.fuss.add(v.fi.obj, v.fa.obj);
-    v.gr = arcLine(INK.info, { seg: 32, opacity: 0.6 }).set(0.017, 0.0016);
+    v.gr = arcLine(INK.info, { seg: 32, opacity: 0.5 }).set(0.014, 0.0011);
     v.z = wertLabel(beide('z', (w, i) => ({ value: '-888', unit: 'mm', wort: w, zustand: WORT.ab[i] }))).place(0, 0, 0.05);
     g.add(v.lot.obj, v.grenz.obj, v.fuss, v.gr.obj, v.z.sprite);
     // Statusring um die Basis
-    v.hb = put(band(INNEN, INNEN + 0.05, 0.34, 0, INK.line));
-    v.hr = put(arcLine(INK.line, { opacity: 0.7, cased: false, seg: 64 }).set(INNEN, 0.002));
+    v.hb = put(band(INNEN, INNEN + 0.035, 0.2, 0, INK.line));
+    v.hr = put(arcLine(INK.line, { opacity: 0.5, cased: false, seg: 64 }).set(INNEN, 0.0013));
     const halt = { text: 'E-STOP', sub: wort('pc'), tone: 'err' };
-    v.stopp = etikett(bareLabel(beide('pc', (w) => ({ text: 'E-STOP', sub: w })), { size: 44 }).place(0.5, 1).set(halt), INNEN + 0.06, 0, 0.03);
+    v.stopp = etikett(bareLabel(beide('pc', (w) => ({ text: 'E-STOP', sub: w })), { size: 30 }).place(0.5, 1).set(halt), INNEN + 0.06, 0, 0.03);
     v.stopp.sprite.visible = false;
     // Abstandslinie
-    put(dashRing(PROX, 0.005, 72, 0.55, INK.line, { opacity: 0.85 }));
+    put(dashRing(PROX, 0.0026, 72, 0.5, INK.line, { opacity: 0.55 }));
     const frei = { text: wort('frei'), sub: wort('hin') };
-    v.frei = etikett(bareLabel(beide('frei', (w, i) => ({ text: w, sub: WORT.hin[i] })), { size: 24, weight: 600 }).set(frei), 0, 0, 0.02);
+    v.frei = etikett(bareLabel(beide('frei', (w, i) => ({ text: w, sub: WORT.hin[i] })), { size: 17, weight: 500 }).set(frei), 0, 0, 0.02);
     // Gelenkgrenzen: nur Gelenke kurz vor ihrer Grenze
     v.gel = GRENZEN.map(([lo, hi], i) => {
-      const h = new THREE.Group(), b = arcLine(INK.line, { opacity: 0.9, seg: 64, top: true }).set(0.078, 0.004, lo, Math.min(hi, lo + TAU)), zone = (a, e) => {
+      const h = new THREE.Group(), b = arcLine(INK.line, { opacity: 0.6, seg: 64, top: true }).set(0.078, 0.0022, lo, Math.min(hi, lo + TAU)), zone = (a, e) => {
         const z = new THREE.Group();
-        z.add(band(0.048, 0.108, 0.5, 0, INK.warn, { a0: a, a1: e, top: true }).obj, arcLine(INK.warn, { seg: 12, top: true }).set(0.078, 0.0088, a, e).obj);
+        z.add(band(0.048, 0.108, 0.5, 0, INK.warn, { a0: a, a1: e, top: true }).obj, arcLine(INK.warn, { seg: 12, top: true }).set(0.078, 0.005, a, e).obj);
         return z;
-      }, u = zone(lo, lo + NAH_GELENK), o = zone(hi - NAH_GELENK, hi), n = segLines(1, INK.warn, { top: true }).set([0.062, 0, 0.094, 0], 0.005).obj,
-        l = bareLabel(beide('gel', (w) => ({ text: 'J6 · noch 15°', sub: w })), { size: 36 }).place(0, 0.5, 0.105);
+      }, u = zone(lo, lo + NAH_GELENK), o = zone(hi - NAH_GELENK, hi), n = segLines(1, INK.warn, { top: true }).set([0.065, 0, 0.091, 0], 0.003).obj,
+        l = bareLabel(beide('gel', (w) => ({ text: 'J6 · noch 15°', sub: w })), { size: 24 }).place(0, 0.5, 0.105);
       h.add(b.obj, u, o, n, l.sprite);
       h.visible = false;
       h.matrixAutoUpdate = false;
@@ -485,7 +493,7 @@ export class MrBild {
     const r = Math.min(0.036, 0.024 + Math.max(0, p.z) * 0.3);
     if (Math.abs(r - (alt.f || 0)) > 0.0005) {
       alt.f = r;
-      v.fa.set(r, 0.0014);
+      v.fa.set(r, 0.001);
     }
     v.z.sprite.position.set(p.x, p.y, Math.max(0.045, p.z * 0.5));
     const z = Math.round(p.z * 1000), tief = p.z < Z_GRENZE + 0.02;

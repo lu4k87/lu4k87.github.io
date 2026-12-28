@@ -415,17 +415,17 @@ function maskiere(m) {
 
 /** nur die Front des Geräts: Bügel und Kopfband liefen neben dem Auge vorbei quer über den Text */
 const AUS = ['buegel', 'fuge', 'kopfband'];
-/** Rahmen von innen: Kanten fangen etwas Licht, sonst wäre er im Dunkeln eine schwarze Fläche. Aufgesetzt (uSteg.x = 1) scheint die Mitte mit der Deckung uSteg.y durch, weil jedes Auge am Nasensteg vorbeischaut; vor der Textspalte läuft er aus */
-function vonInnen(M, uSteg) {
+/** Rahmen von innen: Kanten fangen etwas Licht, sonst wäre er im Dunkeln eine schwarze Fläche. Er deckt überall, auch am Nasensteg (User 2026-12-28); nur vor der Textspalte läuft er aus */
+function vonInnen(M) {
   const vor = M.onBeforeCompile, name = M.customProgramCacheKey();
   M.transparent = true;
   M.onBeforeCompile = (s, r) => {
     vor(s, r);
-    Object.assign(s.uniforms, { uGlas: maske.uGlas, uText: maske.uText, uSteg });
-    s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform mat3 uGlas; uniform vec2 uText; uniform vec2 uSteg;\nvoid main() {').replace('#include <tonemapping_fragment>',
-      `{ vec3 q=uGlas*vec3(gl_FragCoord.xy,1.), n=normalize(vNormal); float oben=max(0.,n.y);
+    s.uniforms.uText = maske.uText;
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec2 uText;\nvoid main() {').replace('#include <tonemapping_fragment>',
+      `{ vec3 n=normalize(vNormal); float oben=max(0.,n.y);
         gl_FragColor.rgb+=vec3(.62,.74,.76)*(.012+.05*oben*oben+.07*pow(1.-abs(n.z),2.)*(.4+.6*oben));
-        gl_FragColor.a*=smoothstep(uText.x,uText.y+1.25*(uText.y-uText.x),gl_FragCoord.x)*mix(1.,mix(uSteg.y,1.,smoothstep(12.,30.,abs(q.x/q.z))),uSteg.x); }
+        gl_FragColor.a*=smoothstep(uText.x,uText.y+1.25*(uText.y-uText.x),gl_FragCoord.x); }
       #include <tonemapping_fragment>`);
   };
   M.customProgramCacheKey = () => name + '|innen';
@@ -448,9 +448,9 @@ export const mr = {
     A.B.dinge.add(O);
     const m = await P.lade('ml2', { in: O });
     P.bau.uForm.value.set(0, 0.014);
-    /* echte Brille von innen; ein Tiefen-Durchgang hält im durchscheinenden Steg die inneren Schichten zurück */
-    const geraet = Object.values(m.teile), uSteg = { value: new THREE.Vector2(0, 0.2) }, uDicht = { value: 0 };
-    for (const M of new Set(geraet.map((t) => t.material))) vonInnen(M, uSteg);
+    /* echte Brille von innen; ein Tiefen-Durchgang hält die inneren Schichten zurück, wo der Rahmen vor der Textspalte ausläuft */
+    const geraet = Object.values(m.teile), uDicht = { value: 0 };
+    for (const M of new Set(geraet.map((t) => t.material))) vonInnen(M);
     for (const t of geraet) {
       t.visible = !AUS.includes(t.name);
       t.renderOrder = 3;
@@ -536,12 +536,11 @@ export const mr = {
         P.bau.uBis.value = dp + 0.135;
         P.bau.uBau.value = stufe(e, 0.1, 0.8) * 0.56;
         uDicht.value = P.bau.uBau.value > 0.555 ? 1 : 0;
-        uSteg.value.set(1, misch(0.2, 0.45, A.hell)); /* hell steht der dunkle Steg sonst als Nebel im Bild */
         O.updateWorldMatrix(true, true);
         bild.multiplyMatrices(K.projectionMatrix, K.matrixWorldInverse);
         linse();
         /* Anzeige rückt ganz ins Glas, sobald ihr Ort darin liegt; sonst ist sie nicht zu sehen */
-        const glaeser = [platz(0, 18, 12), platz(1, 18, 12)], orte = [E.v.reich, E.v.z].map((L) => glasUm(L.sprite.position, glaeser)), eins = orte[0] && orte[0].g === orte[1]?.g, beide = eins && 2 * LINSE.r * jeMm > 300, g = beide && platz(glaeser.indexOf(orte[0].g), 14, 17), mitte = beide && (g[1] + g[3]) / 2;
+        const [gb, gh] = R.quer ? [20, 9] : [18, 12], glaeser = [platz(0, gb, gh), platz(1, gb, gh)], orte = [E.v.reich, E.v.z].map((L) => glasUm(L.sprite.position, glaeser)), eins = orte[0] && orte[0].g === orte[1]?.g, beide = eins && 2 * LINSE.r * jeMm > 300, g = beide && platz(glaeser.indexOf(orte[0].g), 14, 17), mitte = beide && (g[1] + g[3]) / 2;
         /* beide im selben Glas: Höhe oben, Reichweite unten, nie übereinander; im kleinen Glas nur die, die seiner Mitte näher ist */
         const [a, b] = orte.map((q, i) => (q && !(eins && !beide && (i ? q.w >= orte[0].w : q.w > orte[1].w)) ? q.g : null));
         E.rahmen(beide ? [g[0], g[1], g[2], mitte] : a, beide ? [g[0], mitte, g[2], g[3]] : b);
@@ -554,9 +553,9 @@ export const mr = {
         QU.hell = A.hell;
         E.bild(QU);
         E.stelle(R.pose.w);
-        /* Schrift 13 px, hochkant kleiner: Dort ist das Glas schmal */
+        /* Schrift 14 px, hochkant kleiner: Dort ist das Glas schmal */
         const d2 = ort.distanceTo(schau), jePx = 2 * d2 / (K.projectionMatrix.elements[5] * A.B.h);
-        E.groesse(K, E.faktor(jePx * (R.quer ? 1 : klemm(2 * LINSE.r * jeMm / 262, 0.58, 0.72)), d2));
+        E.groesse(K, E.faktor(jePx * (R.quer ? 1 : klemm(2 * LINSE.r * jeMm / 205, 0.75, 0.92)), d2));
       }
     };
   },
