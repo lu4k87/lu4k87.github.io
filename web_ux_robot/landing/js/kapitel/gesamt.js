@@ -3,6 +3,7 @@
 // Der Reihe nach laufen sie nur im Rundgang und schmal: Dort füllt immer eine Szene die Bühne, und auf dem Handy gibt es keinen Zeiger.
 import * as THREE from 'three';
 import { ladeArm } from '../arm.js';
+import { ladeHalter } from '../halter.js';
 import { RUHIG, klemm, misch, nach, rad, stufe, weich } from '../hilfe.js';
 import { Welt } from '../welt.js';
 import { Auffuehrung } from './auffuehrung.js';
@@ -141,6 +142,7 @@ class Fenster {
         x.g.add(arm);
         x.g.visible = false;
         B.S.add(x.g);
+        x.halter = await ladeHalter(A.basis, arm);
         this.spiel[i] = x;
       } catch (e) { console.warn('Ablauf', i, e); } // die Halle bleibt, nur ohne Arm
     }
@@ -245,7 +247,10 @@ class Fenster {
         y.licht();
       }
       const spiel = this.spiel[i];
-      if (spiel) spiel.g.visible = true;
+      if (spiel) {
+        spiel.g.visible = true;
+        spiel.halter.folge();
+      }
       R.render(S, K);
       for (const y of L) y.g.visible = false;
       if (spiel) spiel.g.visible = false;

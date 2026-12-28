@@ -135,8 +135,17 @@ const tiefe = new THREE.ShaderMaterial({
   vertexShader: 'varying float d; void main(){ vec4 q=modelViewMatrix*vec4(position,1.); d=-q.z; gl_Position=projectionMatrix*q; }',
   fragmentShader: 'varying float d; void main(){ float k=clamp((d-.22)/.62,0.,1.); vec3 a=vec3(1.,.86,.22),b=vec3(.90,.22,.20),c=vec3(.36,.10,.52),e=vec3(.03,.05,.22); vec3 f=k<.33?mix(a,b,k/.33):k<.66?mix(b,c,(k-.33)/.33):mix(c,e,(k-.66)/.34); float s=smoothstep(.06,0.,abs(fract(k*14.)-.5)); gl_FragColor=vec4(pow(f,vec3(1.9))*(1.+.18*s),1.); }'
 });
-const ARTEN = [['farbe', 'Farbe', 'Colour'], ['tiefe', 'Tiefe', 'Depth'], ['erkannt', 'Erkannt', 'Detected']];
-/** Fenster neben der Szene: dasselbe Geschehen aus Sicht der ZED Mini, als Farbbild, als Tiefenbild oder mit den erkannten Teilen (User 2026-12-28, Vorschau Sehen:A). Folgt den Schritten, bis der Besucher selbst wählt */
+/** Tasse aus weißem Porzellan, steht auf z = 0 */
+export const tassenform = (bau) => {
+  const pr = [[0, 0.004], [0.030, 0.004], [0.0325, 0], [0.0365, 0.0025], [0.0385, 0.012], [0.0395, 0.05], [0.0395, 0.0925], [0.0385, 0.095], [0.0372, 0.0942], [0.0362, 0.090], [0.0360, 0.020], [0.031, 0.010], [0, 0.009]].map(([a, b]) => new THREE.Vector2(a, b)),
+    henkel = new THREE.CatmullRomCurve3([[0.0375, 0, 0.076], [0.056, 0, 0.080], [0.067, 0, 0.060], [0.062, 0, 0.036], [0.038, 0, 0.024]].map((p) => new V(...p))),
+    g = new THREE.Group(), m = netz(new THREE.LatheGeometry(pr, 96).rotateX(Math.PI / 2), 'weiss_glanz', bau);
+  m.material.side = THREE.DoubleSide;
+  g.add(m, netz(new THREE.TubeGeometry(henkel, 48, 0.0046, 16), 'weiss_glanz', bau));
+  return g;
+};
+const ARTEN = [['farbe', 'Farbe', 'Colour'], ['tiefe', 'Tiefe', 'Depth'], ['erkannt', 'Erkannt', 'Detected'], ['greifer1', '<i>Greifer</i> 1', '<i>Gripper</i> 1'], ['greifer2', '<i>Greifer</i> 2', '<i>Gripper</i> 2']], AM_GREIFER = ['greifer1', 'greifer2'];
+/** Fenster neben der Szene: dasselbe Geschehen aus Sicht der ZED Mini, als Farbbild, als Tiefenbild oder mit den erkannten Teilen (User 2026-12-28, Vorschau Sehen:A), dazu die Bilder der zwei Kameras am Greifer (User 2026-12-28). Folgt den Schritten, bis der Besucher selbst wählt */
 const kamerabild = (A, k, tasse) => {
   const S = A.B.S, p = new V(), n = ['blau', 'rot', 'gruen'], ui = document.createElement('div'), wahl = document.createElement('div');
   let art = '', selbst = false;
@@ -169,6 +178,8 @@ const kamerabild = (A, k, tasse) => {
     fov: 60,
     ui,
     kamera(K) {
+      const i = AM_GREIFER.indexOf(art);
+      if (i >= 0) return A.halter.blick(i, K);
       K.fov = 60;
       K.near = 0.05;
       K.position.copy(ZED.p);
@@ -201,6 +212,7 @@ const kamerabild = (A, k, tasse) => {
       }
     }
   });
+  for (const [i, w] of AM_GREIFER.entries()) A.schilder.neu({ kap: k, text: [`Kamera ${w.at(-1)} am Greifer`, `Gripper camera ${w.at(-1)}`], still: true, rang: 2, seite: i ? 'l' : 'r', ort: () => p.setFromMatrixPosition(A.halter.kams[i].w.matrixWorld), da: () => +(art === w) });
   f.el.append(wahl); // neben dem Bild, nicht darin: Ein Bild (role="img") verbirgt seine Tasten vor Vorleseprogrammen
   for (const x of [wahl, ...tasten]) sprachlich(x);
   return { neu: () => { selbst = false; } };
@@ -260,44 +272,7 @@ export const sehen = {
     muffe.position.set(0.556, 0, 0.008);
     O.add(fuss, muffe);
     // unbekanntes Objekt: Tasse
-    const T = TASSE,
-      pr = [
-        [0, 0.004],
-        [0.030, 0.004],
-        [0.0325, 0.0],
-        [0.0365, 0.0025],
-        [0.0385, 0.012],
-        [0.0395, 0.05],
-        [0.0395, 0.0925],
-        [0.0385, 0.095],
-        [0.0372, 0.0942],
-        [0.0362, 0.090],
-        [0.0360, 0.020],
-        [0.031, 0.010],
-        [0, 0.009]
-      ].map(
-        ([a, b]) => new THREE.Vector2(a, b)
-      ),
-      tg = new THREE.LatheGeometry(pr, 96);
-    tg.rotateX(Math.PI / 2);
-    const tasse = new THREE.Group(),
-      tm = netz(tg, 'weiss_glanz', tb),
-      he = netz(
-        new THREE.TubeGeometry(
-          new THREE.CatmullRomCurve3(
-            [[0.0375, 0, 0.076], [0.056, 0, 0.080], [0.067, 0, 0.060], [0.062, 0, 0.036], [0.038, 0, 0.024]].map(
-              (p) => new V(...p)
-            )
-          ),
-          48,
-          0.0046,
-          16
-        ),
-        'weiss_glanz',
-        tb
-      );
-    tm.material.side = THREE.DoubleSide;
-    tasse.add(tm, he);
+    const T = TASSE, tasse = tassenform(tb);
     tasse.position.set(T.x, T.y, 0);
     tasse.rotation.z = 0.7;
     O.add(tasse);

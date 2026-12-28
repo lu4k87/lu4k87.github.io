@@ -24,6 +24,7 @@ export const ORTE = {
   gazeui: { ...GERAET, bogen: [-24, 15] },
   zwilling: { blick: [0.27, -0.14, 0.10], arm: [0.05, 0, 0.24], bogen: [-5, 24] },
   sehen: { blick: [0.32, -0.02, 0.06], arm: [0.22, -0.04, 0.24], bogen: [-24, 24] },
+  ausweichen: { blick: [0.30, 0, 0.08], arm: [0.05, 0, 0.24], bogen: [-14, 14] },
   kette: { blick: [0.10, 0.50, 0.20], arm: [0.05, 0, 0.24], bogen: [-10, 10] },
   guide: { blick: [1.10, 0.38, 0.42], arm: [0.20, 0.02, 0.20], bogen: [-18, 16] },
   sz_standard: { blick: [0.30, -0.13, 0.14], arm: [0.02, 0, 0.22], bogen: [-24, 20] },

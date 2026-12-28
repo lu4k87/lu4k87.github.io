@@ -1,6 +1,7 @@
 // UX Robot – Scroll-Seite: Start, Bildschleife, Bedienung (Licht, Sprache, Kapitel)
 import * as THREE from 'three';
 import { Buehne, MASS, uni, farbe, setzeAlarm } from './buehne.js';
+import { ladeHalter } from './halter.js';
 import { ladeArm, armStoffe, ik } from './arm.js';
 import { Fuehrung, HEIM } from './fuehrung.js';
 import { baueTeile, bauU } from './teile.js';
@@ -635,6 +636,7 @@ async function start() {
   A.arm = await ladeArm(A.basis, armStoffe({ bau: A.armBau }));
   A.S.add(A.arm);
   A.F = new Fuehrung(A.arm);
+  A.halter = await ladeHalter(A.basis, A.arm, A.armBau);
   A.teile = baueTeile(farbe('akzent'));
   for (const t of Object.values(A.teile)) A.S.add(t.m);
   A.schablone = new Schablone(A);
@@ -918,6 +920,7 @@ function schritt(dt, zeichne = true) {
   A.alarm = nach(A.alarm, F.stopp ? 1 : 0, 14, dt);
   setzeAlarm(A.alarm < 0.004 ? 0 : A.alarm);
   B.nach.rot = A.alarm;
+  A.halter.folge();
   A.fluss.bild(dt);
   B.ring.updateMatrixWorld();
   if (R.quer) kap.forEach((k, i) => {

@@ -1091,7 +1091,7 @@ input[type="range"]:active::-moz-range-thumb {
 /* drei Spalten auf gemeinsamem Zeilenraster: eine Überschrift oder ein Eintrag = eine Zeile */
 @media (min-width: 900px) {
   #menue {
-    --zeilenhoehe: clamp(1.75rem, calc((100svh - 10.5rem) / 16), 2.75rem); /* 16 Zeilen: Auch im niedrigen Fenster steht das ganze Menü da */
+    --zeilenhoehe: clamp(1.75rem, calc((100svh - 10.5rem) / 17), 2.75rem); /* 17 Zeilen: Auch im niedrigen Fenster steht das ganze Menü da */
   }
   .mliste {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1105,13 +1105,13 @@ input[type="range"]:active::-moz-range-thumb {
     grid-area: 1 / 1 / span 6 / auto;
   }
   .mliste [data-gruppe="sicher"] {
-    grid-area: 7 / 1 / span 5 / auto;
+    grid-area: 7 / 1 / span 6 / auto;
   }
   .mliste [data-gruppe="ende"] {
-    grid-area: 12 / 1 / span 5 / auto;
+    grid-area: 13 / 1 / span 5 / auto;
   }
   .mliste [data-gruppe="steuer"] {
-    grid-area: 1 / 2 / span 16 / auto;
+    grid-area: 1 / 2 / span 17 / auto;
   }
   .mliste [data-gruppe="steuer"] ul {
     columns: auto;
@@ -1591,4 +1591,40 @@ html.ruht .uhr-k circle + circle {
     --t-satz: 1rem;
     --t-daten: .9375rem;
   }
+}
+
+/* ---------- Ausweichen: was gerade im Weg steht ---------- */
+.dinge {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: .75rem;
+}
+.taste.ding {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: .875rem;
+  height: auto;
+  padding: .875rem 1rem;
+  text-align: left;
+  white-space: normal;
+}
+.taste.ding b,
+.taste.ding span span {
+  display: block;
+}
+.taste.ding b {
+  font-weight: var(--g-kern);
+}
+.taste.ding span span {
+  font-size: 1rem;
+}
+.taste.ding svg {
+  width: 1.875rem;
+  height: 1.875rem;
+}
+/* digitale Dinge tragen die Farbe des Digital Twin */
+.schild.digi > span {
+  background: #1d4ed8;
+  color: #fff;
 }
