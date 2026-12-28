@@ -575,13 +575,13 @@ const sperre = () => {
     for (const e of hinten) e.inert = false;
   };
 };
-/** Ein Strich je fertigem Kapitel, der Ladekreis füllt sich mit */
+/** Je fertigem Kapitel ein Bogen im Ladering, die Linie unter seiner Frage wächst mit */
 const geladen = (k) => {
-  $(`.laden [data-k="${k.id}"]`)?.classList.add('da');
-  const n = $$('.laden .da').length;
+  for (const e of $$(`.laden [data-k="${k.id}"]`)) e.classList.add('da');
+  const g = $(`.laden li[data-k="${k.id}"]`)?.closest('.laden-gruppe'), n = $$('.laden li.da').length;
+  g?.style.setProperty('--da', g.querySelectorAll('.da').length / g.querySelectorAll('[data-k]').length);
   $('.laden-stand b').textContent = n;
   $('.laden-stand').setAttribute('aria-valuenow', n);
-  $('.laden-ring .lauf').style.strokeDashoffset = $$('.laden [data-k]').length - n;
 };
 async function start() {
   const flaeche = $('#buehne');
