@@ -94,7 +94,7 @@ sprich(
   (new URLSearchParams(location.search).get('lang') || merke('project_docs_lang') ||
     (navigator.language?.startsWith('de') ? 'de' : 'en')) === 'en'
 );
-/* Pfeil rechts in der Kopfzeile (breite Fenster, User 2026-12-28): blendet Verweise und Tasten nach rechts aus und wieder ein; gilt für diesen Besuch */
+/* Pfeil rechts in der Kopfzeile (breite Fenster, User 2026-12-28): blendet Verweise und Tasten nach rechts aus und wieder ein; zu Beginn sind sie eingeklappt (Klasse kopf-zu aus dem Kopf der Seite, vor dem ersten Bild) */
 const kopfpfeil = $('.kopfpfeil'), nennePfeil = () => {
   const zu = W.classList.contains('kopf-zu');
   kopfpfeil.setAttribute('aria-expanded', String(!zu));
