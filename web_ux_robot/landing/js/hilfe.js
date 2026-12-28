@@ -14,6 +14,11 @@ export const feder = (o, n, ziel, zeit, dt) => {
   o[v] = ((o[v] || 0) - w * s) * e;
   return o[n] = ziel + (d + s) * e;
 };
+/** Zwei Federn hintereinander: fährt aus dem Stand ohne jeden Ruck an und rollt lang aus. Ein Sprung des Ziels wird höchstens 0,9 / zeit seiner Größe je Sekunde schnell */
+export const kette = (o, n, ziel, zeit, dt) => {
+  o[n + '_'] ??= o[n];
+  return feder(o, n, feder(o, n + '_', ziel, zeit / 2, dt), zeit / 2, dt);
+};
 /** Zeichen „vergrößern“ (.auf) und „verkleinern“ (.zu): Live-Fenster und Bildschirme */
 export const KNOPF = `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="auf" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="zu" d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/></svg>`;
 export const pausiere = (ms) => new Promise((r) => setTimeout(r, ms));

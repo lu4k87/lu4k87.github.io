@@ -86,6 +86,7 @@ export const sz_standard = {
     return {
       fuehrt: true,
       teile: { blau: ORTE[0], rot: [0.36, 0.05, 0.5], gruen: [0.24, 0.10, 0] },
+      probt: () => (phase === 1 ? { arm: G, F: GF } : null), // Idle-Kamera: erst dem Digital Twin nach, dann dem Arm
       an() {
         hier = true;
         ort = 0;

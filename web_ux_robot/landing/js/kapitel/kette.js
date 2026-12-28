@@ -196,7 +196,7 @@ export const kette = {
       O.add(G.boden);
       return G;
     });
-    const start = new V(-0.62, -0.62, 0.05), sockel = new V(0, 0, 0.12), q = new V();
+    const start = new V(-0.62, -0.62, 0.05), sockel = new V(0, 0, 0.12), mitte = new V(0, 0.1, 0.24), q = new V();
     /** Ort des Befehls: vom Gerät an den Tafeln entlang zum Sockel */
     const weg = (s, aus) => {
       const i = klemm(s, 1, 7) - 1, j = Math.floor(i), w = misch(WAND.w[j], WAND.w[Math.min(6, j + 1)], i - j), r = WAND.r - 0.13;
@@ -271,6 +271,7 @@ export const kette = {
       gruppe: g,
       fuehrt: true,
       pruefung: P,
+      geschehen: (aus) => (P.b && P.art !== 'ruhe' && P.art !== 'fertig' ? weg(P.s, aus).lerp(mitte, 0.55) : null), // Idle-Kamera: geht ein Stück mit dem Befehl von Tafel zu Tafel mit
       teile: { blau: [0.30, -0.14, 0.2], rot: [0.30, 0.12, 0.5], gruen: [0.16, 0.24, 0] },
       an() {
         ruhe();

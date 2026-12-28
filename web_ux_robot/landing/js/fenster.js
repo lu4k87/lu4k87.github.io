@@ -146,6 +146,7 @@ class Fenster {
     if (f.weg) {
       for (const x of f.stapel) x.weg = true;
       f.kap.posesUr?.forEach((u, i) => Object.assign(f.kap.poses[i], { f: u.f, v: [...u.v], vs: u.vs }));
+      f.kap.film = null;
       return;
     }
     const klein = innerWidth < 700, L = klein ? 10 : LUFT, kopf = klein ? 30 : 40, oben = Math.max(F.y, R.kopf || 0) + L * 0.6,
@@ -183,6 +184,8 @@ class Fenster {
       p.v = [(rest.x + rest.w / 2 - F.x) / F.w - 0.5 + u.v[0] * rest.w / F.w - (neben ? f.links : 0), (rest.y + rest.h / 2 - F.y) / F.h - 0.5 + u.v[1] * rest.h / F.h];
       p.vs = 0;
     });
+    /* Die Idle-Kamera (idle.js) filmt immer links neben dem Fenster, dort hat sie die ganze Höhe, und holt einen Teil der Verkleinerung wieder zurück */
+    k.film = { nah: Math.sqrt(Math.tan(U.at(-1).f * r2 / 2) / Math.tan(k.poses.at(-1).f * r2 / 2)), v: neben ? null : [(f.klein.x - F.x) / F.w / 2 - 0.5, 0] };
   }
   vorher(dt) {
     const A = this.A, B = A.B, R = B.R;

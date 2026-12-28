@@ -2,7 +2,7 @@
 // Breit führt die Zeit durch ein Kapitel (fahre), das Mausrad wechselt das Kapitel (app.js, rolle.js). Schmal führt das Scrollen, weil der Text unter der Bühne läuft.
 // Rechenmaß g = Weg in Bildschirmhöhen; die Seite scrollt breit unsichtbar mit, damit Text, Sprungmarken und Tastaturfokus stimmen.
 import * as THREE from 'three';
-import { klemm, anteil, sanft, stufe, misch, nach, feder, rad, winkelnah, RUHIG } from './hilfe.js';
+import { klemm, anteil, sanft, stufe, misch, nach, feder, kette, rad, winkelnah, RUHIG } from './hilfe.js';
 import { entzerren, luftWeg } from './luft.js';
 import { BREIT } from './klappe.js';
 import { Idle } from './idle.js';
@@ -145,6 +145,10 @@ const RUHETEMPO = 9;
 const GRIFF = 56;
 /** Ankunft nach einem Schnitt: Die Kamera beginnt so viel weiter weg und rollt in dieser Zeit (s) in die Ansicht des Kapitels */
 const ANKUNFT = [0.1, 2.8];
+/** Fuß des Arms auf halber Höhe (m): Von hier aus geht das Kameraziel 'arm' ein Stück mit dem Greifer mit */
+const FUSS = [0.03, 0, 0.2];
+/** Oberste Stellen des Arms: Schulter, Ellbogen und Handgelenk (arm.js), dort reicht er so weit über das Gelenk hinaus (m, gemessen 0,08 … 0,13) */
+const HOCH = ['l2', 'l3', 'l5'], DICK = 0.1;
 /** Fahrt: zügig los, lang ausrollen */
 const fahrt = (t) => sanft(Math.pow(t, 0.82));
 export class Regie {
@@ -156,6 +160,9 @@ export class Regie {
     this.mx = this.my = 0;
     this.dreh = this.neig = this.dSoll = this.nSoll = this.schwung = 0;
     this.idle = new Idle();
+    this.hand = -9; // Zeit, zu der der Besucher zuletzt die Ansicht verändert hat
+    this.sicht = 0; // seine Ansicht im letzten Bild (ansicht()): anfangs unverändert
+    this.tiefer = 0; // so weit rückt das Bild für den Arm nach unten (armFrei)
     this.dFolge = this.nFolge = this.zugK = 0; // Zwischenstufe der Drehung und 0…1 = Hand an der Kamera: beides nimmt Anfassen und Loslassen den Ruck
     this.vSoll = new V(); // vom Nutzer verschoben: Kamera samt Blickpunkt (m, Welt); versatz folgt vSoll
     this.versatz = new V();
@@ -224,6 +231,15 @@ export class Regie {
     if (w && !alt?.every((s, i) => Math.abs(s - this.kap[i].s) < 1e-4)) Object.assign(w, { ziel: this.anf(w.i) + (this.end(w.i) - this.anf(w.i)) * stand, t: 1 });
     this.enger();
     if (quer && neu) entzerren(this);
+    /* Bildunterschrift der übrigen Kapitel, mittig in der freien Fläche: je Zeile [halbe Breite, oben, unten]. Rückt die Idle-Kamera heran, weichen Schilder ihr aus (griff.js) */
+    const wort = document.createRange();
+    for (const k of this.kap) {
+      const l = k.fuss && k.el.querySelector('.wegband');
+      k.zeilen = l ? [...l.querySelectorAll('.untertitel > p, .wegkette')].map((e) => {
+        wort.selectNodeContents(e);
+        return [wort.getBoundingClientRect().width / 2 + 12, l.offsetTop + e.offsetTop - 4, l.offsetTop + e.offsetTop + e.offsetHeight + 4];
+      }).filter(([h]) => h > 12) : [];
+    }
     /* Felder des Textbands und der Überschrift der Szenen (links, oben, rechts, unten): Dort steht kein Schild der Szene (griff.js) */
     for (const k of this.kap) {
       k.felder = band && k.el.dataset.form === 'szene' ? [...k.text.querySelectorAll('.b-szene > *')].map((e) => {
@@ -378,6 +394,7 @@ export class Regie {
   /** Nach einem Schnitt: nichts von der alten Bewegung mitnehmen */
   sprung() {
     this.alt = this.tempo = this.schub = this.filter = null;
+    this.tiefer = this.tiefer_ = this.tieferV = this.tiefer_V = 0;
     this.idle.weg();
     this.gV = 0;
     this.neuerSchnitt = true;
@@ -545,11 +562,11 @@ export class Regie {
     this.halteNah(P, O);
     return { ...P, t: [P.t[0] + O.x, P.t[1] + O.y, P.t[2] + O.z] };
   }
-  /** Erlaubter Zoom [nah, fern] als Logarithmus zum Abstand der Ansicht, bei der das Zoomen begann */
+  /** Erlaubter Zoom [nah, fern] als Logarithmus zum Abstand der Ansicht, bei der das Zoomen begann; was die Idle-Kamera schon näher steht, zählt mit */
   grenzen(k) {
-    const W = this.weiten(k), [a, b] = k.zoom || ZOOM, d = W.bei(this.zoomU ?? k.u);
+    const W = this.weiten(k), [a, b] = k.zoom || ZOOM, d = W.bei(this.zoomU ?? k.u) * Math.exp(this.idle.ln);
     const fern = Math.max(W.fern * 1.5, Math.min(W.fern * b, WEIT)); /* über WEIT hinaus würde die Bühne winzig */
-    return [Math.log(W.nah * a / d), Math.min(Math.log(fern / d), k.wand ?? 9)];
+    return [Math.min(0, Math.log(W.nah * a / d)), Math.min(Math.max(0, Math.log(fern / d)), k.wand ?? 9)];
   }
   /** Abstände entlang der Kameralagen; steigend = Zoomen läuft zuerst auf dem Weg vom Gerät zur Übersicht */
   weiten(k) {
@@ -813,12 +830,12 @@ export class Regie {
       tief = n.subVectors(m, cam.position).dot(r);
       arm = n.subVectors(A.arm.spitze, cam.position).dot(r);
       /* Entfernung, in der beide gleich scharf sind: 2·a·b / (a + b) */
-      f = misch(tief, 2 * tief * arm / (tief + arm), S.arm);
+      f = misch(misch(tief, 2 * tief * arm / (tief + arm), S.arm), P.fo, this.idle.los);
     }
     if (sofort) Object.assign(S, { f, fV: 0 });
     N.fokus = feder(S, 'f', f, 0.3, dt);
     /* in Ruhe ist der Arm höchstens 30 % weich, beim Fahren ganz scharf; unterwegs ist die Blende fast zu: Nichts verschwimmt, während das Bild sich dreht */
-    let b = geraet ? Math.min(P.b, 0.0012 * arm / Math.max(0.05, Math.abs(arm - S.f))) * misch(1, 0.12, klemm(S.arm)) : P.b;
+    let b = geraet ? misch(Math.min(P.b, 0.0012 * arm / Math.max(0.05, Math.abs(arm - S.f))) * misch(1, 0.12, klemm(S.arm)), P.b, this.idle.los) : P.b;
     b *= misch(1, geraet ? 0.45 : 0.12, klemm(S.fern));
     if (sofort) Object.assign(S, { b, bV: 0 });
     N.blende = Math.max(0, feder(S, 'b', b, 0.25, dt));
@@ -835,11 +852,59 @@ export class Regie {
     const f = 1 + ANKUNFT[0] * (1 - S.t) ** 3;
     return { ...P, r: P.r * f, z: P.z * f, fo: P.fo * f };
   }
-  /** Idle-Kamera (idle.js), sobald das Kapitel erzählt ist. Hand an der Kamera, Zoom, Bildschirm-Ansicht oder eine Bedienung in den letzten 3 s halten sie weich an */
+  /** Worauf die Idle-Kamera schaut (idle.js): Ort in m oder null. Ein Kapitel kann ihn selbst nennen: geschehen(v) = dort geschieht gerade etwas, sonst null · probt() = { arm, F } eines zweiten Arms, solange der sich bewegt */
+  punkt(name) {
+    const { A } = this, k = this.kap[this.akt], v = this.im ||= new V();
+    if (name === 'geraet') return this.mitteVon(k, v) ? v.toArray() : null;
+    if (name === 'geschehen' && (k.o?.geschehen || k.nah)?.(v)) return v.toArray();
+    /* Greifer: halb die Spitze, halb der nächste Halt seiner Fahrt, so ist die Kamera schon dort, wenn er ankommt. Etwas unter der Spitze, damit die Teile auf dem Tisch mit im Bild sind */
+    const { arm: { spitze: s }, F: { plan: F } } = k.o?.probt?.() || A, n = F?.liste.slice(F.i, F.i + 2).findLast((q) => q.p)?.p || s;
+    const g = [(s.x + n.x) / 2, (s.y + n.y) / 2, 0.05 + 0.42 * (s.z + n.z)];
+    return name === 'arm' ? FUSS.map((y, i) => misch(y, g[i], 0.4)) : g; // arm: geht mit dem Greifer mit, aber nur ein Stück, so bleibt der ganze Arm im Bild
+  }
+  /** Ansicht des Besuchers als eine Zahl: Ändert sie sich zwischen zwei Bildern, hat er gedreht, geneigt, gezoomt oder verschoben */
+  ansicht() { return this.dSoll + 3 * this.nSoll + 7 * this.zSoll + 11 * this.vSoll.x + 13 * this.vSoll.y + 17 * this.vSoll.z; }
+  /** Was der Besucher gedreht und verschoben hat, nimmt die Idle-Kamera langsam zurück: auf dem kürzesten Weg, höchstens 9° je Sekunde */
+  zurueck(dt) {
+    const U = 2 * Math.PI, S = this.vSoll;
+    if (!this.rueck) {
+      if (Math.abs(this.dSoll) + Math.abs(this.nSoll) + S.length() < 1e-3) return;
+      const n = Math.round(this.dSoll / U) * U;
+      this.dSoll -= n;
+      this.dreh -= n;
+      this.dFolge -= n;
+      this.rueck = { x: 1, d: this.dSoll, n: this.nSoll, v: S.clone(), zeit: Math.max(4.2, Math.abs(this.dSoll) / rad / 10) };
+    }
+    const R = this.rueck, x = kette(R, 'x', 0, R.zeit, dt), y = x < 1e-3 ? 0 : x;
+    this.dSoll = R.d * y;
+    this.nSoll = R.n * y;
+    S.copy(R.v).multiplyScalar(y);
+    if (!y) this.rueck = null;
+  }
+  /** Idle-Kamera (idle.js), sobald das Kapitel erzählt ist. Verändert der Besucher die Ansicht oder zeigt er auf einen Griff, bleibt sie weich stehen und filmt danach weiter;
+   *  bedient er etwas, tritt sie zurück in die Übersicht: Dort sind alle Geräte und Griffe zu sehen */
   schwebe(P, dt) {
-    const { A } = this, k = this.kap[this.akt], da = this.quer && !!this.weiter?.fertig && !this.start && !RUHIG && !A.anhalten, m = this.im ||= new V(),
-      lauf = da && !this.zieht && !this.nah && Math.abs(this.zoom) < 0.02 && !A.pause && A.zeit - A.letzte > 3;
-    return this.idle.lage(P, k.id, this.mitteVon(k, m) ? m.toArray() : null, k.u > (k.bis ?? 1) - 0.03 && k.u < (k.bis ?? 1) + 0.03, da, lauf, dt);
+    const { A, idle } = this, k = this.kap[this.akt], m = A.maus, ruht = A.zeit - m.t, an = this.quer && !!this.weiter?.fertig && !this.start && !RUHIG && !A.anhalten;
+    if (this.zieht || this.ansicht() !== this.sicht) {
+      this.hand = A.zeit;
+      this.rueck = null;
+    }
+    const halt = A.zeit - this.hand < 3 || Math.abs(this.zoom) > 0.02 || this.nah || A.pause || m.unten || (m.da && ruht < (m.griff ? 8 : k.zeiger ? 6.2 : 0)),
+      art = !an ? 'heim' : halt ? 'halt' : A.zeit - A.letzte < 3 || k.o?.haelt?.() ? 'heim' : 'frei';
+    if (art === 'frei') this.zurueck(dt * idle.m);
+    this.art = art;
+    return idle.lage(P, { art, k, schluss: Math.abs(k.u - (k.bis ?? 1)) < 0.03, punkt: (name) => this.punkt(name) }, dt);
+  }
+  /** Der ganze Arm bleibt im Bild (User 2026-12-25): Reckt er sich höher als beim Ausmessen des Drehbuchs, rückt das Bild der Idle-Kamera weich nach unten. cam = letztes Bild → Anteil der freien Höhe */
+  armFrei(cam, dt) {
+    const p = this.ap ||= new V(), o = this.ao ||= new V(), { glied } = this.A.arm;
+    let ziel = this.art === 'halt' ? this.tiefer : 0;
+    if (this.art === 'frei' && this.idle.auf > 0.01) {
+      o.setFromMatrixColumn(cam.matrixWorld, 1).multiplyScalar(DICK);
+      const y = Math.max(...HOCH.map((n) => p.setFromMatrixPosition(glied[n].matrixWorld).add(o).project(cam).y));
+      ziel = klemm(this.tiefer + (this.kopf - (0.5 - y / 2) * this.Hv) / this.frei.h, 0, 0.12);
+    }
+    return kette(this, 'tiefer', ziel, ziel > this.tiefer ? 1.6 : this.art === 'heim' ? 3 : 20, dt); // langsam zurück: Der Arm kommt gleich wieder dorthin, sonst pumpte das Bild
   }
   kamera(dt) {
     this.A.B.nach.fahrt = this.start && !RUHIG ? Math.sin(Math.PI * klemm(this.start.t)) ** 2 * klemm(this.start.dauer / 4) : 0; // Rand dunkelt unterwegs leicht ab, der Blick bleibt in der Mitte
@@ -912,10 +977,10 @@ export class Regie {
       eng = Math.max(1, (this.quer ? P.q : 0.98) / form) * (this.quer ? 1 : P.s),
       tf = Math.tan(P.f * rad / 2) * (H / hr) * eng;
     cam.fov = klemm(2 * Math.atan(tf) / rad, 5, 100);
-    const mx = F.x + F.w * (0.5 + P.v[0] + (this.quer ? 0 : P.vs)), my = F.y + F.h * (0.5 + P.v[1]);
+    const mx = F.x + F.w * (0.5 + P.v[0] + (this.quer ? 0 : P.vs)), my = F.y + F.h * (0.5 + P.v[1] + this.armFrei(cam, dt));
     cam.setViewOffset(W, H, W / 2 - mx, H / 2 - my, W, H);
     cam.updateMatrixWorld();
-    const sch = this.quer ? this.abstand(cam, W) : 0;
+    const sch = this.quer ? this.abstand(cam, W) * sanft(1 - klemm(this.idle.los * 3)) : 0; // schwenkt die Idle-Kamera vom Gerät weg, darf es hinter den Text laufen
     if (this.schub == null || RUHIG) this.schub = sch;
     else feder(this, 'schub', sch, 0.4, dt);
     if (this.schub > 0.01) cam.setViewOffset(W, H, W / 2 - mx - this.schub, H / 2 - my, W, H);
@@ -934,5 +999,6 @@ export class Regie {
     const T = this.tempo;
     this.rollt = !!T && Math.abs(T.r) + Math.abs(T.w) + Math.abs(T.z) + Math.abs(T.t[0]) + Math.abs(T.t[1]) + Math.abs(T.t[2]) > 4e-3; // „Bewegung anhalten“ zeichnet so lange weiter
     this.alt = this.pose = P;
+    this.sicht = this.ansicht();
   }
 }

@@ -130,15 +130,16 @@ export class Griffe {
     return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * R.Hv, vorn: v.z < 1 };
   }
   bild() {
+    const { frei: { x: links, w }, idle, Hv, band } = this.A.regie, g = 24;
     for (const G of this.liste) {
-      const an = G.kap.te > 0.4 && (!G.an || G.an());
+      const p = G.kap.te > 0.4 && (!G.an || G.an()) && this.px(G.ort()),
+        an = !!p && (idle.ab < 0.06 || (p.x > links && p.x < links + w)); // filmt die Idle-Kamera, läge ein Griff neben der freien Fläche auf dem Text
       if (an !== G.da) {
         G.da = an;
         G.b.classList.toggle('da', an);
       }
       if (!an) continue;
-      const p = this.px(G.ort()), g = 24;
-      const x = klemm(p.x, g, innerWidth - g), y = klemm(p.y, g + 40, this.A.regie.Hv - this.A.regie.band - g);
+      const x = klemm(p.x, g, innerWidth - g), y = klemm(p.y, g + 40, Hv - band - g);
       if (Math.abs(x - G.x) > 0.1 || Math.abs(y - G.y) > 0.1) {
         G.x = x;
         G.y = y;
@@ -300,7 +301,7 @@ export class Schilder {
     G.el.style.visibility = k > 0.01 ? 'visible' : 'hidden';
   }
   bild() {
-    const R = this.A.regie, H = R.hud, F = R.frei, still = RUHIG || this.A.pause, belegt = [R.zoomFeld, this.A.wort].filter(Boolean);
+    const R = this.A.regie, H = R.hud, F = R.frei, still = RUHIG || this.A.pause, belegt = [R.zoomFeld, this.A.wort].filter(Boolean), mitte = F.x + F.w / 2;
     for (const G of this.liste) {
       let k = G.kap.te > 0.01 ? G.kap.te * (G.da ? G.da() : 1) : 0;
       /* nie dauerhaft halb durchsichtig: ab der Schwelle blendet ein Schild von selbst ganz ein oder aus; matt = gewolltes Zurücktreten */
@@ -346,8 +347,9 @@ export class Schilder {
       }
       /* Nie zwei Schilder übereinander: erst rücken (die Linie bleibt dran), sonst zurücktreten, bis wieder Platz ist */
       const b = this.kasten(G), verdeckt = !R.zu && G.kap.felder?.some((c) => auf([Math.min(b[0], p.x), Math.min(b[1], p.y), Math.max(b[2], p.x), Math.max(b[3], p.y)], c)),
-        hier = G.kap.glas ? [...belegt, G.kap.glas] : belegt, // das Live-Fenster des Kapitels ist ebenfalls belegt
-        z = verdeckt ? null : this.platz(G, b, hier), gleich = still || G.frisch, wunsch = k;
+        hier = [...belegt, ...(G.kap.zeilen || []).map(([h, o, u]) => [mitte - h, o, mitte + h, u])]; // belegt sind auch die Bildunterschrift und das Live-Fenster des Kapitels
+      if (G.kap.glas) hier.push(G.kap.glas);
+      const z = verdeckt ? null : this.platz(G, b, hier), gleich = still || G.frisch, wunsch = k;
       G.frisch = false;
       if (z) [G.zx, G.zy] = z;
       if (gleich) {

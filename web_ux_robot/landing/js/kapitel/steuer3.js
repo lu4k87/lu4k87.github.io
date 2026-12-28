@@ -669,6 +669,7 @@ export const blick = {
       gruppe: P.g,
       fuehrt: true,
       teile: B.satz,
+      szene: () => (schirm ? 0 : 1), // Idle-Kamera (idle.js): Sie sieht dorthin, wohin der Blick geht
       schaut: () => (schirm ? 'schirm' : 'tisch'), // diese und die nächste Zeile für tools/test_project_docs.py
       gefragt: () => fr,
       an: () => {

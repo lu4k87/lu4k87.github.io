@@ -202,6 +202,7 @@ export const guide = {
       gruppe: sz,
       teile: HEIMAT,
       tu: { thema: (q) => waehle(+q.dataset.n, true) },
+      geschehen: (aus) => scr.punkt(PX[0] / 2, PX[1] * 0.45, aus).lerp(ziel(), 0.25).lerp(pz.set(P.k.x, P.k.y, 0.3), 0.3), // Idle-Kamera: Bildschirm und Person, ein Stück zur nächsten Taste hin
       stand: () => ({ g, i, ab: !!ab, zu: !!zu, selbst, bild: scr.nun, halt: F.teil === A.teile.blau, ort: S.t.p.toArray() }),
       an() {
         an = true;

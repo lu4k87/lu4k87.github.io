@@ -183,6 +183,7 @@ export const hardware = {
       fuehrt: true, gruppe: g, teile: {},
       tu: { geraet: (x) => { hand = true; waehle(+x.dataset.n); } },
       haelt: () => hand && !A.selbst(12),
+      geschehen: (aus) => { const l = D.x[i]; return l && aus.set(l.x * 0.45, l.y * 0.45, 0.1); }, // Idle-Kamera: zwischen dem gewählten Gerät und dem Arm
       an() { F.tempo = 0.4; waehle(i); if (RUHIG || A.pause) t = 9; },
       aus() { g.visible = false; D.bild(9, 0); },
       bild({ e, dt, aktiv, t: zeit }) {

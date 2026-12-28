@@ -1,7 +1,7 @@
 // Bar: Der Arm mixt echte Rezepte. Bestellt wird am Tablet auf dem Tresen
 import * as THREE from 'three';
 import { ik, ikFrei } from '../arm.js';
-import { klemm, sanft, stufe, misch, feder, winkelnah } from '../hilfe.js';
+import { klemm, sanft, stufe, misch, feder, kette, winkelnah } from '../hilfe.js';
 import { V } from './helfer.js';
 import { rund } from '../teile.js';
 import { tiefe } from '../welt.js';
@@ -306,7 +306,7 @@ export const sz_bar = {
         demo = true;
         seit = A.zeit - (amTablet ? 2.5 : 5);
         raeume();
-        nahe.k = 0;
+        for (const n in nahe) nahe[n] = 0;
         A.F.eigen = eigen;
       },
       aus: () => {
@@ -341,8 +341,7 @@ export const sz_bar = {
         if (!laeuft && demo && nun && s === WARTEN[0] && A.zeit - seit < d * 1.5) wahl = (REZEPT.findIndex((r) => r.id === nun.id) + 1) % REZEPT.length;
         for (const g of G) g.bild(d);
         if (amTablet && aktiv) { // beim Einschenken beugt sich die Kamera zum Glas
-          feder(nahe, 'k', s.bild === 'g' && !s.fertig ? 1 : 0, 0.9, d);
-          const m = sanft(klemm(nahe.k)), P = K0.slice(0, 2);
+          const m = kette(nahe, 'k', s.bild === 'g' && !s.fertig ? 1 : 0, 2.6, d), P = K0.slice(0, 2);
           k.poses = m > 0.002 ? P.map((x) => A.regie.poseVon({ poses: [x, K0[2]] }, m)) : (k.ruhig ||= P);
         }
         dose.visible = aktiv && !!s.dose && t > 0.1 && t < s.T - 0.08;

@@ -192,6 +192,7 @@ export const held = {
       fuehrt: true,
       teile: HEIMAT,
       haelt: () => gast && phase >= PLANT, // Der Besucher ist mitten im Gespräch: Die Kamera wartet
+      szene: () => phase, // Idle-Kamera (idle.js): je Schritt eine eigene Einstellung
       wort: () => (offen(zeiger) ? T('Klick: Ja, fahr los', 'Click: yes, go ahead') : T('Klick: dieses Teil', 'Click: this part')),
       ueber: (e) => !!(zeiger = unter(e)),
       klick(e) {

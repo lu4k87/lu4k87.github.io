@@ -227,11 +227,12 @@ export const stapel = {
       warte = selbst ? 3.4 : 12;
       zeige();
     };
-    const ziel = new V();
+    const ziel = new V(), mitte = new V(...KAMERA[1].t);
     return {
       fuehrt: true, gruppe: O.P, teile: {},
       tu: { stein: (b) => geh(+b.dataset.n) },
       haelt: () => hand && !A.selbst(12),
+      geschehen: (aus) => O.ort(i, aus).lerp(mitte, 0.75), // Idle-Kamera: geht ein Stück mit der gewählten Taste; mehr schöbe die Tafel unter den Text
       an() { warte = 3.4; zeige(); },
       aus() { for (const f of [...arme, spur]) f.visible = false; },
       bild({ e, dt, aktiv, t }) {

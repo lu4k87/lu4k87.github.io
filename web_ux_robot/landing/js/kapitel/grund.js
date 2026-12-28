@@ -471,6 +471,7 @@ export const zwilling = {
       teile: {},
       plane,
       haelt: () => frei.k > 0 || faehrt, // Der Besucher gibt gerade frei: Die Kamera wartet
+      probt: () => ({ arm: G, F }), // Idle-Kamera: Der blaue Arm fährt vor, der echte steht
       aus: () => frei.zu(true),
       an() {
         faehrt = da = false;
@@ -613,6 +614,7 @@ export const uebersicht = {
     return {
       fuehrt: true,
       teile: { blau: [0.333, -0.256, 0.8], rot: [0.292, 0.199, 1.61], gruen: [0.102, 0.284, 0] }, // zwischen den Lichtbahnen, auch wenn sich der Ring dreht
+      geschehen: (aus) => A.B.plaetze[an >= 0 ? an : nun].getWorldPosition(aus).multiplyScalar(0.45).setZ(0.1), // Idle-Kamera: Seite des Geräts, das gerade seinen Befehl schickt
       ueber(e) {
         const i = unter(e);
         zeige(i, true);

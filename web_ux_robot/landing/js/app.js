@@ -218,6 +218,7 @@ addEventListener('pointermove', (e) => {
   m.y = e.clientY / innerHeight * 2 - 1;
   m.da = e.pointerType !== 'touch';
   m.auf = !!e.target.closest?.('.text a,.text button,.kopf,.leiste,.zoomleiste,.klappe,dialog');
+  m.griff = !!e.target.closest?.('.griff');
   m.t = A.zeit;
 }, { passive: true });
 addEventListener('pointerdown', (e) => {
@@ -455,7 +456,7 @@ const schleier = $('.schleier'), wegBalken = $('.kopf .weg');
 let dicht = 0, wegWert = '';
 const leuchte = () => {
   /* ganz nah oder nach links geschoben ragt das Gerät hinter den Text: Schleier dichter */
-  const n = A.regie.quer ? Math.round(Math.max(klemm(-A.regie.zoom / 0.5), A.regie.links || 0, A.regie.kap[A.akt]?.dicht ?? 0) * 50) / 50 : 0;
+  const n = A.regie.quer ? Math.round(Math.max(klemm(-(A.regie.zoom + A.regie.idle.ln) / 0.5), A.regie.links || 0, A.regie.kap[A.akt]?.dicht ?? 0) * 50) / 50 : 0;
   if (n !== dicht) schleier.style.setProperty('--dicht', dicht = n);
 };
 zeigeAktiv(0);

@@ -1,95 +1,137 @@
-// Idle-Kamera: Ist ein Kapitel erzählt, kreist die Kamera weich um den Roboter und lenkt den Blick auf das, worum es im Kapitel geht.
-import { feder, klemm, misch, rad } from './hilfe.js';
-/** Bogen (User 2026-12-27, Vorschau Idle:B „Bogen mit Blickwechsel“): grad = halber Bogen · dauer = Sekunden je Runde · blick, arm = so weit rückt die Bildmitte zum Wichtigen bzw. zum Roboter (0…1)
- *  nah = höchstens so viel näher · weit = an den Enden so viel weiter weg · hoch = Grad höher an den Enden · vor = Anteil des Wegs nach vorn · klein = halber Bogen, wenn das Kapitel mitten in der Erzählung steht */
-const BOGEN = { grad: 15, dauer: 60, blick: 0.5, arm: 0.35, nah: 0.05, weit: 0.02, hoch: 2.5, vor: 0.4, klein: 6 };
-/** Kapitel mit einem Gerät: Der Blickpunkt am Roboter liegt nah an der Bildmitte, sonst rutscht das Gerät hinter die Überschrift */
-const GERAET = { arm: [0.42, -0.26, 0.19], bogen: [-24, 22] };
-/** Je Kapitel (m, Welt): blick = das Wichtige (fehlt: das vorgestellte Gerät) · arm = Punkt am Roboter · nah = eigener Wert statt BOGEN.nah (Arm ragte sonst oben aus dem Bild) · bogen = freie Grad nach links und rechts, gemessen bis zur Wand, bis etwas die Sicht verdeckt, bis der Arm oben aus dem Bild ragt oder bis die Kamera am Rand der Wand vorbei aus dem Raum sieht */
-export const ORTE = {
-  deckblatt: { blick: [0.29, 0, 0.12], arm: [0.04, 0, 0.24], bogen: [-14, 14] },
-  teil_start: { blick: [0.29, 0, 0.12], arm: [0.04, 0, 0.24], bogen: [-14, 14] },
-  teil_steuer: { blick: [0, 0, 0.10], arm: [0, 0, 0.22], bogen: [-14, 14] },
-  teil_sicher: { blick: [0.29, 0, 0.12], arm: [0.04, 0, 0.24], bogen: [-14, 14] },
-  teil_szenen: { blick: [0.29, 0, 0.12], arm: [0.04, 0, 0.24], bogen: [-14, 14] },
-  teil_technik: { blick: [0.29, 0, 0.12], arm: [0.04, 0, 0.24], bogen: [-14, 14] },
-  teil_ende: { blick: [0.29, 0, 0.12], arm: [0.04, 0, 0.24], bogen: [-14, 14] },
-  warum: { blick: [0.22, 0.10, 0.34], arm: [0.02, 0, 0.18], bogen: [-30, 30] },
-  was: { blick: [0, 0, 0.10], arm: [0, 0, 0.22], bogen: [-30, 30] },
-  held: { blick: [0.17, 0.29, 0.34], arm: [0.04, 0.06, 0.25], bogen: [-22, 3] },
-  figur: { blick: [0.55, 0.50, 0], arm: [0.10, 0.10, 0.10], bogen: [-10, 2] },
+// Idle-Kamera: Ist ein Kapitel erzählt, filmt die Kamera weiter. Sie rückt an das heran, was gerade geschieht, geht mit dem Greifer mit und tritt wieder zurück in die Übersicht.
+// Jede Einstellung ist ein Unterschied zur Ansicht des Kapitels und wird weich ein- und ausgeblendet. Dabei überlappen sich zwei Einstellungen: kein Schnitt, kein Halt, kein Ruck, egal wann gewechselt wird.
+import { feder, kette, klemm, misch, rad } from './hilfe.js';
+/** So schnell wird ein Wechsel höchstens: [Grad je Sekunde, Anteil des Abstands je Sekunde, kürzester Nachlauf (s)]. film = Drehbuch, heim = zurück in die Übersicht, sobald jemand bedient */
+const TEMPO = { film: [4.6, 0.085, 4.6], heim: [9, 0.2, 2.4] };
+/** Sekunden: FOLGT = Nachlauf hinter einem bewegten Ziel, ANLAUF = Übersicht am Anfang, PAUSE = Übersicht zwischen zwei Durchläufen */
+const FOLGT = 3.2, ANLAUF = 1.6, PAUSE = 4;
+/** Schweben: Das Bild steht nie ganz still. [Stärke, Sekunden je Schwingung]: seitlich (°), hoch (°), Abstand (Anteil) */
+const SCHWEBT = [[1.3, 19], [0.6, 27], [0.015, 23]];
+/** Mitten in der Erzählung (Klick auf einen Schritt): nur ein ruhiges Atmen um die Ansicht herum */
+const MITTEN = [[null, 0.92, 6, 0, 12], [null, 0.97, -5, 1, 12]];
+/** Drehbuch: je Kapitel die Einstellungen nach der Übersicht. [auf, nah, um, hoch, Sekunden, Versatz]
+ *  auf = worauf die Kamera schaut: 'greifer' (dort arbeitet der Arm gerade), 'arm' (zwischen Fuß und Greifer: der ganze Arm bleibt im Bild), 'geraet' (das vorgestellte), 'geschehen' (nennt das Kapitel selbst), ein fester Punkt (m) oder null = Blickpunkt des Kapitels
+ *  nah = Abstand im Verhältnis zur Ansicht des Kapitels · um, hoch = Grad seitlich herum und höher · Versatz = Lage im Bild (Anteil der freien Fläche)
+ *  Der ganze Arm bleibt immer im Bild (User 2026-12-25): In jeder Einstellung über alle Stellungen des Arms ausgemessen, in 16:9 und 21:9. Fuß und Teile bleiben über der Bildunterschrift. Reicht der Platz nicht, steht die Kamera weiter weg
+ *  Neben einem Live-Fenster (geste, vr, sehen) gelten Abstand und Versatz für die Fläche links davon (k.film, fenster.js): Die Seite verkleinert die Szene dort je Fenstergröße verschieden stark, der Film bleibt gleich groß
+ *  Kapitel mit einem Gerät: Hand am Gerät und daneben der Arm, zurück und hinüber zum Arm, dann heran. Er fährt quer über den ganzen Tisch: Die Kamera hält auf den Fuß, sonst liefe sie ihm nach. Bildschirme am Tisch verdecken von links gesehen den Greifer: weniger herum
+ *  null statt einer Liste: Das Kapitel führt seine Kamera selbst. Kapitel mit szene() wählen die Einstellung nach dem, was gerade geschieht, statt nach der Uhr */
+export const DREHBUCH = {
+  deckblatt: [[[0.16, 0, 0.16], 0.75, -22, -3, 12, [0, 0.16]], ['arm', 0.76, -4, -4, 13, [0, 0.12]], [null, 0.92, 10, 3, 9]],
+  teil_start: [[[0.24, 0.24, 0.42], 0.76, -20, -2, 12, [0, -0.03]], [[0.24, 0.40, 0.46], 0.74, 8, 0, 11, [0, -0.09]], [null, 0.94, 2, 2, 8]],
+  warum: [['arm', 0.86, -20, 0, 12, [-0.07, 0.13]], [null, 0.86, 16, 4, 12, [0, 0.07]], [[0.10, -0.06, 0.28], 0.85, 4, 3, 11, [-0.03, 0.06]]],
+  was: [[null, 0.90, 9, -1, 12, [0, 0.03]], [null, 0.95, -9, 1, 12, [0, 0.04]]],
+  held: [[[0.20, 0.42, 0.45], 0.74, -13, -1], [[0.15, 0.20, 0.38], 0.77, 5, 0], [[0.19, 0.36, 0.44], 0.76, -9, 0], [[0.18, 0.30, 0.42], 0.74, -2, -1]],
   gesamt: null, // eigene Kameras je Fenster (kapitel/gesamt.js)
   rcu: null, // die Kamera der Oberfläche steht (kapitel/oberflaeche.js)
-  uebersicht: { blick: [0, 0, 0.10], arm: [0, 0, 0.22], bogen: [-30, 30] },
-  mr: { blick: [0.27, -0.05, 0.14], arm: [0.05, 0, 0.24], bogen: [-20, 20] },
-  blick: { ...GERAET, bogen: [-24, 15] },
-  zwilling: { blick: [0.27, -0.14, 0.10], arm: [0.05, 0, 0.24], bogen: [-5, 24] },
-  sehen: { blick: [0.32, -0.02, 0.06], arm: [0.22, -0.04, 0.24], bogen: [-24, 24] },
-  ausweichen: { blick: [0.30, 0, 0.08], arm: [0.05, 0, 0.24], bogen: [-14, 14] },
-  kette: { blick: [0.10, 0.50, 0.20], arm: [0.05, 0, 0.24], bogen: [-10, 10] },
-  guide: { blick: [1.10, 0.38, 0.42], arm: [0.20, 0.02, 0.20], bogen: [-18, 16] },
-  sz_standard: { blick: [0.30, -0.13, 0.14], arm: [0.02, 0, 0.22], bogen: [-24, 20] },
-  sz_logistik: { blick: [0.36, 0.04, 0.09], arm: [0.02, -0.02, 0.22], bogen: [-7, 5], nah: 0 },
-  sz_amr: { blick: [0.36, 0.02, 0.18], arm: [0.02, 0, 0.12], bogen: [-24, 0] },
-  sz_bau: { blick: [0.36, -0.02, 0.26], arm: [0.05, 0, 0.22], bogen: [-6, 0] },
-  sz_bar: { blick: [0.22, 0.06, 0.38], arm: [0.04, 0, 0.30], bogen: [-20, 8] },
-  sz_labor: { blick: [0.30, 0.03, 0.09], arm: [0.04, 0.04, 0.26], bogen: [-24, 3], nah: 0 },
-  sz_feld: { blick: [0.26, -0.30, 0.02], arm: [0, 0, 0.26], bogen: [-24, 22] },
-  gelenke: { blick: [0.22, 0.10, 0.34], arm: [0.02, 0, 0.18], bogen: [-30, 30] },
-  schichten: { blick: [0, 0, 0.78], arm: [0, 0, 0.58], bogen: [-26, 26] },
-  stapel: { blick: [0.42, -0.42, 0.20], arm: [0.18, -0.18, 0.28], bogen: [-16, 26] },
-  nexus: { blick: [0.74, 0.70, 0.37], arm: [0.02, 0, 0.22], bogen: [-20, 20] },
-  hardware: { blick: [0.26, -0.20, 0.08], arm: [0.02, 0, 0.22], bogen: [-20, 24] },
-  apps: { blick: [0.66, -0.45, 0.19], arm: [0.42, -0.22, 0.27], bogen: [-24, 22] },
-  messen: { blick: [0.45, -0.17, 0.04], arm: [0.12, 0.05, 0.22], bogen: [-22, 24], nah: 0 },
-  monitoring: { blick: [0.56, 0.42, 0.38], arm: [0.14, 0, 0.24], bogen: [-26, 14] },
-  evaluierung: { blick: [0.82, 0.42, 0.42], arm: [0.22, 0.04, 0.22], bogen: [-24, 14] },
-  ende: { blick: [0.14, -0.15, 0.0], arm: [0.08, -0.08, 0.14], bogen: [-16, 16], nah: 0 }
+  teil_steuer: [[[0.08, 0, 0.12], 0.74, -18, -8, 12], [[0.06, 0, 0.1], 0.72, 8, -11, 13], [null, 0.95, 18, 2, 10]],
+  uebersicht: [['geschehen', 0.90, -16, -6, 13, [0, -0.08]], ['geschehen', 0.88, 10, -8, 14, [0, -0.10]], [null, 0.95, 18, 2, 10]],
+  ui: [['geraet', 0.70, -1, -2, 12, [-0.15, 0.14]], [[0.04, 0, 0.19], 1.02, 4, 2, 9], [[0.05, 0, 0.21], 0.96, 20, -11, 14]],
+  pad: [['geraet', 0.69, -13, -4, 12, [-0.08, 0.05]], [[0.04, 0, 0.19], 1.10, -2, 0, 9, [0, 0.01]], [[0.05, 0, 0.21], 1.10, 18, -8, 14]],
+  sprache: [['geraet', 0.69, -13, -4, 12, [-0.04, 0.16]], [[0.04, 0, 0.19], 1.06, -2, 2, 9, [0, 0.04]], [[0.05, 0, 0.26], 1.02, 18, -11, 14, [0, -0.06]]],
+  vla: [['geraet', 0.68, -13, -4, 12, [0, 0.16]], [[0.04, 0, 0.19], 0.98, -2, 2, 9, [0, 0.02]], [[0.05, 0, 0.21], 0.90, 18, -12, 14, [0, 0.01]]],
+  touch: [['geraet', 0.69, -1, -5, 12, [-0.12, 0.16]], [[0.04, 0, 0.19], 0.98, 4, 2, 9, [0, -0.02]], [[0.05, 0, 0.21], 0.96, 20, -11, 14, [0, -0.02]]],
+  blick: [['geraet', 0.80, -12, -1, 12, [-0.1, 0.15]], [[0.40, -0.11, 0.18], 1.18, -3, 14, 14, [0.05, 0.11]]], // Der Blick geht auf den Bildschirm · auf den Tisch, dort von oben
+  remote: [['geraet', 0.69, -5, -4, 12, [-0.12, 0.16]], ['arm', 0.93, -16, 3, 13, [-0.02, 0.03]], [null, 0.94, 3, 2, 8, [0, 0.02]]],
+  vr: [['geraet', 0.72, -12, -2, 12, [0, 0.20]], ['greifer', 0.66, 6, 0, 14, [0.03, 0.22]], [null, 1.1, 6, 2, 8, [0.05, 0.20]]],
+  geste: [['geraet', 0.82, 2, 2, 12, [0, 0.36]], ['greifer', 0.70, 6, 0, 14, [0.03, 0.22]], [null, 1.1, 0, 2, 8, [0.05, 0.24]]],
+  mr: [['greifer', 0.86, -10, -1, 13, [0.04, 0.08]], [null, 0.8, 9, -2, 13, [0, 0.03]], [null, 0.95, 0, 2, 8, [0, -0.02]]],
+  guide: [['geschehen', 0.80, -4, 0, 14, [-0.06, 0]], [[0.5, 0.25, 0.25], 0.84, -8, 1, 13, [-0.03, 0]], [null, 0.94, 2, 1, 8]],
+  teil_sicher: [['arm', 0.85, -20, -2, 13, [0, 0.085]], ['arm', 0.86, 2, 0, 12, [0, 0.08]], [null, 0.94, 10, 2, 8, [0, 0.07]]],
+  zwilling: [[[0.16, 0, 0.22], 0.82, 15, -2, 13, [0, -0.03]], ['arm', 0.8, -3, 1, 13, [0, 0.03]], [null, 0.94, 8, 2, 8]],
+  sehen: [['greifer', 0.78, -7, -3, 13, [-0.08, 0.08]], [null, 0.84, 11, 2, 12, [0, 0.03]], [null, 0.95, -6, 1, 8]],
+  ausweichen: [[[0.28, 0, 0.16], 0.82, 17, -4, 13, [0, 0.14]], [[0.26, 0, 0.18], 0.82, -13, -3, 13, [-0.03, 0.125]], [null, 0.92, 5, 4, 8, [0, 0.05]]],
+  kette: [['geschehen', 0.86, 0, 0, 16, [0, -0.07]], ['greifer', 0.80, 4, -2, 12, [0, -0.01]], [null, 0.94, -3, 1, 7]],
+  figur: [[[0.34, 0.30, 0.28], 0.7, -8, -4, 13], [[0.28, 0.22, 0.28], 0.7, 4, -2, 13], [null, 0.94, -4, 1, 8]],
+  teil_szenen: [[[0.2, 0.02, 0.2], 0.72, -16, -1, 12], ['greifer', 0.68, -22, -1, 13, [-0.03, 0]], [null, 0.94, -6, 2, 8]],
+  sz_standard: [['greifer', 0.80, 17, 0, 13, [0, 0.11]], ['greifer', 0.82, 2, -2, 12, [0, 0.11]], [null, 0.94, -12, 3, 9, [0, 0.05]]],
+  sz_logistik: [['arm', 0.74, -6, 0, 13, [0, 0.08]], [[0.3, 0, 0.16], 0.86, 3, 3, 12, [-0.03, 0.01]], [null, 0.94, -3, 2, 8, [0, 0.04]]],
+  sz_amr: [[null, 0.8, 0, 0, 13], [null, 0.94, 0, 0, 10]],
+  sz_bau: [['greifer', 0.72, -30, 1, 13, [0.02, 0.04]], ['greifer', 0.84, -20, 3, 12, [0, 0.02]]],
+  sz_bar: [['arm', 0.80, -10, 0, 13, [0, 0.10]], [null, 0.88, 6, 2, 12, [0, 0.08]]],
+  sz_labor: [['arm', 0.80, -8, -1, 13, [0, 0.10]], ['greifer', 0.70, 5, -2, 12, [0.14, 0.10]], [null, 0.92, -4, 2, 8, [0, 0.08]]],
+  sz_feld: [['greifer', 0.78, -14, -3, 13], [null, 0.86, 12, 3, 12]],
+  teil_technik: [[[0.05, 0.02, 0.38], 0.80, 20, -3, 12], [[0.1, 0.03, 0.46], 0.74, -6, 6, 12, [0, -0.06]], [null, 0.94, 6, 2, 8]],
+  gelenke: [['arm', 1.0, -18, 0, 12, [0, 0.105]], [null, 0.94, 18, 4, 12, [0, 0.05]], [[0.04, 0, 0.29], 0.95, 4, 0, 11, [0.07, 0]]],
+  schichten: [['geschehen', 0.64, 13, 0, 13], [[0, 0, 0.82], 0.80, -12, 3, 14], [null, 0.95, 4, 1, 8]],
+  stapel: [['geschehen', 0.80, -9, -4, 13, [0.01, 0.06]], ['geschehen', 0.78, 10, -8, 13, [0.02, 0.03]], [null, 0.94, 2, 1, 8, [0, 0.02]]],
+  hardware: [['geschehen', 0.74, -8, 0, 13, [0, 0.02]], ['geschehen', 0.70, 9, -3, 13, [0, 0.03]], [null, 0.94, 0, 2, 8, [0, 0.03]]],
+  apps: [['geraet', 0.7, -5, 0, 12, [0, 0.03]], [[0.6, -0.4, 0.18], 0.74, 14, -2, 12, [0, 0.03]], [null, 0.94, -8, 2, 8]],
+  nexus: [[[0.46, 0.42, 0.28], 0.76, -5, 0, 13, [0.05, -0.05]], [[0.22, 0.08, 0.12], 0.72, 8, 4, 12], [null, 0.92, -14, 1, 9]],
+  teil_ende: [[[0.16, -0.08, 0.12], 0.72, -17, -2, 12, [0, 0.13]], [[0.16, -0.08, 0.12], 0.78, 8, 2, 13, [0.02, 0.12]], [null, 0.94, 0, 2, 8]],
+  messen: [['greifer', 0.8, 9, -3, 13], [null, 0.88, -8, 2, 12, [0, 0.02]], [null, 0.95, 2, 0, 8]],
+  monitoring: [[[0.38, 0.27, 0.30], 0.80, -5, 0, 13, [0, -0.02]], ['greifer', 0.78, 8, -1, 13, [-0.1, 0.04]], [null, 0.94, 0, 2, 8]],
+  evaluierung: [[[0.35, 0.2, 0.3], 0.7, -17, 0, 12], [[0.84, 0.42, 0.42], 0.64, -8, 0, 13, [0.02, 0]], ['greifer', 0.62, 2, -2, 13, [0.09, 0.02]]],
+  ende: [['arm', 0.80, -10, -2, 13, [0, 0.05]], ['arm', 0.78, 7, 5, 13, [0, 0.05]]]
 };
-/** 0…1: weicher Buckel um die Stelle p des Umlaufs */
-const buckel = (y, p) => ((1 + Math.cos(y - p)) / 2) ** 2;
 export class Idle {
   constructor() { this.weg(); }
-  /** Neue Fahrt oder Schnitt: Der jetzige Stand steckt schon in der Kameralage, der Bogen beginnt von vorn */
+  /** Neue Fahrt oder Schnitt: Der jetzige Stand steckt schon in der Kameralage, das Drehbuch beginnt von vorn */
   weg() {
-    this.k = this.kV = this.m = this.mV = this.x = this.sV = 0;
-    this.s = this.seite = this.g0 = this.g1 = this.g2 = null;
-    this.g0V = this.g1V = this.g2V = 0;
+    this.bilder = []; // was gerade ein- oder ausgeblendet wird: { V Einstellung, n Abstand, v Lage im Bild neben einem Live-Fenster, an 0|1, x Stärke des Schwenks, y des Zooms, z Ziel }
+    this.nr = -1; // -1 = Übersicht
+    this.buch = this.ziel = null; // ziel = Blickpunkt der letzten gefilmten Lage
+    this.zeit = TEMPO.film[2];
+    this.rest = ANLAUF;
+    this.m = 1; // Tempo 0…1
+    this.seit = this.mV = this.t = this.ln = this.um = this.los = this.ab = 0; // seit = Sekunden seit dem letzten Wechsel · ln = Logarithmus des Abstands · los = 0…1: filmt nicht das vorgestellte Gerät · ab = 0…1: weg von der Übersicht
+    this.auf = this.auf_ = this.aufV = this.auf_V = 0;
   }
-  /** da = Kapitel ist erzählt · lauf = niemand greift ein; sonst bleibt die Kamera weich stehen, wo sie ist, und läuft später dort weiter
-   *  geraet = Mitte des vorgestellten Geräts oder null · schluss = Kamera steht in der letzten Lage des Kapitels (sonst nur ein kleiner Bogen) */
-  lage(P, id, geraet, schluss, da, lauf, dt) {
-    if (ORTE[id] === null) return P;
-    feder(this, 'm', da && lauf ? 1 : 0, lauf ? 2.2 : 0.7, dt);
-    feder(this, 'k', da ? (lauf ? 1 : this.k) : 0, da ? 4.5 : 1.1, dt);
-    if (!da && this.k < 1e-4) this.weg();
-    if (this.k < 1e-5) return P;
-    const weit = +(schluss && !!(ORTE[id] || geraet)); // mitten in der Erzählung und in Kapiteln ohne Eintrag: kleiner Bogen um die Bildmitte
-    this.s ??= weit;
-    const s = feder(this, 's', weit, 1.4, dt); // Klick auf einen Schritt im Kapitel: Bogen und Blick gehen weich zurück
-    const k = this.k, V = BOGEN, O = ORTE[id] || GERAET, g = misch(V.klein, V.grad, s), l = Math.max(-g, O.bogen[0]), r = Math.min(g, O.bogen[1]);
-    this.x = (this.x + dt * this.m / V.dauer) % 1;
-    /* Bogen zwischen l und r; er beginnt dort, wo die Kamera schon steht (0°) */
-    const c = (l + r) / 2, a = (r - l) / 2, y = this.x * 2 * Math.PI + Math.asin(klemm(-c / a, -1, 1)), ende = Math.sin(y) ** 2;
-    if (geraet && !O.blick) for (let i = 0; i < 3; i++) {
-      this['g' + i] ??= geraet[i];
-      feder(this, 'g' + i, geraet[i], 1.5, dt);
+  /** Einstellung nr einblenden, alle anderen aus. Der Nachlauf richtet sich nach dem Weg: Kein Wechsel dreht oder zoomt schneller als tempo */
+  zeige(nr, [grad, nah, mind], P, punkt, film) {
+    const V = this.buch?.[nr], [auf, m, um] = V || [null, 1, 0], neben = V && this.buch !== MITTEN && film || { nah: 1 }, n = m * neben.nah, z = this.wo(auf, punkt) || P.t, weit = Math.hypot(...z.map((y, i) => y - (this.ziel || P.t)[i])) / (Math.hypot(P.r, P.z) * Math.min(n, Math.exp(this.ln)));
+    this.zeit = Math.max(mind, 0.9 * Math.abs(um - this.um) / grad, 0.9 * Math.max(Math.abs(Math.log(n) - this.ln), weit) / nah);
+    for (const b of this.bilder) b.an = 0;
+    if (V) this.bilder.push({ V, n, v: neben.v, an: 1, x: 0, y: 0 });
+    this.nr = V ? nr : -1;
+    this.rest = V ? V[4] : PAUSE;
+    this.seit = 0;
+  }
+  wo(auf, punkt) { return typeof auf === 'string' ? punkt(auf) : auf; }
+  /** Kameralage P des Kapitels → gefilmte Lage. art: 'frei' = Drehbuch läuft · 'halt' = weich stehen bleiben, wo sie ist · 'heim' = weich zurück in die Übersicht
+   *  k = Kapitel · schluss = Kamera steht in der letzten Lage des Kapitels · punkt(name) → [x, y, z] oder null */
+  lage(P, { art, k, schluss, punkt }, dt) {
+    const B = DREHBUCH[k.id] === undefined ? MITTEN : DREHBUCH[k.id], buch = schluss ? B : MITTEN;
+    if (!B) return P;
+    feder(this, 'm', +(art !== 'halt'), art === 'halt' ? 0.8 : 1.4, dt);
+    const d = dt * this.m;
+    if (art === 'heim' ? this.nr >= 0 : art === 'frei' && this.buch !== buch) {
+      this.buch = buch;
+      this.zeige(-1, TEMPO[art === 'heim' ? 'heim' : 'film'], P, punkt);
+      this.rest = ANLAUF;
+    } else if (art === 'frei') {
+      this.rest -= d;
+      this.seit += d;
+      const s = schluss ? k.o?.szene?.() : null, n = s ?? (this.rest > 0 ? this.nr : this.nr + 1 < buch.length ? this.nr + 1 : -1);
+      if (n !== this.nr && (s == null || this.seit > 3)) this.zeige(n, TEMPO.film, P, punkt, k.film);
     }
-    const B = O.blick || geraet, Z = O.blick || [this.g0, this.g1, this.g2];
-    /* Zum Wichtigen schaut die Kamera auf der Seite des Bogens, auf der sie ihm näher ist; auf der anderen Seite zum Roboter */
-    if (B) this.seite ??= Math.sin(Math.atan2(Z[1] - P.t[1], Z[0] - P.t[0]) - P.w) < 0 ? -1 : 1;
-    const hin = B ? buckel(y, this.seite * Math.PI / 2) * k * s : 0, b = hin * V.blick, m = B ? buckel(y, -this.seite * Math.PI / 2) * V.arm * k * s : 0, f = 1 + k * V.weit * ende - (O.nah ?? V.nah) * hin,
-      L = Math.hypot(P.r, P.z) * f, h = Math.atan2(P.z, P.r) + k * V.hoch * rad * ende;
-    /* Der Blick wandert zur Seite, nach vorn nur wenig und nie nach unten: Sonst ragt der Arm oben aus dem Bild */
-    const w = P.w + k * (c + a * Math.sin(y)) * rad, [dx, dy] = B ? [0, 1].map((i) => b * (Z[i] - P.t[i]) + m * (O.arm[i] - P.t[i])) : [0, 0],
-      quer = dy * Math.cos(w) - dx * Math.sin(w), vor = V.vor * (dx * Math.cos(w) + dy * Math.sin(w));
-    return {
-      ...P,
-      w,
-      r: L * Math.cos(h),
-      z: L * Math.sin(h),
-      t: [P.t[0] + vor * Math.cos(w) - quer * Math.sin(w), P.t[1] + vor * Math.sin(w) + quer * Math.cos(w), P.t[2] + vor * Math.tan(h)],
-      fo: misch(P.fo * f, L, (b + m) / 1.2)
-    };
+    if (!this.bilder.length && art !== 'frei' && this.auf < 1e-4) return P;
+    /* Alle Einstellungen nach ihrer Stärke zusammenzählen */
+    this.t += d;
+    kette(this, 'auf', +(art !== 'heim'), 5, d);
+    const [w, h, n] = SCHWEBT.map(([a, s]) => this.auf * a * Math.sin(this.t * 2 * Math.PI / s)), t = [...P.t], v = [...P.v];
+    let ln = n, um = w, hoch = h, ziel = 0, los = 0, ab = 0;
+    for (const b of this.bilder) {
+      /* Erst hinschwenken, dann heran; zurück erst weg, dann schwenken: So bleibt das Ziel unterwegs im Bild */
+      const [auf, , w, h, , versatz] = b.V, x = kette(b, 'x', b.an, this.zeit * (b.an ? 1 : 1.3), d), z = this.wo(auf, punkt);
+      ln += kette(b, 'y', b.an, this.zeit * (b.an ? 1.3 : 1), d) * Math.log(b.n);
+      um += x * w;
+      ab = Math.max(ab, x, b.y);
+      hoch += x * h;
+      P.v.forEach((y, i) => { v[i] += x * ((b.v?.[i] ?? y) - y + (versatz?.[i] || 0)); });
+      /* Bewegtes Ziel: weich hinterher */
+      if (z) b.z = z.map((y, i) => {
+        b['z' + i] ??= y;
+        return typeof auf === 'string' ? kette(b, 'z' + i, y, FOLGT, d) : y;
+      });
+      if (!b.z) continue;
+      b.z.forEach((y, i) => { t[i] += x * (y - P.t[i]); });
+      ziel += x;
+      if (auf !== 'geraet') los += x;
+    }
+    this.bilder = this.bilder.filter((b) => b.an || Math.max(b.x, b.y) > 1e-4);
+    Object.assign(this, { ln, um, los: klemm(los), ab, ziel: t });
+    const L = Math.hypot(P.r, P.z) * Math.exp(ln), G = Math.atan2(P.z, P.r), g = klemm(G + hoch * rad, Math.min(G, 0.04), 1.4); // steht das Kapitel selbst tiefer, bleibt sie dort: Anheben wäre ein Ruck
+    return { ...P, w: P.w + um * rad, r: L * Math.cos(g), z: L * Math.sin(g), t, v, fo: misch(P.fo * Math.exp(ln), L, klemm(ziel)) };
   }
 }

@@ -18,6 +18,7 @@ const TEMPO = 0.25, DREH = 1, HAND = 1.6, NACHLAUF = 0.25;
 
 export const deckblatt = {
   raum: LABOR,
+  zeiger: true, // der Arm folgt dem Zeiger: Führe die Kamera dabei weiter, wanderte das Ziel mit
   ohnePerson: true, // der Tisch bleibt leer (figur/person.js)
   ohneKlein: true,
   schablone: 'tisch',

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { farbe, MASS } from '../buehne.js';
 import { Faden } from '../faden.js';
-import { klemm, misch, nach, RUHIG, sanft } from '../hilfe.js';
+import { kette, klemm, nach, RUHIG } from '../hilfe.js';
 import { uebersicht } from './grund.js';
 import { schein, V } from './helfer.js';
 import { angeschlossen } from './leitungen.js';
@@ -14,8 +14,8 @@ const SICHT = [
   { c: [1.25, -1.62, 1.18], t: [0, 0, 0.08], f: 34 },
   { c: [1.02, -0.92, 0.46], t: [0.03, 0, 0.23], f: 29 }
 ];
-/** So lange steht eine Zahl, bis die nächste drankommt · Dauer der Fahrt dazwischen (s) */
-const STEHT = 6.5, FAHRT = 1.5, TAU = Math.PI * 2;
+/** Sekunden: So lange ist eine Zahl dran, bis die nächste kommt · Nachlauf der Kamera dorthin: von selbst, nach einem Klick */
+const STEHT = 11, FAHRT = [3.4, 1.5], TAU = Math.PI * 2;
 const GERAETE = 0, KI = 1, PRUEFT = 2, ARM = 3;
 const basis = angeschlossen(uebersicht);
 
@@ -61,42 +61,40 @@ export const was = {
       return x;
     });
     schild({ text: namen.arm, seite: 'r', ort: () => v.set(0.02, 0, 0.13), da: () => da[ARM] });
-    let n = GERAETE, seit = -99, weg = 1, von = SICHT[0], jetzt = SICHT[0];
-    const geh = (i) => {
-      if (i === n) return;
-      n = i;
-      von = jetzt;
-      weg = 0;
+    /* Kamera: c, t und f hintereinander, jeder Wert läuft weich zu dem der gewählten Zahl */
+    const flach = SICHT.map(({ c, t, f }) => [...c, ...t, f]);
+    let n = GERAETE, seit = -99, zeit = 0, cam = [...flach[0]];
+    const geh = (i, z) => {
+      if (i !== n) [n, zeit] = [i, z];
+      seit = A.zeit;
     };
     return {
       ...f,
       tu: {
         ...f.tu,
         zahl(b) {
-          seit = A.zeit;
-          geh(+b.dataset.n);
+          geh(+b.dataset.n, FAHRT[1]);
         }
       },
       an() {
         f.an?.();
         n = GERAETE;
         seit = A.zeit;
-        weg = 1;
-        jetzt = SICHT[0];
+      },
+      aus() {
+        f.aus?.();
+        cam = [...flach[0]]; // der nächste Besuch beginnt bei den elf Geräten: Die Kamera kommt gleich dort an, statt danach umzuschwenken
+        A.regie.stell(k.id, [SICHT[0]]);
       },
       bild(x) {
         f.bild(x);
         g.visible = x.e > 0.01;
         if (!x.aktiv) return;
         const { dt, t, e } = x;
-        if (A.zeit - seit > STEHT && A.selbst(5)) {
-          seit = A.zeit;
-          geh((n + 1) % 4);
-        }
-        weg = Math.min(1, weg + (dt || 1) / FAHRT);
-        const s = RUHIG ? 1 : sanft(weg), Z = SICHT[n];
-        jetzt = { c: Z.c.map((y, i) => misch(von.c[i], y, s)), t: Z.t.map((y, i) => misch(von.t[i], y, s)), f: misch(von.f, Z.f, s) };
-        A.regie.stell(k.id, [jetzt]);
+        if (A.zeit - seit > STEHT && A.selbst(5)) geh((n + 1) % 4, FAHRT[0]);
+        if (RUHIG) cam = [...flach[n]];
+        else if (zeit) flach[n].forEach((y, i) => kette(cam, i, y, zeit, dt || 0));
+        A.regie.stell(k.id, [{ c: cam.slice(0, 3), t: cam.slice(3, 6), f: cam[6] }]);
         tasten.forEach((b, i) => b.setAttribute('aria-pressed', String(i === n)));
         for (let i = 0; i < 4; i++) da[i] = nach(da[i], +(i === n), 6, dt || 1);
         const w = Math.atan2(A.B.K.position.y, A.B.K.position.x);
@@ -108,7 +106,7 @@ export const was = {
           l.setze([m.position, v.setFromMatrixPosition(A.arm.M[2])]).U.uK.value = da[KI] * e * 0.7;
         });
         waende.forEach((o, i) => {
-          o.k = nach(o.k, n === PRUEFT && weg > 0.35 + i * 0.09 ? 1 : 0, 8, dt || 1);
+          o.k = nach(o.k, n === PRUEFT && A.zeit - seit > 0.8 + i * 0.25 ? 1 : 0, 8, dt || 1);
           o.m.visible = o.k > 0.01;
           o.m.material.uniforms.uK.value = o.k * e;
           o.m.scale.z = 0.05 + 0.95 * klemm(o.k);
