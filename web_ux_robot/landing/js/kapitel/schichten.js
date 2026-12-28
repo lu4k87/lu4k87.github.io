@@ -1,6 +1,5 @@
-// Architektur: sieben Schichten als Turm über dem Arm. Der Inhalt jeder Ebene schaut zum Betrachter; die gewählte Ebene klappt auf und tritt hervor.
+// Architektur: sechs Schichten als Turm über dem Roboter. Der Inhalt jeder Ebene schaut zum Betrachter; die gewählte Ebene klappt auf und tritt hervor.
 import * as THREE from 'three';
-import { ik } from '../arm.js';
 import { Ablauf } from '../ablauf.js';
 import { farbe, sektor } from '../buehne.js';
 import { Faden, kreis } from '../faden.js';
@@ -10,14 +9,19 @@ import { Schirm } from '../schirm.js';
 import { machStoff } from '../stoffe.js';
 import { rund, walze } from '../teile.js';
 import { V, schein } from './helfer.js';
-import { anStrecke, geist, strecke } from './grund.js';
 import { mitAo, netz } from './sicher.js';
 import { Wahl } from './technik1.js';
+import { person } from '../figur/person.js';
+import { clone } from '../../lib/addons/utils/SkeletonUtils.js';
+import { baueMaus } from '../maus.js';
+import { baueTastatur } from '../tastatur.js';
+import { druckbild, platte } from './platte3d.js';
 
-const N = 6, RT = 0.44, Z0 = 0.62, DZ = 0.146, AUF = 0.058; // Ebenen · Radius · Höhe der untersten · Abstand · zusätzlicher Platz über der gewählten
+const PLAN = ['mensch', 'eingabe', 'oberflaechen', 'software', 'sicherheit']; // von oben nach unten; die sechste Schicht ist der Roboter auf dem Tisch
+const N = PLAN.length, RT = 0.44, Z0 = 0.62, DZ = 0.178, AUF = 0.058; // Ebenen · Radius · Höhe der untersten · Abstand · zusätzlicher Platz über der gewählten
 const BLICK = -50 * rad; // Mitte der Kamerafahrt: dorthin schaut die Vorderseite (örtlich −y) aller Ebenen
 const SAEULEN = [0, 62, 118, 180].map((g) => g * rad), RS = RT - 0.008; // rechts, zwei hinten, links: keine läuft vor dem Inhalt vorbei
-const NR = ['L-07', 'L-06', 'L-05', 'L-04', 'L-03', 'L-02', 'L-01'], FLECKEN = 8;
+const NR = Array.from({ length: N + 1 }, (_, i) => `L-0${N + 1 - i}`), FLECKEN = 12;
 
 /** Platz auf einem flachen Bogen hinter der Mitte, dem Betrachter zugewandt (w in Grad, 0 = Mitte) */
 const bogen = (o, w, r = 0.52, y = -0.37) => {
@@ -42,8 +46,8 @@ function stelle(m, b, h, hoch = false) {
 const bildschirm = (A, b, h, px, datei, x = {}) => Schirm.lade(A, { mass: [b, h], px, bilder: { a: datei }, ...x });
 
 const inhalt = {
-  /** Mensch und Geräte: eine Reihe wie im Schauraum */
-  async 0(A) {
+  /** Eingabegeräte: eine Reihe wie im Schauraum, davor Tastatur und Maus */
+  async eingabe(A) {
     const g = new THREE.Group();
     const lade = (n) => ladeModell(A.basis + 'geraete/' + n + '_k', {});
     const [mikro, tobii, pad, quest, panel, leap, ml2] = await Promise.all(['mikro', 'tobii', 'pad', 'quest', 'panel', 'leap', 'ml2'].map(lade));
@@ -65,11 +69,15 @@ const inhalt = {
       [pad, 0.116, 0.008, 15.5],
       [leap, 0.080, 0.022, 28.5],
       [ml2, 0.100, 0.016, 44]
-    ].forEach(([m, b, h, w, hoch]) => g.add(bogen(stelle(m, b, h, hoch), w, 0.52, -0.33)));
+    ].forEach(([m, b, h, w, hoch]) => g.add(bogen(stelle(m, b, h, hoch), w, 0.52, -0.29)));
+    const tasten = stelle(baueTastatur(null, true), 0.250, 0), maus = stelle(baueMaus(null, true), 0.052, 0);
+    tasten.position.set(-0.040, -0.150, 0);
+    maus.position.set(0.140, -0.145, 0);
+    g.add(tasten, maus);
     return g;
   },
   /** Oberflächen: fünf Bildschirme; im Fenster von UX | Control Interface läuft der Digital Twin live */
-  async 1(A) {
+  async oberflaechen(A) {
     const g = new THREE.Group();
     g.schirme = await Promise.all([
       [0, 0.196, 0.110, [1920, 1080], 'rcu', { blick: [91, 99, 1484, 896], kamera: 'ui' }],
@@ -95,47 +103,26 @@ const inhalt = {
     }));
     return g;
   },
-  /** Server und Brücken: rosbridge vorn in der Mitte, alle Server hängen nur an ihr */
-  async 2() {
-    const g = new THREE.Group(), ak = farbe('akzent'), M = new V(0, -0.17, 0), W = [-39, -20, 0, 20, 39];
-    const nabe = netz(walze(0.058, 0.026, 0.003, 6), 'alu_dunkel', null), ring = new Faden(72, { farbe: ak, breite: 2.6 });
-    nabe.position.copy(M);
-    ring.setze(kreis(0.040, 0.0268, 72, 0, Math.PI * 2, M));
-    g.add(nabe, ring);
-    g.faeden = [];
-    const kasten = rund(0.112, 0.066, 0.092, 0.004), front = new THREE.PlaneGeometry(0.098, 0.082).rotateX(Math.PI / 2);
-    /* vier Einschübe je Schrank: Fuge, Lichtbalken und zwei Lampen, die im Takt der Daten flackern */
-    const EIN = `float z=(p.z+.041)/.0205,j=floor(z),y=(fract(z)-.5)*.0205,x=p.x,w=fwidth(p.x)+1e-5;
-      float zu=fract(sin(j*12.9+uNr*78.2)*43758.5),l=.020+.030*zu;
-      float fuge=smoothstep(w,0.,abs(abs(y)-.0093)-.0002),b=smoothstep(w,-w,abs(y)-.0016)*smoothstep(-w,w,x+.038)*smoothstep(w,-w,x+.038-l);
-      float t=floor(uZeit*(3.+4.*zu)+zu*9.),an=.25+.75*step(.45,fract(sin(t*7.7+j+uNr*3.1)*137.3));
-      float d=smoothstep(w,-w,length(vec2(x-.038,y))-.0021)*an+smoothstep(w,-w,length(vec2(x-.030,y))-.0021);
-      c=mix(vec3(.34,.38,.40),uF,clamp(b+d,0.,1.)); a=max(fuge*.45,max(b,d)*(.45+.55*uAn));`;
-    g.fronten = [];
-    W.forEach((w, i) => {
-      const o = bogen(new THREE.Group(), w), s = netz(kasten.clone(), 'schale_schwarz', null, { c: [0.030, 0.032, 0.035] }),
-        f = schein(front, EIN, { kopf: 'uniform float uNr,uAn;', u: { uNr: { value: i + 1 }, uAn: { value: 0 } }, ordnung: 5 });
-      f.position.set(0, -0.0335, 0.046);
-      g.fronten.push(f.material.uniforms.uAn);
-      o.add(s, f);
-      g.add(o);
-      o.updateMatrix();
-      const a = new V(0, -0.033, 0.012).applyMatrix4(o.matrix), z = a.clone().sub(M).setZ(0).setLength(0.056).add(M).setZ(0.016);
-      const l = new Faden(26, { farbe: ak, breite: 2.2, schweif: 0.05, grundk: 0.3 });
-      l.setze(Array.from({ length: 26 }, (_, j) => {
-        const x = j / 25, p = new V().lerpVectors(a, z, x);
-        p.z += Math.sin(x * Math.PI) * 0.022;
-        return p;
-      }));
-      g.add(l);
-      g.faeden.push(l);
-    });
-    return g;
-  },
-  /** Koordination und Sicherheit: sieben Prüfungen als geschlossener Ring um den Not-Aus */
-  async 3(A) {
+  /** Sicherheit: sieben Prüfungen als geschlossener Ring um die beiden E-STOPs */
+  async sicherheit(A) {
     const g = new THREE.Group(), W7 = Math.PI * 2 / 7, not = await ladeModell(A.basis + 'geraete/notaus_k', {}), v = -Math.PI / 2 - W7 / 2;
-    g.add(stelle(not, 0.086, 0));
+    /* zwei Wege anzuhalten: Schalter am Tisch und Taste auf dem Bildschirm, beide zum Betrachter gedreht */
+    const s = stelle(not, 0.094, 0), p = new THREE.Group(), T = new THREE.Group(), rot = '#dc2626',
+      rahmen = netz(rund(0.176, 0.112, 0.010, 0.006), 'alu_dunkel', null), glas = new THREE.Mesh(new THREE.PlaneGeometry(0.164, 0.100), new THREE.MeshBasicMaterial({ color: '#0d141c', toneMapped: false })),
+      taste = new THREE.Mesh(rund(0.142, 0.056, 0.018, 0.009), new THREE.MeshPhysicalMaterial({ color: rot, roughness: 0.35, clearcoat: 0.6, emissive: rot, emissiveIntensity: 0.35 })),
+      wort = new THREE.Mesh(new THREE.PlaneGeometry(0.122, 0.038), new THREE.MeshBasicMaterial({ map: druckbild(0.122, 0.038, { z: 'stopp', name: 'E-STOP', quer: true, grund: rot, farbe: '#fff', luft: 0.06 }), toneMapped: false })),
+      stiel = netz(rund(0.020, 0.012, 0.030, 0.003), 'alu_dunkel', null), fuss = netz(rund(0.090, 0.070, 0.005, 0.002), 'alu_dunkel', null);
+    glas.position.z = 0.0106;
+    taste.position.z = 0.0108;
+    wort.position.z = 0.0296;
+    p.add(rahmen, glas, taste, wort);
+    p.rotation.x = 62 * rad;
+    p.position.set(0, 0, 0.070);
+    stiel.position.y = fuss.position.y = 0.018;
+    T.add(p, stiel, fuss);
+    s.position.set(-0.105, -0.13, 0);
+    T.position.set(0.080, -0.13, 0);
+    g.add(s, T);
     g.tore = [];
     for (let i = 0; i < 7; i++) {
       const a = v + i * W7;
@@ -147,66 +134,51 @@ const inhalt = {
     }
     return g;
   },
-  /** Wahrnehmung: Die Stereokamera sieht den Tisch, jedes Objekt bekommt seine 3D-Box */
-  async 4(A) {
-    const g = new THREE.Group(), blau = farbe('twin'), KAM = new V(-0.27, -0.12, 0.078);
-    [
-      [0.00, 0.02, 0.056, '#0a6b34', 0, walze(0.026, 0.056, 0.002, 48), 0.032, 0.032],
-      [0.13, -0.09, 0.050, '#c01a16', 0.45, rund(0.096, 0.050, 0.050, 0.003), 0.054, 0.031],
-      [0.25, 0.01, 0.052, '#164fc4', -0.35, rund(0.052, 0.052, 0.052, 0.003), 0.032, 0.032]
-    ].forEach(([x, y, h, c, w, geo, a, b]) => {
-      const m = netz(geo, 'weiss', null), o = new THREE.Group(), H = h + 0.006;
-      m.material.color.set(c);
-      o.position.set(x, y, 0);
-      o.rotation.z = w;
-      o.add(m);
-      const E = [[-a, -b], [a, -b], [a, b], [-a, b], [-a, -b]], linie = (P) => o.add(new Faden(P.length, { farbe: blau, breite: 2 }).setze(P));
-      for (const z of [0.001, H]) linie(E.map(([p, q]) => new V(p, q, z)));
-      for (const [p, q] of E.slice(1)) linie([new V(p, q, 0.001), new V(p, q, H)]);
-      g.add(o);
+  /** Mensch: steht über allem, der Ring darunter ist sein Platz */
+  async mensch(A) {
+    const g = new THREE.Group(), o = new THREE.Group(), P = await person(A), f = clone(P.fig.group), h = 0.27;
+    g.haut = [];
+    f.traverse((x) => {
+      x.frustumCulled = false;
+      if (!x.isMesh) return;
+      x.material = [x.material].flat().map((m) => Object.assign(m.clone(), { emissiveMap: m.map, emissive: new THREE.Color(m.map ? '#fff' : m.color) }));
+      g.haut.push(...x.material);
+      if (x.material.length === 1) [x.material] = x.material;
     });
-    // Blickfeld: vom Objektiv auf den Tisch, dort das Belegungsraster
-    const F = [[-0.12, -0.20], [0.34, -0.20], [0.34, 0.08], [-0.12, 0.08]].map(([x, y]) => new V(x, y, 0.0012)), P = [];
-    F.forEach((p, i) => P.push(KAM, p, F[(i + 1) % 4]));
-    g.add(schein(new THREE.BufferGeometry().setFromPoints(P), 'a=.016;', { farbe: blau, ordnung: 3 }));
-    const raster = schein(
-      new THREE.PlaneGeometry(0.46, 0.28),
-      'vec2 q=p.xy/.02,w=fwidth(q)*1.1,l=smoothstep(w,vec2(0.),abs(fract(q-.5)-.5)); a=.02+.22*max(l.x,l.y);',
-      { farbe: blau, ordnung: 3 }
-    );
-    raster.position.set(0.11, -0.06, 0.0012);
-    g.add(raster);
-    for (const p of F) g.add(new Faden(2, { farbe: blau, breite: 1.4, grundk: 0.45 }).setze([KAM, p]));
-    const z = await ladeModell(A.basis + 'geraete/zedm_k', {}), st = netz(walze(0.0045, 0.068, 0.001, 24), 'alu', null), fu = netz(walze(0.028, 0.004, 0.0012, 48), 'alu_dunkel', null);
-    z.scale.setScalar(1.15);
-    z.position.copy(KAM);
-    z.rotation.set(20 * rad, 0, 78 * rad, 'ZYX');
-    st.position.set(KAM.x - 0.004, KAM.y, 0);
-    fu.position.set(KAM.x - 0.004, KAM.y, 0);
-    g.add(z, st, fu);
+    f.position.set(0, 0, 0);
+    f.rotation.set(0, 0, 0);
+    o.add(f);
+    o.scale.setScalar(h / 1.72);
+    g.add(o);
+    for (const r of [0.10, 0.16]) g.add(new Faden(96, { farbe: farbe('akzent'), breite: r < 0.12 ? 3 : 1.6, grundk: r < 0.12 ? 1 : 0.6 }).setze(kreis(r, 0.002, 96)));
     return g;
   },
-  /** Bewegung: Der Geist-Arm fährt die geplante Bahn ab */
-  async 5(A) {
-    const g = new THREE.Group(), blau = farbe('twin'), G = await geist(A, blau), m = new THREE.Group(), S = 0.33;
-    const P = strecke(new V(0.20, -0.33, 0.10), new V(0.20, 0.33, 0.12), [{ x: 0.36, y: 0, r: 0.06, h: 0.20 }]),
-      f = new Faden(P.length, { farbe: blau, breite: 3.2, schweif: 0.05, grundk: 0.55 });
-    m.add(G);
-    m.scale.setScalar(S);
-    m.rotation.z = -Math.PI / 2;
-    m.position.y = 0;
-    m.updateMatrix();
-    f.setze(P.map((p) => p.clone().applyMatrix4(m.matrix)));
-    g.add(m, f);
-    for (const p of [P[0], P[P.length - 1]])
-      g.add(new Faden(40, { farbe: blau, breite: 2.4 }).setze(kreis(0.016, 0, 40, 0, Math.PI * 2, p.clone().applyMatrix4(m.matrix))));
-    g.spiel = (t) => {
-      const x = 0.5 - 0.5 * Math.cos(t * 0.9);
-      g.q = ik(anStrecke(P, sanft(x), new V()), g.q || [0, 0.4, 0.9, 0, 0.9, 0], 0);
-      G.stelle(g.q);
-      f.U.uKopf.value = sanft(x) * f.laenge;
-      G.stoff.uniforms.uK.value = 1;
-    };
+  /** Software: vorn der Weg eines Befehls durch ROS 2, dahinter Kamera, KI und Betriebssystem */
+  async software() {
+    await document.fonts.load('500 40px "Hanken Grotesk"').catch(() => {});
+    const g = new THREE.Group(), ak = farbe('akzent'), stein = (z, name, b, h, x) => platte(b, h, { z, name, ...x });
+    g.faeden = [];
+    const linie = (P, x = {}) => {
+      const f = new Faden(P.length, { farbe: ak, breite: 3, schweif: 0.05, grundk: 0.5, ...x }).setze(P);
+      g.add(f);
+      g.faeden.push(f);
+    }, bahn = (a, b, hoch = 0.03) => Array.from({ length: 30 }, (_, i) => { const p = new V().lerpVectors(a, b, i / 29); p.z += Math.sin(i / 29 * Math.PI) * hoch; return p; });
+    const y = -0.26, X = [-0.30, -0.155, 0.012, 0.180, 0.318];
+    [['three', 'three.js'], ['bruecke', 'rosbridge'], ['ros', 'ROS 2 Jazzy'], ['bahn', 'MoveIt 2'], ['regelkreis', 'ros2_control']].forEach(([z, n], i) => {
+      const gross = i === 2, o = stein(z, n, gross ? 0.150 : 0.108, gross ? 0.108 : 0.078, gross ? { grund: '#0a6b5c', farbe: '#fff', tief: 0.02 } : {});
+      o.position.set(X[i], y + Math.abs(X[i]) * 0.25, 0);
+      g.add(o);
+      if (i) linie(bahn(new V(X[i - 1], y - 0.03 + Math.abs(X[i - 1]) * 0.25, 0.010), new V(X[i], y - 0.03 + Math.abs(X[i]) * 0.25, 0.010), 0));
+    });
+    const stufe_ = netz(rund(0.62, 0.10, 0.060, 0.006), 'alu_dunkel', null);
+    stufe_.position.set(0, 0.00, 0);
+    g.add(stufe_);
+    [['stereo', 'ZED SDK'], ['ultralytics', 'YOLOv8'], ['ollama', 'Ollama'], ['welle', 'whisper.cpp'], ['ubuntu', 'Ubuntu']].forEach(([z, n], i) => {
+      const o = stein(z, n, 0.104, 0.076);
+      o.position.set(-0.236 + i * 0.118, -0.015, 0.060);
+      g.add(o);
+      linie(bahn(new V(o.position.x, -0.025, 0.064), new V(0.012, y + 0.02, 0.108), 0.02), { grundk: 0.35, breite: 2.2 });
+    });
     return g;
   }
 };
@@ -268,15 +240,15 @@ export const schichten = {
   nah: (c) => c.set(0, 0, blickhoehe),
   /* lange Brennweite: alle Ebenen sind fast gleich geneigt und verdecken sich kaum */
   kamera: [
-    { c: [4.38, -4.60, 1.98], t: [0, 0, 0.712], f: 17, b: 0, hub: 0.05 },
-    { c: [3.78, -5.10, 1.90], t: [0, 0, 0.712], f: 17, b: 0 }
+    { c: [4.38, -4.60, 1.98], t: [0, 0, 0.79], f: 18.8, b: 0, hub: 0.05 },
+    { c: [3.78, -5.10, 1.90], t: [0, 0, 0.79], f: 18.8, b: 0 }
   ],
   async bau(A, k) {
-    const T = new THREE.Group(), ak = farbe('akzent'), hell = farbe('text'), W = new Wahl(k, 7), r = new V(), p = new V();
+    const T = new THREE.Group(), ak = farbe('akzent'), hell = farbe('text'), W = new Wahl(k, N + 1), r = new V(), p = new V();
     T.rotation.z = BLICK + Math.PI / 2;
     A.B.S.add(T);
     const L = await Promise.all(Array.from({ length: N }, async (_, n) => {
-      const innen = await inhalt[n](A);
+      const innen = await inhalt[PLAN[n]](A);
       innen.traverse((o) => { if (o.isMesh) o.castShadow = false; });
       innen.updateMatrixWorld(true);
       return { ...scheibe(flecken(innen)), innen, k: 0 };
@@ -351,15 +323,14 @@ export const schichten = {
           for (let j = n + 1; j < N; j++) hoch += L[j].k * AUF;
           g.position.z = Z0 + (unten * DZ + hoch) * auf;
           g.visible = e > 0.12 + n * 0.02;
-          g.scale.setScalar(Math.max(0.001, stufe(e, 0.2 + unten * 0.07, 0.62 + unten * 0.07)));
+          g.scale.setScalar(Math.max(0.001, stufe(e, 0.2 + unten * 0.35 / (N - 1), 0.62 + unten * 0.35 / (N - 1))));
           U.uAn.value = an;
           f.copy(hell).lerp(ak, an);
           rand.U.uK.value = 0.34 + 0.9 * an;
           rand.U.uGrundk.value = 0.8;
           rand.U.uKopf.value = an > 0.05 ? (t * 0.9 % 1) * rand.laenge : -1;
           innen.scale.setScalar(1 + 0.12 * an);
-          innen.spiel?.(t);
-          innen.fronten?.forEach((x) => { x.value = an; });
+          innen.haut?.forEach((m) => { m.emissiveIntensity = 0.45 * (1 - A.hell); }); // im Dunkeln steht die Person über dem Lichtkegel
           innen.schirme?.forEach((s) => {
             s.bild(d, stufe(e, 0.7, 1));
             s.U.uKraft.value = 0.62 + 0.42 * an;

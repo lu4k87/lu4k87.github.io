@@ -57,14 +57,6 @@
   width: 1.3rem;
   height: 1.3rem;
 }
-/* Kennzahlen flach: die Liste darüber braucht die Höhe */
-.b-monitoring .zreihe.zreihe li {
-  grid-template-columns: minmax(0, 1fr);
-  padding-block: .5rem;
-}
-.b-monitoring .zreihe .mini {
-  display: none;
-}
 .testweg {
   display: grid;
 }
@@ -138,6 +130,16 @@
   }
   .testweg button {
     padding-block: .4rem;
+  }
+}
+/* Laptop: Ansichten in zwei Spalten ohne Erklärsatz, damit die Werte der Testperson im Bild bleiben */
+@media (min-width: 900px) and (max-height: 1000px) and (min-aspect-ratio: 1/1) {
+  .live .ansichten {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.6rem;
+  }
+  .live .ansichten button > span {
+    display: none;
   }
 }
 .live .b-messen .ff dd {

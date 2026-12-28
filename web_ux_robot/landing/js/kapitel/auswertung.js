@@ -73,10 +73,27 @@ export const monitoring = {
       schild(A, k, text, ort, { seite: 'l', da: () => z.k * stufe(k.e, 0.8, 1) });
       return z;
     });
+    /* Demo-Versuch P07: Der rote Würfel liegt vorn, zwei Griffe gingen daneben, der dritte traf */
+    const Z = new V(0.47, -0.33, 0.0025), spuren = new THREE.Group();
+    A.B.S.add(spuren);
+    [
+      [0.045, 0.085, ['1. Griff: daneben', '1st grasp: missed'], 'r'],
+      [-0.030, -0.080, ['2. Griff: daneben', '2nd grasp: missed'], 'l'],
+      [0, 0, ['3. Griff: getroffen', '3rd grasp: hit'], 'u']
+    ].forEach(([x, y, text, seite], i) => {
+      const daneben = i < 2, zeichen = [new Faden(48, { farbe: farbe(daneben ? 'text' : 'akzent'), breite: 3 }).setze(kreis(daneben ? 0.017 : 0.066, 0, 48))];
+      if (daneben) for (const s of [1, -1]) zeichen.push(new Faden(2, { farbe: farbe('text'), breite: 3 }).setze([new V(-0.011, -0.011 * s, 0), new V(0.011, 0.011 * s, 0)]));
+      for (const o of zeichen) {
+        o.position.set(Z.x + x, Z.y + y, Z.z);
+        spuren.add(o);
+      }
+      const ort = daneben ? new V(Z.x + x, Z.y + y, 0.004) : new V(Z.x + 0.045, Z.y - 0.045, 0.004);
+      schild(A, k, text, () => ort, { seite, art: daneben ? '' : 'stark', da: () => stufe(k.e, 0.8, 1) });
+    });
     let geladen = null;
     return {
       fuehrt: true,
-      teile: { blau: [0.34, -0.14, 0.2], rot: [0.17, 0.08, 0.5], gruen: [0.42, 0.04, 0] },
+      teile: { blau: [0.34, -0.14, 0.2], rot: [Z.x, Z.y, 0], gruen: [0.42, 0.04, 0] },
       klick: x.klick,
       ueber: x.ueber,
       haelt: haelt(A, W),
@@ -95,6 +112,7 @@ export const monitoring = {
         W.bild(stand);
         x.s.setze(ANSICHTEN[W.i]);
         if (aktiv) B.schritt(d, null);
+        spuren.visible = auf > 0.4;
         x.g.visible = fuss.visible = hals.visible = N.visible = auf > 0.01;
         x.s.bild(d, auf);
         for (const z of URSPRUNG) z.k = nach(z.k, z.n === W.i ? 1 : 0, 6, d);

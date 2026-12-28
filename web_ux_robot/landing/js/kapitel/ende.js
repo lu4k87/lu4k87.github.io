@@ -1,7 +1,8 @@
 // Schluss: Der Arm schreibt Name und E-Mail in die Tischplatte. Zuerst immer die Angaben aus dem Kontakt; ändert der Besucher sie links, schreibt er neu.
 import * as THREE from 'three';
 import { farbe, uni } from '../buehne.js';
-import { RUHIG, T, beiSprache, klemm, misch, nach } from '../hilfe.js';
+import { RUHIG, T, beiSprache, klemm, misch, nach, stufe } from '../hilfe.js';
+import { Faden, kreis } from '../faden.js';
 import { breite, schreibbar, zeile } from '../schrift.js';
 import { V, lage, schein } from './helfer.js';
 
@@ -105,12 +106,14 @@ const lichtschein = (r, ort) => {
 const NEU = 0.25, LOS = 1.1;
 const SEITE = new V(0.24, 0.32, 0.10);
 const MELDUNG = {
-  bereit: ['Name oder E-Mail ändern: Der Arm schreibt neu. Nichts davon wird gesendet.', 'Change the name or email: the arm writes it anew. Nothing of it is sent.'],
-  schreibt: ['Der Arm schreibt gerade.', 'The arm is writing.'],
+  bereit: ['Name oder E-Mail ändern: Der Roboter schreibt neu. Nichts davon wird gesendet.', 'Change the name or email: the robot writes it anew. Nothing of it is sent.'],
+  schreibt: ['Der Roboter schreibt gerade.', 'The robot is writing.'],
   bild: ['Bild gespeichert.', 'Picture saved.']
 };
 export const ende = {
   ohneKlein: true,
+  quer: 1.66, // die Schritte links und rechts bleiben neben dem Text im Bild
+  schmal: 1.25,
   ring: -0.6,
   kamera: [
     { c: [0.98, -1.02, 0.98], t: [0.10, -0.075, 0.105], f: 31, b: 0.003, hub: 0.04 },
@@ -155,6 +158,20 @@ export const ende = {
     nut.rotation.z = Math.atan2(lage(1, 0)[1], lage(1, 0)[0]);
     g.add(nut, licht, ...hof, tip);
     A.B.S.add(g);
+    /* Ablauf der Untersuchung: 1–3 links, 4–6 rechts vom Roboter, jeweils von oben nach unten */
+    const ak = farbe('akzent'), [qx, qy] = lage(1, 0), [ox, oy] = lage(0, 1), PUNKT = 0.020;
+    const orte = [...k.el.querySelectorAll('.prozess li span')].map((n, i) => {
+      const links = i < 3, s = links ? -1 : 1, x = s * [0.50, 0.56, 0.50][i % 3], y = [-0.24, 0.07, 0.38][i % 3], p = new V(qx * x + ox * y, qy * x + oy * y, 0.012),
+        aussen = p.clone().add(new V(qx, qy, 0).multiplyScalar(s * 1.2 * PUNKT)), punkt = new Faden(64, { farbe: ak, breite: 4 }).setze(kreis(PUNKT, 0, 64));
+      punkt.position.copy(p);
+      g.add(punkt);
+      A.schilder.neu({ kap: k, text: [n.dataset.de || n.innerHTML, n.dataset.en].map((x) => `<b class="nr6">${i + 1}</b> ${x}`), still: true, art: 'gross6', seite: links ? 'l' : 'r', ort: () => aussen, da: () => stufe(k.e, 0.7, 1) });
+      return p;
+    });
+    for (const i of [0, 1, 3, 4]) {
+      const a = orte[i], b = orte[i + 1], v = b.clone().sub(a).setLength(1.6 * PUNKT);
+      g.add(new Faden(2, { farbe: ak, breite: 2.4, grundk: 0.55 }).setze([a.clone().add(v), b.clone().sub(v)]));
+    }
     let da = 0, lebt = 0, st = 0, warte = 0, l = 0, puls = 1, i = 0, weg, name = 1, steht = null, neu = 0, eigen = false;
     /** leeres Feld = Angabe aus dem Kontakt */
     const texte = () => felder.map((f, nr) => {

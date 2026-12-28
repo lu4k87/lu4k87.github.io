@@ -221,16 +221,16 @@ export const kette = {
     let gq = null, gk = 0, gsoll = 0, ziel = 0, warte = 1.2, reihe = 0, nutzer = false, druck = 0, dSoll = 0, dreh = 0, drehSoll = 0, wort = '', oberhalb = '', an = 0, welle = 9, halt = 0;
     const warum = () => (P.selbst ? T('Du hast Nein gesagt.', 'You said no.') : T(...P.b.satz)), sage = () => {
       const i = P.dran, [a, b] = F.stopp
-        ? [T('E-STOP gedrückt', 'E-STOP pressed'), T('Der Arm steht. Drehen entriegelt ihn.', 'The arm has stopped. Turning releases it.')]
+        ? [T('E-STOP gedrückt', 'E-STOP pressed'), T('Der Roboter steht. Drehen entriegelt ihn.', 'The robot has stopped. Turning releases it.')]
         : P.art === 'laeuft'
           ? [T(`Prüfung ${i + 1} von 7`, `Check ${i + 1} of 7`), name(i)]
           : P.art === 'wartet'
-            ? [T('Prüfung 6 von 7', 'Check 6 of 7'), T('Soll der Arm losfahren?', 'Shall the arm set off?')]
+            ? [T('Prüfung 6 von 7', 'Check 6 of 7'), T('Soll der Roboter losfahren?', 'Shall the robot set off?')]
             : P.art === 'nein'
               ? [T(`Prüfung ${i + 1} sagt Nein`, `Check ${i + 1} says no`), P.selbst ? T('Nichts bewegt sich.', 'Nothing moves.') : warum()]
               : P.art === 'fertig'
-                ? [T('Alle sieben sagen Ja', 'All seven say yes'), P.b.brems != null ? T('Der Arm fährt, aber langsamer.', 'The arm moves, but more slowly.') : T('Der Arm fährt.', 'The arm moves.')]
-                : [T('Bereit', 'Ready'), T('Der Arm wartet auf einen Befehl.', 'The arm is waiting for a command.')];
+                ? [T('Alle sieben sagen Ja', 'All seven say yes'), P.b.brems != null ? T('Der Roboter fährt, aber langsamer.', 'The robot moves, but more slowly.') : T('Der Roboter fährt.', 'The robot moves.')]
+                : [T('Bereit', 'Ready'), T('Der Roboter wartet auf einen Befehl.', 'The robot is waiting for a command.')];
       if (a + b === wort) return;
       wort = a + b;
       satzfeld.ariaLive = nutzer ? 'polite' : 'off'; // die Vorführung soll kein Vorleseprogramm unterbrechen

@@ -430,8 +430,8 @@ export const sehen = {
       art
     });
     sag(
-      'ZED Mini: 0,47&nbsp;m vor dem Arm,<br> 57,5° geneigt',
-      'ZED Mini: tilted 57.5°,<br> 0.47&nbsp;m in front of the arm',
+      'ZED Mini: 0,47&nbsp;m vor dem Roboterarm,<br> 57,5° geneigt',
+      'ZED Mini: tilted 57.5°,<br> 0.47&nbsp;m in front of the robot arm',
       () => h.set(0.44, 0.0, 0.405),
       0.0,
       1.05,

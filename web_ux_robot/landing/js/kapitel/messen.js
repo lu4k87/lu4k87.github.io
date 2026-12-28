@@ -118,7 +118,7 @@ export const messen = {
     });
     A.griffe.neu({
       kap: k,
-      name: ['Arm bewegen', 'Move the arm'],
+      name: ['Roboter bewegen', 'Move the robot'],
       mass: 58,
       ort: () => v2.copy(A.arm.spitze).setZ(A.arm.spitze.z + 0.02),
       an: () => !halt && !F.teil,

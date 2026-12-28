@@ -97,7 +97,7 @@ class Spur {
 
 /** Funktionen neben der Grifftaste, die der Selbstlauf nach jedem Umsetzen reihum zeigt (ohne E-STOP: den löst nur der Mensch aus) */
 const REIHE = ['fliegen', 'tafel', 'gehen', 'hud'], SAGT = {
-  griff: ['Grifftaste:<br> Arm folgt der Hand', 'Grip button:<br> arm follows the hand'],
+  griff: ['Grifftaste:<br> Roboter folgt der Hand', 'Grip button:<br> robot follows the hand'],
   abzug: ['Abzug:<br> Greifer auf und zu', 'Trigger:<br> gripper open and close'],
   fliegen: ['Stick rechts:<br> um den Roboter fliegen', 'Right stick:<br> fly around the robot'],
   gehen: ['Stick links:<br> im Raum gehen', 'Left stick:<br> walk through the room'],

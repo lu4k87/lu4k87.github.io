@@ -157,7 +157,7 @@ export async function vrFenster(A, kap, { brille, platz, dreh, hand, Z }) {
   const f = fenster(A).neu({
     kap,
     titel: ['Blick in die Brille', 'View inside the headset'],
-    name: ['Live-Bild aus der VR-Brille: der Arm im Labor mit den echten Anzeigen der Oberfläche', 'Live view inside the VR headset: the arm in the lab with the real interface panels'],
+    name: ['Live-Bild aus der VR-Brille: der Roboterarm im Labor mit den echten Anzeigen der Oberfläche', 'Live view inside the VR headset: the robot arm in the lab with the real interface panels'],
     form: 1.5,
     inhalt: 1.6,
     fov: 57,

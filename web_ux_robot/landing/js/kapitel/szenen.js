@@ -561,8 +561,8 @@ export const sz_amr = {
           }
         }
         const te = faehrt
-          ? T('Basis fährt, Arm gesperrt', 'Base moving, arm locked')
-          : T('Basis steht, Arm frei', 'Base at rest, arm enabled');
+          ? T('Basis fährt, Roboterarm gesperrt', 'Base moving, robot arm locked')
+          : T('Basis steht, Roboterarm frei', 'Base at rest, robot arm enabled');
         if (te !== alt) {
           alt = te;
           zs.textContent = te;
@@ -1070,7 +1070,7 @@ export const sz_bau = {
           k.poses = m ? K0.map((P, j) => (j < 3 ? A.regie.poseVon({ poses: K0 }, misch(j / 5, 0.6, m)) : P)) : K0;
         }
         if (aktiv) werkzeug(weg);
-        zust = aktiv && weg > 0.02 && weg < 0.985 ? T('Basis fährt, Arm gesperrt', 'Base moving, arm locked') : '';
+        zust = aktiv && weg > 0.02 && weg < 0.985 ? T('Basis fährt, Roboterarm gesperrt', 'Base moving, robot arm locked') : '';
         if (zust && zs.textContent !== zust) zs.textContent = zust;
         gelegt.forEach((m, j) => {
           m.visible = j < i;
