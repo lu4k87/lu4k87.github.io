@@ -183,7 +183,7 @@ const kamerabild = (A, k, tasse) => {
     kap: k,
     titel: ['ZED M Live Stream', 'ZED M Live Stream'],
     zusatz: ['Tisch', 'Table'],
-    name: ['Livebild der ZED Mini über dem Tisch', 'Live image of the ZED Mini above the table'],
+    name: ['Livebild der 3D-Stereokamera über dem Tisch', 'Live image of the 3D stereo camera above the table'],
     form: ZED.bh / ZED.bv,
     inhalt: 1.25,
     nebel: 80,
@@ -432,8 +432,8 @@ export const sehen = {
       art
     });
     sag(
-      'ZED Mini: 0,47&nbsp;m vor dem Roboterarm,<br> 57,5° geneigt',
-      'ZED Mini: tilted 57.5°,<br> 0.47&nbsp;m in front of the robot arm',
+      '3D-Stereokamera: 0,47&nbsp;m vor dem Roboterarm,<br> 57,5° geneigt',
+      '3D stereo camera: tilted 57.5°,<br> 0.47&nbsp;m in front of the robot arm',
       () => h.set(0.44, 0.0, 0.405),
       0.0,
       1.05,

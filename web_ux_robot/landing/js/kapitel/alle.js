@@ -30,7 +30,7 @@ import { stapel } from './stapel.js';
 import { hardware } from './hardware.js';
 import { messen } from './messen.js';
 import { ende } from './ende.js';
-import { monitoring, evaluierung } from './auswertung.js';
+import { monitoring, diagnose, evaluierung } from './auswertung.js';
 import { angeschlossen } from './leitungen.js';
 /** Reihenfolge wie auf dem Ring der Übersicht (tools/landing/texte.py, nr) */
 const GERAETE = { ui, pad, ...steuer2, ...steuer3, vla, touch, remote }, RING = ['ui', 'pad', 'geste', 'sprache', 'blick', 'vr', 'mr', 'vla', 'touch', 'remote'];
@@ -61,6 +61,7 @@ export const KAPITEL = {
   stapel,
   apps,
   nexus,
+  diagnose,
   messen,
   monitoring,
   evaluierung,
