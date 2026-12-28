@@ -38,7 +38,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--a2) var(--a6);
-  min-height: 2.75rem; /* Platz des Knopfs: Er tritt an die Stelle der Zahl, ohne dass etwas rückt */
 }
 .laden-name {
   margin: 0;
@@ -46,24 +45,137 @@
   font-weight: var(--g-titel);
   line-height: 1.1;
 }
-.laden-stand {
+/* Ladekreis (User 2026-12-28, Vorschau „animierter Ladekreis“, Kreis:A): füllt sich um die Zahl, ist alles geladen, wird er zum Knopf.
+   Lauflicht und Knopf bewegen nur transform und opacity: Das läuft weiter, während die Kapitel den Rechner belegen */
+.laden-lauf {
+  --kreis: 7rem;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--a5);
+}
+.laden-stand, .laden-fertig {
   margin: 0;
   font-size: var(--t-daten);
   font-weight: var(--g-kern);
   font-variant-numeric: tabular-nums;
 }
 .laden-stand b {
-  font-weight: inherit;
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  width: var(--kreis);
+  place-items: center;
+  font-size: calc(var(--kreis) * .3);
+  font-weight: var(--g-text);
+  line-height: 1;
+}
+/* der Knopf kam vor dem letzten Kapitel (langsames Netz): Die Zahl macht ihm Platz und steht im Satz */
+.laden.startklar .laden-stand b {
+  position: static;
+  display: inline;
+  font: inherit;
+}
+.laden-fertig, .laden.voll .laden-stand {
+  display: none;
+}
+.laden.voll .laden-fertig {
+  display: block;
+}
+.laden-kreis {
+  position: relative;
+  flex: none;
+  width: var(--kreis);
+  aspect-ratio: 1;
+}
+.laden-ring {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--linie);
+  stroke-width: 3;
+  .lauf {
+    stroke: var(--akzent);
+    stroke-linecap: round;
+    transform: rotate(-90deg);
+    transform-origin: 50% 50%;
+    transition: stroke-dashoffset .5s var(--aus);
+  }
+}
+.laden-licht, .laden-licht::before, .laden-licht::after {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.laden-licht {
+  inset: 0;
+}
+/* Licht, das außen um den Kreis läuft */
+.laden-licht::before {
+  content: "";
+  inset: -8px;
+  background: conic-gradient(transparent 62%, color-mix(in srgb, var(--akzent) 75%, transparent) 99%, transparent);
+  mask: radial-gradient(closest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  animation: laden-umlauf 2.8s linear infinite;
+  transition: opacity .5s var(--aus);
+}
+.laden.voll .laden-licht::before {
+  opacity: 0;
+}
+.bereit .laden-licht::before {
+  animation: none;
+}
+/* einmal, wenn alles geladen ist */
+.laden-licht::after {
+  content: "";
+  inset: 0;
+  border: 1px solid var(--akzent);
+  opacity: 0;
+}
+.laden.voll .laden-licht::after {
+  animation: laden-welle 1.2s var(--aus) .25s backwards;
+}
+@keyframes laden-umlauf {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes laden-welle {
+  from {
+    opacity: .8;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.45);
+  }
 }
 .laden-start {
-  display: none;
-  min-width: 9rem;
+  position: absolute;
+  inset: 7px;
+  flex-direction: column;
+  gap: .2rem;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(.72);
+  transition: opacity .45s var(--aus), transform .6s var(--aus), background-color .16s var(--aus); /* visibility sofort: Der Knopf bekommt im selben Schritt den Fokus */
+  svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: currentColor;
+  }
 }
 .laden.startklar .laden-start {
-  display: inline-flex;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
 }
-.laden.voll .laden-stand {
-  display: none;
+.laden.startklar .laden-start:active {
+  transform: scale(.97);
 }
 .laden-teile {
   display: grid;
@@ -137,14 +249,28 @@
     display: none;
   }
 }
+@media (max-width: 600px), (max-height: 559px) {
+  .laden-lauf {
+    --kreis: 5.75rem;
+    gap: var(--a4);
+  }
+}
 @media (max-width: 600px) {
   .laden-teile {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--a5);
   }
+  /* unter dem Namen: Der Kreis bleibt rechts stehen, auch wenn der Text daneben kürzer wird */
+  .laden-lauf {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .live .laden, .laden > *, .laden-teile i::after {
+  .live .laden, .laden > *, .laden-teile i::after, .laden-ring .lauf, .laden-start {
     transition: none;
+  }
+  .laden-licht {
+    display: none;
   }
 }

@@ -578,12 +578,13 @@ const sperre = () => {
     for (const e of hinten) e.inert = false;
   };
 };
-/** Ein Strich je fertigem Kapitel */
+/** Ein Strich je fertigem Kapitel, der Ladekreis füllt sich mit */
 const geladen = (k) => {
   $(`.laden [data-k="${k.id}"]`)?.classList.add('da');
   const n = $$('.laden .da').length;
   $('.laden-stand b').textContent = n;
   $('.laden-stand').setAttribute('aria-valuenow', n);
+  $('.laden-ring .lauf').style.strokeDashoffset = $$('.laden [data-k]').length - n;
 };
 async function start() {
   const flaeche = $('#buehne');
