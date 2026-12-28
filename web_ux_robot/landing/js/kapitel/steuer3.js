@@ -30,11 +30,11 @@ export const sprache = {
     { c: [1.58, -0.40, 0.48], t: [0.50, -0.34, 0.212], f: 37, b: 0.003, fo: 1.05 },
     { c: [1.62, -0.32, 0.50], t: [0.48, -0.33, 0.215], f: 36.5, b: 0.003, fo: 1.05 }
   ],
-  ring: 5,
+  ring: 2,
   schablone: true,
   haeltStopp: false,
   async bau(A, k) {
-    const P = new Auftritt(A, 5),
+    const P = new Auftritt(A, 2),
       F = A.F,
       B = new Ablauf(A, { frei: true }),
       m = await P.lade('mikro', { dreh: [0, 0, 112 * rad], ort: [0, 0, 0.004] }),
@@ -319,10 +319,10 @@ export const blick = {
     { c: [1.58, -0.12, 0.54], t: [0.44, -0.21, 0.232], f: 35.5, b: 0.002, fo: 1.20 },
     { c: [1.55, 0, 0.53], t: [0.42, -0.18, 0.240], f: 34.5, b: 0.002, fo: 1.15 }
   ],
-  ring: 6,
+  ring: 5,
   schablone: true,
   async bau(A, k) {
-    const P = new Auftritt(A, 6), F = A.F, B = new Ablauf(A, { frei: true }), O = new THREE.Group();
+    const P = new Auftritt(A, 5), F = A.F, B = new Ablauf(A, { frei: true }), O = new THREE.Group();
     P.innen.add(O);
     await P.lade('tobii', { in: O });
     O.position.set(-0.135, 0.195, 0.285);
@@ -567,10 +567,10 @@ export const gazeui = {
     { c: [1.66, -0.60, 0.48], t: [0.58, -0.37, 0.225], f: 34.5, b: 0.002 },
     { c: [1.70, -0.53, 0.50], t: [0.56, -0.36, 0.225], f: 33, b: 0.002 }
   ],
-  ring: 7,
+  ring: 6,
   schablone: true,
   async bau(A, k) {
-    const P = new Auftritt(A, 7),
+    const P = new Auftritt(A, 6),
       F = A.F,
       B = new Ablauf(A, { frei: true, start: { blau: START.blau } }),
       mo = await P.lade('monitor', { mass: 0.66 }),

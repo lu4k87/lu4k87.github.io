@@ -31,9 +31,9 @@ export const vla = {
     { c: [1.70, -0.48, 0.55], t: [0.50, -0.33, 0.195], f: 37, b: 0.003, fo: 1.35 },
     { c: [1.74, -0.41, 0.57], t: [0.48, -0.32, 0.195], f: 36, b: 0.003, fo: 1.35 }
   ],
-  ring: 8,
+  ring: 7,
   async bau(A, k) {
-    const P = new Auftritt(A, 8), F = A.F, B = new Ablauf(A, { frei: true, hoch: 0.17 }), ai = farbe('twin'), h = new V();
+    const P = new Auftritt(A, 7), F = A.F, B = new Ablauf(A, { frei: true, hoch: 0.17 }), ai = farbe('twin'), h = new V();
     const L = await laptop(A, P, Satzbild.schirm), s = L.s, fenster = new Satzbild(A, s);
     P.innen.rotation.z = 96 * rad;
     P.spanne();
