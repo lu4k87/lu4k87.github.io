@@ -93,6 +93,18 @@ sprich(
   (new URLSearchParams(location.search).get('lang') || merke('project_docs_lang') ||
     (navigator.language?.startsWith('de') ? 'de' : 'en')) === 'en'
 );
+/* Pfeil rechts in der Kopfzeile (breite Fenster, User 2026-12-28): blendet Verweise und Tasten nach rechts aus und wieder ein; gilt für diesen Besuch */
+const kopfpfeil = $('.kopfpfeil'), nennePfeil = () => {
+  const zu = W.classList.contains('kopf-zu');
+  kopfpfeil.setAttribute('aria-expanded', String(!zu));
+  kopfpfeil.setAttribute('aria-label', kopfpfeil.title = zu ? T('Leiste einblenden', 'Show toolbar') : T('Leiste ausblenden', 'Hide toolbar'));
+};
+kopfpfeil.addEventListener('click', () => {
+  W.classList.toggle('kopf-zu');
+  nennePfeil();
+});
+beiSprache(nennePfeil);
+nennePfeil();
 /* Die übrigen Projektseiten übernehmen Sprache und Licht aus dem Speicher */
 document.addEventListener('click', (e) => {
   if (e.target.closest('a[data-seite]')) {
