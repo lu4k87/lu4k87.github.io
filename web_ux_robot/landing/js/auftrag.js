@@ -1,5 +1,5 @@
 // Auftrag je Steuerungskomponente: kleine Aufgabe zum Mitmachen. Karte im Text (tools/landing/kapitel.py), auf der Bühne der Weg der Greiferspitze
-// zur nächsten Station, im Zeitband ein Punkt je geschafftem Auftrag. Es zählt nur, was der Besucher selbst auslöst, nie die Vorführung.
+// zur nächsten Station; das Zeitband bleibt ohne Punkte (User 2026-12-28). Es zählt nur, was der Besucher selbst auslöst, nie die Vorführung.
 import * as THREE from 'three';
 import { Feier } from './feier.js';
 import { farbe } from './buehne.js';
@@ -40,7 +40,6 @@ export class Auftrag {
     if (!k) return;
     this.fertig.add(k.id);
     k.auftrag.el.classList.add('fertig');
-    this.A.band.marken[k.i].classList.add('gut');
     this.neu = true;
   }
   /** Auftrag dieses Kapitels geschafft; das Licht im Ring startet bei x, y (sonst am Greifer) */
