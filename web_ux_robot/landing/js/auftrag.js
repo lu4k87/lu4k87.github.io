@@ -14,17 +14,17 @@ export class Auftrag {
       const el = k.el.querySelector('.auftrag');
       if (el) k.auftrag = { el, stand: el.querySelector('.stand'), sag: el.querySelector('[role=status]'), balken: el.querySelector('.mass > i'), formen: [...el.querySelectorAll('[data-form]')] };
     }
-    this.kap = kap.filter((k) => k.auftrag);
+    this.kap = kap.filter((k) => k.auftrag && k.i); // das Deckblatt ist zum Ausprobieren da und zählt nicht mit
     /* erst über die Station, dann senkrecht hinunter: so führt man den Greifer auch */
     this.weg = new Faden(4, { farbe: farbe('akzent'), breite: 2.4, strich: 0.016, tief: false, scharf: true, ordnung: 7 });
     this.weg.visible = false;
     this.P = [new V(), new V(), new V()];
     this.deckt = 0;
-    A.B.buehne.add(this.weg);
+    A.B.S.add(this.weg);
     A.schablone.hoerer.push((n) => {
       const k = A.regie.kap[A.akt], f = FORM[n];
       A.welle.los(f.x, f.y, 0.5);
-      if (!A.schablone.vor || k.o?.mit?.()) this.gut(k);
+      if ((!A.schablone.vor || k.o?.mit?.()) && !(k.o?.alle && A.schablone.fehlt().length)) this.gut(k); // alle: erst mit dem letzten Teil geschafft
     });
     beiSprache(() => { this.neu = true; });
   }
@@ -72,10 +72,10 @@ export class Auftrag {
     this.neu = false;
     this.war = k;
     this.zuletzt = A.zeit;
-    const ist = this.fertig.has(k.id), x = S.falsch, name = (n) => T(...NAME[n]),
+    const ist = this.fertig.has(k.id), n = this.kap.filter((x) => this.fertig.has(x.id)).length, x = S.falsch, name = (t) => T(...NAME[t]),
       text = x ? (x.frei ? T(`Hier passt nur: ${name(x.n)}`, `Only fits here: ${name(x.n)}`) : T('Hier liegt schon ein Teil', 'There is already a part here'))
         : Z ? T(`${name(Z.n)}: noch ${Math.round(weit * 1000)} mm`, `${name(Z.n)}: ${Math.round(weit * 1000)} mm to go`)
-          : ist ? T(`Geschafft, ${this.fertig.size} von ${this.kap.length}`, `Done, ${this.fertig.size} of ${this.kap.length}`) : T('noch offen', 'still open');
+          : ist ? (k.i ? T(`Geschafft, ${n} von ${this.kap.length}`, `Done, ${n} of ${this.kap.length}`) : T('Geschafft', 'Done')) : T('noch offen', 'still open');
     if (K.text !== text) K.stand.textContent = K.text = text;
     K.el.classList.toggle('falsch', !!x);
     K.balken.style.setProperty('--k', (Z ? klemm(1 - weit / this.ab) : +ist).toFixed(3));

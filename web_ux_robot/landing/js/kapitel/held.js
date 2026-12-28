@@ -37,10 +37,12 @@ const VORFAHRT = 3, BEDENKT = 1.2, GEDULD = 60, ZEILEN = 3;
 export const held = {
   raum: LABOR,
   ohneKlein: true,
+  dicht: 0.95, // das Wandschild schimmert sonst hinter der Überschrift durch
   dauer: 34,
   kamera: [
-    { c: [1.62, 1.00, 0.90], t: [0.04, 0.12, 0.22], f: 37, b: 0.008 },
-    { c: [1.56, 1.10, 0.94], t: [0.04, 0.12, 0.22], f: 37, b: 0.008 }
+    /* Mensch und Roboter stehen sich gegenüber, beide ganz im Bild (User 2026-12-28, Wie:A) */
+    { c: [2.36, 0.12, 0.74], t: [0.07, 0.30, 0.35], f: 34, b: 0.004 },
+    { c: [2.34, 0.02, 0.76], t: [0.07, 0.30, 0.35], f: 34, b: 0.004 }
   ],
   async bau(A, k) {
     await welten(A).bereit('raum');

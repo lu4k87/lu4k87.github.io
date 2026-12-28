@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import { farbe } from '../buehne.js';
 import { HEIM, Fuehrung } from '../fuehrung.js';
 import { nach } from '../hilfe.js';
-import { SITZ, START, FORM, ausschnitt, lochRand } from '../schablone.js';
+import { SITZ, START, FORM, TISCH, ausschnitt } from '../schablone.js';
 import { baueTeile } from '../teile.js';
 import { V } from './helfer.js';
 
-/** Oberseite des runden Tischs (tools/landing/rundtisch.mjs, OBEN) · Reisehöhe der Greiferspitze (m) */
-const TISCH = -0.004, REISE = 0.15;
+/** Reisehöhe der Greiferspitze (m) */
+const REISE = 0.15;
 /** Tempo (m/s) quer, beim Senken und beim Heben · Pause mit gefüllter Schablone (s) */
 const QUER = 0.62, SENKEN = 0.30, HEBEN = 0.42, SCHAU = 1.6;
 
@@ -32,19 +32,6 @@ export class Einsetzen {
     loch.position.z = TISCH;
     g.add(loch);
     this.schritt(0);
-  }
-  /** Löcher in die gebackene Tischplatte der Welt w: nur ihre Oberseite, die Unterseite bleibt zu */
-  static oeffne(w) {
-    w.g.traverse(({ material: m }) => {
-      if (!m || m.transparent || m.map) return;
-      const vorher = m.onBeforeCompile, name = m.customProgramCacheKey();
-      m.onBeforeCompile = (s, R) => {
-        vorher(s, R);
-        s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `if(abs(vWe.z-(${TISCH}))<.002){ float d=${lochRand('vWe.xy')}; diffuseColor.a*=clamp(d/max(fwidth(d),1e-6)+.5,0.,1.); if(diffuseColor.a<=0.) discard; }\n #include <color_fragment>`);
-      };
-      m.alphaToCoverage = true; // glatte Kante wie bei einem echten Netz
-      m.customProgramCacheKey = () => name + '|schablone';
-    });
   }
   sitzt(n) { return this.teile[n] !== this.F.teil && this.teile[n].p.z < TISCH - 0.001; }
   /** Eine Runde als eine Strecke: je Teil hin, senken, greifen, heben, zur Schablone, einsetzen, heben; am Ende zurück in die Ruhelage */

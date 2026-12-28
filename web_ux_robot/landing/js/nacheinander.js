@@ -1,16 +1,16 @@
-// Inhalte erscheinen nacheinander (User 2026-12-28: „nach und nach einblenden, nicht zu langsam, nicht zu schnell“): Kopf, Kernsatz, Ring mit seinen Namen, Zahlen, der Satz unten.
+// Inhalte erscheinen nacheinander (User 2026-12-28: „nach und nach einblenden, nicht zu langsam, nicht zu schnell“; Tempo:ruhiger): Kopf, Kernsatz, Ring mit seinen Namen, Zahlen, der Satz unten.
 // Der alte Text geht gleich nach dem Klick, der neue baut sich auf, während die Kamera noch fliegt; Tasten und Auftrag kommen, sobald der Arm im Kapitel bereit ist.
 // Nur in breiten Fenstern mit 3D, schmal bringt das Scrollen die Inhalte selbst nacheinander. Ein Klick oder die Tab-Taste zeigt den Rest auf der Stelle.
 import { RUHIG, weich } from './hilfe.js';
 
-const DAUER = 480, // ms je Element
-  LAENGSTENS = 1400, // ms bis zum Beginn des letzten Elements; bei vielen Elementen rücken alle enger zusammen
+const DAUER = 770, // ms je Element
+  LAENGSTENS = 2240, // ms bis zum Beginn des letzten Elements; bei vielen Elementen rücken alle enger zusammen
   WIEDER = 0.55, // so lang dauert es, wenn der Besucher das Kapitel schon kennt
   KURVE = 'cubic-bezier(.2, .7, .2, 1)', // wie --aus (tokens.css)
-  PAUSE = { blatt: 170, kopf: 100, block: 130, teil: 55 }, // ms zum Element davor
+  PAUSE = { blatt: 270, kopf: 160, block: 210, teil: 90 }, // ms zum Element davor
   GANZ = 'h1, h2, h3, p, li, button, a, img, svg, address, dl > div, .paarwahl, .striche, .mass, .stand, .wechsel, .kreuz', // erscheint als Ganzes
   WARTET = ':is(.taste, input, .auftrag, .dialog, .staffel):not(.technik)', // gehört zum Arm: erst, wenn das Kapitel läuft
-  SCHILDER = [0.3, 0.08], // s bis zum ersten Schild am Arm, s je weiteres
+  SCHILDER = [0.48, 0.13], // s bis zum ersten Schild am Arm, s je weiteres
   GEHT = 0.24, // s, bis der alte Text weg ist
   KOMMT = 0.3; // s, bis die Fläche des neuen Textes steht
 

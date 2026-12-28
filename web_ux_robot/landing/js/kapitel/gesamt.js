@@ -6,6 +6,7 @@ import { ladeArm } from '../arm.js';
 import { RUHIG, klemm, misch, nach, rad, stufe, weich } from '../hilfe.js';
 import { Welt } from '../welt.js';
 import { Auffuehrung } from './auffuehrung.js';
+import { lochTisch } from '../schablone.js';
 import { Einsetzen } from './einsetzen.js';
 import { V } from './helfer.js';
 import { feldVorab } from './raeumen.js';
@@ -144,7 +145,7 @@ class Fenster {
       } catch (e) { console.warn('Ablauf', i, e); } // die Halle bleibt, nur ohne Arm
     }
     this.einsatz = this.spiel[0];
-    for (const w of this.welten[0] || []) Einsetzen.oeffne(w);
+    for (const w of this.welten[0] || []) lochTisch(w);
     await welten(A).bereit(...new Set(this.welten.flatMap((L) => (L ? [L[0].name] : [])))); // ihre Lichtkarten gelten auch hier
   }
   /** Standbild des Felds passend zum Licht der Seite */

@@ -18,7 +18,7 @@ const WELT = {
     warum: ['raum'],
     held: ['raum'],
     figur: ['raum'],
-    teil_szenen: ['raum'],
+    teil_szenen: ['logistik'],
     guide: ['raum'],
     sz_standard: ['raum'],
     sz_logistik: ['logistik'],
@@ -78,6 +78,7 @@ export class Welten {
       this.da.set(n, w.lade().then(() => {
         this.A.B.S.add(w.g);
         w.licht();
+        if (n === 'raum') this.A.schablone.imTisch(w); // vor dem ersten Übersetzen: später müsste der ganze Raum neu übersetzt werden
         return (w.fertig = w);
       }));
     }

@@ -13,6 +13,8 @@ export const FORM = {
   rot: { x: 0.255, y: 0.185, w: 0.63, b: 0.042, l: 0.082, sym: Math.PI, r: 0.046 },
   gruen: { x: 0.165, y: 0.265, w: 0, rund: 0.0235, sym: 0, r: 0.0235 }
 };
+/** Oberseite des runden Labortischs (tools/landing/rundtisch.mjs, OBEN) */
+export const TISCH = -0.004;
 /** Startplätze gegenüber · Plätze im Ausschnitt, beides als [x, y, Drehung, z] */
 export const START = { blau: [0.30, -0.10, -0.2, 0], rot: [0.24, -0.205, -0.65, 0], gruen: [0.155, -0.275, 0, 0] };
 export const SITZ = Object.fromEntries(Object.entries(FORM).map(([n, f]) => [n, [f.x, f.y, f.w, -TIEF]]));
@@ -86,7 +88,7 @@ function dunkel(f, sonne) {
   });
 }
 /** Drehung w so ergänzen, dass die Form (Drehung ziel, Symmetrie sym) passt, mit dem kleinsten Weg */
-const passend = (ziel, w, sym) => {
+export const passend = (ziel, w, sym) => {
   if (!sym) return w;
   const z = winkelnah(ziel, w);
   return z + Math.round((w - z) / sym) * sym;
@@ -120,6 +122,21 @@ export const lochRand = (p) => Object.values(FORM).map((f) => {
   return f.rund ? `length(${q})-${z(f.rund + FASE / 2)}`
     : `length(max(abs(mat2(${c},${z(-s)},${z(s)},${c})*${q})-vec2(${z(f.b / 2 - ECKE)},${z(f.l / 2 - ECKE)}),0.))-${z(ECKE + FASE / 2)}`;
 }).reduce((a, b) => `min(${a},${b})`);
+/** Löcher in die gebackene Tischplatte der Welt w: nur ihre Oberseite, die Unterseite bleibt zu. offen: { value: 0 | 1 } */
+export function lochTisch(w, offen = { value: 1 }) {
+  w.g.traverse(({ material: m }) => {
+    if (!m || m.transparent || m.map) return;
+    const vorher = m.onBeforeCompile, name = m.customProgramCacheKey();
+    m.onBeforeCompile = (s, R) => {
+      vorher(s, R);
+      s.uniforms.uLoch = offen;
+      s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uLoch;\nvoid main() {')
+        .replace('#include <color_fragment>', `if(uLoch>.5&&abs(vWe.z-(${TISCH}))<.002){ float d=${lochRand('vWe.xy')}; diffuseColor.a*=clamp(d/max(fwidth(d),1e-6)+.5,0.,1.); if(diffuseColor.a<=0.) discard; }\n #include <color_fragment>`);
+    };
+    m.alphaToCoverage = true; // glatte Kante wie bei einem echten Netz
+    m.customProgramCacheKey = () => name + '|schablone';
+  });
+}
 
 export class Schablone {
   constructor(A) {
@@ -133,12 +150,26 @@ export class Schablone {
     this.falsch = null;
     this.hoerer = [];
     this.name = new Map(Object.entries(A.teile).map(([n, t]) => [t, n]));
-    this.S = Object.entries(FORM).map(([n, f], i) => {
-      const s = ausschnitt(f, B.mInnen, wand, B.sonne.position);
+    this.S = this.schneide(g, B.mInnen, wand);
+    B.buehne.add(g);
+  }
+  schneide(g, boden, wand, rand) {
+    return Object.entries(FORM).map(([n, f], i) => {
+      const s = ausschnitt(f, boden, wand, this.A.B.sonne.position, rand);
       g.add(...s.alle);
       return { n, f, i, ...s, k: 0 };
     });
-    B.buehne.add(g);
+  }
+  /** Dieselben Ausschnitte im Tisch der Welt w (Kapitel mit schablone: 'tisch'). Vor dem ersten Zeichnen der Welt aufrufen */
+  imTisch(w) {
+    const stoff = (c, r, m) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }), g = new THREE.Group(), loch = { value: 0 }, S = this.schneide(g, stoff('#3a4048', 0.6, 0.2), stoff('#8d949c', 0.38, 0.85), 0.006);
+    lochTisch(w, loch);
+    /* Schatten und Kontur gehören zum Raum: Sie kommen und gehen mit seiner Welle, nicht mit der Bühne */
+    for (const s of S) for (const m of [s.schatten.material, s.rand.material]) Object.assign(m.uniforms, { uWeg: w.u.uInnen, uDa: w.u.uRadius });
+    g.position.z = TISCH;
+    g.visible = false; // bis bild() sie zeigt
+    this.A.B.S.add(g);
+    this.tisch = { g, S, w, loch, auf: 0, warte: 0 };
   }
   /** Programme vorab übersetzen, dann warten sie unsichtbar */
   async waerme() {
@@ -234,21 +265,23 @@ export class Schablone {
     this.gesperrt = t;
   }
   bild(dt) {
-    const { A } = this, k = A.regie.kap[A.akt], R = document.documentElement.classList, sofort = RUHIG || A.pause || R.contains('geschnitten') || !A.B.buehne.visible;
+    const { A } = this, k = A.regie.kap[A.akt], R = document.documentElement.classList, sofort = RUHIG || A.pause || R.contains('geschnitten');
     this.offen = !!k.schablone;
     if (this.kap !== k) {
       this.kap = k;
       this.vor = true;
       this.falsch = this.gesperrt = this.trug = null;
     }
-    /* erst lösen sich die Teile auf, dann heben sich die Böden */
-    this.warte = this.offen ? 0 : Math.min(1, (this.warte || 0) + dt);
-    if (sofort) this.auf = +this.offen;
-    else if (this.offen || this.warte > 0.3) this.auf = klemm(this.auf + (this.offen ? dt : -dt) / 1.1);
+    const T = this.tisch, tisch = k.schablone === 'tisch';
+    this.oeffne(this, this.offen && !tisch, sofort || !A.B.buehne.visible, dt);
     const an = this.auf > 0;
     if (this.g.visible !== an) {
       this.g.visible = an;
       A.B.innen.geometry = an ? this.loch : this.voll;
+    }
+    if (T) {
+      this.oeffne(T, tisch, sofort || !T.w.g.visible, dt);
+      T.loch.value = +(T.g.visible = T.auf > 0 && T.w.g.visible);
     }
     if (this.falsch && (A.zeit > this.falsch.bis || !this.offen)) this.falsch = null;
     const t = this.gesperrt;
@@ -257,17 +290,27 @@ export class Schablone {
     const teil = A.F.teil, n = this.trug && this.trug !== teil && this.name.get(this.trug);
     this.trug = teil;
     if (n && this.offen && this.sitzt(n)) for (const f of this.hoerer) f(n);
-    if (!an) return;
-    const dran = this.offen ? this.dran() : null;
-    for (const s of this.S) {
-      const tief = TIEF * sanft(anteil(this.auf, s.i * 0.16, s.i * 0.16 + 0.68)), falsch = this.falsch?.n === s.n, u = s.rand.material.uniforms;
+    if (an) this.zeige(this, 0, sofort, dt);
+    if (T?.g.visible) this.zeige(T, TISCH, sofort, dt);
+  }
+  /** Ein Satz Ausschnitte geht auf oder zu: erst lösen sich die Teile auf, dann heben sich die Böden */
+  oeffne(o, offen, sofort, dt) {
+    o.warte = offen ? 0 : Math.min(1, (o.warte || 0) + dt);
+    if (sofort) o.auf = +offen;
+    else if (offen || o.warte > 0.3) o.auf = klemm(o.auf + (offen ? dt : -dt) / 1.1);
+  }
+  /** Böden und Konturen; z = Oberseite der Fläche: Die Teile stehen immer gleich tief, gemessen ab 0 */
+  zeige(o, z, sofort, dt) {
+    const { A } = this, dran = this.offen ? this.dran() : null, ganz = TIEF + z;
+    for (const s of o.S) {
+      const tief = ganz * sanft(anteil(o.auf, s.i * 0.16, s.i * 0.16 + 0.68)), falsch = this.falsch?.n === s.n, u = s.rand.material.uniforms;
       s.boden.position.z = -tief;
       s.schatten.position.z = 0.0003 - tief;
       s.schatten.material.uniforms.uT.value = tief;
       /* Kontur: ruhig = frei, hell und pulsierend = hier geht es hin, leise = besetzt, rot = passt nicht */
-      const soll = falsch ? 1.1 : this.sitzt(s.n) ? 0.1 : dran === s.n ? 0.95 + (sofort ? 0 : 0.35 * Math.sin(A.zeit * 4)) : 0.42;
+      const soll = falsch ? 1.1 : this.sitzt(s.n) ? 0.1 : dran === s.n ? 0.95 + (sofort ? 0 : 0.35 * Math.sin(A.zeit * 4)) : z ? 0.7 : 0.42; // auf dem hellen Tisch kräftiger
       s.k = sofort ? soll : nach(s.k, soll, 9, dt);
-      u.uK.value = s.k * tief / TIEF;
+      u.uK.value = s.k * tief / ganz;
       u.uF.value = farbe(falsch ? 'rot' : 'akzent');
     }
   }
