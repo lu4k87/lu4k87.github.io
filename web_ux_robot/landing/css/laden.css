@@ -1,5 +1,5 @@
-/* Ladebildschirm (User 2026-12-27: erst alle Kapitel laden, dann per Knopf starten; 2026-12-28, Vorschau „Roboter-Animation mit Kamerafahrt und Leerlauf“, Film:C):
-   links Name und Satz, rechts baut sich der Roboterarm zusammen, ein Gelenk je Frage, und zeigt dann auf „Starten“; unten stehen die sechs Fragen.
+/* Ladebildschirm (User 2026-12-27: erst alle Kapitel laden, dann per Knopf starten; 2026-12-28, Vorschau „Einflug der Roboterteile“, Flug:C):
+   Die Szene füllt den oberen Bereich in voller Breite. Links Name und Satz, in der Mitte kreisen die Teile ein und werden zum Roboterarm, er zeigt nach rechts auf „Starten“; unten stehen die sechs Fragen.
    Steht nur, solange 3D geladen wird (.live ohne .bereit); js/app.js meldet jedes fertige Kapitel. Ohne WebGL oder ohne app.js entfällt er */
 .laden {
   display: none;
@@ -50,6 +50,29 @@
   line-height: 1.45;
   text-wrap: balance;
 }
+/* breit: Name und Satz stehen auf der Szene, sie reicht bis an die Fensterränder */
+@media (min-width: 1101px) {
+  .live .laden {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 0;
+  }
+  .laden-kopf {
+    z-index: 1;
+    grid-area: 1 / 1;
+    justify-self: start;
+    width: min(24rem, 24vw);
+  }
+  .laden-name {
+    white-space: nowrap;
+  }
+  .laden-satz {
+    text-wrap: pretty;
+  }
+  .laden-bahn {
+    grid-area: 1 / 1;
+    margin-inline: calc(var(--rand) * -1);
+  }
+}
 /* ---------- Zahl der Kapitel: bleibt als Platz stehen, damit nichts springt ---------- */
 .laden-stand {
   margin: var(--a6) 0 0;
@@ -90,13 +113,13 @@
   .laden-start {
     position: absolute;
     z-index: 1;
-    top: calc(100cqh - var(--fb) * 912 / 1440 * (1 - var(--fy)));
-    right: calc(50cqw + var(--fb) * (.5 - var(--fx)));
+    top: calc(100cqh - var(--fb) * 912 / 2880 * (1 - var(--fy)));
+    left: calc(50cqw + var(--fb) * (var(--fx) - .5));
     translate: 0 -50%;
   }
 }
-/* wenig Breite: kleinere Taste, sonst reicht sie bis an den Satz */
-@media (min-width: 1101px) and (max-width: 1599px) {
+/* wenig Breite: kleinere Taste, sonst reicht sie bis an den Rand */
+@media (min-width: 1101px) and (max-width: 1799px) {
   .laden.startklar .laden-start {
     min-height: 3.5rem;
     padding: 0 1.5rem 0 1.125rem;
@@ -112,21 +135,46 @@
     transform: translateX(-1rem);
   }
 }
+/* Der Greifer zeigt jetzt auf die Taste: zwei Ringe laufen von ihr weg */
+.laden-start::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--akzent);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+.laden-bahn.zeigt .laden-start::after {
+  animation: laden-ruf 1.6s var(--aus) 2;
+}
+@keyframes laden-ruf {
+  from {
+    opacity: .9;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.14, 1.42);
+  }
+}
 /* ---------- Roboterarm: zwei Filme übereinander, die Taste rechnet mit ihrem Ausschnitt ---------- */
 .laden-bahn {
-  --fb: min(100cqw, 100cqh * 1440 / 912); /* Breite des Films, er steht unten in der Mitte */
+  --fb: min(100cqw * 1.28, 100cqh * 2880 / 912); /* Breite des Films: so hoch wie der Bereich, seine leeren Seiten dürfen überstehen; schmal so, dass die Taste noch passt */
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* sonst wächst die Spalte mit dem Film, und er steht links statt mittig */
   position: relative;
+  overflow: hidden;
   container-type: size;
   min-width: 0;
   min-height: 0;
   video {
     grid-area: 1 / 1;
-    width: 100%;
-    height: 100%;
+    place-self: end center;
+    width: var(--fb);
+    max-width: none;
+    height: auto;
     min-height: 0;
-    object-fit: contain;
-    object-position: 50% 100%;
+    aspect-ratio: 2880 / 912;
   }
   video + video {
     opacity: 0;
@@ -249,6 +297,11 @@
     container-type: normal;
     video {
       grid-area: 2 / 1;
+      width: 100%;
+      height: 100%;
+      max-height: 78vw; /* höher beschnitten passt der Greifer nicht mehr ins Bild */
+      aspect-ratio: auto;
+      object-fit: cover;
     }
   }
   .laden-start {
@@ -301,7 +354,7 @@
   .live .laden, .laden > *, .laden-teil i {
     transition: none;
   }
-  .laden.startklar .laden-start {
+  .laden.startklar .laden-start, .laden-bahn.zeigt .laden-start::after {
     animation: none;
   }
 }
