@@ -122,6 +122,11 @@
   gap: 1rem;
   padding-top: 1rem;
   border-top: 1px solid var(--linie);
+  /* Zahl mittig über ihrem Text (User 2026-12-29) */
+  text-align: center;
+  &:has(.zahlknopf) {
+    column-gap: .2rem;
+  }
   > li {
     display: grid;
     align-content: start;
@@ -325,16 +330,16 @@ html.js:not(.ohne3d) .punkte.flach {
   display: grid;
   align-content: start;
   gap: .35rem;
-  width: calc(100% + .8rem);
+  width: 100%;
   height: 100%;
-  margin: -.2rem 0 0 -.8rem;
+  margin-top: -.2rem;
   padding: .7rem .8rem;
   border: 0;
   border-radius: var(--radius-karte);
   background: none;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
   transition: background .15s, color .15s;
   &:hover {
