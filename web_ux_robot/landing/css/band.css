@@ -393,25 +393,6 @@
   }
 }
 
-/* ---------- Kapitelwechsel: Der Text folgt der Lichtwelle, Zeile für Zeile ---------- */
-@media (prefers-reduced-motion: no-preference) {
-  html.fuehrt:not(.ruht) .text.da > .bau > :nth-child(n+2), html.fuehrt:not(.ruht) .text.da > .bau > .kk > * {
-    animation: herein .62s var(--aus) var(--spaet, 0s) both;
-  }
-  .bau > .kk > :nth-child(2) { --spaet: .08s; }
-  .bau > .kk > :nth-child(3) { --spaet: .14s; }
-  .bau > .kk > :nth-child(n+4) { --spaet: .2s; }
-  .bau > :nth-child(2) { --spaet: .28s; }
-  .bau > :nth-child(3) { --spaet: .38s; }
-  .bau > :nth-child(n+4) { --spaet: .48s; }
-}
-@keyframes herein {
-  from {
-    opacity: 0;
-    translate: -1.1rem 0;
-  }
-}
-
 /* ---------- Zeigerring ---------- */
 .zeigerring {
   --b: 46px;

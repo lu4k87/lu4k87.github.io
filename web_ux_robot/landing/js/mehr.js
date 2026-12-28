@@ -12,7 +12,7 @@ export class Mehr {
     b.innerHTML = '<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
     document.querySelector('.klappe').after(b);
     b.addEventListener('click', () => {
-      const k = A.regie.kap[A.regie.akt];
+      const k = A.regie.kap[A.nacheinander.z];
       k.schub = this.ende ? 0 : klemm((k.schub || 0) + (k.zug || 0) + k.unten - k.oben - 48, 0, k.ueber); // die letzten Zeilen bleiben stehen
       k.hol = null;
       A.schmutz = true;
@@ -25,7 +25,7 @@ export class Mehr {
   }
   /** je Bild */
   bild() {
-    const R = this.A.regie, k = R.kap[R.akt], da = BREIT.matches && R.quer && !R.zu && k.ueber > 0 && k.taste > 0 && k.te > 0.5,
+    const R = this.A.regie, k = R.kap[this.A.nacheinander.z], da = BREIT.matches && R.quer && !R.zu && k.ueber > 0 && k.taste > 0 && k.greifbar,
       ende = da && (k.schub || 0) + (k.zug || 0) >= k.ueber - 2;
     if (this.el.hidden === da) this.el.hidden = !da;
     if (da && this.x !== k.mitte) this.el.style.left = `${this.x = k.mitte}px`; // Mitte des Textes; mit Karte dahinter (Person) ist er breiter als die Spalte

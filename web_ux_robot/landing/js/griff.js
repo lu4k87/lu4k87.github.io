@@ -1,6 +1,7 @@
 // Bedienpunkte über der 3D-Szene: echte Knöpfe (Maus, Finger, Tastatur), folgen einem 3D-Punkt
 import * as THREE from 'three';
 import { klemm, misch, sprachlich, RUHIG } from './hilfe.js';
+import { schildDa } from './nacheinander.js';
 const v = new THREE.Vector3(), PF = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 export class Griffe {
   constructor(A) {
@@ -191,6 +192,7 @@ export class Schilder {
     sprachlich(G.t);
     G.t.G = G;
     this.masse.observe(G.t);
+    G.nr = this.liste.filter((x) => x.kap === G.kap).length; // so viele erscheinen vor ihm
     this.liste.push(G);
     this.liste.sort((a, b) => b.rang - a.rang);
     return G;
@@ -303,7 +305,7 @@ export class Schilder {
         k = k > 0.3 ? 1 : 0;
         G.an = !!k;
         G.a = k;
-      } else if (G.kap.te <= 0.01) {
+      } else if (G.kap.te <= 0.01 || !schildDa(this.A, G.kap, G.nr)) {
         G.an = false;
         G.a = 0;
       } else {

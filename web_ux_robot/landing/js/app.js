@@ -19,6 +19,7 @@ import { radpulte } from './radpult.js';
 import { Zoomleiste } from './zoomleiste.js';
 import { Klappe, insKapitel } from './klappe.js';
 import { Mehr } from './mehr.js';
+import { Nacheinander } from './nacheinander.js';
 import { bild as fadenBild } from './faden.js';
 import { uni as stoffUni } from './stoffe.js';
 import { RUHIG, T, setzeSprache, istEn, beiSprache, nach, stufe, winkelnah, klemm, nochmal, pausiere } from './hilfe.js';
@@ -106,6 +107,7 @@ const kap = $$('section.kap').map(
 const zuKapitel = (i, weich = true) => {
   if (A.regie?.quer) {
     A.schmutz = true;
+    A.direkt = false;
     /* In und aus Hallen mit eigener Lage (Kapitel: blende) führt kein freier Flugweg: überblenden statt durch Wände und Säulen fahren */
     const r = A.regie.akt;
     if (weich && i !== r && kap.slice(Math.min(i, r), Math.max(i, r) + 1).some((k) => k.blende)) weich = false;
@@ -165,7 +167,7 @@ document.addEventListener('focusin', (e) => {
     kap[i].hol = e.target;
     A.schmutz = true;
   }
-  if (kap[i].te < 0.5) zuKapitel(i, false); /* schmal: der Browser holt das Element selbst ins Bild (scroll-padding) */
+  if (kap[i].te < 0.5 && nacheinander.z !== i) zuKapitel(i, false); /* schmal: der Browser holt das Element selbst ins Bild (scroll-padding) */
 });
 // Tasten zum Halten (Zeiger + Tastatur)
 for (const b of $$('[data-halt]')) {
@@ -410,7 +412,8 @@ addEventListener('dblclick', (e) => {
 });
 
 // ── Zeitband, Menü ──
-const menue = $('#menue'), band = A.band = new Zeitband(A, kap, (d) => blaettern(d)), leiste = new Zoomleiste(A, zoome), klappe = new Klappe(A), mehr = A.mehr = new Mehr(A);
+const menue = $('#menue'), band = A.band = new Zeitband(A, kap, (d) => blaettern(d)), leiste = new Zoomleiste(A, zoome), klappe = new Klappe(A), mehr = A.mehr = new Mehr(A),
+  nacheinander = A.nacheinander = new Nacheinander(A);
 $('#kapitelknopf').addEventListener('click', () => {
   menue.showModal();
   $(`#menue a[href="#${kap[A.regie?.akt || 0].id}"]`)?.focus();
@@ -422,7 +425,10 @@ menue.addEventListener('click', (e) => {
 const titel = (i) => (i ? `${band.name(i).replace(/\u2060/g, '')} · UX Robot` : T(W.dataset.titelDe, W.dataset.titelEn));
 $('.sprung').addEventListener('click', (e) => { if (insKapitel(A)) e.preventDefault(); });
 beiSprache(() => { document.title = titel(A.regie?.akt || 0); });
+let gezeigt;
+/** Rahmen der Seite (Schleier, Zeitband, Titel) auf das Kapitel stellen, dessen Text gerade steht (js/nacheinander.js) */
 const zeigeAktiv = (i) => {
+  gezeigt = i;
   W.dataset.kapitel = kap[i].id;
   W.toggleAttribute('data-form', !!kap[i].el.dataset.form);
   if (kap[i].el.dataset.form) W.dataset.form = kap[i].el.dataset.form; // Halle oder Szene: Text auf eigener Fläche, kein Schleier
@@ -659,6 +665,7 @@ async function start() {
     A.frei();
     requestAnimationFrame(laufe);
     W.classList.add('bereit');
+    if (nacheinander.darf()) nacheinander.anfang(kap[A.regie.akt]);
   };
   const knopf = $('.laden-start'), startklar = () => {
     if (A.laeuft || A.aus || $('.laden').classList.contains('startklar')) return;
@@ -790,7 +797,6 @@ function schritt(dt, zeichne = true) {
     const v = kap[A.akt], n = kap[R.akt];
     v?.o?.aus?.(n);
     A.akt = R.akt;
-    zeigeAktiv(R.akt);
     if (A.gestartet) history.replaceState(null, '', R.akt ? '#' + n.id : location.pathname + location.search);
     A.gestartet = true;
     F.abbruch();
@@ -802,6 +808,8 @@ function schritt(dt, zeichne = true) {
     F.tempo = 0.3;
     A.neuAn = true;
   }
+  nacheinander.takt(dt);
+  if (nacheinander.z !== gezeigt) zeigeAktiv(nacheinander.z);
   const n = kap[A.akt];
   if (A.neuAn && n.o) {
     A.neuAn = false;
@@ -893,22 +901,23 @@ function schritt(dt, zeichne = true) {
   A.fluss.bild(dt);
   B.ring.updateMatrixWorld();
   if (R.quer) kap.forEach((k, i) => {
-    const t = text[i], q = devicePixelRatio || 1, p = k.te > 0 ? Math.round(R.pan(k, dt) * q) / q : 0;
-    if (Math.abs((t.te ?? -1) - k.te) > 0.003 || (t.te !== k.te && (k.te === 0 || k.te === 1)) || p !== t.pan) {
-      t.te = k.te;
+    const t = text[i], q = devicePixelRatio || 1, p = k.tt > 0 ? Math.round(R.pan(k, dt) * q) / q + R.daneben(k) : 0;
+    if (Math.abs((t.tt ?? -1) - k.tt) > 0.003 || (t.tt !== k.tt && (k.tt === 0 || k.tt === 1)) || p !== t.pan || t.greifbar !== k.greifbar) {
+      t.tt = k.tt;
       t.pan = p;
-      t.style.opacity = k.te.toFixed(3);
-      t.style.translate = `0 ${((RUHIG ? 0 : (1 - k.te) * (k.x < k.L / 2 ? 22 : -22)) - p).toFixed(2)}px`;
-      t.classList.toggle('da', k.te > 0.5);
+      t.greifbar = k.greifbar;
+      t.style.opacity = k.tt.toFixed(3);
+      t.style.translate = `0 ${-p.toFixed(2)}px`;
+      t.classList.toggle('da', k.greifbar);
       if (k.leiste ??= $('.wegband', k.el)) {
         k.leiste.style.opacity = t.style.opacity;
-        k.leiste.style.visibility = k.te > 0.01 ? '' : 'hidden';
+        k.leiste.style.visibility = k.tt > 0.01 ? '' : 'hidden';
       }
     }
   });
   else if (A.warQuer) for (const t of text) {
     t.style.opacity = t.style.translate = '';
-    t.te = -1;
+    t.tt = -1;
     t.classList.add('da');
   }
   A.warQuer = R.quer;
@@ -1016,6 +1025,7 @@ A.stufe = G;
 window.A = A;
 window.__zu = (id, u = 0.4) => {
   const i = kap.findIndex((k) => k.id === id);
+  A.direkt = true; // ohne Einblenden (js/nacheinander.js), bis wieder jemand blättert
   if (A.regie.quer) A.regie.halte(i, u);
   else scrollTo({ top: A.regie.ruhe(i, u), behavior: 'instant' });
   A.regie.g = A.regie.soll();
@@ -1024,6 +1034,7 @@ window.__zu = (id, u = 0.4) => {
 /** Stelle x (Bildschirmhöhen ab Kapitelanfang) einstellen */
 window.__bei = (id, x) => {
   const R = A.regie, k = R.kap.find((q) => q.id === id);
+  A.direkt = true;
   if (R.quer) R.stelle(k.s + x);
   else scrollTo({ top: R.anfang + (k.s + x) * R.H, behavior: 'instant' });
   R.g = R.soll();
@@ -1034,7 +1045,10 @@ window.__schritt = (n = 1, dt = 1 / 60) => {
 };
 /** Für Tests und Aufnahmen: fertig geladen; drückt dann auch „Starten“ */
 window.__fertig = () => {
-  if (A.alles) A.starte();
+  if (A.alles && !A.laeuft) {
+    A.direkt = true;
+    A.starte();
+  }
   return !!A.alles && document.fonts.status === 'loaded';
 };
 window.__kap = () => kap.map((k) => ({ id: k.id, s: k.s, L: k.L, da: !!k.o }));

@@ -301,6 +301,12 @@ export class Regie {
       h.classList.toggle('mit-mehr', k.ueber > 0 && k.taste > 0);
     }
   }
+  /** Breit: So viele Pixel hängt der Text eines Kapitels noch unter (oder schon über) dem Fenster, weil die Seite unsichtbar mitscrollt. app.js gleicht das aus:
+   *  Er steht fest an seinem Platz, auch wenn die Kamera noch unterwegs ist (js/nacheinander.js) */
+  daneben(k) {
+    const y = (this.sollY ?? scrollY) - this.anfang, a = k.s * this.H, b = a + k.L * this.H;
+    return y < a ? a - y : y > b ? b - y : 0;
+  }
   /** Ein zu hoher Text lässt sich mit Rad oder Finger verschieben (k.schub); k.hol = Element, das im Bild bleibt (Tastaturfokus, eigene Rückfrage) */
   pan(k, dt) {
     if (!k.ueber) return 0;

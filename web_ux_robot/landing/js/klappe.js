@@ -4,7 +4,7 @@ import { istTitel } from './regie.js';
 export const BREIT = matchMedia('(min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1)'); // wie klappe.css und band.css
 /** Fokus auf den Text des sichtbaren Kapitels: Der nächste Tab trifft dessen erstes Element */
 export const insKapitel = (A) => {
-  const t = A.regie?.kap[A.regie.akt]?.text;
+  const t = A.regie?.kap[A.nacheinander.z]?.text;
   if (!t) return false;
   t.tabIndex = -1;
   t.focus({ preventScroll: true });
@@ -45,7 +45,7 @@ export class Klappe {
   }
   /** je Bild: Eine Rückfrage an den Besucher (k.hol, steuer3.js) holt den Inhalt zurück, bis sie beantwortet ist */
   bild() {
-    const R = this.A.regie, k = R.kap[R.akt], frage = !!k.frage && k.hol === k.frage && !k.frage.hidden;
+    const R = this.A.regie, k = R.kap[this.A.nacheinander.z], frage = !!k.frage && k.hol === k.frage && !k.frage.hidden;
     if (!frage) this.trotz = false;
     const szene = BREIT.matches && !!k.el.querySelector('.b-szene'), zu = this.zu && BREIT.matches && !szene && (!frage || this.trotz);
     if (szene !== !!this.szene) {
