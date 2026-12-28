@@ -2,7 +2,7 @@
 // die KI schlägt den falschen Weg vor (blauer Arm, Digital Twin), die Person korrigiert, die KI plant neu, und erst nach dem „Ja“ fährt der weiße Arm.
 // Die Zeile unter dem Bild zeigt, wer dran ist: Beim Nein springt sie zurück zur KI. Links steht das Gespräch auf eigener Fläche (Zeile:A + Chat:A, 2026-12-28).
 // Der Besucher kann selbst Nein oder Ja sagen oder ein Teil anklicken; dann wartet der Arm auf ihn. Ohne ihn läuft das Gespräch von selbst.
-// Ton: Wer selbst eingreift, hört die Sätze; die Vorführung bleibt still.
+// Ton: Jeder Satz wird gesprochen, vom ersten an (User 2026-12-28); der Knopf auf dem Ladebild hat den Ton freigegeben, der Schalter oben rechts stellt ihn ab.
 import * as THREE from 'three';
 import { ik } from '../arm.js';
 import { farbe } from '../buehne.js';
@@ -87,11 +87,11 @@ export const held = {
       }));
     };
     beiSprache(() => { if (zeilen.length) schreib(); });
-    /** Satz ins Gespräch schreiben und, wenn ein Besucher mitmacht, sprechen. Liefert die Dauer */
+    /** Satz ins Gespräch schreiben und sprechen. Liefert die Dauer */
     const sag = (wer, n) => {
       zeilen.push([wer, n]);
       schreib();
-      const laut = gast ? ton.spiel((istEn() ? 'en_' : 'de_') + n, { nach: 0.22, sprache: true, laut: 1.3 }) : 0;
+      const laut = ton.spiel((istEn() ? 'en_' : 'de_') + n, { nach: 0.22, sprache: true, laut: 1.3 });
       return wer === 'k' ? laut : am.sage(T(...SATZ[n]), laut) + 0.3;
     };
     const waehle = (n) => {
