@@ -144,11 +144,23 @@ export const tassenform = (bau) => {
   g.add(m, netz(new THREE.TubeGeometry(henkel, 48, 0.0046, 16), 'weiss_glanz', bau));
   return g;
 };
-const ARTEN = [['farbe', 'Farbe', 'Colour'], ['tiefe', 'Tiefe', 'Depth'], ['erkannt', 'Erkannt', 'Detected'], ['greifer1', '<i>Greifer</i> 1', '<i>Gripper</i> 1'], ['greifer2', '<i>Greifer</i> 2', '<i>Gripper</i> 2']], AM_GREIFER = ['greifer1', 'greifer2'];
-/** Fenster neben der Szene: dasselbe Geschehen aus Sicht der ZED Mini, als Farbbild, als Tiefenbild oder mit den erkannten Teilen (User 2026-12-28, Vorschau Sehen:A), dazu die Bilder der zwei Kameras am Greifer (User 2026-12-28). Folgt den Schritten, bis der Besucher selbst wählt */
+const ARTEN = [['farbe', 'Farbe', 'Colour'], ['tiefe', 'Tiefe', 'Depth'], ['erkannt', 'Erkannt', 'Detected']];
+/** Die zwei Raspberry-Pi-Kameras am Greifer, Namen wie im UX | Control Interface: Fenster (Name, was es zeigt), Vorlesetext, Schild an der Kamera, Seite des Schilds */
+const PI = [
+  { titel: ['Live Stream 1', 'Live Stream 1'], zusatz: ['Nozzle', 'Nozzle'], name: ['Livebild der Raspberry-Pi-Kamera 1, schräg auf den Saugnapf', 'Live image of Raspberry Pi camera 1, angled at the suction cup'], schild: ['Raspberry-Pi-Kamera 1:<br> Blick auf die Nozzle', 'Raspberry Pi camera 1:<br> looks at the nozzle'], seite: 'l' },
+  { titel: ['Live Stream 2', 'Live Stream 2'], zusatz: ['nach unten', 'Down'], name: ['Livebild der Raspberry-Pi-Kamera 2, vorn am Greifer, gerade nach unten', 'Live image of Raspberry Pi camera 2, at the front of the gripper, straight down'], schild: ['Raspberry-Pi-Kamera 2:<br> gerade nach unten', 'Raspberry Pi camera 2:<br> straight down'], seite: 'r' }
+];
+/** Drei Fenster neben der Szene (User 2026-12-28): dasselbe Geschehen aus Sicht der ZED Mini, als Farbbild, als Tiefenbild oder mit den erkannten Teilen (Vorschau Sehen:A), darunter die zwei Raspberry-Pi-Kameras am Greifer. Das erste folgt den Schritten, bis der Besucher selbst wählt */
 const kamerabild = (A, k, tasse) => {
   const S = A.B.S, p = new V(), n = ['blau', 'rot', 'gruen'], ui = document.createElement('div'), wahl = document.createElement('div');
-  let art = '', selbst = false;
+  let art = '', selbst = false, runde = 0;
+  /* Steht der Arm vor einem Teil, erkennt die Kamera es nicht: je Bild ein Teil mit einem Strahl geprüft */
+  const strahl = new THREE.Raycaster(), verdeckt = {}, pruefe = (n) => {
+    const P = A.teile[n].m, weg = p.set(0, 0, MASSE[n][2] / 2).applyMatrix4(P.matrixWorld).sub(ZED.p), weit = weg.length();
+    strahl.set(ZED.p, weg.normalize());
+    strahl.far = weit - 0.04;
+    verdeckt[n] = strahl.intersectObjects(Object.values(A.arm.glied), true).length > 0;
+  };
   ebene(tasse, 1);
   ui.className = 'erkannt';
   ui.innerHTML = `<svg aria-hidden="true">${n.map(() => '<rect rx="3"/>').join('')}</svg>${n.map((t) => `<span data-en="${NAMEN[t][1]}">${NAMEN[t][0]}</span>`).join('')}`;
@@ -169,8 +181,9 @@ const kamerabild = (A, k, tasse) => {
   });
   const f = fenster(A).neu({
     kap: k,
-    titel: ['Das sieht die Kamera', 'What the camera sees'],
-    name: ['Livebild der Kamera über dem Tisch', 'Live image of the camera above the table'],
+    titel: ['ZED M Live Stream', 'ZED M Live Stream'],
+    zusatz: ['Tisch', 'Table'],
+    name: ['Livebild der ZED Mini über dem Tisch', 'Live image of the ZED Mini above the table'],
     form: ZED.bh / ZED.bv,
     inhalt: 1.25,
     nebel: 80,
@@ -178,8 +191,6 @@ const kamerabild = (A, k, tasse) => {
     fov: 60,
     ui,
     kamera(K) {
-      const i = AM_GREIFER.indexOf(art);
-      if (i >= 0) return A.halter.blick(i, K);
       K.fov = 60;
       K.near = 0.05;
       K.position.copy(ZED.p);
@@ -193,9 +204,10 @@ const kamerabild = (A, k, tasse) => {
     },
     nach() {
       S.overrideMaterial = null;
-      const b = f.px.w, h = f.px.h;
+      const b = f.px.w, h = f.px.h, belegt = [];
+      if (art === 'erkannt') pruefe(n[runde++ % 3]);
       for (const q of R) { // Ecken jedes Teils ins Kamerabild gerechnet
-        const P = A.teile[q.n], m = MASSE[q.n], da = art === 'erkannt' && P.da > 0.6;
+        const P = A.teile[q.n], m = MASSE[q.n], da = art === 'erkannt' && P.da > 0.6 && !verdeckt[q.n];
         q.r.style.opacity = q.t.style.opacity = +da;
         if (!da) continue;
         let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -208,11 +220,26 @@ const kamerabild = (A, k, tasse) => {
           y1 = Math.max(y1, (1 - p.y) / 2 * h);
         }
         for (const [a, w] of [['x', x0 - 8], ['y', y0 - 8], ['width', x1 - x0 + 16], ['height', y1 - y0 + 16]]) q.r.setAttribute(a, w.toFixed(1));
-        q.t.style.transform = `translate(${Math.round(x0 - 9)}px,${Math.round(y0 - 9)}px) translateY(-100%)`;
+        /* Name über dem Rahmen; liegt dort schon einer, darunter (User-Bild 2026-12-28: „Grüner Zylinder“ lag auf „Blauer Würfel“) */
+        const tb = q.t.offsetWidth, th = q.t.offsetHeight, x = Math.round(klemm(x0 - 9, 0, Math.max(0, b - tb))), frei = (y) => y >= 0 && y + th <= h && belegt.every((o) => x >= o.x + o.b || x + tb <= o.x || y >= o.y + th || y + th <= o.y),
+          y = [y0 - 9 - th, y1 + 9, y0 - 9 - th * 2, y1 + 9 + th].map(Math.round).find(frei);
+        if (y === undefined) q.t.style.opacity = 0;
+        else {
+          belegt.push({ x, y, b: tb });
+          q.t.style.transform = `translate(${x}px,${y}px)`;
+        }
       }
     }
   });
-  for (const [i, w] of AM_GREIFER.entries()) A.schilder.neu({ kap: k, text: [`Kamera ${w.at(-1)} am Greifer`, `Gripper camera ${w.at(-1)}`], still: true, rang: 2, seite: i ? 'l' : 'r', ort: () => p.setFromMatrixPosition(A.halter.kams[i].w.matrixWorld), da: () => +(art === w) });
+  PI.forEach((o, i) => {
+    let zeigt = false; // Zeiger oder Tastatur auf dem Fenster: Das Schild nennt die Kamera am Greifer
+    const g = fenster(A).neu({ kap: k, unter: f, ...o, form: f.form, takt: 1 / 20, kamera: (K) => A.halter.blick(i, K) });
+    for (const [art_, an] of [['pointerenter', true], ['pointerleave', false], ['focusin', true], ['focusout', false]]) g.el.addEventListener(art_, () => {
+      zeigt = an;
+      A.schmutz = true;
+    });
+    A.schilder.neu({ kap: k, text: o.schild, still: true, rang: 2, seite: o.seite, ort: () => p.setFromMatrixPosition(A.halter.kams[i].w.matrixWorld), da: () => (zeigt ? 1 : 1 - stufe(k.u * SCHRITTE, 0.85, 1.05)) });
+  });
   f.el.append(wahl); // neben dem Bild, nicht darin: Ein Bild (role="img") verbirgt seine Tasten vor Vorleseprogrammen
   for (const x of [wahl, ...tasten]) sprachlich(x);
   return { neu: () => { selbst = false; } };

@@ -53,13 +53,14 @@ class Fenster {
       if (f) f.stell(false);
     });
   }
-  /** kap · titel [de,en] · name [de,en] für Vorleser · form Breite/Höhe · inhalt Seitenverhältnis der Szene daneben · links Anteil der Fläche, um den die Szene neben dem Fenster nach links rückt · kamera(K,dt,t) · vor/nachher um das Fensterbild · ui Element über dem Bild · da() Sichtbarkeit 0…1 · takt = Sekunden je Bild (0 = jedes) · nebel px, die eine Szene unter dem Fenster vom hellen Verlauf über dem Satz frei bleibt · passt(Fläche, quer) falsch: kein Fenster, die Szene behält ihren Platz */
+  /** kap · titel [de,en] · name [de,en] für Vorleser · form Breite/Höhe · inhalt Seitenverhältnis der Szene daneben · links Anteil der Fläche, um den die Szene neben dem Fenster nach links rückt · kamera(K,dt,t) · vor/nachher um das Fensterbild · ui Element über dem Bild · da() Sichtbarkeit 0…1 · takt = Sekunden je Bild (0 = jedes) · nebel px, die eine Szene unter dem Fenster vom hellen Verlauf über dem Satz frei bleibt · passt(Fläche, quer) falsch: kein Fenster, die Szene behält ihren Platz · unter = Fenster, unter dem dieses steht (ein Stapel, das oberste teilt den Platz auf) · zusatz [de,en] was das Bild zeigt, hinter dem Titel */
   neu(o) {
-    const F = this, f = { gross: false, g: 0, k: 0, r: {}, form: 1.55, inhalt: 1.4, links: 0, nebel: 0, takt: 0, davor: [], ...o };
+    const F = this, f = { gross: false, g: 0, k: 0, r: {}, form: 1.55, inhalt: 1.4, links: 0, nebel: 0, takt: 0, davor: [], stapel: [], ...o };
+    f.unter?.stapel.push(f);
     const el = f.el = document.createElement('figure');
     el.className = 'fenster';
     el.hidden = true;
-    el.innerHTML = `<figcaption><span data-en="${f.titel[1]}">${f.titel[0]}</span><button type="button" class="fenster-knopf" aria-expanded="false" aria-label="Fenster vergrößern" data-en-aria="Enlarge window">${KNOPF}</button></figcaption><div class="fenster-bild" role="img" aria-label="${f.name[0]}" data-en-aria="${f.name[1]}"></div>`;
+    el.innerHTML = `<figcaption><span class="fenster-name"><b data-en="${f.titel[1]}">${f.titel[0]}</b>${f.zusatz ? `<i data-en="${f.zusatz[1]}">${f.zusatz[0]}</i>` : ''}</span><button type="button" class="fenster-knopf" aria-expanded="false" aria-label="Fenster vergrößern" data-en-aria="Enlarge window">${KNOPF}</button></figcaption><div class="fenster-bild" role="img" aria-label="${f.name[0]}" data-en-aria="${f.name[1]}"></div>`;
     f.bild = el.lastElementChild;
     if (f.ui) f.bild.append(f.ui);
     for (const x of el.querySelectorAll('[data-en],[data-en-aria]')) sprachlich(x);
@@ -88,7 +89,8 @@ class Fenster {
     f.KU = new THREE.PerspectiveCamera(f.fov || 50, f.form, 0.03, 14);
     f.KU.layers.set(4);
     this.liste.push(f);
-    this.platz(f);
+    if (f.unter) f.unter.key = ''; // Platz neu aufteilen
+    this.platz(f.unter || f);
     if (!this.raum) this.raum = welten(this.A).bereit('raum').then(([w]) => {
       this.w = w;
       ebene(w.g, 3);
@@ -136,29 +138,41 @@ class Fenster {
   }
   /** Fläche aufteilen: Fenster rechts daneben oder darüber, je nachdem wo die Szene größer bleibt; Kameralagen des Kapitels rücken in den Rest */
   platz(f) {
+    if (f.unter) return; // das oberste Fenster des Stapels teilt den Platz auf
     const R = this.A.regie, F = R.platzVon(f.kap), key = [F.x, F.y, F.w, F.h, R.quer].map(Math.round).join();
     if (f.key === key) return;
     f.key = key;
     f.weg = !!f.passt && !f.passt(F, R.quer);
     if (f.weg) {
+      for (const x of f.stapel) x.weg = true;
       f.kap.posesUr?.forEach((u, i) => Object.assign(f.kap.poses[i], { f: u.f, v: [...u.v], vs: u.vs }));
       return;
     }
     const klein = innerWidth < 700, L = klein ? 10 : LUFT, kopf = klein ? 30 : 40, oben = Math.max(F.y, R.kopf || 0) + L * 0.6,
       unten = R.quer ? Math.min(R.hud ? R.hud.y - 12 : 1e9, F.y + F.h - (f.kap.fuss ? 6 : R.hud ? 0 : L)) : F.y + F.h - 8, rechts = F.x + F.w - L, hoch = (b) => b / f.form + kopf,
-      gut = (b, h) => Math.min(b / f.inhalt, h);
+      gut = (b, h) => Math.min(b / f.inhalt, h), n = f.stapel.length, luecke = klein ? 6 : L * 0.5;
     let b1 = klemm(F.w * 0.41, 0, 1040);
-    b1 = Math.min(b1, (unten - oben - kopf) * f.form);
+    const zwei = n && ((unten - oben - luecke * n) / (n + 1) - kopf) * f.form < 200; // niedriges Fenster: gleich große Bilder wären zu klein, die unteren stehen nebeneinander
+    b1 = Math.min(b1, !n ? (unten - oben - kopf) * f.form : zwei ? (unten - oben - kopf * 2 - luecke + luecke * (n - 1) / n / f.form) * f.form * n / (n + 1) : ((unten - oben - luecke * n) / (n + 1) - kopf) * f.form);
     const re = { x: rechts - b1, y: oben, w: b1, h: hoch(b1) },
       rRest = { x: F.x, y: F.y, w: re.x - F.x - L * 0.5, h: F.h };
-    const hb = F.h * (R.quer ? 0.43 : klein ? 0.46 : 0.42), b2 = Math.min((hb - kopf) * f.form, F.w - L * 2),
-      ob = { x: rechts - b2, y: oben, w: b2, h: hoch(b2) }, yy = oben + ob.h + L * 0.5,
+    /* über der Szene: rechts neben dem ersten Fenster stehen die übrigen übereinander, zusammen so hoch wie das erste */
+    const hb = F.h * (R.quer ? 0.43 : klein ? 0.46 : 0.42), breit = F.w - L * 2, voll = Math.min((hb - kopf) * f.form, breit),
+      neb = (b) => ((hoch(b) - luecke * (n - 1)) / n - kopf) * f.form, b2 = n ? Math.min(voll, (breit - luecke + (kopf * (n - 1) + luecke * (n - 1)) / n * f.form) / (1 + 1 / n)) : voll, bn = n ? neb(b2) : 0,
+      ob = { x: rechts - b2 - (n ? bn + luecke : 0), y: oben, w: b2, h: hoch(b2) }, yy = oben + ob.h + L * 0.5,
       oRest = { x: F.x, y: yy, w: F.w, h: (R.quer ? unten + 4 - f.nebel : F.y + F.h) - yy };
     const neben = gut(rRest.w, rRest.h) >= gut(oRest.w, oRest.h) * 0.98, rest = neben ? rRest : oRest;
     f.klein = neben ? re : ob;
     f.lage = neben ? 'neben' : 'oben';
     const gb = Math.min(F.w - L * 1.5, (unten - oben - kopf) * f.form), gh = hoch(gb);
     f.weit = { x: F.x + (F.w - gb) / 2 + (R.quer ? 0 : 0), y: oben + Math.max(0, (unten - oben - gh) / 2), w: gb, h: gh };
+    f.stapel.forEach((x, i) => {
+      const bz = (b1 - luecke * (n - 1)) / n;
+      x.weit = f.weit;
+      x.klein = !neben ? { x: rechts - bn, y: oben + i * (hoch(bn) + luecke), w: bn, h: hoch(bn) }
+        : zwei ? { x: re.x + i * (bz + luecke), y: re.y + re.h + luecke, w: bz, h: hoch(bz) }
+          : { ...re, y: re.y + (i + 1) * (re.h + luecke) };
+    });
     // Kameralagen: gleiche Szene, in der Restfläche mittig und ganz im Bild
     const k = f.kap, U = k.posesUr ||= k.poses.map((p) => ({ f: p.f, v: p.v, vs: p.vs, s: p.s })), soll = R.quer ? 1.02 : 0.98;
     const eng = (w, h, s) => Math.max(1, soll / (w / h)) * (R.quer ? 1 : s);
@@ -175,9 +189,11 @@ class Fenster {
     let gerettet = null;
     for (const f of this.liste) {
       this.platz(f);
-      const k = f.kap, da = !f.weg && this.licht && this.w.karte && k.o ? stufe(k.e, 0.55, 0.98) * (f.da ? f.da() : 1) : 0;
+      const k = f.kap, da = !f.weg && f.klein && this.licht && this.w.karte && k.o ? stufe(k.e, 0.55, 0.98) * (f.da ? f.da() : 1) : 0;
+      const oben = f.unter || f, reihe = [oben, ...oben.stapel];
       f.k = da;
       f.zeigt = da > 0.01;
+      f.zurueck = reihe.some((x) => x !== f && (x.gross || x.g > 0.02)); // ein anderes Fenster des Stapels ist groß: dieses wartet unsichtbar
       if (f.el.hidden === f.zeigt) f.el.hidden = !f.zeigt;
       if (!f.zeigt) {
         k.glas = null;
@@ -190,7 +206,10 @@ class Fenster {
       if (Math.abs(f.g - f.gross) < 0.002 && Math.abs(f.gV || 0) < 0.02) f.g = +f.gross;
       const a = f.klein, b = f.weit, r = f.r;
       for (const n of ['x', 'y', 'w', 'h']) r[n] = Math.round(misch(a[n], b[n], f.g));
-      k.glas = [r.x, r.y, r.x + r.w, r.y + r.h]; // Schilder weichen dem Fenster aus (griff.js)
+      if (!f.unter) { // Schilder weichen dem Fenster und seinem Stapel aus (griff.js)
+        const S = [r, ...f.stapel.map((x) => x.klein)];
+        k.glas = [Math.min(...S.map((q) => q.x)), Math.min(...S.map((q) => q.y)), Math.max(...S.map((q) => q.x + q.w)), Math.max(...S.map((q) => q.y + q.h))];
+      }
       const s = f.el.style, st = `translate(${r.x}px,${r.y + (RUHIG ? 0 : Math.round((1 - da) * 14))}px)`;
       if (f.st !== st) s.transform = f.st = st;
       if (f.bw !== r.w || f.bh !== r.h) {
@@ -200,6 +219,8 @@ class Fenster {
         s.height = r.h + 'px';
       }
       s.opacity = da.toFixed(3);
+      s.visibility = f.zurueck ? 'hidden' : '';
+      if (f.zurueck) continue;
       gerettet ||= this.lichtAn();
       this.bild(f, dt, r);
     }
@@ -256,7 +277,7 @@ class Fenster {
   nachher() {
     const { B, regie } = this.A, R = B.R;
     for (const f of this.liste) {
-      if (!f.zeigt || !f.fertig) continue;
+      if (!f.zeigt || !f.fertig || f.zurueck) continue;
       const p = f.px, y = regie.Hv - p.y - p.h - (RUHIG ? 0 : Math.round((1 - f.k) * 14)), ac = R.autoClear, m = this.quad.material.uniforms;
       R.autoClear = false;
       R.setRenderTarget(null);

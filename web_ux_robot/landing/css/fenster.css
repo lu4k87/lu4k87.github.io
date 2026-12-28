@@ -28,11 +28,21 @@
   font-weight: var(--g-kern);
   white-space: nowrap;
 }
-.fenster figcaption > span {
+.fenster-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.fenster-name b {
+  font-weight: inherit;
+}
+/* was das Bild zeigt: mit Punkt hinter dem Namen der Kamera */
+.fenster-name i {
+  font-style: normal;
+}
+.fenster-name i::before {
+  content: "\a0· ";
 }
 .fenster button {
   font: inherit;
@@ -148,18 +158,35 @@
   font-size: .9375rem;
   white-space: nowrap;
 }
-.bildart i {
-  font-style: normal;
-}
 .fenster .bildart button[aria-pressed="true"] {
   background: var(--akzent);
   color: var(--auf-akzent);
 }
 /* kleines Fenster: erst fallen die Namen weg, dann die Tasten; vergrößert ist alles da */
-.fenster:has(.erkannt) {
+.fenster {
   container-type: inline-size;
 }
+@container (width < 560px) {
+  .erkannt > span {
+    font-size: .8125rem;
+    padding: .1rem .4rem;
+  }
+  .bildart {
+    left: .5rem;
+    bottom: .5rem;
+    padding: 2px;
+  }
+  .fenster .bildart button {
+    min-height: 1.75rem;
+    padding: 0 .6rem;
+    font-size: .875rem;
+  }
+}
 @container (width < 340px) {
+  .fenster figcaption {
+    font-size: .875rem;
+    padding-left: .65rem;
+  }
   .erkannt > span {
     display: none;
   }
@@ -169,13 +196,17 @@
     min-width: 1.75rem;
     font-size: .875rem;
   }
-  /* „Greifer 1 | 2“: Das zweite Wort bleibt nur für Vorlesehilfen */
-  .bildart button:last-child i {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+}
+@container (width < 260px) {
+  .fenster figcaption {
+    gap: 0;
+    padding: 0 0 0 .5rem;
+  }
+}
+/* sehr kleines Fenster: Es bleibt, was das Bild zeigt; der Name der Kamera steht weiter im Vorlesetext */
+@container (width < 215px) {
+  .fenster-name:has(i) b, .fenster-name i::before {
+    display: none;
   }
 }
 @container (width < 220px) {
@@ -193,5 +224,19 @@
   .fenster .fenster-knopf {
     width: 1.875rem;
     height: 1.875rem;
+  }
+}
+/* steht nach der Regel für schmale Bildschirme, sonst gewinnt deren größere Schrift */
+@container (width < 110px) {
+  .fenster figcaption {
+    padding: 0 .3rem;
+    font-size: .75rem;
+  }
+  .fenster .fenster-knopf:not(:focus-visible) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }

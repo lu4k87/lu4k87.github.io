@@ -5,13 +5,15 @@ import { ladeModell, roh } from './modell.js';
 import { bauTiefe, machStoff } from './stoffe.js';
 import { klemm, misch, rad, sanft } from './hilfe.js';
 const V = THREE.Vector3, MM = 0.001;
-/** Gelenk der Wiege im Flansch, Gelenkachse vor der Platine (picam_mount.py: HINGE, HN), Außenseite des Arms (mm), Neigung aus der Werkzeugachse (Raster 5°) */
-const GELENK = [-44, 40], HN = 1.5, AUSSEN = 21.4, NEIGUNG = 50 * rad;
+/** Gelenk der Wiege im Flansch, Gelenkachse vor der Platine (picam_mount.py: HINGE, HN), Außenseite des Arms (mm) */
+const GELENK = [-44, 40], HN = 1.5, AUSSEN = 21.4;
+/** Kamera 1 sitzt hinten (zum Sockel) und blickt schräg auf die Nozzle, Kamera 2 vorn und gerade nach unten (User 2026-12-28). neig = Neigung aus der Werkzeugachse, teil = Wiege; die für 0° ist picam_mount.py mit Raster -20…25° statt 30…75° */
+const KAMERAS = [{ seite: 1, neig: 60 * rad, teil: 'wiege' }, { seite: -1, neig: 0, teil: 'wiege_unten' }];
 /** Bild der Kamera V2: waagerecht 62,2°, im Format des Fensters */
 const WEIT = Math.tan(31.1 * rad);
 /** Lage der Wiege: x = Bild oben, y quer, z = Blickrichtung */
-const wiege = () => {
-  const c = Math.cos(NEIGUNG), s = Math.sin(NEIGUNG);
+const wiege = (neig) => {
+  const c = Math.cos(neig), s = Math.sin(neig);
   return new THREE.Matrix4().makeBasis(new V(c, 0, -s), new V(0, 1, 0), new V(s, 0, c)).setPosition((GELENK[0] - HN * s) * MM, 0, (GELENK[1] - HN * c) * MM);
 };
 /** Flachbandkabel: weiß mit feinen Adern und blauem Aufdruck */
@@ -142,11 +144,11 @@ export async function ladeHalter(basis, arm, bau) {
   };
   g.add(netz('band_a'));
   const kabel = bandStoff(bau);
-  for (const seite of [1, -1]) {
+  for (const { seite, neig, teil: schale } of KAMERAS) {
     const s = new THREE.Group(), w = new THREE.Group(), knopf = netz('knopf'), c = await ladeModell(basis + 'geraete/picam', { bau }), b = new Band(kabel);
     s.rotation.z = seite > 0 ? 0 : Math.PI;
     w.matrixAutoUpdate = false;
-    w.matrix.copy(wiege());
+    w.matrix.copy(wiege(neig));
     knopf.position.set(GELENK[0] * MM, AUSSEN * MM, GELENK[1] * MM);
     // Modell: Linse nach −y, oben z; die Linse der V2 sitzt 2,4 mm unter der Platinenmitte
     c.matrixAutoUpdate = false;
@@ -154,7 +156,7 @@ export async function ladeHalter(basis, arm, bau) {
     for (const n of ['modul', 'linse']) c.teile[n].position.z -= 2.4 * MM;
     c.teile.band.visible = false;
     if (tiefe) b.m.customDepthMaterial = tiefe;
-    w.add(netz('wiege'), c);
+    w.add(netz(schale), c);
     s.add(w, knopf);
     g.add(s);
     arm.add(b.m);
