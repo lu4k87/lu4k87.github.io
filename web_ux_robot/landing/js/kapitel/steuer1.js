@@ -126,10 +126,10 @@ export const ui = {
       true
     );
     void G;
-    const leer = k.el.querySelector('[data-tu="t_leer"]').firstElementChild;
+    const leer = k.el.querySelector('[data-tu="t_leer"]').lastElementChild;
     let stand = null;
     leer.removeAttribute('data-en');
-    const sagLeer = () => { leer.innerHTML = F.stopp ? Tx('Leertaste:<br><span class=nb>E-STOP lösen</span>', 'Space:<br><span class=nb>release E-STOP</span>') : Tx('Leertaste:<br><span class=nb>E-STOP</span>', 'Space:<br><span class=nb>E-STOP</span>'); }; // immer zwei Zeilen: Beim Umschalten bleibt die Taste gleich hoch
+    const sagLeer = () => { leer.textContent = F.stopp ? Tx('E-STOP lösen', 'release E-STOP') : 'E-STOP'; };
     beiSprache(sagLeer);
     return {
       ...s.lupe(k, [0.614, 0.356]),

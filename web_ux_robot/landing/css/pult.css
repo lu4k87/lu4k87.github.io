@@ -1,0 +1,344 @@
+/* Bedien-Tasten der Steuerungskapitel (User 2026-12-28, Tasten:A): Der Ring ist selbst das Steuerkreuz. Die Fahrtasten sind seine Felder, außen läuft als Bogen der Weg des Befehls.
+   Die übrigen Tasten stehen links und rechts daneben (js/radpult.js), jede nur so breit wie nötig, der E-STOP allein darunter. Form der Fahrfelder: tools/landing/kapitel.py, fahrfeld() */
+.b-geraet {
+  --feld: color-mix(in srgb, var(--flaeche) 88%, var(--fg) 3%);
+  --feld-hell: color-mix(in srgb, var(--akzent) 12%, var(--flaeche));
+}
+
+/* ---------- Ring ---------- */
+.i-m:has(.kreuz, .halt:only-child) {
+  inset: 0;
+  > .bedienung {
+    width: 100%;
+  }
+}
+.kreuz {
+  position: absolute;
+  inset: 14%; /* innerhalb des Rings mit Zeichen; in breiten Fenstern füllt es ihn ganz */
+  container: kreuz / inline-size;
+}
+.kreuz > .taste {
+  position: absolute;
+  flex-direction: column;
+  gap: 1cqw;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: max(12px, 5.4cqw);
+  line-height: 1.15;
+}
+.kreuz > .taste:nth-child(n):is(:hover, :active, .gedrueckt) {
+  background: none;
+  transform: none;
+}
+.kreuz .feld {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.kreuz > .taste {
+  isolation: isolate;
+}
+.feld path {
+  fill: var(--feld);
+  stroke: var(--linie-stark);
+  stroke-width: 1;
+  transition: fill .16s var(--aus), stroke .16s var(--aus);
+}
+.taste:hover > .feld path {
+  fill: var(--feld-hell);
+  stroke: var(--akzent);
+}
+.taste:focus-visible > .feld path { /* der Rahmen um das Rechteck wäre von der Form abgeschnitten */
+  stroke: var(--akzent);
+  stroke-width: 5;
+}
+.taste.gedrueckt > .feld path {
+  fill: var(--akzent);
+  stroke: var(--akzent);
+}
+.kreuz .ico {
+  width: max(1rem, 8.6cqw);
+  height: max(1rem, 8.6cqw);
+  stroke-width: 2.4;
+  color: var(--akzent);
+}
+.kreuz .gedrueckt .ico {
+  color: inherit;
+}
+.kreuz :is([data-halt="x-"], [data-halt="z-"]) .ico {
+  rotate: 180deg;
+}
+.kreuz [data-halt="y+"] .ico {
+  rotate: -90deg;
+}
+.kreuz [data-halt="y-"] .ico {
+  rotate: 90deg;
+}
+/* die Felder sind außen breiter: Pfeil und Wort sitzen dort, wo Platz ist */
+.kreuz > [data-halt="x+"] {
+  padding-bottom: 3cqw;
+}
+.kreuz > [data-halt="x-"] {
+  padding-top: 3cqw;
+}
+.kreuz > [data-halt="y+"] {
+  padding-right: 5cqw;
+}
+.kreuz > [data-halt="y-"] {
+  padding-left: 5cqw;
+}
+.kreuz > [data-halt^="z"] {
+  flex-direction: row;
+  gap: 1.6cqw;
+}
+.kreuz > [data-halt="z+"] {
+  padding-top: 4cqw;
+}
+.kreuz > [data-halt="z-"] {
+  padding-bottom: 4cqw;
+}
+.kreuz > [data-halt^="z"] .ico { /* die halben Kreise sind flach */
+  width: max(.8rem, 8cqw);
+  height: max(.8rem, 8cqw);
+}
+/* kleiner Ring: Die Wörter hätten in den Feldern keinen Platz mehr, die Pfeile bleiben; Vorleseprogramme lesen weiter die Namen */
+@container kreuz (max-width: 190px) {
+  .kreuz > .taste > span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+/* eine einzige Taste in der Mitte: „Kneifen halten“ füllt den Ring */
+.i-m .halt:only-child {
+  width: 63%;
+  aspect-ratio: 1;
+  padding: 1rem;
+  border: 2px solid var(--akzent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--akzent) 12%, var(--bg));
+  font-size: 1.05rem;
+  line-height: 1.3;
+  white-space: normal;
+  text-wrap: balance;
+}
+.i-m .halt:only-child.gedrueckt {
+  background: var(--akzent);
+}
+
+/* ---------- Tasten daneben ---------- */
+.b-geraet :is(.rp, .unten .bedienung) .taste:not(.halten) {
+  justify-content: flex-start;
+  gap: .6em;
+  flex: none;
+  width: fit-content;
+  max-width: 100%;
+  padding: .4rem .85rem .4rem .6rem;
+  border-color: var(--linie);
+  border-radius: var(--radius-tafel);
+  background: var(--feld);
+  box-shadow: 0 1px 2px rgb(20 24 26 / .08);
+  text-align: left;
+  > .z {
+    flex: none;
+    width: 1.35em;
+    height: 1.35em;
+    color: var(--akzent);
+  }
+  > img {
+    flex: none;
+    width: auto;
+    height: 1.35em;
+  }
+  &:hover {
+    border-color: var(--akzent);
+    background: var(--feld-hell);
+  }
+  &:is(.gedrueckt, .voll, [aria-pressed="true"]) {
+    border-color: var(--akzent);
+    background: var(--akzent);
+    box-shadow: none;
+  }
+  &.rot {
+    border-color: var(--rot-flaeche);
+    background: var(--rot-flaeche);
+    box-shadow: none;
+  }
+  &:is(.gedrueckt, .voll, .rot, [aria-pressed="true"]) > .z {
+    color: inherit;
+  }
+  &.voll:hover {
+    background: color-mix(in oklab, var(--akzent) 84%, var(--fg));
+  }
+  &.rot:hover {
+    background: color-mix(in oklab, var(--rot-flaeche) 84%, var(--auf-rot));
+  }
+  &:is(:disabled, [aria-disabled="true"]) {
+    border: 1px dashed var(--linie-stark);
+    background: none;
+    box-shadow: none;
+    color: var(--fg);
+    > .z {
+      color: inherit;
+    }
+  }
+}
+.b-geraet kbd {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 1.9em;
+  height: 1.9em;
+  padding-inline: .45em;
+  border-radius: var(--radius-karte);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--linie-stark), inset 0 -.14em 0 var(--linie);
+  color: var(--fg);
+  font: inherit;
+  font-weight: var(--g-kern);
+  line-height: 1;
+}
+.b-geraet kbd.rund { /* Knopf am Controller statt Taste der Tastatur */
+  min-width: 0;
+  width: 1.9em;
+  padding: 0;
+  border-radius: 50%;
+}
+.b-geraet .rot > kbd {
+  background: rgb(255 255 255 / .14);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .6);
+  color: inherit;
+}
+br:is(.u, .v) { /* Umbruch am Ring: u immer, v nur in schmaler Spalte */
+  display: none;
+}
+.b-geraet .unten .bedienung:not(:has(> .haende)):has(> :is(.taste:not(.halten), .sag, .paar)) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem;
+}
+.b-geraet .unten :is(.sag, .paar) {
+  display: contents;
+}
+/* VR schmal: links und rechts je Controller eine Spalte, E-STOP darunter */
+.b-geraet .unten .bedienung:has(> .haende) {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  justify-content: center;
+  gap: .5rem 1.5rem;
+}
+.haende {
+  display: contents;
+}
+.haende + .sag > .rot {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+/* ---------- breite Fenster ---------- */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  html.live .b-geraet .kreuz {
+    inset: 0;
+  }
+  html.live .b-geraet .i-m .halt:only-child {
+    width: 87.4%;
+    font-size: max(12px, .95rem);
+  }
+  /* Der Weg des Befehls läuft als schmaler Bogen am äußeren Rand, die Skala macht dafür Platz */
+  html.live .b-geraet .ring {
+    .skala-r {
+      display: none;
+    }
+    .seg {
+      scale: 1.19;
+      stroke-width: 5.6;
+    }
+    .ri {
+      scale: 1.386;
+      fill: var(--feld);
+      stroke: var(--linie-stark);
+      stroke-width: 1;
+    }
+  }
+  html.live .b-geraet .i-r:has(button) .ri { /* hier füllen die Tasten die Fläche */
+    display: none;
+  }
+  .radpult > .rp {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: .55rem;
+    min-width: 0;
+  }
+  html.live .b-geraet.b-geraet.b-geraet.b-geraet > .radpult { /* Abstand zum Ring als Lücke des Rasters: So merkt luft.js, wenn eine Taste hineinragt */
+    column-gap: 1.3rem;
+  }
+  .radpult > .l > * {
+    margin-left: auto;
+  }
+  .radpult > .rp > b { /* welcher Controller */
+    font-weight: var(--g-kern);
+  }
+  .radpult > .u-reihe {
+    grid-column: 1 / -1;
+    align-items: center;
+    padding-top: .9rem;
+  }
+  html.live .b-geraet .radpult > .rp > .taste {
+    max-width: none; /* ragt eine Taste aus der Spalte, merkt das luft.js und lässt den Ring kleiner */
+    min-height: 2.75rem;
+    font-size: 1rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    br.u {
+      display: inline;
+    }
+  }
+}
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (max-height: 800px) {
+  html.live .eng2 .radpult > .rp {
+    gap: .35rem;
+  }
+  html.live .eng2 .b-geraet .radpult > .rp > .taste {
+    min-height: 1.9rem;
+    padding-block: .15rem;
+    font-size: .94rem;
+    kbd {
+      height: 1.55em;
+      min-width: 1.55em;
+      &.rund {
+        width: 1.55em;
+      }
+    }
+  }
+  html.live .eng2 .radpult > .u-reihe {
+    padding-top: .4rem;
+  }
+}
+/* schmale Spalte (Tablet quer): kleiner Ring, engere Tasten, lange Namen zweizeilig */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  @container (max-width: 27rem) {
+    html.live .b-geraet.b-geraet.b-geraet.b-geraet > .inst.radpult {
+      --ring: 7.8rem !important; /* luft.js darf ihn hier nicht vergrößern: Die Tasten brauchen die Breite */
+      column-gap: .6rem;
+    }
+    html.live .b-geraet .radpult > .rp > .taste {
+      min-height: 2.2rem;
+      padding: .2rem .5rem .2rem .4rem;
+      gap: .45em;
+      font-size: .88rem;
+      br.v {
+        display: inline;
+      }
+    }
+  }
+}

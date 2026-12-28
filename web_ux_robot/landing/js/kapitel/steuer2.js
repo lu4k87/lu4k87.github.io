@@ -203,10 +203,10 @@ export const vr = {
     };
     for (const S of [sR, sL]) S.t.removeAttribute('data-en');
     const knopf = (n) => k.el.querySelector(`[data-tu="${n}"]`), stoppText = () => {
-      knopf('vr_stopp').firstElementChild.textContent = F.stopp ? Tx('E-STOP lösen', 'Release E-STOP') : Tx('Alle vier Tasten: E-STOP', 'All four buttons: E-STOP');
+      knopf('vr_stopp').lastElementChild.textContent = F.stopp ? Tx('E-STOP lösen', 'release E-STOP') : 'E-STOP';
     };
     let stoppAlt = false;
-    knopf('vr_stopp').firstElementChild.removeAttribute('data-en');
+    knopf('vr_stopp').lastElementChild.removeAttribute('data-en');
     beiSprache(stoppText);
     /** Taste X oder Y tippen: Handpanel bzw. Anzeigen umschalten */
     const schalte = (n, an = !soll[n]) => {

@@ -21,6 +21,9 @@ const teile = (b) => [...b.children].filter((x) => x.offsetHeight > 1 && getComp
 /** So viele Elemente sind breiter als ihr Platz (zu langes Wort in einer Kachel) */
 const zuBreit = (x) => [...x.querySelectorAll('*')].filter((e) => e.clientWidth && e.scrollWidth > e.clientWidth + 1).length;
 
+/** So viele Pixel ragt neben dem Ring insgesamt heraus. Der Ring selbst zählt nicht: Klein blendet er seine Wörter aus, die sonst als Überstand gelten */
+const ragt = (I, ring) => [...I.querySelectorAll('*')].reduce((n, e) => n + (!ring.contains(e) && e.clientWidth && e.scrollWidth > e.clientWidth + 1 ? e.scrollWidth - e.clientWidth : 0), 0);
+
 /** Übersicht: Ring so groß wie möglich, jeder Name steht an seinem Zeichen. Bringt das nichts (schmale oder flache Fenster), bleibt die Liste neben dem Ring */
 function scheibe(k, rad, rem) {
   const alt = rad.querySelector('.i-r').offsetWidth;
@@ -62,13 +65,13 @@ export function entzerren(R) {
     if (wahl) scheibe(k, wahl, rem);
     else if (frei(k) > 6 * rem) groesser(k, b, frei(k));
     if (ring) {
-      const I = ring.parentElement, w = ring.offsetWidth, eng = zuBreit(I);
-      /* die Kennzahlen links und rechts behalten ihre Breite: notfalls wächst der Ring weniger */
-      for (let z = Math.min(w * 1.55, w + frei(k) * 0.5, I.offsetWidth * 0.62); z > w + 4; z -= 12) {
-        for (const n of ['--ring', '--ring-t']) setz(I, n, z.toFixed(0) + 'px');
-        if (zuBreit(I) <= eng) break;
-        for (const n of ['--ring', '--ring-t']) I.style.removeProperty(n);
-      }
+      const I = ring.parentElement, w = ring.offsetWidth, stell = (z) => { for (const n of ['--ring', '--ring-t']) setz(I, n, z.toFixed(0) + 'px'); };
+      stell(w * 0.8);
+      const eng = ragt(I, ring);
+      let z = Math.min(w * 1.55, w + frei(k) * 0.5, I.offsetWidth * 0.62);
+      /* Tasten und Kennzahlen links und rechts behalten ihre Breite: Notfalls wächst der Ring weniger oder gibt etwas ab */
+      for (; stell(z), z > w * 0.8 && ragt(I, ring) > eng; z -= 12);
+      if (Math.abs(z - w) <= 4) for (const n of ['--ring', '--ring-t']) I.style.removeProperty(n);
     }
     for (const e of b.querySelectorAll('.tafeln, .ff, .psys, .zonenliste')) {
       const f = frei(k), g = abstand(e);

@@ -52,20 +52,6 @@
   html.live .b-geraet .i-r:has(button) {
     --ring: var(--ring-t);
   }
-  /* Fahrtasten wachsen mit dem Ring und berühren ihn nie */
-  html.live .b-geraet .kreuz {
-    grid-template-columns: repeat(3, calc(var(--ring) * .208));
-    grid-template-rows: repeat(6, calc(var(--ring) * .096));
-    gap: min(.15rem, calc(var(--ring) * .013));
-    justify-content: center;
-    margin-inline: -2rem; /* breiter als die Mitte des Rings: trotzdem mittig */
-  }
-  html.live .b-geraet .kreuz .taste {
-    font-size: max(12px, .8rem);
-  }
-  html.live .b-geraet .kreuz [data-halt^="z"] .ico {
-    display: none;
-  }
   /* Den Weg zeigt die Leiste; hier bleibt er für Vorleseprogramme */
   html.live .b-geraet .i-w {
     position: absolute;
@@ -111,11 +97,6 @@
   }
   html.live .b-geraet .stand {
     line-height: 1.4;
-  }
-  html.live .b-geraet .i-m .halt:only-child {
-    width: calc(var(--ring) * .58);
-    padding: .4rem;
-    font-size: max(12px, .92rem);
   }
   html.live .b-geraet .tipp {
     font-size: 1em;
@@ -204,13 +185,6 @@
     min-height: 1.85rem;
     padding-block: .1rem;
   }
-  /* sieben Tasten: vier Spalten, E-STOP über zwei */
-  html.live .eng2 .b-geraet .sag:has(> :nth-child(7)):not(.haende + .sag) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  html.live .eng2 .b-geraet .sag:not(.haende + .sag) > :nth-child(7) {
-    grid-column: span 2;
-  }
   html.live .eng2 .b-geraet .ff {
     gap: .3rem;
   }
@@ -231,21 +205,6 @@
   }
   html.live[data-technik] .eng2 .b-geraet .inst.gang.gang:has(.i-r button) {
     --ring: clamp(9rem, 22svh, 42cqw);
-  }
-  html.live[data-technik] .eng2 .b-geraet .kreuz {
-    grid-template-columns: repeat(3, calc(var(--ring) * .19));
-    grid-template-rows: repeat(6, calc(var(--ring) * .088));
-    gap: .15rem;
-  }
-  html.live[data-technik] .eng.eng2 .b-geraet .kreuz [data-halt^="z"] .ico {
-    display: block;
-  }
-  html.live[data-technik] .eng2 .b-geraet .kreuz .taste span {
-    position: absolute;
-    overflow: hidden;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
   }
 
   /* ---------- Untertitel und Weg des Befehls ---------- */
@@ -538,25 +497,6 @@
   html.live .eng2 .b-geraet .inst.gang.gang:has(.i-r button) {
     --ring: clamp(9rem, 22svh, 42cqw);
   }
-  html.live .eng2 .b-geraet .kreuz {
-    grid-template-columns: repeat(3, calc(var(--ring) * .19));
-    grid-template-rows: repeat(6, calc(var(--ring) * .088));
-    gap: .15rem;
-  }
-  html.live .eng.eng2 .b-geraet .kreuz [data-halt^="z"] .ico {
-    display: block;
-  }
-  html.live .eng2 .b-geraet .kreuz .taste span {
-    position: absolute;
-    overflow: hidden;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-  }
-  html.live .eng2 .b-geraet .i-m .halt:only-child {
-    width: calc(var(--ring) * .62);
-    font-size: .875rem;
-  }
 }
 @media (min-width: 900px) and (max-width: 1700px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
   .live .wegband {
@@ -639,17 +579,5 @@
 @media (prefers-reduced-motion: reduce) {
   .wegkette li, .wegband .z, .spur i::after {
     animation: none !important;
-  }
-}
-/* schmale Spalte (Tablet quer): Fahrtasten zeigen nur Pfeile, auch auf und ab; Gruppennamen bleiben in ihrer Kachel */
-@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
-  @container (max-width: 30rem) {
-    html.live .b-geraet .kreuz {
-      grid-template-columns: repeat(3, calc(var(--ring) * .19));
-      grid-template-rows: repeat(6, calc(var(--ring) * .088));
-    }
-    html.live .b-geraet .kreuz [data-halt^="z"] .ico {
-      display: block;
-    }
   }
 }

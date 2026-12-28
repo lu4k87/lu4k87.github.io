@@ -374,16 +374,6 @@
     margin: 0;
     font-size: 1.15rem;
   }
-  /* Befehlstasten nur so breit wie ihr Text, nie zweizeilig */
-  html.live .b-geraet .sag:not(.feste, .haende + .sag) {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
-  }
-  html.live .b-geraet .sag:not(.feste, .haende + .sag) > * {
-    flex: 1 1 auto;
-    white-space: nowrap;
-  }
   html.live .b-geraet.b-geraet.b-geraet > .inst.radpult {
     --ring: min(38cqw, 14.5rem);
     --ring-t: var(--ring);
@@ -403,37 +393,6 @@
     width: var(--ring);
     height: var(--ring);
     margin: 0;
-  }
-  .radpult > .rp {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: .5rem;
-    min-width: 0;
-    padding-block: calc(var(--ring) * .04);
-  }
-  .radpult > .rp:has(> :only-child) {
-    justify-content: center;
-  }
-  .radpult > .rp:has(> :nth-child(2):last-child) {
-    padding-block: calc(var(--ring) * .15);
-  }
-  html.live .radpult > .rp > .taste {
-    width: fit-content;
-    max-width: 100%;
-    min-height: 2.6rem;
-    padding: .45rem .95rem;
-    font-size: 1rem;
-    line-height: 1.25;
-    text-wrap: balance;
-  }
-  html.live .radpult > .l > .taste {
-    align-self: flex-end;
-    margin-right: calc(1rem - var(--ring) * .5 * var(--ein));
-  }
-  html.live .radpult > .r > .taste {
-    align-self: flex-start;
-    margin-left: calc(1rem - var(--ring) * .5 * var(--ein));
   }
   /* seine Tasten stehen am Ring: Der leere Block verbraucht keinen Abstand mehr */
   html.live .b-geraet > .unten[hidden] {
@@ -506,11 +465,6 @@
   @media (max-height: 800px) {
     html.live .eng2 .b-geraet.b-geraet.b-geraet > .inst.radpult {
       --ring: min(31cqw, 9.4rem);
-    }
-    html.live .eng2 .radpult > .rp > .taste {
-      min-height: 1.9rem;
-      padding: .2rem .7rem;
-      font-size: .94rem;
     }
     /* mit „Technik dahinter“ kommen Kennzahlen und Gerätedaten dazu: Ring und Tasten geben Höhe ab */
     html.live[data-technik] .eng2 .b-geraet.b-geraet.b-geraet > .inst.radpult {

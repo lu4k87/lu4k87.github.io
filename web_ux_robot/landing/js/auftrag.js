@@ -18,7 +18,7 @@ export class Auftrag {
     this.feier = new Feier(A);
     for (const k of kap) {
       const el = k.el.querySelector('.auftrag');
-      if (el) k.auftrag = { el, stand: el.querySelector('.stand'), sag: el.querySelector('[role=status]'), balken: el.querySelector('.mass > i'), formen: [...el.querySelectorAll('[data-form]')] };
+      if (el) k.auftrag = { el, stand: el.querySelector('.stand'), sag: el.querySelector('[role=status]'), formen: [...el.querySelectorAll('[data-form]')] };
     }
     this.kap = kap.filter((k) => k.auftrag && k.i); // das Deckblatt ist zum Ausprobieren da und zählt nicht mit
     /* erst über die Station, dann senkrecht hinunter: so führt man den Greifer auch */
@@ -91,9 +91,14 @@ export class Auftrag {
       text = x ? (x.frei ? T(`Hier passt nur: ${name(x.n)}`, `Only fits here: ${name(x.n)}`) : T('Hier liegt schon ein Teil', 'There is already a part here'))
         : Z ? T(`${name(Z.n)}: noch ${Math.round(weit * 1000)} mm`, `${name(Z.n)}: ${Math.round(weit * 1000)} mm to go`)
           : ist ? (k.i ? T(`Geschafft, ${n} von ${this.kap.length}`, `Done, ${n} of ${this.kap.length}`) : T('Geschafft', 'Done')) : T('noch offen', 'still open');
-    if (K.text !== text) K.stand.textContent = K.text = text;
+    if (K.text !== text) {
+      K.text = text;
+      /* Teil und Restweg getrennt: am Deckblatt stehen sie links und rechts über dem Balken */
+      const [wer, rest] = Z && !x ? text.split(/(?<=:)/) : [text];
+      K.stand.replaceChildren(...[wer, rest].filter(Boolean).map((s) => Object.assign(document.createElement('span'), { textContent: s })));
+    }
     K.el.classList.toggle('falsch', !!x);
-    K.balken.style.setProperty('--k', (Z ? klemm(1 - weit / this.ab) : +ist).toFixed(3));
+    K.el.style.setProperty('--k', (Z ? klemm(1 - weit / this.ab) : +ist).toFixed(3));
     for (const f of K.formen) {
       f.classList.toggle('da', S.sitzt(f.dataset.form));
       f.classList.toggle('dran', Z?.n === f.dataset.form);

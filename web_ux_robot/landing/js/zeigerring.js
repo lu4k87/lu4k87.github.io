@@ -47,7 +47,7 @@ export function zeigerring(A) {
     e.classList.toggle('greift', greift);
     let [art, text, d] = taste ? ['klick', '', 0] : was, ziel = { x: m.ex, y: m.ey, b: d, h: d, r: d / 2 };
     if (taste) {
-      const r = taste.getBoundingClientRect(), griff = taste.matches('.griff');
+      const r = (taste.closest('.kreuz') ? taste.querySelector('.ico') : taste).getBoundingClientRect(), griff = taste.matches('.griff'); // Fahrfeld: Sein Rechteck ragt über die Form hinaus
       ziel = { x: r.x + r.width / 2, y: r.y + r.height / 2, b: r.width + 12, h: r.height + 12, r: griff && !taste.matches('.feld, .lupe') ? r.width / 2 + 6 : 9 };
       if (griff) [art, text] = ['zieh', taste.matches('.stumm') ? '' : taste.getAttribute('aria-label')]; // stumm: Das Wort stünde vor dem, was der Griff zeigt
     }
