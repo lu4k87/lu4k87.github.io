@@ -335,6 +335,35 @@ html:not(.js) .kopf, .ohne3d .kopf {
   background: var(--bg);
   border-bottom: 1px solid var(--linie);
 }
+.aus3d {
+  display: none;
+}
+.ohne3d .aus3d {
+  display: flex;
+  gap: var(--a3);
+  width: fit-content;
+  max-width: 62rem;
+  margin-bottom: var(--a6);
+  padding: var(--a4) var(--a5);
+  border: 1px solid var(--linie-stark);
+  border-radius: var(--radius-karte);
+  background: var(--flaeche);
+  p {
+    margin: 0;
+    font-size: var(--t-daten);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  b {
+    font-weight: var(--g-kern);
+  }
+  .z {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    color: var(--warn-schrift);
+  }
+}
 @media (min-width: 900px) {
   html:not(.js), html.ohne3d {
     --t-h1: clamp(2.4rem, 1.2rem + 2.2vw, 3.6rem);

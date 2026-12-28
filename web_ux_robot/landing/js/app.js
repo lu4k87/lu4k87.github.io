@@ -713,6 +713,7 @@ function ohne3d() {
     b.disabled = true;
   });
   for (const t of $$('.text')) t.removeAttribute('style');
+  (hier ?? kap.find((k) => '#' + k.id === location.hash))?.el.prepend($('.aus3d')); // Hinweis dort, wo der Besucher gerade liest
   if (hier?.i) hier.el.scrollIntoView();
 }
 
