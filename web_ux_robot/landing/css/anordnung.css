@@ -439,6 +439,20 @@
   html.live .b-geraet > .unten[hidden] {
     display: none;
   }
+  /* kleinerer Ring, damit der Text seine normale Größe behält */
+  html.live .b-geraet.b-geraet.b-geraet:has(> .satzbau) > .inst.radpult {
+    --ring: min(34cqw, 11.5rem);
+  }
+  /* Satz an die KI (vla): Der Baukasten braucht die Höhe des Rings; Lage und Koordinaten nennt auch die Anzeige unten rechts */
+  html.live[data-technik] .b-geraet.b-geraet.b-geraet.b-geraet:has(> .satzbau) > .inst.radpult {
+    --ring: 0rem;
+    > .i-r {
+      display: none;
+    }
+  }
+  html.live[data-technik] .b-geraet > .satzbau > h3 { /* „Was?“ und „Wohin?“ erklären sich selbst */
+    display: none;
+  }
   /* die Kennzahlen stehen dann als eine Zeile unter dem Ring: Bild, Wert, Bedeutung */
   html.live[data-technik] .b-geraet.b-geraet > .radpult + .i-z {
     display: grid;

@@ -85,6 +85,7 @@ export class Ablauf {
       tempo: tempo * 0.6,
       tu: () => {
         t.p.set(x, y, zz);
+        t.auf = Math.max(0, zz);
         F.loese();
         t.p.z = zz;
         this.greift = 1;

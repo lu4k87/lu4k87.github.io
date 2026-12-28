@@ -490,15 +490,6 @@ html:not(.ohne3d) .ersatz[data-src] {
 .tipp > span {
   text-wrap: balance;
 }
-.regler {
-  display: grid;
-  grid-template-columns: auto minmax(8rem, 18rem);
-  align-items: center;
-  gap: var(--a4);
-  font-weight: var(--g-kern);
-  min-height: 2.75rem;
-  font-size: var(--t-daten);
-}
 input[type="range"] {
   appearance: none;
   -webkit-appearance: none;
@@ -724,6 +715,21 @@ input[type="range"]:active::-moz-range-thumb {
   height: 1px;
   background: var(--fg);
   transform-origin: 0 50%;
+}
+.schild .haken {
+  display: none;
+}
+.schild.gut .haken {
+  display: inline-block;
+  width: 1.05em;
+  height: 1.05em;
+  margin-left: .35em;
+  vertical-align: -.15em;
+  fill: none;
+  stroke: var(--akzent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .schild.r > span {
   left: 14px;

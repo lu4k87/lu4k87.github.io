@@ -1,7 +1,19 @@
 // Einblendungen der MR-Brille: Zeichenbausteine und Ebenen aus der echten Oberfläche (twin/mr_draw.js, mr_layers.js), hier vor dem Arm der Seite.
 // Linien sind Flächen mit echter Breite in Metern, Etiketten halten ihre Lesegröße.
 import * as THREE from 'three';
-import { klemm, misch } from './hilfe.js';
+import { T, beiSprache, klemm } from './hilfe.js';
+/** Wörter der Einblendungen, deutsch und englisch */
+const WORT = {
+  aus: ['ausgerichtet', 'aligned'],
+  reich: ['der Reichweite', 'of reach used'],
+  z: ['über der Z-Grenze', 'above Z limit'],
+  an: ['Sauger an', 'Suction on'],
+  ab: ['Sauger aus', 'Suction off'],
+  frei: ['Beim Fahren Abstand halten', 'Keep-out while moving'],
+  hin: ['0,69 m um den Sockel, nur ein Hinweis', '0.69 m around the base · hint only'],
+  pc: ['Am PC zurücksetzen', 'Reset at the PC'],
+  gel: ['nah an der Gelenkgrenze', 'close to the joint limit']
+}, wort = (n) => T(...WORT[n]), beide = (n, f) => WORT[n].map(f);
 const FONT = '"Plus Jakarta Sans", system-ui, sans-serif',
   fitText = (c, t, w) => {
     if (c.measureText(t).width <= w) return t;
@@ -222,6 +234,8 @@ function sanft(c, text, x, y, font, ton, seite = 'left') {
   c.shadowColor = hellesBild ? 'rgba(236,242,242,0.95)' : 'rgba(4,12,16,0.9)'; c.shadowBlur = 14 * RES;
   for (let i = 0; i < 4; i++) c.fillText(text, x, y);
   c.restore();
+  c.fillText(text, x, y); // ohne Schein: Er hellt sonst die Ränder dünner Buchstaben auf
+  c.fillText(text, x, y);
 }
 
 // measure() -> [Breite, Hoehe] in px; draw(ctx, w, h, data, label)
@@ -390,7 +404,7 @@ export class MrBild {
     const ecken = [], leg = 0.09, { x0, x1, y } = TISCH;
     for (const [x, sx] of [[x0, 1], [x1, -1]]) for (const [w, sy] of [[-y, 1], [y, -1]]) ecken.push(x, w, x + sx * leg, w, x, w, x, w + sy * leg);
     put(segLines(8, INK.line, { opacity: 0.45 }).set(ecken, 0.0024));
-    v.aus = etikett(wertLabel([{ value: '±4', unit: 'mm', wort: 'aligned' }]), 0.47, -0.33, 0.014);
+    v.aus = etikett(wertLabel(beide('aus', (w) => ({ value: '±4', unit: 'mm', wort: w }))), 0.47, -0.33, 0.014);
     // Reichweite auf dem Tisch
     put(band(AUSSEN - 0.05, AUSSEN, 0, 0.2, INK.info));
     put(arcLine(INK.line, { opacity: 0.5 }).set(AUSSEN, 0.002));
@@ -401,7 +415,7 @@ export class MrBild {
     v.dreh.add(v.marke.obj);
     g.add(v.dreh);
     v.punkt = put(dot(0.0045, INK.line));
-    v.reich = etikett(wertLabel([{ value: '100', unit: '%', wort: 'of reach used' }]));
+    v.reich = etikett(wertLabel(beide('reich', (w) => ({ value: '100', unit: '%', wort: w }))));
     // Greiferspitze: Lot, Ringe, Abstand zur Grenze, Greifer
     v.lot = rod(0.0008, INK.line, { opacity: 0.6 });
     v.grenz = rod(0.0013, INK.warn, { opacity: 0.8 });
@@ -410,18 +424,18 @@ export class MrBild {
     v.fa = arcLine(INK.line, { opacity: 0.4, seg: 64 });
     v.fuss.add(v.fi.obj, v.fa.obj);
     v.gr = arcLine(INK.info, { seg: 32, opacity: 0.6 }).set(0.017, 0.0016);
-    v.z = wertLabel([{ value: '-888', unit: 'mm', wort: 'above Z limit', zustand: 'Suction off' }]).place(0, 0, 0.05);
+    v.z = wertLabel(beide('z', (w, i) => ({ value: '-888', unit: 'mm', wort: w, zustand: WORT.ab[i] }))).place(0, 0, 0.05);
     g.add(v.lot.obj, v.grenz.obj, v.fuss, v.gr.obj, v.z.sprite);
     // Statusring um die Basis
     v.hb = put(band(INNEN, INNEN + 0.05, 0.34, 0, INK.line));
     v.hr = put(arcLine(INK.line, { opacity: 0.7, cased: false, seg: 64 }).set(INNEN, 0.002));
-    const halt = { text: 'E-STOP', sub: 'Reset at the PC', tone: 'err' };
-    v.stopp = etikett(bareLabel([halt], { size: 44 }).place(0.5, 1).set(halt), INNEN + 0.06, 0, 0.03);
+    const halt = { text: 'E-STOP', sub: wort('pc'), tone: 'err' };
+    v.stopp = etikett(bareLabel(beide('pc', (w) => ({ text: 'E-STOP', sub: w })), { size: 44 }).place(0.5, 1).set(halt), INNEN + 0.06, 0, 0.03);
     v.stopp.sprite.visible = false;
     // Abstandslinie
     put(dashRing(PROX, 0.005, 72, 0.55, INK.line, { opacity: 0.85 }));
-    const frei = { text: 'Keep-out while moving', sub: '0.69 m around the base · hint only' };
-    v.frei = etikett(bareLabel([frei], { size: 24, weight: 600 }).set(frei), 0, 0, 0.02);
+    const frei = { text: wort('frei'), sub: wort('hin') };
+    v.frei = etikett(bareLabel(beide('frei', (w, i) => ({ text: w, sub: WORT.hin[i] })), { size: 24, weight: 600 }).set(frei), 0, 0, 0.02);
     // Gelenkgrenzen: nur Gelenke kurz vor ihrer Grenze
     v.gel = GRENZEN.map(([lo, hi], i) => {
       const h = new THREE.Group(), b = arcLine(INK.line, { opacity: 0.9, seg: 64, top: true }).set(0.078, 0.004, lo, Math.min(hi, lo + TAU)), zone = (a, e) => {
@@ -429,7 +443,7 @@ export class MrBild {
         z.add(band(0.048, 0.108, 0.5, 0, INK.warn, { a0: a, a1: e, top: true }).obj, arcLine(INK.warn, { seg: 12, top: true }).set(0.078, 0.0088, a, e).obj);
         return z;
       }, u = zone(lo, lo + NAH_GELENK), o = zone(hi - NAH_GELENK, hi), n = segLines(1, INK.warn, { top: true }).set([0.062, 0, 0.094, 0], 0.005).obj,
-        l = bareLabel([{ text: 'J6 · 15° left', sub: 'close to the joint limit' }], { size: 36 }).place(0, 0.5, 0.105);
+        l = bareLabel(beide('gel', (w) => ({ text: 'J6 · noch 15°', sub: w })), { size: 36 }).place(0, 0.5, 0.105);
       h.add(b.obj, u, o, n, l.sprite);
       h.visible = false;
       h.matrixAutoUpdate = false;
@@ -438,30 +452,31 @@ export class MrBild {
     });
     this.alt = {};
     this.M = new THREE.Matrix4();
+    beiSprache(() => { this.alt = {}; for (const x of v.gel) x.alt = -1; });
     whenLabelFonts();
   }
-  /** p Greiferspitze (m) · M, q Gelenklagen und -winkel · lage 'idle' | 'moving' | 'estop' · gegriffen · glas 1 = Blick durch die Gläser, 0 = Brille am Auge · w Winkel der Kamera um die Basis */
-  bild({ p, M, q, lage, gegriffen, hell, kontur, glas = 0, w: kw = 0 }) {
+  /** p Greiferspitze (m) · M, q Gelenklagen und -winkel · lage 'idle' | 'moving' | 'estop' · gegriffen */
+  bild({ p, M, q, lage, gegriffen, hell }) {
     const { v, alt } = this, az = Math.atan2(p.y, p.x), frei = REICH - Math.hypot(p.x, p.y, p.z - SCHULTER), pct = Math.round(klemm(1 - frei / REICH) * 100), knapp = frei < 0.03;
-    setCasing(kontur > 0.5);
+    setCasing(false);
     if (hellesBild !== hell > 0.5 || !alt.a) {
       hellesBild = hell > 0.5;
       alt.r = alt.z = null;
-      alt.a = v.aus.set({ value: '±4', unit: 'mm', wort: 'aligned' });
-      v.frei.set(v.frei.data);
+      alt.a = v.aus.set({ value: '±4', unit: 'mm', wort: wort('aus') });
+      v.frei.set({ text: wort('frei'), sub: wort('hin') });
+      v.stopp.set({ text: 'E-STOP', sub: wort('pc'), tone: 'err' });
     }
     v.dreh.rotation.z = az;
     v.punkt.obj.position.set(p.x, p.y, SURF_Z + 0.0004);
-    // durch die Gläser gesehen steht die Karte neben der Basis im linken Glas, sonst außen am Reichweiten-Ring; Marken am Rand des Tischs gehören in die volle Ansicht
-    const wr = az - 0.55, rr = AUSSEN + 0.06, cw = Math.cos(kw), sw = Math.sin(kw);
-    v.reich.sprite.position.set(misch(Math.cos(wr) * rr, sw * 0.24 + cw * 0.12, glas), misch(Math.sin(wr) * rr, -cw * 0.24 + sw * 0.12, glas), misch(0.022, 0.1, glas));
-    v.aus.sprite.visible = v.frei.sprite.visible = glas < 0.5;
+    // Karte außen am Reichweiten-Ring, neben dem Greifer
+    const wr = az - 0.55, rr = AUSSEN + 0.06;
+    v.reich.sprite.position.set(Math.cos(wr) * rr, Math.sin(wr) * rr, 0.022);
     const l = Math.max(0, Math.round(frei * 1000)), kr = pct + '|' + l;
     if (kr !== alt.r) {
       alt.r = kr;
       v.marke.mat.color.setHex(knapp ? INK.warn : INK.info);
       v.punkt.mat.color.setHex(knapp ? INK.warn : INK.line);
-      v.reich.set({ value: `${pct}`, unit: '%', wort: 'of reach used', tone: knapp ? 'warn' : 'n', dev: knapp });
+      v.reich.set({ value: `${pct}`, unit: '%', wort: wort('reich'), tone: knapp ? 'warn' : 'n', dev: knapp });
     }
     v.lot.span(p.x, p.y, SURF_Z, p.x, p.y, p.z);
     v.grenz.span(p.x, p.y, SURF_Z, p.x, p.y, Z_GRENZE);
@@ -479,7 +494,7 @@ export class MrBild {
       alt.g = gegriffen;
       for (const x of [v.fi, v.fa]) x.mat.color.setHex(tief ? INK.warn : INK.line);
       v.gr.mat.color.setHex(tief ? INK.warn : INK.info);
-      v.z.set({ value: `${z - 10}`, unit: 'mm', wort: 'above Z limit', zustand: gegriffen ? 'Suction on' : 'Suction off', an: gegriffen, tone: tief ? 'warn' : 'n', dev: tief });
+      v.z.set({ value: `${z - 10}`, unit: 'mm', wort: wort('z'), zustand: wort(gegriffen ? 'an' : 'ab'), an: gegriffen, tone: tief ? 'warn' : 'n', dev: tief });
     }
     if (lage !== alt.l) {
       alt.l = lage;
@@ -502,7 +517,7 @@ export class MrBild {
       const gr = Math.max(0, Math.round(rest[i] * 180 / Math.PI));
       if (gr !== x.alt) {
         x.alt = gr;
-        x.l.set({ text: `${x.name} · ${gr}° left`, sub: 'close to the joint limit', tone: 'warn' });
+        x.l.set({ text: T(`${x.name} · noch ${gr}°`, `${x.name} · ${gr}° left`), sub: wort('gel'), tone: 'warn' });
       }
     });
   }
@@ -516,7 +531,7 @@ export class MrBild {
     reich.rahmen = links;
     z.rahmen = rechts;
     for (const { l } of this.v.gel) l.rahmen = rechts;
-    for (const L of [reich, z]) L.sprite.name = 'karte';
+    for (const L of [reich, z]) L.sprite.name = (L.sprite.visible = !!L.rahmen) ? 'karte' : ''; // „karte“ = steht gerade in einem Glas
   }
   /** Faktor für groesse(), bei dem ein Schrift-px in der Entfernung d (m) genau m Meter groß ist */
   faktor(m, d) { return m * PX_PER_M / Math.min(GROW_MAX, Math.max(1, d / NEAR_M)); }

@@ -1,15 +1,21 @@
 // Auftrag je Steuerungskomponente: kleine Aufgabe zum Mitmachen. Karte im Text (tools/landing/kapitel.py), auf der Bühne der Weg der Greiferspitze
 // zur nächsten Station, im Zeitband ein Punkt je geschafftem Auftrag. Es zählt nur, was der Besucher selbst auslöst, nie die Vorführung.
 import * as THREE from 'three';
+import { Feier } from './feier.js';
 import { farbe } from './buehne.js';
 import { Faden } from './faden.js';
 import { T, beiSprache, klemm, nach } from './hilfe.js';
 import { FORM, TIEF } from './schablone.js';
-const V = THREE.Vector3, NAME = { blau: ['Würfel', 'Cube'], rot: ['Quader', 'Block'], gruen: ['Zylinder', 'Cylinder'] };
+const V = THREE.Vector3, NAME = { blau: ['Würfel', 'Cube'], rot: ['Rechteck', 'Rectangle'], gruen: ['Zylinder', 'Cylinder'] };
+/** Drei Teile einsetzen: Dieser Auftrag zählt erst, wenn alle drei sitzen */
+const DREI = ['ui', 'pad', 'touch'];
+/** Geschaffte Aufträge früherer Besuche (User 2026-12-28): bleiben im Browser des Besuchers, sonst nirgends */
+const MERK = 'project_docs_auftraege', gemerkt = () => { try { return (localStorage.getItem(MERK) || '').split(','); } catch { return []; } };
 export class Auftrag {
   constructor(A, kap) {
     this.A = A;
     this.fertig = new Set();
+    this.feier = new Feier(A);
     for (const k of kap) {
       const el = k.el.querySelector('.auftrag');
       if (el) k.auftrag = { el, stand: el.querySelector('.stand'), sag: el.querySelector('[role=status]'), balken: el.querySelector('.mass > i'), formen: [...el.querySelectorAll('[data-form]')] };
@@ -24,18 +30,26 @@ export class Auftrag {
     A.schablone.hoerer.push((n) => {
       const k = A.regie.kap[A.akt], f = FORM[n];
       A.welle.los(f.x, f.y, 0.5);
-      if ((!A.schablone.vor || k.o?.mit?.()) && !(k.o?.alle && A.schablone.fehlt().length)) this.gut(k); // alle: erst mit dem letzten Teil geschafft
+      if ((DREI.includes(k.id) || k.o?.alle) && A.schablone.fehlt().length) return; // erst mit dem letzten Teil geschafft
+      if (!A.schablone.vor || k.o?.mit?.()) this.gut(k, f);
     });
     beiSprache(() => { this.neu = true; });
+    for (const id of gemerkt()) this.hake(this.kap.find((k) => k.id === id));
   }
-  /** Auftrag dieses Kapitels geschafft */
-  gut(k) {
-    if (!k.auftrag || this.fertig.has(k.id)) return;
+  hake(k) {
+    if (!k) return;
     this.fertig.add(k.id);
     k.auftrag.el.classList.add('fertig');
     this.A.band.marken[k.i].classList.add('gut');
-    k.auftrag.sag.textContent = T('Auftrag geschafft', 'Task done');
     this.neu = true;
+  }
+  /** Auftrag dieses Kapitels geschafft; das Licht im Ring startet bei x, y (sonst am Greifer) */
+  gut(k, { x, y } = this.A.F.p) {
+    if (!k.auftrag || this.fertig.has(k.id)) return;
+    this.hake(k);
+    this.feier.licht(x, y, this.kap.indexOf(k));
+    k.auftrag.sag.textContent = T('Auftrag geschafft', 'Task done');
+    try { localStorage.setItem(MERK, this.kap.filter((q) => this.fertig.has(q.id)).map((q) => q.id).join()); } catch { /* ohne Speicher gilt es für diesen Besuch */ }
   }
   /** Teil in der Hand oder nächstes fehlendes Teil, dazu der Punkt, an den die Spitze soll */
   ziel() {
@@ -48,6 +62,7 @@ export class Auftrag {
     return q && { n: S.name.get(q), x: q.p.x, y: q.p.y, z: q.p.z + q.h };
   }
   bild(dt) {
+    this.feier.bild(dt);
     const { A } = this, { F, schablone: S, regie: R } = A, k = R.kap[A.akt], K = k.auftrag, Z = K && S.offen && !S.vor ? this.ziel() : null, [a, b, c] = this.P;
     let weit = 0;
     if (Z) {

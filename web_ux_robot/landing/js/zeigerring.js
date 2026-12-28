@@ -15,7 +15,7 @@ export function zeigerring(A) {
   e.innerHTML = `<i></i><svg viewBox="0 0 24 24">${Object.entries(BILD).map(([n, d]) => `<path class="${n}" d="${d}"/>`).join('')}</svg><b></b>`;
   document.body.append(e);
   const wort = e.lastElementChild;
-  let drin = false, breite = 0, alt = null, offen = 0;
+  let drin = false, breite = 0, hoch = 32, alt = null, offen = 0;
   addEventListener('pointermove', (x) => { drin = x.pointerType !== 'touch'; }, { passive: true });
   W.addEventListener('pointerleave', () => { drin = false; });
   addEventListener('pointerdown', () => e.classList.add('unten'), { passive: true });
@@ -33,6 +33,7 @@ export function zeigerring(A) {
   };
   return (dt) => {
     e.classList.toggle('da', drin && !W.classList.contains('ruht'));
+    A.wort = null;
     if (!drin) {
       alt = null;
       return;
@@ -48,7 +49,7 @@ export function zeigerring(A) {
     if (taste) {
       const r = taste.getBoundingClientRect(), griff = taste.matches('.griff');
       ziel = { x: r.x + r.width / 2, y: r.y + r.height / 2, b: r.width + 12, h: r.height + 12, r: griff && !taste.matches('.feld, .lupe') ? r.width / 2 + 6 : 9 };
-      if (griff) [art, text] = ['zieh', taste.getAttribute('aria-label')];
+      if (griff) [art, text] = ['zieh', taste.matches('.stumm') ? '' : taste.getAttribute('aria-label')]; // stumm: Das Wort stünde vor dem, was der Griff zeigt
     }
     const s = 1 - Math.exp(-dt * (taste ? 20 : 26));
     for (const n in Z) Z[n] += (ziel[n] - Z[n]) * s;
@@ -59,7 +60,13 @@ export function zeigerring(A) {
     if (wort.textContent !== text) {
       wort.textContent = text;
       breite = wort.offsetWidth;
+      hoch = Math.max(30, wort.offsetHeight);
     }
-    e.classList.toggle('links', Z.x + Z.b / 2 + 30 + breite > innerWidth);
+    const links = Z.x + Z.b / 2 + 30 + breite > innerWidth;
+    e.classList.toggle('links', links);
+    if (text && art) {
+      const x = Z.x + (taste ? Z.b / 2 - 18 : 18), y = Z.y + (taste ? Z.h / 2 - 18 : 18), l = taste ? Z.x - Z.b / 2 - 8 : Z.x - 28;
+      A.wort = links ? [l - breite, y - 2, x + 30, y + hoch + 3] : [x, y - 2, x + 36 + breite, y + hoch + 3];
+    }
   };
 }

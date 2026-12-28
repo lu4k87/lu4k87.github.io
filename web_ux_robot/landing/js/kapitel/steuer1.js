@@ -6,7 +6,7 @@ import { Ablauf } from '../ablauf.js';
 import { anGeraet, ladePosen } from '../hand.js';
 import { V, hand, sicht, halbiere, Achspfeil } from './helfer.js';
 import { tasten } from './tasten.js';
-import { klemm, nach, stufe, rad, RUHIG } from '../hilfe.js';
+import { klemm, nach, stufe, rad, RUHIG, T as Tx, beiSprache } from '../hilfe.js';
 
 const mm = (v) => {
   const s = (v * 1000).toFixed(1);
@@ -126,6 +126,11 @@ export const ui = {
       true
     );
     void G;
+    const leer = k.el.querySelector('[data-tu="t_leer"]').firstElementChild;
+    let stand = null;
+    leer.removeAttribute('data-en');
+    const sagLeer = () => { leer.innerHTML = F.stopp ? Tx('Leertaste:<br><span class=nb>E-STOP lösen</span>', 'Space:<br><span class=nb>release E-STOP</span>') : Tx('Leertaste:<br><span class=nb>E-STOP</span>', 'Space:<br><span class=nb>E-STOP</span>'); }; // immer zwei Zeilen: Beim Umschalten bleibt die Taste gleich hoch
+    beiSprache(sagLeer);
     return {
       ...s.lupe(k, [0.614, 0.356]),
       gruppe: P.g,
@@ -139,6 +144,10 @@ export const ui = {
         T.ende();
       },
       bild({ e, aktiv, dt, t }) {
+        if (stand !== F.stopp) {
+          stand = F.stopp;
+          sagLeer();
+        }
         P.zeige(stufe(e, 0.1, 0.8));
         if (!P.g.visible && e < 0.01) {
           pf.bild(dt, B.v, false);

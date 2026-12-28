@@ -150,6 +150,8 @@ export class Fuehrung {
     const schraeg = !this.achse && this.arm.achse.z > -0.999996;
     if (schraeg) this.q = ikLage(this.p, this.a.copy(this.arm.achse).lerp(UNTEN, 1 - Math.exp(-dt * 6)).normalize(), this.q, this.w);
     else this.q = this.achse ? ikFrei(this.p, this.achse, this.q, 12) : ik(this.p, this.q, this.w);
+    /* Gelenk 1, 4 und 6 drehen weiter statt zurück; ganze Umdrehungen zählen nicht, sonst stünden dort über 1000 Grad */
+    for (const i of [0, 3, 5]) if (Math.abs(this.q[i]) > 3.6) this.q[i] -= Math.sign(this.q[i]) * Math.PI * 2;
     this.arm.stelle(this.q);
     this.v += (this.p.distanceTo(this.alt) / Math.max(dt, 1e-3) - this.v) * Math.min(1, dt * 12);
     this.alt.copy(this.p);

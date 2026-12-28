@@ -300,7 +300,7 @@ export class Schilder {
     G.el.style.visibility = k > 0.01 ? 'visible' : 'hidden';
   }
   bild() {
-    const R = this.A.regie, H = R.hud, F = R.frei, still = RUHIG || this.A.pause, belegt = R.zoomFeld ? [R.zoomFeld] : [];
+    const R = this.A.regie, H = R.hud, F = R.frei, still = RUHIG || this.A.pause, belegt = [R.zoomFeld, this.A.wort].filter(Boolean);
     for (const G of this.liste) {
       let k = G.kap.te > 0.01 ? G.kap.te * (G.da ? G.da() : 1) : 0;
       /* nie dauerhaft halb durchsichtig: ab der Schwelle blendet ein Schild von selbst ganz ein oder aus; matt = gewolltes Zurücktreten */

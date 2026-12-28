@@ -70,6 +70,7 @@ export class Teil {
     this.soll = 0;
     this.wohin = null;
     this.vz = 0;
+    this.auf = 0; // Höhe, auf der es liegt (m): 0 = Tisch, sonst Oberkante des Teils darunter
     this.m.visible = false;
   }
   /** neuer Platz: am alten auflösen, am neuen aufbauen */
@@ -77,12 +78,14 @@ export class Teil {
     if (this.soll && this.da > 0.5 && Math.hypot(this.p.x - x, this.p.y - y) < 0.002 && Math.abs(this.p.z - z) < 0.002)
       return;
     this.wohin = { x, y, z, w };
+    this.auf = Math.max(0, z);
   }
   weg() {
     this.soll = 0;
     this.wohin = null;
   }
   schritt(dt, boden) {
+    if (boden != null) boden = Math.max(boden, this.auf);
     if (this.wohin) {
       this.da -= dt * 4;
       if (this.da <= 0) {

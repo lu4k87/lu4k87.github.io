@@ -6,6 +6,7 @@ import { Fuehrung, HEIM } from './fuehrung.js';
 import { baueTeile, bauU } from './teile.js';
 import { Schablone } from './schablone.js';
 import { Auftrag } from './auftrag.js';
+import { nachbarn } from './nachbarn.js';
 import { Regie, RASTE } from './regie.js';
 import { Rolle } from './rolle.js';
 import { Griffe, Schilder } from './griff.js';
@@ -195,10 +196,6 @@ for (const b of $$('[data-halt]')) {
   });
   b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
-for (const r of $$('[data-regler]')) r.addEventListener('input', () => {
-  A.beruehrt();
-  kap.find((x) => x.el.contains(r)).o?.regler?.(+r.value / 100);
-});
 addEventListener('pointermove', (e) => {
   const m = A.maus;
   m.ex = e.clientX;
@@ -627,6 +624,7 @@ async function start() {
   A.schablone = new Schablone(A);
   await A.schablone.waerme();
   A.auftrag = new Auftrag(A, kap);
+  A.weiche = nachbarn(A);
   A.fluss = new Fluss(A);
   A.twin = new Twin(A);
   if (B.guete > 1) A.kegel = kegel(A); // Handy: ein Licht weniger je Bildpunkt
@@ -877,13 +875,14 @@ function schritt(dt, zeichne = true) {
       kreis.scale.set(A.kreise || 1, A.kreise || 1, 1);
     }
   }
+  A.weiche();
   A.klein.forEach((o, i) => {
     if (!o.g) return;
     if (R.quer) {
       const x = A.griffe.px(B.plaetze[i].getWorldPosition(tv)).x;
       o.imText = x < R.frei.x + (o.imText ? 24 : -8);
     } else o.imText = false;
-    const s = kz * (o.soll ?? 1) * (n.ohneKlein || (o.imText && !n.kleinAb) ? 0 : 1);
+    const s = kz * (o.soll ?? 1) * (n.ohneKlein || o.weicht || (o.imText && !n.kleinAb) ? 0 : 1);
     o.verz = s
       ? Math.min(1, (o.verz || 0) + dt * 2.4 / (1 + (A.kleinWelle ? i * 0.25 : 0)))
       : Math.max(0, (o.verz || 0) - dt * 3.2);

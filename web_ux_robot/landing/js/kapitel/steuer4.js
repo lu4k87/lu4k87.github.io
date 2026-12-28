@@ -1,4 +1,4 @@
-// Steuerungskomponenten 9 bis 11: VLA-M · UX | Compact Interface · Remote Control
+// Steuerungskomponenten 10 und 11: UX | Compact Interface · Remote Control
 import * as THREE from 'three';
 import { Auftritt } from '../auftritt.js';
 import { Ablauf } from '../ablauf.js';
@@ -17,12 +17,12 @@ const mm = (v) => {
   const s = (v * 1000).toFixed(1);
   return s === '-0.0' ? '0.0' : s;
 };
-const bogen = (a, b, h, n = 40) => Array.from({ length: n }, (_, i) => {
+export const bogen = (a, b, h, n = 40) => Array.from({ length: n }, (_, i) => {
   const k = i / (n - 1);
   return new V().lerpVectors(a, b, k).setZ(misch(a.z, b.z, k) + Math.sin(Math.PI * k) * h);
 });
 /** Laptop mit Oberfläche: Deckel klappt beim Aufbau auf */
-async function laptop(A, P, o) {
+export async function laptop(A, P, o) {
   const m = await P.lade('laptop', { ort: [0, 0, 0.004] }), T = m.teile;
   const s = await Schirm.lade(A, { mass: LAPTOP.mass, px: [1456, 960], ...o });
   s.m.position.set(...LAPTOP.ort);
@@ -34,216 +34,6 @@ async function laptop(A, P, o) {
   auf(1);
   return { m, s, auf };
 }
-
-const BLAU = [0.300, -0.140, 0],
-  ROT = [0.330, 0.060, 0],
-  GRUEN = [0.230, 0.150, 0],
-  LAGER = [[0.135, -0.285, 0], [0.075, -0.315, 0]];
-export const vla = {
-  schmal: 1.14,
-  kamera: [
-    { c: [1.42, -0.56, 0.40], t: [0.752, -0.515, 0.115], f: 26, b: 0.006, fo: 0.72 },
-    /* so weit zurück, dass alle nummerierten Punkte des Plans neben dem Laptop im Bild sind */
-    { c: [1.70, -0.48, 0.55], t: [0.50, -0.33, 0.195], f: 37, b: 0.003, fo: 1.35 },
-    { c: [1.74, -0.41, 0.57], t: [0.48, -0.32, 0.195], f: 36, b: 0.003, fo: 1.35 }
-  ],
-  ring: 8,
-  async bau(A, k) {
-    const P = new Auftritt(A, 8),
-      F = A.F,
-      B = new Ablauf(A, { frei: true, hoch: 0.17 }),
-      NB = ['1a', '1b', '1c', '1d', '1e', '1f', '1x', '2a', '2b', '2c', '2d', '2e', '2g', '2h', '2f', '2x'],
-      L = await laptop(
-        A,
-        P,
-        {
-          bilder: Object.fromEntries(NB.map((n) => [n, 'vla_' + n])),
-          blicke: Object.fromEntries(NB.filter((n) => !/[ab]$/.test(n)).map((n) => [n, [91, 99, 1020, 776]])),
-          kamera: 'ui'
-        }
-      ),
-      s = L.s;
-    P.innen.rotation.z = 96 * rad;
-    P.spanne();
-    const ai = farbe('twin'), S = A.B.S;
-    // Plan im Raum wie auf der Karte im Fenster: Ring um das Teil, gestrichelter Ring am Ablageplatz, Bögen, nummerierte Schritte. Fensterbilder: a getippt · b Plan wartet · c…h je Schritt · f fertig · x abgebrochen
-    const gB = new THREE.Mesh(rund(0.04, 0.04, 0.04), geistStoff(ai)),
-      gG = new THREE.Mesh(walze(0.0225, 0.05), geistStoff(ai));
-    for (const g of [gB, gG]) {
-      g.renderOrder = 5;
-      S.add(g);
-    }
-    const bo = [0, 1].map(() => {
-      const f = new Faden(40, { farbe: ai, breite: 2.6, strich: 0.013 });
-      S.add(f);
-      return f;
-    }), ring = [0, 1].map(() => {
-      const f = new Faden(64, { farbe: ai, breite: 2 });
-      S.add(f);
-      return f;
-    }), lager = LAGER.map((p) => {
-      const f = new Faden(64, { farbe: ai, breite: 1.8, strich: 0.012 });
-      f.setze(kreis(0.031, 0.002, 64, 0, 6.2832, new V(p[0], p[1], 0)));
-      S.add(f);
-      return f;
-    });
-    const PLAN = {
-      1: [[0.30, -0.14, 0.055], [0.33, 0.06, 0.10], [0.27, 0, 0.21]],
-      2: [[0.30, -0.14, 0.055], [0.135, -0.285, 0.06], [0.23, 0.15, 0.065], [0.075, -0.315, 0.07], [0.27, 0, 0.21]]
-    },
-      h = new V();
-    let auf = 1, ph = 'a', pt = 0, lauf = 0, plan = 0, schritt = 0, wahl = null, halt = 0;
-    const nr = [0, 1, 2, 3, 4].map(
-      (i) => A.schilder.neu({
-        kap: k,
-        text: [String(i + 1)],
-        art: 'zahl',
-        still: true,
-        ort: () => h.set(...(PLAN[auf][i] || [0, 0, 0])),
-        da: () => (PLAN[auf][i] ? plan : 0),
-        matt: () => (wahl == null || wahl === i ? 1 : 0.5)
-      })
-    ),
-      sl = A.schilder.neu({
-        kap: k,
-        text: ['freie Plätze', 'free spots'],
-        still: true,
-        seite: 'o',
-        ort: () => h.set(0.095, -0.305, 0.095),
-        da: () => plan * (auf === 2 && A.regie.quer && !(ph === 'c' && schritt > 4) ? 1 : 0)
-      });
-    void sl; /* schmal: Platz für die Nummern */
-    const kn = {};
-    k.el.querySelectorAll('[data-tu]').forEach((b) => {
-      kn[b.dataset.tu] = b;
-    });
-    const zust = () => {
-      kn.v_1.classList.toggle('gedrueckt', auf === 1);
-      kn.v_2.classList.toggle('gedrueckt', auf === 2);
-      kn.ausfuehren.setAttribute('aria-disabled', String(ph !== 'b'));
-      kn.abbruch.setAttribute('aria-disabled', String(ph !== 'b' && ph !== 'c'));
-      kn.abbruch.classList.toggle('faehrt', ph !== 'b');
-    };
-    const START = { blau: [...BLAU], rot: [...ROT], gruen: [...GRUEN] }, waehle = (n, hart) => {
-      lauf++;
-      F.abbruch();
-      if (F.teil) F.loese();
-      A.ordne(START);
-      auf = n;
-      ph = 'a';
-      pt = 0;
-      schritt = 0;
-      s.setze(n + 'a', hart);
-      zust();
-    }, setzePh = (p, bild) => {
-      ph = p;
-      pt = 0;
-      if (bild) s.setze(auf + bild);
-      zust();
-    };
-    const los = async (taste) => {
-      if (ph !== 'b') return;
-      const l = ++lauf, ok = () => l === lauf;
-      A.fluss.puls();
-      setzePh('c', 'c');
-      const T = A.teile;
-      const zeig = (n) => {
-        schritt = n;
-        s.setze(auf + 'cdegh'[n - 1]);
-      };
-      schritt = 1;
-      if (!await B.hole(T.blau) || !ok()) return;
-      zeig(2);
-      if (!await B.lege(auf === 1 ? [ROT[0], ROT[1], 0, 0.04] : LAGER[0]) || !ok()) return;
-      zeig(3);
-      if (auf === 2) {
-        if (!await B.hole(T.gruen) || !ok()) return;
-        zeig(4);
-        if (!await B.lege(LAGER[1]) || !ok()) return;
-        zeig(5);
-      }
-      if (!await F.fahre([{ p: HEIM, w: 0, tempo: 0.3 }]) || !ok()) return;
-      schritt = 9;
-      setzePh('f', 'f');
-      if (taste) A.auftrag.gut(k);
-    };
-    /* „No, change it“: der Satz steht wieder im Eingabefeld · „Abort“: die Fahrt hält an */
-    const ab = () => {
-      if (ph !== 'b' && ph !== 'c') return;
-      s.setze(auf + (ph === 'b' ? 'a' : 'x'));
-      lauf++;
-      F.abbruch();
-      halt = 2.8;
-      ph = 'x';
-      pt = 0;
-      zust();
-    };
-    return {
-      gruppe: P.g,
-      fuehrt: true,
-      teile: START,
-      an: () => {
-        B.an();
-        waehle(1, true);
-      },
-      aus: () => {
-        lauf++;
-      },
-      tu: { v_1: () => waehle(1), v_2: () => waehle(2), ausfuehren: los, abbruch: ab },
-      bild({ e, aktiv, dt, t }) {
-        P.zeige(stufe(e, 0.1, 0.7));
-        if (P.g.visible) L.auf(stufe(e, 0.25, 0.85));
-        s.bild(dt, P.g.visible ? stufe(e, 0.7, 1) : 0);
-        if (aktiv) {
-          B.schritt(dt, null);
-          pt += dt;
-          if (ph === 'a' && pt > 1.3) {
-            setzePh('b', 'b');
-            A.fluss.puls(5);
-          } else if (ph === 'b' && pt > 3.4 && A.selbst(6)) los();
-          else if (ph === 'f' && pt > 3.2 && A.selbst(5)) waehle(auf === 1 ? 2 : 1);
-          else if (ph === 'x' && pt > halt) waehle(auf);
-        }
-        plan = nach(plan, aktiv && (ph === 'b' || ph === 'c') ? stufe(e, 0.7, 1) : 0, 7, dt);
-        wahl = ph === 'c' ? schritt - 1 : null;
-        nr.forEach((x, i) => x.el.classList.toggle('fertig', ph === 'c' && i < schritt));
-        const an = plan > 0.01, eins = auf === 1;
-        gB.visible = an && !(ph === 'c' && schritt > 2);
-        gG.visible = an && !eins && schritt < 5;
-        gB.position.set(...(eins ? [ROT[0], ROT[1], 0.0405] : LAGER[0]));
-        gG.position.set(...LAGER[1]);
-        gB.material.uniforms.uK.value = gG.material.uniforms.uK.value = plan * (0.75 + 0.25 * Math.sin(t * 3));
-        const A1 = new V(BLAU[0], BLAU[1], 0.045),
-          Z1 = eins ? new V(ROT[0], ROT[1], 0.085) : new V(LAGER[0][0], LAGER[0][1], 0.045),
-          A2 = new V(GRUEN[0], GRUEN[1], 0.055),
-          Z2 = new V(LAGER[1][0], LAGER[1][1], 0.055);
-        bo[0].visible = an;
-        bo[1].visible = an && !eins;
-        if (an) {
-          bo[0].setze(bogen(A1, Z1, eins ? 0.075 : 0.09));
-          bo[0].U.uK.value = plan * (schritt > 2 ? 0.25 : 0.95);
-          bo[0].U.uZug.value = t * 0.05;
-          if (!eins) {
-            bo[1].setze(bogen(A2, Z2, 0.17));
-            bo[1].U.uK.value = plan * 0.9;
-            bo[1].U.uZug.value = t * 0.05;
-          }
-        }
-        lager.forEach((f, i) => {
-          f.visible = an && !eins && !(ph === 'c' && schritt > (i ? 4 : 2));
-          f.U.uK.value = plan * 0.8;
-        });
-        [BLAU, GRUEN].forEach((p, i) => {
-          ring[i].visible = an && (i === 0 || !eins) && !(ph === 'c' && schritt > (i ? 3 : 1));
-          if (ring[i].visible) {
-            ring[i].setze(kreis(i ? 0.038 : 0.042, 0.002, 64, 0, 6.2832, h.set(p[0], p[1], 0)));
-            ring[i].U.uK.value = plan * 0.85;
-          }
-        });
-      }
-    };
-  },
-};
 
 const TF = {
   'x+': [320.1, 334.3, 203.5, 92.5],
@@ -474,6 +264,13 @@ export const remote = {
       new Faden(48, { farbe: ak, breite: 2.6, schweif: 0.08, grundk: 0.5 })
     ];
     S.add(...lin);
+    /* auf hellem Grund trägt Licht allein nicht: Dort sind die Linien breiter und ihr Grund kräftiger (ring.js ruft das je Bild) */
+    (A.immer ||= []).push(() => {
+      for (const l of lin) if (l.visible) {
+        l.U.uBreite.value = 2.6 + 2.2 * A.hell;
+        l.U.uGrundk.value = 0.5 + 0.45 * A.hell;
+      }
+    });
     const z = mauszeiger();
     z.scale.setScalar(0.010);
     L.m.teile.glas.add(z);

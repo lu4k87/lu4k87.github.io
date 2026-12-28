@@ -1,4 +1,5 @@
 // Steuerungskomponenten 3 bis 5: Virtual Reality · Mixed Reality · Gestensteuerung
+import { Brille } from '../brille.js';
 import * as THREE from 'three';
 import { Auftritt, PLATZ } from '../auftritt.js';
 import { Ablauf } from '../ablauf.js';
@@ -7,13 +8,41 @@ import { Faden, kreis } from '../faden.js';
 import { anGeraet, ladePosen } from '../hand.js';
 import { farbe, uni, PAL } from '../buehne.js';
 import { V, hand, schein } from './helfer.js';
-import { klemm, nach, feder, stufe, misch, rad, RUHIG, beiSprache, T as Tx } from '../hilfe.js';
+import { klemm, nach, stufe, misch, rad, RUHIG, beiSprache, T as Tx } from '../hilfe.js';
 import { vrFenster, gestenFenster } from '../einblick.js';
 import { MrBild, setzeMaske } from '../mrbild.js';
 import { tiefe } from '../stoffe.js';
 import { ladeTouch, RUHEND } from '../touch.js';
 
 const MITTE = new V(0.28, 0.0, 0.12), NAH = { blau: [0.325, -0.065, 0.2, 0] }; /* in Reichweite der Hand am Teller */
+/** Zeiger in der Nähe (User 2026-12-28, Vorschau Griff:B): Das Gerät kommt zur Maus und bleibt darunter, der Arm hält dafür an. k = 0 … 1 */
+class Naehe {
+  constructor(A) {
+    this.A = A;
+    this.k = 0;
+    this.v = new V();
+    this.ziel = new V();
+    this.eben = new THREE.Plane();
+    this.strahl = new THREE.Raycaster();
+    this.r = new V();
+  }
+  /** p = Ort des Geräts ohne Versatz · halt = gerade gezogen · liefert den Versatz (m) */
+  bild(p, halt, dt) {
+    const { A } = this, m = A.maus, R = A.regie, da = m.da && !m.auf && m.ex > R.frei.x && m.ey < R.Hv - 90 && A.zeit - (m.t ?? -9) < 4, q = A.griffe.px(p), weit = Math.hypot(m.ex - q.x, m.ey - q.y);
+    const nah = da && !halt && weit < R.frei.h * 0.36;
+    this.k = nach(this.k, nah || halt ? 1 : 0, nah ? 12 : 4, dt);
+    A.F.faktor = halt ? 1 : 1 - this.k;
+    if (nah || halt) A.beruehrt();
+    if (halt) return this.v;
+    this.ziel.set(0, 0, 0);
+    if (nah) {
+      this.eben.setFromNormalAndCoplanarPoint(A.B.K.getWorldDirection(this.r).negate(), p);
+      this.strahl.setFromCamera({ x: m.ex / innerWidth * 2 - 1, y: 1 - m.ey / R.Hv * 2 }, A.B.K);
+      if (this.strahl.ray.intersectPlane(this.eben, this.ziel)) this.ziel.sub(p).clampLength(0, 0.2);
+    }
+    return this.v.lerp(this.ziel, 1 - Math.exp(-dt * (nah ? 16 : 4)));
+  }
+}
 /** Zug am Bildschirm → Weg im Raum: rechts/links quer zur Kamera, hoch/runter = Höhe; m je px in der Tiefe des Geräts */
 class Zug {
   constructor(A) {
@@ -23,14 +52,14 @@ class Zug {
     this.r = new V();
     this.p = new V();
   }
-  beginn() {
+  beginn(ort) {
     const m = this.A.maus, w = this.A.regie.pose.w + Math.PI;
     this.an = true;
     this.x = m.ex;
     this.y = m.ey;
     this.start.copy(this.A.F.p);
     this.r.set(Math.sin(w), -Math.cos(w), 0);
-    this.k = 1.55 * 2 * Math.tan(this.A.B.K.fov * rad / 2) / this.A.regie.Hv * 0.72;
+    this.k = this.A.B.K.position.distanceTo(ort) * 2 * Math.tan(this.A.B.K.fov * rad / 2) / this.A.regie.Hv;
   }
   ende() { this.an = false; }
   ziel(f = 1) {
@@ -101,6 +130,7 @@ export const vr = {
       C = new THREE.Group(),
       CL = new THREE.Group();
     P.innen.add(Q, C, CL);
+    const naehe = new Naehe(A), ruhe = new V();
     const [q, c, cl, H, HL] = await Promise.all([
       P.lade('quest', { in: Q }),
       ladeTouch(A.basis, { bau: P.bau }),
@@ -137,7 +167,7 @@ export const vr = {
     const start = () => {
       if (F.stopp) return;
       halt = true;
-      z.beginn();
+      z.beginn(wp);
       B.nutzer = true;
       F.abbruch();
     }, stop = () => {
@@ -314,10 +344,13 @@ export const vr = {
         lose.set(Math.sin(t * 0.9) * 0.012, Math.sin(t * 0.67 + 1) * 0.018, Math.sin(t * 1.1) * 0.009).multiplyScalar(
           RUHIG ? 0 : 1 - kupp
         );
-        C.position.set(0.10, 0.235, 0.285).add(tv.copy(F.p).sub(MITTE).multiplyScalar(1)).add(lose);
+        C.position.set(0.10, 0.235, 0.285).add(tv.copy(F.p).sub(MITTE).multiplyScalar(1)).add(lose.multiplyScalar(1 - naehe.k));
         C.position.z = Math.max(0.19, C.position.z - 0.05);
         C.position.x += (1 - da) * 0.25;
         C.rotation.set(24 * rad, -8 * rad, 42 * rad, 'ZYX');
+        /* erst jetzt steht der Ruheplatz fest: von dort kommt der Controller zum Zeiger */
+        if (aktiv) C.position.add(P.innen.worldToLocal(tv.copy(naehe.bild(T.platte.getWorldPosition(ruhe), halt, dt)).add(P.innen.getWorldPosition(wp))));
+        else naehe.v.set(0, 0, 0);
         C.visible = da > 0.01;
         // linke Hand: ruht neben der rechten
         CL.position.set(-0.05 - (1 - da) * 0.25, 0.01, 0.235 + (RUHIG ? 0 : Math.sin(t * 0.8 + 2) * 0.004));
@@ -362,13 +395,12 @@ const LINSE = { x: 33, r: 22.9, y: 3 },
 const RAND = `float zumRand(vec2 q){ return ${LINSE.r}-length(vec2(abs(q.x)-${LINSE.x}.,q.y)); }`;
 const maske = {
   uGlas: { value: new THREE.Matrix3() },
-  uAlles: { value: 0 },
   uText: { value: new THREE.Vector2(-2, -1) },
   uK: { value: 0 }
 };
 /* Einblendungen laufen zum Glasrand hin weich aus, statt hart abgeschnitten zu enden */
-const GLAS = `uniform mat3 uGlas; uniform vec2 uText; uniform float uAlles; ${RAND}
-float glas(){ vec3 q=uGlas*vec3(gl_FragCoord.xy,1.); return max(uAlles,smoothstep(.4,5.5,zumRand(q.xy/q.z)))*smoothstep(uText.x,uText.y,gl_FragCoord.x); }`;
+const GLAS = `uniform mat3 uGlas; uniform vec2 uText; ${RAND}
+float glas(){ vec3 q=uGlas*vec3(gl_FragCoord.xy,1.); return smoothstep(.4,5.5,zumRand(q.xy/q.z))*smoothstep(uText.x,uText.y,gl_FragCoord.x); }`;
 function maskiere(m) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, maske);
@@ -431,13 +463,9 @@ export const mr = {
     /* klares Glas: Klarlack und Umgebungsspiegelung lagen als weiße Schlieren über den Einblendungen */
     Object.assign(m.teile.glas.material, { clearcoat: 0, envMapIntensity: 0.1, specularIntensity: 0.15, opacity: 0.07, depthWrite: false });
     m.teile.glas.material.color.setRGB(0.05, 0.09, 0.1);
-    let regler = +k.el.querySelector('[data-regler]').value / 100; /* die Brille ist entweder davor oder am Auge: dazwischen läuft das Aufsetzen als Bewegung ab, nie als Standbild */
-    const weg = (r) => (r < 0.74 ? r / 0.74 * 0.67 : misch(0.96, 1, (r - 0.74) / 0.26));
-    let zeigt = weg(regler), davor = false; /* davor: Der Besucher hat die Brille selbst bewegt */
-    const ZF = { k: zeigt };
     // Einblendungen der echten Oberfläche; sichtbar nur, wo ein Glas davor liegt
     setzeMaske(maskiere);
-    const E = new MrBild(), QU = { p: null, M: A.arm.M, q: A.arm.q };
+    const E = new MrBild(), QU = { p: null, M: A.arm.M, q: A.arm.q }, H = new Brille(A, k);
     G.add(E.g);
     const schau = new V(), ort = new V(), re = new V(), ob = new V(), nv = new V(), p2 = new V(), o = new V(), x = new V(), y = new V(),
       bild = new THREE.Matrix4(), c4 = [0, 0, 0].map(() => new THREE.Vector4());
@@ -453,75 +481,82 @@ export const mr = {
       const Z = (f) => c4.map(f);
       maske.uGlas.value.set(...Z((q) => (q.x + q.w) * b), ...Z((q) => (q.y + q.w) * h), ...Z((q) => q.w)).invert();
     };
-    /** Rechteck ganz im linken (0) bzw. rechten (1) Glas, wie man hindurchsieht, im Bild (-1…1); quer nur dessen Mitte: innen steht der Arm, außen die Zoomleiste */
-    const platz = (i) => {
-      const [innen, aussen] = A.regie.quer ? [26, 46] : [17, 51], [a, b, c, d] = [[innen, -11], [aussen, -11], [aussen, 12], [innen, 12]].map(([u, v]) => {
-        m.localToWorld(o.set(i ? -u : u, LINSE.y, v).multiplyScalar(1e-3)).project(A.B.K);
+    /** Rechteck im linken (0) bzw. rechten (1) Glas, halb so breit und hoch wie b und h (mm), im Bild (-1…1); seine Ecken liegen noch im runden Glas */
+    const platz = (i, b, h) => {
+      const [p, q, r, s] = [[-b, -h], [b, -h], [b, h], [-b, h]].map(([u, v]) => {
+        m.localToWorld(o.set((i ? -1 : 1) * (LINSE.x - u), LINSE.y, v).multiplyScalar(1e-3)).project(A.B.K);
         return [o.x, o.y];
       });
-      return [Math.max(Math.min(a[0], b[0]), Math.min(c[0], d[0])), Math.max(a[1], b[1]), Math.min(Math.max(a[0], b[0]), Math.max(c[0], d[0])), Math.min(c[1], d[1])];
+      return [Math.max(Math.min(p[0], q[0]), Math.min(r[0], s[0])), Math.max(p[1], q[1]), Math.min(Math.max(p[0], q[0]), Math.max(r[0], s[0])), Math.min(r[1], s[1])];
+    };
+    /** Glas g, in dem der Ort p liegt oder an dessen Rand er steht, und Abstand w von dessen Mitte; sonst null */
+    const glasUm = (p, glaeser) => {
+      x.copy(p).project(A.B.K);
+      const [g, w] = glaeser.map((g) => [g, Math.max(Math.abs(x.x - (g[0] + g[2]) / 2) / (g[2] - g[0]), Math.abs(x.y - (g[1] + g[3]) / 2) / (g[3] - g[1]))]).sort((a, b) => a[1] - b[1])[0];
+      return w < 1.15 ? { g, w } : null;
     };
     return {
       gruppe: G,
       fuehrt: true,
       teile: B.satz,
-      an: () => B.an(),
-      regler: (v) => {
-        regler = v;
-        davor = true;
+      an: () => {
+        B.an();
+        H.an();
       },
-      mit: () => davor && regler > 0.6,
+      mit: () => H.mitgemacht,
       bild({ e, aktiv, dt }) {
         P.zeige(stufe(e, 0.1, 0.8));
         const an = e > 0.004;
         G.visible = O.visible = an;
         if (!an) return;
         if (aktiv) B.schritt(dt, null);
-        if (RUHIG || !dt) zeigt = weg(regler);
-        else feder(ZF, 'k', weg(regler), 0.36, dt), zeigt = klemm(ZF.k);
         const K = A.B.K, R = A.regie, d = A.B.d || 1;
         /* Einblendung läuft vor der Textspalte aus */
         if (R.quer) maske.uText.value.set(R.frei.x - 24, R.frei.x + 24).multiplyScalar(d);
         else maske.uText.value.set(-2, -1);
-        // Brille mittig zwischen Auge und Arm; Regler rechts = Brille am Auge
+        // Brille zwischen Auge und Arm, dort, wohin der Besucher sie führt
         schau.set(...R.pose.t);
         ort.copy(K.position);
         nv.copy(schau).sub(ort).normalize();
+        H.strahl(nv, dt);
         re.set(nv.y, -nv.x, 0).normalize();
         ob.crossVectors(re, nv);
-        const voll = maske.uAlles.value = stufe(zeigt, 0.78, 0.95), auf = stufe(e, 0.15, 1), n = stufe(zeigt, 0.69, 1), vor = stufe(zeigt, 0, 0.5),
-          /* so nah, dass beide Gläser die freie Fläche füllen; der Rahmen darf links unter dem Text auslaufen und rechts angeschnitten sein */
-          jeMm = Math.min(R.frei.w * (R.quer ? 0.92 : 0.94) / GLASWEITE, R.frei.h * 0.68 / FRONTHOCH),
-          passt = K.projectionMatrix.elements[5] * A.B.h / 2 / (jeMm * 1000), ab1 = misch(passt, passt * 0.42, n);
-        O.position.copy(p2.copy(ort).addScaledVector(nv, ab1).addScaledVector(ob, -(1 - auf) * 0.12 - (1 - vor) * 0.34 * passt));
+        const auf = stufe(e, 0.15, 1),
+          /* so nah, dass ein Glas Arm und Teil zugleich fasst und daneben Platz bleibt, sie zu führen; ein Glas ist nie schmaler als eine Karte samt Ecken (252 bzw. 146 px) */
+          ganz = Math.min(R.frei.w * (R.quer ? 0.92 : 0.94) / GLASWEITE, R.frei.h * 0.68 / FRONTHOCH),
+          jeMm = Math.min(ganz, Math.max(ganz * 0.72, (R.quer ? 252 : 146) / (2 * LINSE.r))),
+          passt = K.projectionMatrix.elements[5] * A.B.h / 2 / (jeMm * 1000);
+        O.position.copy(p2.copy(ort).addScaledVector(nv, passt).addScaledVector(ob, -(1 - auf) * 0.12));
+        H.mitte.copy(O.position);
         O.rotation.set(0, 0, Math.atan2(nv.y, nv.x) + Math.PI / 2);
-        O.rotateX(-Math.asin(klemm(nv.z, -1, 1)) + (1 - vor) * 0.3);
-        /* Aufbauwelle von der Front (0) bis hinter die Fassung (0,56); am Auge läuft sie zurück */
+        O.rotateX(-Math.asin(klemm(nv.z, -1, 1)));
+        /* Aufbauwelle von der Front (0) bis hinter die Fassung (0,56) */
         const ax = P.bau.uAchse.value.set(0, 1, 0).applyQuaternion(O.quaternion), dp = ax.dot(p2);
         P.bau.uVon.value = dp - 0.05;
         P.bau.uBis.value = dp + 0.135;
-        P.bau.uBau.value = stufe(e, 0.1, 0.8) * 0.56 * (1 - stufe(zeigt, 0.69, 0.84)); /* nah am Auge löst sich der Rahmen auf, bevor er unter den Text rückt */
+        P.bau.uBau.value = stufe(e, 0.1, 0.8) * 0.56;
         uDicht.value = P.bau.uBau.value > 0.555 ? 1 : 0;
-        uSteg.value.set(stufe(zeigt, 0.35, 0.58), misch(0.2, 0.45, A.hell)); /* hell steht der dunkle Steg sonst als Nebel im Bild */
+        uSteg.value.set(1, misch(0.2, 0.45, A.hell)); /* hell steht der dunkle Steg sonst als Nebel im Bild */
         O.updateWorldMatrix(true, true);
         bild.multiplyMatrices(K.projectionMatrix, K.matrixWorldInverse);
         linse();
-        /* mit der Brille am Auge weitet sich der Platz der Karten vom Glas auf die ganze freie Fläche */
-        const f = R.frei, ganz = [f.x / innerWidth * 2 - 1 + 0.02, 1 - (f.y + f.h) / R.Hv * 2 + 0.06, (f.x + f.w) / innerWidth * 2 - 1.02, 1 - f.y / R.Hv * 2 - 0.02], raum = (i) => platz(i).map((x, j) => misch(x, ganz[j], voll));
-        E.rahmen(raum(0), raum(1));
-        maske.uK.value = stufe(e, 0.6, 1) * stufe(zeigt, 0.2, 0.42);
+        /* Anzeige rückt ganz ins Glas, sobald ihr Ort darin liegt; sonst ist sie nicht zu sehen */
+        const glaeser = [platz(0, 18, 12), platz(1, 18, 12)], orte = [E.v.reich, E.v.z].map((L) => glasUm(L.sprite.position, glaeser)), eins = orte[0] && orte[0].g === orte[1]?.g, beide = eins && 2 * LINSE.r * jeMm > 300, g = beide && platz(glaeser.indexOf(orte[0].g), 14, 17), mitte = beide && (g[1] + g[3]) / 2;
+        /* beide im selben Glas: Höhe oben, Reichweite unten, nie übereinander; im kleinen Glas nur die, die seiner Mitte näher ist */
+        const [a, b] = orte.map((q, i) => (q && !(eins && !beide && (i ? q.w >= orte[0].w : q.w > orte[1].w)) ? q.g : null));
+        E.rahmen(beide ? [g[0], g[1], g[2], mitte] : a, beide ? [g[0], mitte, g[2], g[3]] : b);
+        const f = R.frei;
+        E.v.frei.rahmen = [f.x / innerWidth * 2 - 0.98, 1.1 - (f.y + f.h) / R.Hv * 2, (f.x + f.w) / innerWidth * 2 - 1.02, 0.98 - f.y / R.Hv * 2]; // bleibt über der Überschrift
+        maske.uK.value = stufe(e, 0.6, 1);
         QU.p = A.arm.spitze;
         QU.lage = F.stopp ? 'estop' : F.v > 0.01 || F.plan ? 'moving' : 'idle';
         QU.gegriffen = !!F.teil;
         QU.hell = A.hell;
-        QU.kontur = A.hell * voll;
-        QU.glas = 1 - voll;
-        QU.w = R.pose.w;
         E.bild(QU);
         E.stelle(R.pose.w);
-        /* Schrift wächst mit dem Glas; in kleinen Fenstern bleibt sie bei 13 px, höchstens aber so groß, dass sie neben den Arm passt */
-        const d2 = ort.distanceTo(schau), jePx = 2 * d2 / (K.projectionMatrix.elements[5] * A.B.h), glas = 2 * LINSE.r * jeMm;
-        E.groesse(K, misch(E.faktor(jePx * (R.quer ? klemm(glas / 600, 0.72, 0.9) : klemm(glas / 230, 0.58, 0.72)), d2), R.quer ? 0.72 : 1.1, voll));
+        /* Schrift 13 px, hochkant kleiner: Dort ist das Glas schmal */
+        const d2 = ort.distanceTo(schau), jePx = 2 * d2 / (K.projectionMatrix.elements[5] * A.B.h);
+        E.groesse(K, E.faktor(jePx * (R.quer ? 1 : klemm(2 * LINSE.r * jeMm / 262, 0.58, 0.72)), d2));
       }
     };
   },
@@ -575,6 +610,7 @@ export const geste = {
       B = new Ablauf(A, { start: NAH, quer: true }),
       O = await ladePosen(A.basis),
       [m, H] = await Promise.all([P.lade('leap', { mass: 1.35, ort: [0, 0, 0.004], dreh: [0, 0, 55 * rad] }), hand(A)]);
+    const naehe = new Naehe(A), ruhe = new V();
     void O;
     P.innen.add(H);
     P.spanne();
@@ -592,7 +628,7 @@ export const geste = {
     P.innen.add(feld.G);
     const start = () => {
       halt = true;
-      z.beginn();
+      z.beginn(wp);
       B.nutzer = true;
       F.abbruch();
     }, stop = () => {
@@ -664,10 +700,14 @@ export const geste = {
         frei.set(Math.sin(t * 0.8) * 0.014, Math.sin(t * 0.6 + 1) * 0.02, Math.sin(t) * 0.01).multiplyScalar(
           RUHIG ? 0 : 1 - zu
         );
-        H.position.set(0.0, 0.0, 0.205).add(tv.copy(F.p).sub(MITTE)).add(frei);
+        H.position.set(0.0, 0.0, 0.205).add(tv.copy(F.p).sub(MITTE)).add(frei.multiplyScalar(1 - naehe.k));
         H.position.z = klemm(H.position.z - 0.02, 0.12, 0.34);
         H.rotation.set(-6 * rad, 6 * rad, 55 * rad, 'ZYX');
         H.updateWorldMatrix(true, true);
+        if (aktiv) {
+          H.position.add(P.innen.worldToLocal(tv.copy(naehe.bild(H.spitze.z.getWorldPosition(ruhe), halt, dt)).add(P.innen.getWorldPosition(frei))));
+          H.updateWorldMatrix(true, true);
+        } else naehe.v.set(0, 0, 0);
         H.spitze.z.getWorldPosition(wp);
         nahGeste.copy(wp).setZ(wp.z * 0.7);
         ring.visible = da * zu > 0.02;

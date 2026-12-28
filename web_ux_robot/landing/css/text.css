@@ -520,9 +520,74 @@
   flex: 1 1 0;
   min-height: 2.6rem;
 }
-.unten .regler {
-  width: 100%;
-  grid-template-columns: auto minmax(0, 1fr);
+/* VLA-M: Satz aus Bausteinen (js/kapitel/vla.js); die Farbflecken nennen das Teil auf dem Tisch */
+.satzbau {
+  display: grid;
+  gap: .7rem;
+}
+.satzbau :is(h3, p) {
+  margin: 0;
+}
+.wahlreihe {
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr);
+  align-items: center;
+}
+@media (max-width: 600px) { /* Handy: Frage über ihren Tasten */
+  .wahlreihe {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .4rem;
+  }
+}
+.wahlreihe p {
+  font-weight: var(--g-kern);
+}
+.reihe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+.satzbau .taste[aria-pressed="true"] {
+  border-color: var(--akzent);
+  background: var(--akzent);
+  color: var(--bg);
+}
+.satzbau .fertig small { /* welches Rechts gemeint ist */
+  display: inline-block;
+  margin-left: 1em;
+  font-size: .87em;
+}
+.satzbau .fertig {
+  padding: .8rem 1rem;
+  border-radius: var(--radius-karte);
+  background: var(--hauch-stark);
+  font-size: 1.15em;
+}
+.satzbau .taste[hidden] {
+  display: none;
+}
+.satzbau b {
+  font-weight: var(--g-kern);
+}
+.satzbau i {
+  display: inline-block;
+  width: .75em;
+  height: .75em;
+  margin-right: .4em;
+  border-radius: 3px;
+  background: var(--teil);
+}
+.satzbau [aria-pressed="true"] i {
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.satzbau [data-n="blau"] {
+  --teil: #2f6be0;
+}
+.satzbau [data-n="rot"] {
+  --teil: #d8332e;
+}
+.satzbau [data-n="gruen"] {
+  --teil: #1c9a58;
 }
 .stapelfeld {
   display: grid;
@@ -609,6 +674,12 @@
     white-space: nowrap; /* „MR – Mixed Reality“ in einer Zeile; schmaler kostet das den Ring zu viel Größe */
   }
 }
+/* Auftrag geschafft: Haken am Namen, hier und in der Szene */
+.wahl a.gut::after {
+  content: "✓";
+  color: var(--akzent);
+  font-weight: var(--g-kern);
+}
 .wahl .zahl {
   color: var(--akzent);
 }
@@ -627,6 +698,7 @@
 }
 .wechsel > .hier, .wechsel:not(:has(> .hier)) > .an, .wechsel:not(:has(> :is(.hier, .an))) > .grund {
   opacity: 1;
+  transition-delay: .2s; /* erst geht der alte Text, dann kommt der neue: beide liegen auf demselben Platz */
 }
 
 /* Aufforderung über der Bedienung: fett, was zu tun ist */

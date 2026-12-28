@@ -8,7 +8,8 @@ import { was } from './was.js';
 import { ui, pad } from './steuer1.js';
 import * as steuer2 from './steuer2.js';
 import * as steuer3 from './steuer3.js';
-import * as steuer4 from './steuer4.js';
+import { vla } from './vla.js';
+import { touch, remote } from './steuer4.js';
 import { kette } from './kette.js';
 import { sehen } from './sicher.js';
 import { sz_standard, sz_logistik, sz_amr, sz_bau, sz_bar, sz_labor } from './szenen.js';
@@ -24,7 +25,7 @@ import { ende } from './ende.js';
 import { monitoring, evaluierung } from './auswertung.js';
 import { angeschlossen } from './leitungen.js';
 /** Reihenfolge wie auf dem Ring der Übersicht (tools/landing/texte.py, nr) */
-const GERAETE = { ui, pad, ...steuer2, ...steuer3, ...steuer4 }, RING = ['ui', 'pad', 'vr', 'mr', 'geste', 'sprache', 'blick', 'gazeui', 'vla', 'touch', 'remote'];
+const GERAETE = { ui, pad, ...steuer2, ...steuer3, vla, touch, remote }, RING = ['ui', 'pad', 'vr', 'mr', 'geste', 'sprache', 'blick', 'gazeui', 'vla', 'touch', 'remote'];
 export const KAPITEL = {
   held,
   ...grund,

@@ -178,7 +178,7 @@ export const sprache = {
         const st = F.stopp;
         if (st + '' + istEn() !== ausAlt) {
           ausAlt = st + '' + istEn();
-          aus.textContent = st ? T('Entriegeln', 'Release') : T(SAGT.s_aus[0], SAGT.s_aus[1]);
+          aus.textContent = st ? T('E-STOP lösen', 'Release E-STOP') : T(SAGT.s_aus[0], SAGT.s_aus[1]);
         }
         let spricht = 0;
         if (L) {
@@ -313,8 +313,8 @@ export const blick = {
   kamera: [
     { c: [1.36, -0.12, 0.42], t: [0.70, -0.42, 0.215], f: 24, b: 0.008, fo: 0.72, s: 1.4 },
     { c: [1.58, -0.24, 0.54], t: [0.47, -0.24, 0.223], f: 36.5, b: 0.002, fo: 1.20 },
-    { c: [1.58, -0.12, 0.54], t: [0.44, -0.21, 0.223], f: 35.5, b: 0.002, fo: 1.20 },
-    { c: [1.55, 0, 0.53], t: [0.42, -0.18, 0.223], f: 34.5, b: 0.002, fo: 1.15 }
+    { c: [1.58, -0.12, 0.54], t: [0.44, -0.21, 0.232], f: 35.5, b: 0.002, fo: 1.20 },
+    { c: [1.55, 0, 0.53], t: [0.42, -0.18, 0.240], f: 34.5, b: 0.002, fo: 1.15 }
   ],
   ring: 6,
   schablone: true,
@@ -417,7 +417,7 @@ export const blick = {
         stell(null);
       },
       tu: {
-        ja: () => (tipp(), ja()),
+        ja: (b) => (tipp(), ja(b)),
         nein: () => (tipp(), nein()),
         ...Object.fromEntries(['blau', 'rot', 'gruen'].map((n) => ['o_' + n, () => {
           if (A.teile[n] === F.teil) return;

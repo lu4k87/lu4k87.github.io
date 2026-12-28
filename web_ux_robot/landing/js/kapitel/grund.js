@@ -1,5 +1,7 @@
 // Grundlage: sechs Gelenke · Digital Twin mit Vorschau · Übersicht aller Komponenten
 import * as THREE from 'three';
+import { Blickt } from '../blickt.js';
+import { platzkreis } from '../feier.js';
 import { ladeArm, ik, ikLage, fk } from '../arm.js';
 import { Faden, kreis } from '../faden.js';
 import { farbe, uni } from '../buehne.js';
@@ -543,8 +545,24 @@ export const uebersicht = {
       p = new V(),
       heb = new Float32Array(links.length),
       W = document.documentElement;
-    let an = -1, naechst = 0, reihe = 0;
-    const zeige = (i) => {
+    let an = -1, naechst = 0, reihe = 0, nun = 0, vonBuehne = false, zahl = 0;
+    /* nur in der Übersicht selbst, nicht auf ihrem Titelblatt (titel.js) */
+    const blickt = k.id === 'uebersicht' && new Blickt(F), kraenze = blickt ? A.B.plaetze.map((q) => {
+      const f = new Faden(64, { farbe: farbe('akzent'), breite: 6 });
+      f.setze(platzkreis());
+      f.visible = false;
+      q.add(f);
+      return f;
+    }) : [];
+    /** Geschaffte Aufträge (Stand:A): Haken am Namen links und am Schild, Licht um den Platz (bild) */
+    const hake = () => {
+      zahl = A.auftrag.fertig.size;
+      links.forEach((a, i) => {
+        for (const x of [a, namen[i].el]) x.classList.toggle('gut', A.auftrag.fertig.has(a.hash.slice(1)));
+      });
+    };
+    const zeige = (i, buehne = false) => {
+      vonBuehne = buehne; // von dort kommt kein Ende, wenn die Maus sie verlässt (bild)
       if (i === an) return;
       an = i;
       links.forEach((a, j) => a.classList.toggle('stark', j === i));
@@ -552,14 +570,17 @@ export const uebersicht = {
       if (i >= 0) dran(-1);
     };
     /** Gerät, das gerade seinen Befehl schickt: Die Mitte des Rings nennt es mit seinem Zweck (textbild.js) */
-    const dran = (i) => links.forEach((a, j) => a.classList.toggle('an', j === i));
+    const dran = (i) => {
+      if (i >= 0) nun = i;
+      links.forEach((a, j) => a.classList.toggle('an', j === i));
+    };
     links.forEach((a, i) => {
       for (const [ev, x] of [['pointerenter', i], ['focus', i], ['pointerleave', -1], ['blur', -1]])
         a.addEventListener(ev, () => zeige(x));
     });
     const namen = links.map((a, i) => A.schilder.neu({
       kap: k,
-      text: [a.dataset.kurz, a.dataset.kurzEn].map((n) => `<b class="nr">${i + 1}</b><span class="nam">${n}</span>`),
+      text: [a.dataset.kurz, a.dataset.kurzEn].map((n) => `<b class="nr">${i + 1}</b><span class="nam">${n}</span><svg class="haken" viewBox="0 0 24 24" aria-hidden="true"><use href="#z-haken"/></svg>`),
       ort: () => {
         A.B.plaetze[i].getWorldPosition(p);
         p.z = 0.17 + heb[i] * 0.05;
@@ -568,7 +589,7 @@ export const uebersicht = {
       seite: 'o',
       still: true,
       da: () => A.klein[i].k || 0,
-      matt: () => (an < 0 || an === i ? 1 : 0.4)
+      matt: () => (an < 0 || an === i ? 1 : 0.75)
     }));
     /** Gerät unter dem Zeiger: das nächste auf dem Bildschirm, vordere gehen vor */
     const unter = (e) => {
@@ -593,7 +614,7 @@ export const uebersicht = {
       teile: { blau: [0.333, -0.256, 0.8], rot: [0.312, 0.165, 1.5], gruen: [0.149, 0.263, 0] }, // zwischen den Lichtbahnen, auch wenn sich der Ring dreht
       ueber(e) {
         const i = unter(e);
-        zeige(i);
+        zeige(i, true);
         return i >= 0;
       },
       klick(e) {
@@ -603,16 +624,23 @@ export const uebersicht = {
       aus() {
         zeige(-1);
         dran(-1);
+        F.achse = null;
         W.classList.remove('zeigt');
         A.fluss.richte();
       },
       bild({ t, dt, e, aktiv }) {
         A.kleinWelle = e < 0.98;
+        if (vonBuehne && (!W.classList.contains('zeigt') || !A.maus.da)) zeige(-1);
+        if (zahl !== A.auftrag.fertig.size) hake();
         for (let i = 0; i < links.length; i++) {
           heb[i] = nach(heb[i], an === i ? 1 : 0, 9, dt);
           const g = A.klein[i].g;
           if (g) g.position.z = (g.userData.z ??= g.position.z) + heb[i] * 0.045;
           A.B.plaetze[i].userData.l.material.uniforms.uK.value = aktiv || e >= 0.01 ? 0.12 + heb[i] : 0.12;
+          if (blickt) {
+            kraenze[i].visible = e > 0.02 && links[i].classList.contains('gut');
+            kraenze[i].U.uK.value = e;
+          }
           namen[i].el.classList.toggle('stark', an === i);
         }
         if (!aktiv) return;
@@ -626,6 +654,7 @@ export const uebersicht = {
           A.fluss.richte(Math.atan2(p.y, p.x));
           A.fluss.puls();
         }
+        if (blickt) return blickt.bild(A.B.plaetze[an >= 0 ? an : nun].getWorldPosition(p), an >= 0, dt);
         const w = t * 0.5;
         F.folge(v.set(Math.cos(w) * 0.30, Math.sin(w) * 0.30 * 0.8, 0.2 + 0.05 * Math.sin(t * 1.1)), 0);
       }
