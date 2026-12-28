@@ -656,9 +656,11 @@ async function start() {
     A.kleinFertig = true;
   }).catch((e) => A.fehler.push(String(e)));
   history.scrollRestoration = 'manual';
-  const hier = Math.max(0, kap.findIndex((k) => '#' + k.id === location.hash));
-  if (hier || A.regie.quer) {
-    zuKapitel(hier, false);
+  /* „Starten“ führt immer zum Deckblatt (User 2026-12-28), auch wenn die Adresse noch ein Kapitel nennt (neu geladen, kopierter Link) */
+  const marke = !!location.hash;
+  if (marke) history.replaceState(null, '', location.pathname + location.search);
+  if (marke || A.regie.quer) {
+    zuKapitel(0, false);
     A.regie.g = A.regie.soll();
   }
   A.regie.schritt(0);
