@@ -209,12 +209,6 @@
     padding-bottom: calc(var(--band) + 6svh);
   }
 }
-/* „Rundgang ansehen“ nur dort, wo auch das Zeitband seine Taste dafür zeigt */
-@media not all and (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
-  .los [data-tu="rundgang"] {
-    display: none;
-  }
-}
 
 /* ---------- Deckblatt: Aufgabe unter den Tasten (js/kapitel/auftakt.js); ohne Bewegung lässt sich der Arm dort nicht führen ---------- */
 .aufgabe.aufgabe {

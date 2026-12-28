@@ -15,12 +15,6 @@ const NAH = 0.075, FANG = 0.06, TISCH = 0.56, GILT = 6;
 const LEER = 0.14, VOLL = 0.16, UEBER = 0.05;
 const TEMPO = 0.32;
 
-/** Titelblatt „ansehen“: Der Rundgang blättert von selbst weiter */
-export const rundgang = (A) => () => {
-  A.band.spiele(true);
-  A.band.blaettern(1);
-};
-
 export const deckblatt = {
   raum: LABOR,
   ohnePerson: true, // der Tisch bleibt leer (figur/person.js)
@@ -97,7 +91,6 @@ export const deckblatt = {
       alle: true, // Auftrag: erst mit allen drei Teilen geschafft
       gruppe: g,
       teile: L.satz,
-      tu: { rundgang: rundgang(A) },
       wort: () => (F.teil ? T('Klick: ablegen', 'Click: put down') : nah ? T('Klick: greifen', 'Click: pick up') : ''),
       an() {
         L.an();

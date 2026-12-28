@@ -6,7 +6,6 @@ import { farbe } from '../buehne.js';
 import { Faden, kreis } from '../faden.js';
 import { person } from '../figur/person.js';
 import { klemm, misch, nach, rad, sanft, winkelnah } from '../hilfe.js';
-import { rundgang } from './auftakt.js';
 import { uebersicht } from './grund.js';
 import { hand, LABOR, schein, V } from './helfer.js';
 import { angeschlossen } from './leitungen.js';
@@ -19,7 +18,7 @@ const blatt = (kamera, bau, o = {}) => ({
   dauer: 7,
   kamera: [kamera],
   async bau(A, k) {
-    return { fuehrt: true, teile: { blau: [0.31, -0.13, 0.2], rot: [0.36, 0.05, 0.5], gruen: [0.20, 0.10, 0] }, tu: { rundgang: rundgang(A) }, ...await bau(A, k) };
+    return { fuehrt: true, teile: { blau: [0.31, -0.13, 0.2], rot: [0.36, 0.05, 0.5], gruen: [0.20, 0.10, 0] }, ...await bau(A, k) };
   },
   ...o
 });
