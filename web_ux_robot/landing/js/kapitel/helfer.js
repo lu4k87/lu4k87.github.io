@@ -6,6 +6,9 @@ import { farbe, uni } from '../buehne.js';
 import { klemm, nach, stufe, T, beiSprache, sprachlich } from '../hilfe.js';
 import { ton } from '../ton.js';
 export const V = THREE.Vector3;
+const C43 = Math.cos(43 * Math.PI / 180), S43 = Math.sin(43 * Math.PI / 180);
+/** Tischplatte aus Sicht der Kapitelkamera: x nach rechts, y nach vorn → [x, y] in der Welt */
+export const lage = (x, y) => [C43 * x + S43 * y, S43 * x - C43 * y];
 export async function hand(A, o = {}) {
   const h = await ladeHand(A.basis, o);
   A.haende.push(h);

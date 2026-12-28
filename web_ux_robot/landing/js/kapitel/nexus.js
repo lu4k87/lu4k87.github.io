@@ -1,6 +1,6 @@
 // UX | Nexus Launcher: Ring um den Arm mit einem Feld je Komponente. Der Besucher wählt aus und startet, der Bildschirm dahinter zeigt die App im selben Stand
 import * as THREE from 'three';
-import { farbe } from '../buehne.js';
+import { farbe, uni } from '../buehne.js';
 import { Schirm } from '../schirm.js';
 import { bauU, rund } from '../teile.js';
 import { klemm, misch, nach, rad, stufe, T } from '../hilfe.js';
@@ -12,6 +12,16 @@ import { GANZ, KOMPONENTEN, LauncherBild } from './nexus_bild.js';
 const N = KOMPONENTEN.length, FELD = Math.PI * 2 / N, RI = 0.470, RA = 0.562, RAND = 0.012, BREIT = 0.78, STAND = new V(0.60, 0.62, 0.36), BLICKT = 122 * rad;
 /** Teile des Kapitels über seine Zeit: wählen, prüfen, starten, läuft · ein Start von Hand dauert DAUER s */
 const PRUEFT = 0.28, STARTET = 0.40, LAEUFT = 0.82, DAUER = 12;
+const weiss = new THREE.Color('#fff');
+/** Hier wartet der Arm, bis alles läuft: hoch über den Feldern verdeckt er weder Symbole noch Namen */
+const HOCH = new V(0.27, 0, 0.42);
+/** Blickrichtung der Kamera im Grundriss: Symbole hinten stehen im Bild über ihrem Feld, dort gehört der Name darüber, sonst außen neben den Ring */
+const VORN = new V(0.658, -0.753, 0), RECHTS = new V(0.753, 0.658, 0);
+const platz = (mi) => {
+  const o = new V(Math.cos(mi), Math.sin(mi), 0), vor = o.dot(VORN), rechts = o.dot(RECHTS);
+  return vor < -0.22 ? { seite: 'o', ort: o.multiplyScalar(0.516).setZ(0.125) }
+    : { seite: rechts > 0.35 ? 'r' : rechts < -0.35 ? 'l' : 'u', ort: o.multiplyScalar(RA + 0.05).setZ(0.012) };
+};
 const segment = (a, b) => {
   const s = new THREE.Shape();
   s.absarc(0, 0, RA, a, b, false);
@@ -61,7 +71,7 @@ export const nexus = {
   ],
   async bau(A, k) {
     const x = await monitor(A, k), B = new Ablauf(A, { orte: [[0.27, -0.15, 0.2], [0.13, -0.28, 0.9]], tempo: 0.3 }), G = new THREE.Group(), v = new V(),
-      tasten = [...k.el.querySelectorAll('[data-tu="teil"]')], los = k.el.querySelector('[data-tu="start"]'), lage = k.el.querySelector('.nx-lage'),
+      schrift = farbe('text'), tasten = [...k.el.querySelectorAll('[data-tu="teil"]')], los = k.el.querySelector('[data-tu="start"]'), lage = k.el.querySelector('.nx-lage'),
       an = tasten.map((b) => b.getAttribute('aria-checked') === 'true');
     A.B.S.add(G);
     const S = tasten.map((b, i) => {
@@ -73,7 +83,7 @@ export const nexus = {
       s.position.z = 0.002;
       q.position.set(Math.cos(mi) * 0.522, Math.sin(mi) * 0.522, 0.070);
       G.add(s, q);
-      return { s, m, q, mi, an: 0, lauf: 0 };
+      return { s, m, q, an: 0, lauf: 0, ...platz(mi) };
     });
     let F, akt = -1, stand = 0, hand = null;   // F: gewählte Teile in Startreihenfolge · hand: Besucher hat gewählt oder gestartet, bis er weiterscrollt { u, t }
     const zeig = () => {
@@ -82,7 +92,8 @@ export const nexus = {
       los.disabled = !F.length;
     };
     zeig();
-    const name = A.schilder.neu({ kap: k, text: ['', ''], still: true, art: 'stark', seite: 'o', ort: () => v.set(Math.cos(S[Math.max(0, akt)].mi) * 0.516, Math.sin(S[Math.max(0, akt)].mi) * 0.516, 0.125), da: () => (akt >= 0 ? 1 : 0) });
+    const name = A.schilder.neu({ kap: k, text: ['', ''], still: true, art: 'stark', seite: 'r', ort: () => v.copy(S[Math.max(0, akt)].ort), da: () => (akt >= 0 ? 1 : 0) });
+    const warte = () => { if (!A.F.teil && !A.F.plan) A.F.fahre([...B.hinauf(0.3), { p: HOCH, w: 0, tempo: 0.3 }]); };
     return {
       fuehrt: true,
       teile: { blau: [0.27, -0.15, 0.2], rot: [0.14, 0.20, 0.5], gruen: [0.30, 0.05, 0] },
@@ -91,9 +102,9 @@ export const nexus = {
       haelt: () => !!A.regie.nah || (!!hand && !A.selbst(20)),
       tu: {
         teil: (b) => { const i = +b.dataset.n; an[i] = !an[i]; hand = { u: stand, t: 0 }; zeig(); },
-        start: () => { hand = { u: stand, t: PRUEFT, faehrt: true }; }
+        start: () => { hand = { u: stand, t: PRUEFT, faehrt: true }; warte(); }
       },
-      an: () => B.an(),
+      an: () => { B.an(); warte(); },
       aus: () => {
         hand = null;
         for (const t of Object.values(x.L.bilder)) t.dispose();   // Grafikspeicher frei, three.js lädt bei Bedarf neu
@@ -108,6 +119,7 @@ export const nexus = {
         if (akt >= 0) {
           const text = `${n + 1}  ${tasten[akt].querySelector('b').textContent}`;
           if (name.t.textContent !== text) name.t.textContent = text;
+          name.seite = S[akt].seite;
         }
         const wort = akt >= 0 ? T(`${n} von ${F.length} gestartet`, `${n} of ${F.length} started`) : fertig ? T(`${F.length} von ${F.length} laufen`, `${F.length} of ${F.length} running`)
           : t > PRUEFT ? T('Prüfung: alles in Ordnung', 'Check: everything is fine') : T(`${F.length} von ${N} gewählt`, `${F.length} of ${N} selected`);
@@ -118,7 +130,9 @@ export const nexus = {
           s.lauf = nach(s.lauf, lief ? 1 : i === akt ? 0.8 : 0, 8, d);
           s.m.emissiveIntensity = auf * (0.03 + s.an * (0.20 + welle * 0.4) + s.lauf * 0.62);
           s.s.scale.z = misch(0.35, 1, s.an) + s.lauf * 1.1;
-          s.q.material.opacity = auf * misch(0.30, 1, s.an);
+          /* aus = in der Schriftfarbe: Weiß auf hellem Tisch war kaum zu sehen */
+          s.q.material.opacity = auf * misch(misch(0.45, 0.72, uni.uHell.value), 1, s.an);
+          s.q.material.color.copy(schrift).lerp(weiss, s.an);
           s.q.position.z = 0.070 + s.lauf * 0.012;
           s.q.rotation.z = Math.atan2(A.B.K.position.y - s.q.position.y, A.B.K.position.x - s.q.position.x) + Math.PI / 2;
         });

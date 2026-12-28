@@ -31,6 +31,7 @@ export class Griffe {
       b.focus({ preventScroll: true });
       b.setPointerCapture(e.pointerId);
       G.zieht = true;
+      G.weit = 0;
       G.sx = e.clientX;
       G.sy = e.clientY;
       b.classList.add('zieht');
@@ -46,6 +47,7 @@ export class Griffe {
     b.addEventListener('pointermove', (e) => {
       if (!G.zieht || !o.zieh) return;
       this.A.beruehrt();
+      G.weit = Math.max(G.weit, Math.hypot(e.clientX - G.sx, e.clientY - G.sy));
       o.zieh(e.clientX - G.sx, e.clientY - G.sy, e);
     });
     const aus = () => {
@@ -60,6 +62,7 @@ export class Griffe {
     b.addEventListener('lostpointercapture', aus);
     b.addEventListener('contextmenu', (e) => e.preventDefault());
     b.addEventListener('click', (e) => {
+      if (e.detail && G.weit > 8) { G.weit = 0; return; } // Ende eines Zugs ist kein Klick auf das, was dort liegt
       const Z = this.naechster(G, e);
       if (!Z.klick) return;
       this.A.beruehrt();

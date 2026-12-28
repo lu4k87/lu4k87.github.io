@@ -1,15 +1,15 @@
-// Software-Stack: ein Pult mit einer Tastenreihe je Schicht. Die Tasten tragen die Zeichen der Liste links; der Arm zeigt auf die gewählte.
+// Software-Stack: ein Pult mit einer Tastenreihe je Gruppe. Ein Baustein ist gewählt, Bögen zeigen, womit er direkt arbeitet; von dort geht es zum nächsten.
+// Die 44 Bausteine und ihre Nachbarn stehen im HTML (tools/landing/stack.py).
 import * as THREE from 'three';
 import { farbe, PAL } from '../buehne.js';
 import { Faden } from '../faden.js';
 import { bauU, rund } from '../teile.js';
-import { RUHIG, klemm, nach, rad, sanft, stufe } from '../hilfe.js';
-import { tafel } from '../tafel.js';
+import { RUHIG, T as TX, klemm, nach, rad, sanft, sprachlich, stufe } from '../hilfe.js';
 import { V } from './helfer.js';
 import { netz } from './sicher.js';
 
 const B = 1.06, TIEF = 0.092, FUGE = 0.005, HOCH = 0.013, NEIGUNG = 36 * rad, VORN = 0.80, Z0 = 0.030; // Pult in Metern
-const BLICK = -47 * rad, CX = [Math.cos(BLICK), Math.sin(BLICK)], BILD = 3072;
+const BLICK = -47 * rad, CX = [Math.cos(BLICK), Math.sin(BLICK)], RX = [-Math.sin(BLICK), Math.cos(BLICK)], BILD = 3072;
 
 /** Beschriftung aller Tasten auf einem Bild: Rot = Zeichen, Grün = Name */
 async function druck(reihen, handy) {
@@ -17,14 +17,14 @@ async function druck(reihen, handy) {
   c.width = BILD * f;
   c.height = Math.round(n * h * m);
   // willReadFrequently: Zeichnung bleibt im Arbeitsspeicher, sonst ist sie nach einem Verlust des Grafikspeichers leer
-  const x = c.getContext('2d', { willReadFrequently: true }), gross = 0.0152 * m;
+  const x = c.getContext('2d', { willReadFrequently: true }), gross = 0.0190 * m;
   await Promise.all([document.fonts.load('400 40px "Hanken Grotesk"')]).catch(() => {});
   x.fillRect(0, 0, c.width, c.height);
   x.textAlign = 'center';
   x.textBaseline = 'alphabetic';
   x.lineCap = x.lineJoin = 'round';
   reihen.forEach((tasten, r) => tasten.forEach((t) => {
-    const mx = (t.x + B / 2) * m, oben = r * h * m, s = 0.040 * m / 24;
+    const mx = (t.x + B / 2) * m, oben = r * h * m, s = 0.037 * m / 24;
     const z = document.getElementById('z-' + t.z)?.querySelector('path');
     x.save();
     x.translate(mx - 12 * s, oben + h * m * 0.40 - 12 * s);
@@ -73,221 +73,188 @@ function reihe(tasten) {
   g.setIndex(I);
   return g;
 }
-/** Tasten von hinten beleuchten: Zeichen und Name leuchten, die gewählte Taste ganz */
+/** Tasten von hinten beleuchten: Zeichen und Name leuchten, die gewählte Taste ganz; Zustand je Taste in tStand */
 function leuchte(m, U) {
   const alt = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (s) => {
     alt(s);
     Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aNr; varying float vNr;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvNr=aNr;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying float vNr; uniform sampler2D tDruck; uniform float uReihe,uReihen,uAn,uName,uWahl,uWahlK,uLicht,uNrA; uniform vec3 uAk,uGrau;`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aNr; uniform sampler2D tStand; uniform float uZahl; varying vec4 vStand;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStand=texture2D(tStand,vec2((aNr+.5)/uZahl,.5)); transformed.z+=vStand.b;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vStand; uniform sampler2D tDruck; uniform float uReihe,uReihen,uName,uLicht; uniform vec3 uAk,uGrau;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { float oben=smoothstep(.55,.95,vObN.z);
+      { float oben=smoothstep(.55,.95,vObN.z),g=vStand.r,w=vStand.g;
         vec2 q=vec2(vOb.x/${B.toFixed(3)}+.5,1.-(uReihe+.5-vOb.y/${(TIEF - FUGE).toFixed(4)})/uReihen);
-        vec2 d=texture2D(tDruck,q).rg; float an=smoothstep(0.,1.,uLicht*4.-(vNr-uNrA)*.32);
-        float w=uWahlK*(1.-step(.5,abs(vNr-uWahl)));
-        vec3 c=mix(uGrau*mix(.62,1.,uAn),uAk*1.25,max(uAn*(1.-w),0.));
-        c=mix(c,vec3(1.5),w);
-        totalEmissiveRadiance+=oben*an*(d.x+d.y*uName)*c+uAk*(w*(.20*oben+.55*(1.-oben))+uAn*.035*oben)*an; }`);
+        vec2 d=texture2D(tDruck,q).rg; vec3 c=mix(mix(uGrau*.80,uAk*1.3,g),vec3(1.5),w);
+        totalEmissiveRadiance+=uLicht*vStand.a*(oben*(d.x+d.y*uName)*c+uAk*(oben*(.05*g+.20*w)+(1.-oben)*(.30*g+.45*w))); }`);
   };
-  m.customProgramCacheKey = () => key + '|taste';
+  m.customProgramCacheKey = () => key + '|taste2';
 }
-export const stapel = {
-  ohneKlein: true,
-  ring: -0.6,
-  dreh: 'rund',
-  dauer: 12,
-  nah: (c) => c.set(0.36, -0.38, 0.24),
-  kamera: [
-    { c: [1.36, -1.72, 1.20], t: [0.335, -0.36, 0.235], f: 33, b: 0.002, hub: 0.05 },
-    { c: [1.62, -1.50, 1.12], t: [0.335, -0.36, 0.235], f: 32, b: 0.002 }
-  ],
-  async bau(A, k) {
-    const L = tafel(k.el), ak = farbe('akzent'), P = new THREE.Group(), H = new THREE.Group(), v = new V(), q = new V();
-    A.B.S.add(P);
-    P.position.set(CX[0] * VORN, CX[1] * VORN, 0);
-    P.rotation.z = BLICK + Math.PI / 2;
-    let nr = 0;
-    const R = L.reihen.map((l) => {
-      const b = [...l.querySelectorAll('.marke-t')], w = (B - (b.length - 1) * FUGE) / b.length;
-      return b.map((e, i) => ({
-        nr: nr++,
-        name: e.querySelector('.name').textContent,
-        z: e.dataset.z,
-        b: w,
-        x: -B / 2 + w / 2 + i * (w + FUGE)
-      }));
-    }), n = R.length, T = R.flat(), lang = n * TIEF + 0.012;
-    // Gehäuse: Keil mit geneigter Fläche
-    const s = new THREE.Shape(), t = lang * Math.cos(NEIGUNG), h = lang * Math.sin(NEIGUNG), bg = bauU(0, h + 0.05, ak);
-    s.moveTo(-0.008, 0);
-    s.lineTo(t + 0.006, 0);
-    s.lineTo(t + 0.006, Z0 + h - 0.016);
-    s.lineTo(t - 0.004, Z0 + h - 0.010);
-    s.lineTo(-0.008, Z0 - 0.012);
-    s.closePath();
-    const keil = new THREE.ExtrudeGeometry(s, {
-      depth: B + 0.030,
-      bevelEnabled: true,
-      bevelThickness: 0.004,
-      bevelSize: 0.004,
-      bevelSegments: 4
-    });
-    keil.translate(0, 0, -B / 2 - 0.015);
-    keil.rotateX(Math.PI / 2);
-    keil.rotateZ(Math.PI / 2);
-    P.add(netz(keil, 'alu_dunkel', bg, { c: [0.05, 0.053, 0.057] }));
-    // Fläche: x nach rechts, y die Schräge hinauf, z aus der Fläche heraus
-    H.position.z = Z0;
-    H.rotation.x = NEIGUNG;
-    P.add(H);
-    const bild = await druck(R, A.handy), hell = new THREE.Color('#e9f1f2'), M = R.map((tasten, r) => {
-      const y = (n - 1 - r + 0.5) * TIEF + 0.006,
-        z0 = Z0 + (y - TIEF / 2) * Math.sin(NEIGUNG),
-        b = bauU(z0 - 0.01, z0 + TIEF * Math.sin(NEIGUNG) + 0.035, ak),
-        m = netz(reihe(tasten), 'schale_schwarz', b, { c: [0.0095, 0.0105, 0.0120], r: 0.50, sp: 0.35, koern: 0.2 }),
-        U = {
-          tDruck: { value: bild },
-          uReihe: { value: r },
-          uReihen: { value: n },
-          uAn: { value: 0 },
-          uName: { value: 1 },
-          uWahl: { value: -9 },
-          uWahlK: { value: 0 },
-          uLicht: { value: 0 },
-          uNrA: { value: tasten[0].nr },
-          uAk: { value: PAL.dunkel.akzent }, // Tasten bleiben auch im hellen Modus schwarz
-          uGrau: { value: hell }
-        };
-      leuchte(m.material, U);
-      m.position.y = y;
-      H.add(m);
-      return { m, U, b, y, k: 0 };
-    });
-    /** Mitte der Taste i auf der Pultfläche in Weltkoordinaten */
-    const ort = (i, aus = v, hoch = HOCH) => {
-      const r = R.findIndex((x) => x.some((y) => y.nr === i));
-      return H.localToWorld(aus.set(T[i].x, M[r].y, M[r].m.position.z + hoch));
-    };
-    P.updateWorldMatrix(true, true);
-    const strahl = new Faden(30, { farbe: ak, breite: 2.4, schweif: 0.06, grundk: 0.35 });
-    A.B.S.add(strahl);
-    // Reihen-Namen rechts am Pult, Name der gewählten Taste darüber
-    L.reihen.forEach((l, r) => {
-      const e = l.querySelector('.rolle');
-      M[r].s = A.schilder.neu({
-        kap: k,
-        text: [e.dataset.de || e.innerHTML, e.dataset.en || e.innerHTML],
-        still: true,
-        seite: 'r',
-        art: 'weit',
-        ort: () => H.localToWorld(v.set(B / 2 + 0.022, M[r].y, HOCH)),
-        da: () => (A.schilder.passt(M[r].s) ? stufe(k.e, 0.8, 1) * M[r].b.uBau.value * M[r].U.uName.value : 0) // sonst läge der Name auf den Tasten
+/** → { P, T Tasten, soll[i] = { g Leuchten, w Wahl, h Hub in m, x Helligkeit }, ort(i), bild(d, e) } */
+async function pult(A, k, klick) {
+  const ak = farbe('akzent'), P = new THREE.Group(), H = new THREE.Group(), v = new V(), q = new V();
+  A.B.S.add(P);
+  P.position.set(CX[0] * VORN, CX[1] * VORN, 0);
+  P.rotation.z = BLICK + Math.PI / 2;
+  let nr = 0;
+  const R = [...k.el.querySelectorAll('.stapel > li')].map((l, r) => {
+    const b = [...l.querySelectorAll('.marke-t')], w = (B - (b.length - 1) * FUGE) / b.length;
+    return b.map((e, i) => ({ nr: nr++, r, e, name: e.querySelector('.name').textContent, z: e.dataset.z, b: w, x: -B / 2 + w / 2 + i * (w + FUGE) }));
+  }), T = R.flat(), n = R.length, lang = n * TIEF + 0.012,
+    rollen = [...k.el.querySelectorAll('.rolle')].map((e) => [e.dataset.de || e.innerHTML, e.dataset.en || e.innerHTML]);
+  const s = new THREE.Shape(), t = lang * Math.cos(NEIGUNG), h = lang * Math.sin(NEIGUNG), bg = bauU(0, h + 0.05, ak);
+  s.moveTo(-0.008, 0); s.lineTo(t + 0.006, 0); s.lineTo(t + 0.006, Z0 + h - 0.016); s.lineTo(t - 0.004, Z0 + h - 0.010); s.lineTo(-0.008, Z0 - 0.012);
+  s.closePath();
+  const keil = new THREE.ExtrudeGeometry(s, { depth: B + 0.030, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 4 });
+  keil.translate(0, 0, -B / 2 - 0.015);
+  keil.rotateX(Math.PI / 2);
+  keil.rotateZ(Math.PI / 2);
+  P.add(netz(keil, 'alu_dunkel', bg, { c: [0.05, 0.053, 0.057] }));
+  H.position.z = Z0;
+  H.rotation.x = NEIGUNG;
+  P.add(H);
+  const bild = await druck(R, A.handy), Z = new Float32Array(T.length * 4), tS = new THREE.DataTexture(Z, T.length, 1, THREE.RGBAFormat, THREE.FloatType),
+    U0 = { tDruck: { value: bild }, uReihen: { value: n }, uName: { value: 1 }, uAk: { value: PAL.dunkel.akzent }, uGrau: { value: new THREE.Color('#e9f1f2') } };
+  tS.minFilter = tS.magFilter = THREE.NearestFilter;
+  const soll = T.map(() => ({ g: 0, w: 0, h: 0, x: 1 })), M = R.map((tasten, r) => {
+    const y = (n - 1 - r + 0.5) * TIEF + 0.006, z0 = Z0 + (y - TIEF / 2) * Math.sin(NEIGUNG), b = bauU(z0 - 0.01, z0 + TIEF * Math.sin(NEIGUNG) + 0.09, ak),
+      m = netz(reihe(tasten), 'schale_schwarz', b, { c: [0.0095, 0.0105, 0.0120], r: 0.50, sp: 0.35, koern: 0.2 }), U = { ...U0, tStand: { value: tS }, uZahl: { value: T.length }, uReihe: { value: r }, uLicht: { value: 0 } };
+    leuchte(m.material, U);
+    m.position.y = y;
+    H.add(m);
+    return { m, U, b, y };
+  });
+  P.visible = false;
+  P.updateWorldMatrix(true, true);
+  T.forEach((x) => { x.y = M[x.r].y; });
+  const O = {
+    P, T, soll, rollen,
+    /** Mitte der Taste i auf ihrer Oberseite */
+    ort: (i, aus = v, hoch = 0) => H.localToWorld(aus.set(T[i].x, T[i].y, HOCH + 0.002 + Z[i * 4 + 2] + hoch)),
+    bild(d, e) {
+      P.visible = e > 0.01;
+      if (!P.visible) return;
+      bg.uBau.value = stufe(e, 0.05, 0.55);
+      soll.forEach((x, i) => {
+        const j = i * 4;
+        Z[j] = nach(Z[j], x.g, 7, d); Z[j + 1] = nach(Z[j + 1], x.w, 9, d); Z[j + 2] = nach(Z[j + 2], x.h, 9, d); Z[j + 3] = nach(Z[j + 3], x.x, 5, d);
       });
-    });
-    const p1 = new V();
-    A.schilder.neu({
-      kap: k,
-      text: ['&nbsp;'],
-      still: true,
-      art: 'stark',
-      seite: 'o',
-      ort: () => (L.i < 0 ? p1 : H.localToWorld(p1.set(T[L.i].x, M[zeile].y + TIEF * 0.42, HOCH + 0.004))),
-      da: () => (L.i >= 0 ? stufe(k.e, 0.8, 1) : 0)
-    });
-    const schild = A.schilder.liste.find((x) => x.kap === k && x.rang === 2).t;
-    schild.removeAttribute('data-en');
-    let zeile = -1, wahl = -1, da = 0, blick = 0;
-    L.bei = (i) => {
-      zeile = i < 0 ? -1 : R.findIndex((x) => x.some((y) => y.nr === i));
-      if (i >= 0) schild.textContent = T[i].name;
-      A.schmutz = true;
-    };
-    // jede Taste lässt sich im Bild wählen; Größe folgt der Ansicht
-    for (const o of T) {
-      const g = A.griffe.neu({
-        kap: k,
-        name: [o.name, o.name],
-        art: 'leer feld',
-        mass: 60,
-        doppelt: true,
-        an: () => da > 0.95,
-        klick: () => L.nimm(o.nr),
-        ort: () => {
-          const r = M.find((m) => o.nr >= m.U.uNrA.value && o.nr < m.U.uNrA.value + R[m.U.uReihe.value].length);
-          const f = (x, y) => A.griffe.px(H.localToWorld(q.set(x, y, HOCH)));
-          const l = f(o.x - o.b / 2, r.y), e = f(o.x + o.b / 2, r.y), u = f(o.x, r.y - TIEF / 2), w = f(o.x, r.y + TIEF / 2),
-            breit = Math.hypot(l.x - e.x, l.y - e.y) * 0.96;
-          if (Math.abs(breit - (g.breit || 0)) > 1.5) {
-            g.breit = breit;
-            g.b.style.setProperty('--mass', breit.toFixed(0) + 'px');
-            g.b.style.setProperty('--hoch', (Math.hypot(u.x - w.x, u.y - w.y) * 0.92).toFixed(0) + 'px');
-          }
-          return H.localToWorld(q.set(o.x, r.y, HOCH));
-        }
+      tS.needsUpdate = true;
+      M.forEach((m, j) => {
+        const z = stufe(e, 0.20 + (n - 1 - j) * 0.07, 0.55 + (n - 1 - j) * 0.07);
+        m.b.uBau.value = z;
+        m.m.visible = z > 0.003;
+        m.m.position.z = 0.002 + (1 - sanft(z)) * 0.05;
+        m.U.uLicht.value = stufe(e, 0.62 + (n - 1 - j) * 0.04, 1);
       });
     }
-    const ziel = new V(), heim = new V(0.24, 0.06, 0.40), a = new V(), b = new V(), kurve = Array.from({ length: 30 }, () => new V());
+  };
+  // Namen der Gruppen rechts am Pult
+  rollen.forEach((text, r) => {
+    const s = A.schilder.neu({
+      kap: k, text, still: true, seite: 'r', art: 'weit',
+      ort: () => H.localToWorld(v.set(B / 2 + 0.022, M[r].y, HOCH)),
+      da: () => (A.schilder.passt(s) ? stufe(k.e, 0.8, 1) * M[r].b.uBau.value : 0) // sonst läge der Name auf den Tasten
+    });
+  });
+  // jede Taste lässt sich im Bild wählen; Größe folgt der Ansicht
+  for (const o of T) {
+    const g = A.griffe.neu({
+      kap: k, name: [o.name, o.name], art: 'leer feld', mass: 60, doppelt: true, an: () => k.e > 0.95, klick: () => klick(o.nr),
+      ort: () => {
+        const f = (x, y) => A.griffe.px(H.localToWorld(q.set(x, y, HOCH))), l = f(o.x - o.b / 2, o.y), e = f(o.x + o.b / 2, o.y), u = f(o.x, o.y - TIEF / 2), w = f(o.x, o.y + TIEF / 2), breit = Math.hypot(l.x - e.x, l.y - e.y) * 0.96;
+        if (Math.abs(breit - (g.breit || 0)) > 1.5) {
+          g.breit = breit;
+          g.b.style.setProperty('--mass', breit.toFixed(0) + 'px');
+          g.b.style.setProperty('--hoch', (Math.hypot(u.x - w.x, u.y - w.y) * 0.92).toFixed(0) + 'px');
+        }
+        return H.localToWorld(q.set(o.x, o.y, HOCH));
+      }
+    });
+  }
+  return O;
+}
+const KAMERA = [{ c: [1.37, -1.68, 1.16], t: [0.315, -0.355, 0.235], f: 30.5, b: 0.002, hub: 0.04 }, { c: [1.53, -1.54, 1.10], t: [0.315, -0.355, 0.235], f: 30, b: 0.002 }];
+/** Bogen von a nach b mit n Punkten, hoch = Scheitel über der Geraden */
+const bogen = (a, b, n, hoch) => Array.from({ length: n }, (_, i) => { const s = i / (n - 1), p = new V().lerpVectors(a, b, s); p.z += Math.sin(Math.PI * s) * hoch; return p; });
+export const stapel = {
+  ohneKlein: true, quer: 1.24, ring: -0.6, dreh: 'rund', dauer: 60,
+  kamera: KAMERA,
+  async bau(A, k) {
+    const O = await pult(A, k, (n) => geh(n)), F = A.F, feld = k.el.querySelector('.sb-feld'), chips = k.el.querySelector('.sb-nachbarn'), pfad = k.el.querySelector('.sb-pfad'), zaehl = k.el.querySelector('.sb-zahl'),
+      N = O.T.map(() => []), arme = Array.from({ length: 16 }, () => new Faden(20, { farbe: PAL.dunkel.akzent, breite: 2.4, schweif: 0.05, grundk: 0.6, ordnung: 12 })), spur = new Faden(160, { farbe: new THREE.Color('#e9f1f2'), breite: 2.6, strich: 0.012, ordnung: 11 });
+    for (const p of feld.dataset.nachbarn.split(' ')) { const [a, b] = p.split('-').map(Number); N[a].push(b); N[b].push(a); }
+    for (const l of N) l.sort((a, b) => a - b);
+    for (const f of [...arme, spur]) { f.visible = false; A.B.S.add(f); }
+    const kopf = new V(), s = A.schilder.neu({ kap: k, text: ['&nbsp;'], still: true, art: 'stark', seite: 'o', ort: () => O.ort(i, kopf, 0.055), da: () => stufe(k.e, 0.8, 1) });
+    s.t.removeAttribute('data-en');
+    const FOLGE = [0, 34, 33, 31, 37, 10, 16, 18, 22, 26, 25];
+    let i = 0, weg = [0], gesehen = new Set([0]), warte = 3.2, hand = false, da = 0, lauf = 0;
+    const text = (e, wort) => e.querySelector('.name').dataset[wort] || e.querySelector('.name').innerHTML, chip = (n) => {
+      const e = O.T[n].e;
+      return `<li><button type="button" class="taste" data-tu="stein" data-n="${n}" title="">${e.querySelector('.z').outerHTML}<span data-en="${text(e, 'en').replace(/"/g, '&quot;')}">${text(e, 'de')}</span></button></li>`;
+    };
+    const zeige = () => {
+      const t = O.T[i], e = t.e, ver = e.querySelector('.ver'), R = O.rollen[t.r];
+      feld.querySelector('.sb-zeichen').innerHTML = e.querySelector('.z').outerHTML;
+      const setz = (q, de, en) => { const x = feld.querySelector(q); x.innerHTML = de; x.dataset.en = en; delete x.dataset.de; sprachlich(x); };
+      setz('.sb-name', text(e, 'de'), text(e, 'en'));
+      setz('.sb-gruppe', `${R[0]}${ver ? ' · ' + (ver.dataset.de || ver.innerHTML) : ''}`, `${R[1]}${ver ? ' · ' + (ver.dataset.en || ver.innerHTML) : ''}`);
+      setz('.sb-satz', `${text(e, 'de')} ${e.dataset.wofuer}`, `${text(e, 'en')} ${e.dataset.wofuerEn}`);
+      // höchstens neun Tasten, zweispaltig acht: ROS 2 und Python kennen fast alle, die übrigen leuchten am Pult. So bleibt der Text immer gleich hoch
+      const platz = getComputedStyle(chips).gridTemplateColumns.split(' ').length === 2 ? 8 : 9, mehr = N[i].length > platz ? N[i].length - platz + 1 : 0;
+      chips.innerHTML = N[i].slice(0, mehr ? platz - 1 : platz).map(chip).join('') + (mehr ? `<li class="sb-mehr" data-en="and ${mehr} more">und ${mehr} weitere</li>` : '');
+      for (const x of chips.querySelectorAll('[data-en]')) sprachlich(x);
+      pfad.innerHTML = weg.slice(-6).map((n, j, L) => `<li><button type="button" data-tu="stein" data-n="${n}" ${j === L.length - 1 ? 'aria-current="true"' : ''}><span>${text(O.T[n].e, 'de')}</span></button></li>`).join('');
+      while (pfad.clientWidth && pfad.scrollWidth > pfad.clientWidth + 1 && pfad.children.length > 1) pfad.firstChild.remove(); // eine Zeile: Der Anfang des Wegs entfällt zuerst
+      zaehl.textContent = TX(`${gesehen.size} von 44 Bausteinen gesehen`, `${gesehen.size} of 44 building blocks seen`);
+      s.t.textContent = t.name;
+      const mitte = O.ort(i, new V(), 0.012);
+      arme.forEach((f, j) => { const n = N[i][j]; f.da = n != null; if (f.da) { const z = O.ort(n, new V(), 0.012); f.setze(bogen(mitte, z, 20, 0.03 + 0.18 * mitte.distanceTo(z))); } });
+      const P = [];
+      weg.slice(-8).forEach((n, j, L) => { if (j) bogen(O.ort(L[j - 1], new V(), 0.012), O.ort(n, new V(), 0.012), 20, 0.02).forEach((p, m) => { if (m || j === 1) P.push(p); }); });
+      spur.da = P.length > 1;
+      if (spur.da) spur.setze(P);
+      da = 0;
+      A.schmutz = true;
+    };
+    const geh = (n, selbst) => {
+      if (n === i) return;
+      hand = !selbst;
+      i = n;
+      weg.push(n);
+      gesehen.add(n);
+      warte = selbst ? 3.4 : 12;
+      zeige();
+    };
+    const ziel = new V();
     return {
-      fuehrt: true,
-      gruppe: P,
-      teile: {},
-      aus() {
-        L.zeige(-1);
-        if (L.i >= 0) L.nimm(-1);
-      },
-      bild({ u, e, dt, t: zeit, aktiv }) {
+      fuehrt: true, gruppe: O.P, teile: {},
+      tu: { stein: (b) => geh(+b.dataset.n) },
+      haelt: () => hand && !A.selbst(12),
+      an() { warte = 3.4; zeige(); },
+      aus() { for (const f of [...arme, spur]) f.visible = false; },
+      bild({ e, dt, aktiv, t }) {
         const d = dt || 0.016;
-        P.visible = e > 0.01;
-        strahl.visible = false;
-        if (!P.visible) return;
-        da = e;
-        bg.uBau.value = stufe(e, 0.05, 0.55);
-        // Vorführung: die Schichten leuchten von unten nach oben auf, danach ruht das Pult
-        const x = klemm((u - 0.06) / 0.86) * n, lauf = L.i < 0 && u > 0.06 && u < 0.92 && !RUHIG,
-          r = lauf ? n - 1 - Math.min(n - 1, Math.floor(x)) : zeile;
-        if (aktiv) L.zeige(r);
-        const o = L.i >= 0 ? L.i : lauf ? R[r][Math.min(R[r].length - 1, Math.floor((x % 1) * R[r].length))].nr : -1;
-        if (o >= 0) wahl = o;
-        blick = nach(blick, o >= 0 ? 1 : 0, 7, d);
-        // Bildpunkte je Meter: kleine Namen ausblenden, sie stehen in der Liste
-        const px = Math.abs(A.griffe.px(H.localToWorld(a.set(-B / 2, 0, 0))).x - A.griffe.px(H.localToWorld(b.set(B / 2, 0, 0))).x) / B;
-        M.forEach((m, j) => {
-          const z = stufe(e, 0.20 + (n - 1 - j) * 0.07, 0.55 + (n - 1 - j) * 0.07);
-          m.k = nach(m.k, r === j ? 1 : 0, 6, d);
-          m.b.uBau.value = z;
-          m.m.visible = z > 0.003;
-          m.m.position.z = 0.002 + (1 - sanft(z)) * 0.05 + m.k * 0.010;
-          m.U.uAn.value = m.k;
-          m.U.uName.value = klemm((px - 760) / 160);
-          m.U.uLicht.value = stufe(e, 0.62 + (n - 1 - j) * 0.04, 1);
-          m.U.uWahl.value = wahl;
-          m.U.uWahlK.value = blick;
-          m.s.el.classList.toggle('stark', r === j);
-        });
+        O.soll.forEach((x, n) => { const nb = N[i].includes(n); x.w = n === i ? 1 : 0; x.g = n === i || nb ? 1 : gesehen.has(n) ? 0.35 : 0; x.h = n === i ? 0.030 : nb ? 0.008 : 0; x.x = n === i || nb ? 1 : gesehen.has(n) ? 0.7 : 0.42; });
+        O.bild(d, e);
+        da = Math.min(1, da + d * 1.7);
+        arme.forEach((f) => { f.visible = f.da && e > 0.9; f.U.uBis.value = f.laenge * sanft(da); f.U.uK.value = 0.9; f.U.uKopf.value = RUHIG ? -1 : ((t * 0.55) % 1.3) * f.laenge; });
+        spur.visible = !!spur.da && e > 0.9;
+        spur.U.uK.value = 0.55;
         if (!aktiv) return;
-        if (blick > 0.02 && wahl >= 0) {
-          ort(wahl, b);
-          const quer = klemm(T[wahl].x, -0.17, 0.17);
-          ziel.set(CX[0] * 0.26 - CX[1] * quer, CX[1] * 0.26 + CX[0] * quer, 0.43);
-        } else ziel.copy(heim).setZ(0.38 + 0.015 * Math.sin(zeit * 0.8));
-        A.F.folge(ziel, 0);
-        if (blick > 0.02 && wahl >= 0) {
-          a.copy(A.arm.spitze);
-          a.z -= 0.004;
-          kurve.forEach((c, i) => {
-            const w = i / 29;
-            c.lerpVectors(a, b, w);
-            c.z += Math.sin(w * Math.PI) * 0.05;
-          });
-          strahl.setze(kurve);
-          strahl.visible = true;
-          strahl.U.uK.value = blick * e;
-          strahl.U.uKopf.value = ((zeit * 1.1) % 1.2) * strahl.laenge;
+        O.ort(i, ziel);
+        const quer = klemm(O.T[i].x, -0.20, 0.20);
+        F.folge(ziel.set(CX[0] * 0.25 + RX[0] * quer, CX[1] * 0.25 + RX[1] * quer, 0.43), 0);
+        if (RUHIG || A.pause) return;
+        warte -= d;
+        if (warte < 0 && A.selbst(6)) {
+          // Vorführung: vom Browser bis zum Arm, danach von vorn; steht der Besucher woanders, geht es zum nächsten Nachbarn auf diesem Weg
+          lauf = (FOLGE.indexOf(i) + 1) % FOLGE.length;
+          if (!lauf) { weg = []; }
+          geh(FOLGE[lauf], true);
         }
       }
     };
-  },
+  }
 };

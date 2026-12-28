@@ -47,6 +47,7 @@ const NAMEN = [
 ];
 export const apps = {
   ohneKlein: true,
+  quer: 1.4,
   ring: () => ringSoll,
   kamera: [
     { c: [1.40, -1.16, 0.40], t: [0.68, -0.43, 0.215], f: 35, b: 0.006, hub: 0.05 },
@@ -125,7 +126,7 @@ export const apps = {
       ...await Promise.all([
         mon(0, { px: [1920, 1080], bilder: { a: 'rcu' }, blick: [91, 99, 1484, 896], kamera: 'ui' }),
         lap(1),
-        mon(2, { px: [1600, 900], bilder: { a: 'monitoring' } }),
+        mon(2, { px: [1600, 900], bilder: { a: 'monitoring_de' } }),
         pan(3),
         tab(4)
       ])

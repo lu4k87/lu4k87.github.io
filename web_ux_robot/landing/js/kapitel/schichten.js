@@ -268,8 +268,8 @@ export const schichten = {
   nah: (c) => c.set(0, 0, blickhoehe),
   /* lange Brennweite: alle Ebenen sind fast gleich geneigt und verdecken sich kaum */
   kamera: [
-    { c: [4.38, -4.60, 1.98], t: [0, 0, 0.695], f: 16.4, b: 0, hub: 0.05 },
-    { c: [3.78, -5.10, 1.90], t: [0, 0, 0.695], f: 16.4, b: 0 }
+    { c: [4.38, -4.60, 1.98], t: [0, 0, 0.712], f: 17, b: 0, hub: 0.05 },
+    { c: [3.78, -5.10, 1.90], t: [0, 0, 0.712], f: 17, b: 0 }
   ],
   async bau(A, k) {
     const T = new THREE.Group(), ak = farbe('akzent'), hell = farbe('text'), W = new Wahl(k, 7), r = new V(), p = new V();

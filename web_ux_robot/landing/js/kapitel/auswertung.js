@@ -2,12 +2,12 @@
 import * as THREE from 'three';
 import { farbe } from '../buehne.js';
 import { Schirm, textur } from '../schirm.js';
-import { bauU, rund } from '../teile.js';
+import { bauU, rund, walze } from '../teile.js';
 import { Faden, kreis } from '../faden.js';
 import { misch, nach, rad, stufe } from '../hilfe.js';
 import { Ablauf } from '../ablauf.js';
 import { ladeModell } from '../modell.js';
-import { person, PLATZ } from '../figur/person.js';
+import { BODEN, person, PLATZ } from '../figur/person.js';
 import { V, LABOR } from './helfer.js';
 import { netz } from './sicher.js';
 import { Wahl } from './technik1.js';
@@ -35,7 +35,7 @@ const schild = (A, k, text, ort, o) => A.schilder.neu({ kap: k, text, still: tru
 /** Reihenfolge wie die Tasten im Text (tools/landing/texte.py, ansichten) */
 const ANSICHTEN = ['uebersicht', 'system', 'prozesse', 'dienste', 'graph', 'topics', 'nutzung', 'griffe', 'vla', 'hci', 'nutzer', 'bericht', 'ereignisse'];
 const [NUTZUNG, GRIFFE, EREIGNISSE] = ['nutzung', 'griffe', 'ereignisse'].map((n) => ANSICHTEN.indexOf(n));
-const NOTAUS = [0.52, -0.52], STAND = new V(0.56, 0.50, 0.40), BLICKT = 122 * rad;
+const NOTAUS = [0.06, -0.60], STAND = new V(0.56, 0.50, 0.40), BLICKT = 122 * rad;
 export const monitoring = {
   ohneKlein: true,
   quer: 1.62,
@@ -105,7 +105,7 @@ export const monitoring = {
 
 // ── UX | Evaluierung ──
 /** Je Schritt der Bildschirm aus der App; der Fragebogen (Schritt 4) kommt hochkant wie am Tablet */
-const SCHRITTE = ['tests', 'person', 'griffe', 'bogen', 'bericht'], FRAGT = 3, ZIEL = [0.20, -0.27];
+const SCHRITTE = ['tests', 'person', 'griffe', 'bogen', 'bericht'], FRAGT = 3, ZIEL = [0.20, -0.27], ORT = new V(1.02, 0.50, 0.44), DREH = 38 * rad;
 export const evaluierung = {
   raum: LABOR,
   ohneKlein: true,
@@ -113,8 +113,8 @@ export const evaluierung = {
   schmal: 1.36,
   dauer: 30,
   kamera: [
-    { c: [1.72, -1.52, 0.80], t: [0.42, 0.20, 0.34], f: 42, b: 0.004, hub: 0 },
-    { c: [1.75, -1.48, 0.78], t: [0.42, 0.20, 0.34], f: 41.5, b: 0.004 }
+    { c: [1.76, -1.62, 0.85], t: [0.505, 0.25, 0.43], f: 42.7, b: 0.004, hub: 0 },
+    { c: [1.79, -1.58, 0.83], t: [0.505, 0.25, 0.43], f: 42.2, b: 0.004 }
   ],
   async bau(A, k) {
     await welten(A).bereit('raum');
@@ -124,6 +124,14 @@ export const evaluierung = {
     feld.setze(kreis(0.055, 0.003, 72));
     feld.position.set(...ZIEL, 0);
     A.B.S.add(feld);
+    /* Ständer auf dem Boden: Der Bildschirm steht neben dem Tisch, er schwebt nicht */
+    const u = bauU(-1, 1, farbe('akzent')), rohr = netz(walze(0.017, ORT.z - BODEN, 0.002, 40), 'alu', u), fuss = netz(rund(0.46, 0.34, 0.016, 0.006), 'alu_dunkel', u), staender = new THREE.Group();
+    u.uBau.value = 1.2;
+    rohr.position.y = 0.024;
+    staender.add(rohr, fuss);
+    staender.position.copy(ORT).setZ(BODEN);
+    staender.rotation.z = DREH;
+    A.B.S.add(staender);
     schild(A, k, ['Testperson P07', 'Participant P07'], () => kopf.set(P.k.x - 0.02, P.k.y, 0.99), { seite: 'o' });
     schild(A, k, ['Aufgabe: Würfel in das Zielfeld, 90 s', 'Task: cube into the target field, 90 s'], () => feld.position, { seite: 'u' });
     return {
@@ -147,13 +155,13 @@ export const evaluierung = {
         const d = dt || 0.016;
         if (W.bild(u) && A.regie.nah) A.regie.vorFlaeche(null); // der vergrößerte Bildschirm ist weg
         if (aktiv) B.schritt(d, null);
-        feld.visible = e > 0.3;
+        feld.visible = staender.visible = e > 0.3;
         X.forEach((x, i) => {
           x.k = nach(x.k, i === W.i ? 1 : 0, 7, d);
           const auf = x.k * stufe(e, 0.3, 0.8);
           x.g.visible = auf > 0.02;
-          x.g.position.set(1.02, 0.50, 0.44 - (1 - x.k) * 0.05);
-          x.g.rotation.z = 38 * rad;
+          x.g.position.copy(ORT).setZ(ORT.z - (1 - x.k) * 0.05);
+          x.g.rotation.z = DREH;
           x.g.scale.setScalar(misch(0.92, 1, x.k));
           x.s.bild(d, auf);
         });

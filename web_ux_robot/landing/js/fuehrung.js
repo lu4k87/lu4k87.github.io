@@ -64,6 +64,15 @@ export class Fuehrung {
       p.ok(false);
     }
   }
+  /** Kapitel, die Winkel zeigen: volle Umdrehungen vergessen, sonst zählt J1 über die ganze Seite weiter (gesehen: 756°). Gibt je Gelenk den Versatz zurück; der Arm steht danach genauso da */
+  entwirre() {
+    const um = this.q.map((w, i) => (i % 5 && i !== 3 ? 0 : winkelnah(w, 0) - w)), w = winkelnah(this.w, 0) - this.w;
+    this.q = this.q.map((x, i) => x + um[i]);
+    this.w += w;
+    this.zw += w;
+    if (this.teil) this.teil.dw -= w;
+    return um;
+  }
   greife(t) {
     if (this.teil || !t) return;
     this.teil = t;

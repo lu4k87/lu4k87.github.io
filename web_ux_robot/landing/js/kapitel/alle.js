@@ -17,7 +17,9 @@ import { schichten } from './schichten.js';
 import { apps } from './technik1.js';
 import { nexus } from './nexus.js';
 import { stapel } from './stapel.js';
-import { messen, hardware, ende } from './technik2.js';
+import { hardware } from './hardware.js';
+import { messen } from './messen.js';
+import { ende } from './ende.js';
 import { monitoring, evaluierung } from './auswertung.js';
 import { angeschlossen } from './leitungen.js';
 /** Reihenfolge wie auf dem Ring der Übersicht (tools/landing/texte.py, nr) */

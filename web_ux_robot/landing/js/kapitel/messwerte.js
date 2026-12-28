@@ -18,11 +18,11 @@ const KREIS = Math.PI * 2, VMAX = 0.4, // m/s, oberes Ende der Tempo-Skala
   SKALA = [[-0.115, 0.098], [0.068, 0.082], [0.062, 0.078], [-0.04, 0.066], [0.052, 0.064], [0, 0.056]];
 export const zahlwort = (x, n = 0) => { const s = x.toFixed(n).replace('-', '−'); return istEn() ? s : s.replace('.', ','); };
 
-/** o: g Gruppe · geo Band aus NP Messpunkten (x = Alter, y = 0/1) · NP, DAUER · XA, XL Zeitachse · reif() Sichtbarkeit der Schilder · fach(j) Auffächern der Namen */
-export function messwerte(A, k, { g, geo, NP, DAUER, XA, XL, reif, fach }) {
+/** o: g Gruppe · geo Band aus NP Messpunkten (x = Alter, y = 0/1) · NP, DAUER · XA, XL Zeitachse · reif() Sichtbarkeit der Schilder · fach(j) Auffächern der Namen · th(name) Gewicht je Messung: winkel, skalen, tempo, hoehe, fahrten */
+export function messwerte(A, k, { g, geo, NP, DAUER, XA, XL, reif, fach, th }) {
   const F = A.F, a = farbe('akzent'), t = farbe('text'), rot = farbe('rot'), TAKT = DAUER / NP, texte = [], breit = () => (A.regie.quer ? reif() : 0);
-  const schild = (text, ort, da, x) => {
-    const e = A.schilder.neu({ kap: k, text: [''], still: true, ort, da, ...x }).el.lastElementChild;
+  const schild = (text, ort, da, x, mess = 'fahrten') => {
+    const e = A.schilder.neu({ kap: k, text: [''], still: true, ort, da: () => da() * th(mess), ...x }).el.lastElementChild;
     e.removeAttribute('data-en');
     let alt = '';
     texte.push(() => { const n = text(); if (n !== alt) e.textContent = alt = n; });
@@ -40,7 +40,7 @@ export function messwerte(A, k, { g, geo, NP, DAUER, XA, XL, reif, fach }) {
   const D = new Float32Array(NP * 2), tx = new THREE.DataTexture(D, NP, 2, THREE.RedFormat, THREE.FloatType);
   tx.minFilter = tx.magFilter = THREE.NearestFilter;
   const orte = Array.from({ length: NP }, () => F.p.clone()), winkel = Array.from({ length: NP }, () => Float32Array.from(F.q)), von = new Float32Array(6), bis = new Float32Array(6), fahrten = [];
-  let kopf = 0, zeit = 0, tempo = 0, griff = null, hielt = false, neu = true, gezeigt = 0;
+  let kopf = 0, zeit = 0, tempo = 0, griff = null, hielt = false, neu = true, gezeigt = 0, spitze = 0;
   const ort = (alter) => orte[(kopf - alter + NP) % NP], hielt_ = (alter) => D[NP + (kopf - alter + NP) % NP] > 0.5;
   /** misst = Kapitel ist zu sehen: Fahrten aus anderen Kapiteln zählen nicht */
   const nimm = (n, misst) => {
@@ -57,10 +57,11 @@ export function messwerte(A, k, { g, geo, NP, DAUER, XA, XL, reif, fach }) {
       von[j] = bis[j] = F.q[j];
       for (const w of winkel) { von[j] = Math.min(von[j], w[j]); bis[j] = Math.max(bis[j], w[j]); }
     }
+    spitze = haelt && hielt ? Math.max(spitze, tempo) : haelt ? tempo : spitze;
     if (!misst) griff = null;
     else if (haelt && !hielt) griff = { p: p.clone(), t: zeit };
     else if (!haelt && griff) {
-      if (griff.p.distanceTo(p) > 0.05) fahrten.push({ n: (fahrten.at(-1)?.n || 0) + 1, von: griff.p, nach: p.clone(), dauer: zeit - griff.t });
+      if (griff.p.distanceTo(p) > 0.05) fahrten.push({ n: (fahrten.at(-1)?.n || 0) + 1, von: griff.p, nach: p.clone(), dauer: zeit - griff.t, v: spitze });
       if (fahrten.length > FAHRTEN) fahrten.shift();
       griff = null;
     }
@@ -77,7 +78,7 @@ export function messwerte(A, k, { g, geo, NP, DAUER, XA, XL, reif, fach }) {
     return f ? `${istEn() ? 'Run' : 'Fahrt'} ${f.n}: ${zahlwort(f.dauer, 1)} s, ${zahlwort(f.von.distanceTo(f.nach) * 100)} cm` : '';
   }, () => anker, () => (fahrten.length ? reif() * stufe(Math.hypot(A.arm.spitze.x - anker.x, A.arm.spitze.y - anker.y), 0.09, 0.15) : 0), { seite: 'u', art: 'stark' }); // weicht dem Greifer aus
   const fahrtenBild = (e) => {
-    const auf = stufe(e, 0.4, 1), f = fahrten.at(-1);
+    const auf = stufe(e, 0.4, 1) * th('fahrten'), f = fahrten.at(-1);
     if (f && f.n !== gezeigt) {
       gezeigt = f.n;
       fahrten.slice().reverse().forEach((q, i) => {
@@ -120,11 +121,11 @@ export function messwerte(A, k, { g, geo, NP, DAUER, XA, XL, reif, fach }) {
     });
     s.m.matrixAutoUpdate = false;
     // J4 und J6 stehen in dieser Vorführung still bzw. sitzen im Tacho: Skala ja, Schild nein
-    if (j !== 3 && j !== 5) schild(() => `J${j + 1} ${grad(von[j])} ${istEn() ? 'to' : 'bis'} ${grad(bis[j])}`, () => s.ort, () => (bis[j] - von[j] > 0.03 ? breit() : 0), { seite: j === 4 ? 'r' : 'l' });
+    if (j !== 3 && j !== 5) schild(() => `J${j + 1} ${grad(von[j])} ${istEn() ? 'to' : 'bis'} ${grad(bis[j])}`, () => s.ort, () => (bis[j] - von[j] > 0.03 ? breit() : 0), { seite: j === 4 ? 'r' : 'l' }, 'skalen');
     return s;
   });
   const skalenBild = (d, e) => {
-    const auf = stufe(e, 0.3, 0.95);
+    const auf = stufe(e, 0.3, 0.95) * th('skalen');
     skalen.forEach((s, j) => {
       const q = A.arm.q[j], M = s.m.matrix.copy(A.arm.M[j]).multiply(drehung.makeRotationZ(-q)), E = M.elements;
       achse.set(E[8], E[9], E[10]);
@@ -146,7 +147,7 @@ export function messwerte(A, k, { g, geo, NP, DAUER, XA, XL, reif, fach }) {
   };
 
   // ── Greifer: Tacho rundum, daneben Lineal und Lot bis zum Tisch ──
-  const GU = { uF: { value: a }, uB: { value: t }, uV: { value: 0 }, uK: { value: 0 }, uHell: uni.uHell, uM: { value: new V() }, uH: { value: 0.1 } }, tachoOrt = new V(), hoeheOrt = new V(), quer = new V(), lotWeg = [new V(), new V()];
+  const HK = { value: 0 }, GU = { uF: { value: a }, uB: { value: t }, uV: { value: 0 }, uK: { value: 0 }, uHell: uni.uHell, uM: { value: new V() }, uH: { value: 0.1 } }, tachoOrt = new V(), hoeheOrt = new V(), quer = new V(), lotWeg = [new V(), new V()];
   netz(Q, 11, {
     uniforms: GU, depthTest: false,
     vertexShader: 'uniform vec3 uM; varying vec2 p; void main(){ p=position.xy; vec4 q=viewMatrix*vec4(uM,1.); q.xy+=p*.078; gl_Position=projectionMatrix*q; }',
@@ -157,7 +158,7 @@ export function messwerte(A, k, { g, geo, NP, DAUER, XA, XL, reif, fach }) {
       float al=max(max(bahn*.26,voll),strich)*uK; if(al<.004) discard; gl_FragColor=vec4(mix(uB,uF,voll)*mix(1.+.35*voll,1.,uHell),al);${ENDE}`
   });
   netz(Q, 10, {
-    uniforms: GU,
+    uniforms: { ...GU, uK: HK },
     vertexShader: 'uniform vec3 uM; uniform float uH; varying vec2 p; void main(){ p=vec2(position.x*.5+.5,(position.y*.5+.5)*uH); vec4 q=viewMatrix*vec4(uM.xy,p.y+.002,1.); q.x+=.062+p.x*.022; gl_Position=projectionMatrix*q; }',
     fragmentShader: `uniform vec3 uF,uB; uniform float uK,uH; varying vec2 p; void main(){ float w=fwidth(p.y)*.8,wx=fwidth(p.x),cm=abs(fract(p.y*100.+.5)-.5)/100.,cm5=abs(fract(p.y*20.+.5)-.5)/20.;
       float s=(1.-smoothstep(.00022,.00022+w*1.4,cm))*step(p.x,.45)*.75+(1.-smoothstep(.0003,.0003+w*1.5,cm5))*step(p.x,.9),l=1.-smoothstep(wx*1.2,wx*2.4,p.x),oben=1.-smoothstep(.0006,.0006+w*1.6,uH-p.y);
@@ -166,8 +167,8 @@ export function messwerte(A, k, { g, geo, NP, DAUER, XA, XL, reif, fach }) {
   const lot = faden(2, { farbe: a, breite: 2.2, strich: 0.01 }), fuss = faden(64, { farbe: a, breite: 2.4 });
   fuss.setze(kreis(0.03, 0.003, 64));
   let v = 0;
-  schild(() => `${zahlwort(v, 2)} m/s`, () => tachoOrt, breit, { seite: 'r' });
-  schild(() => `${istEn() ? 'Height' : 'Höhe'} ${zahlwort(Math.max(0, A.arm.spitze.z) * 100)} cm`, () => hoeheOrt, breit, { seite: 'r' });
+  schild(() => `${zahlwort(v, 2)} m/s`, () => tachoOrt, breit, { seite: 'r' }, 'tempo');
+  schild(() => `${istEn() ? 'Height' : 'Höhe'} ${zahlwort(Math.max(0, A.arm.spitze.z) * 100)} cm`, () => hoeheOrt, breit, { seite: 'r' }, 'hoehe');
   const greiferBild = (d, e) => {
     const p = A.arm.spitze, auf = stufe(e, 0.4, 1);
     v = nach(v, F.stopp ? 0 : Math.min(F.v, 0.5), 8, d);
@@ -175,7 +176,8 @@ export function messwerte(A, k, { g, geo, NP, DAUER, XA, XL, reif, fach }) {
     GU.uM.value.copy(p);
     GU.uV.value = klemm(v / VMAX);
     GU.uH.value = Math.max(0.004, p.z);
-    GU.uK.value = lot.U.uK.value = fuss.U.uK.value = auf;
+    GU.uK.value = auf * th('tempo');
+    HK.value = lot.U.uK.value = fuss.U.uK.value = auf * th('hoehe');
     lotWeg[0].set(p.x, p.y, p.z - (F.teil?.h || 0));
     lotWeg[1].set(p.x, p.y, 0.003);
     lot.setze(lotWeg);
@@ -192,38 +194,42 @@ export function messwerte(A, k, { g, geo, NP, DAUER, XA, XL, reif, fach }) {
     float wert(float a,float j){ return a<.5?hol(0.,j):mix(hol(a,j),hol(a+1.,j),1.-uRest); }
     vec3 punkt(float a){ return vec3(${XA}+a/${NP - 3}.*${XL},${WY},.002+(.006+${HOCH}*wert(a,.25))*uAuf); }`,
     FARBE = 'vec3 ton(){ return mix(uF,uR,uRot*smoothstep(.02,0.,vA)); }', hoehe = (m) => 0.008 + HOCH * m / VMAX, ende = new V();
-  netz(geo, 5, {
+  const wandNetze = [];
+  wandNetze.push(netz(geo, 5, {
     uniforms: WU,
     vertexShader: `${HOL} void main(){ vS=position.y; vA=position.x/${NP - 3}.; vec3 q=punkt(position.x); q.z=mix(.002,q.z,vS); gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.); }`,
     fragmentShader: `uniform vec3 uF,uR; uniform float uRot; varying float vS,vA; ${FARBE} void main(){ float al=(.05+.36*pow(max(vS,0.),1.4))*(1.-smoothstep(.72,1.,vA)); if(al<.004) discard; gl_FragColor=vec4(ton(),al);${ENDE}`
-  });
+  }));
   // Oberkante als Linie fester Breite auf dem Bildschirm: bleibt auch an steilen Flanken glatt
-  netz(geo, 6, {
+  wandNetze.push(netz(geo, 6, {
     uniforms: WU,
     vertexShader: `${HOL} uniform vec2 uBild; void main(){ vA=position.x/${NP - 3}.; vS=position.y*2.-1.; mat4 M=projectionMatrix*modelViewMatrix; vec4 p=M*vec4(punkt(position.x),1.),q=M*vec4(punkt(max(position.x-1.,0.)),1.),b=M*vec4(punkt(min(position.x+1.,${NP - 3}.)),1.);
       vec2 d=b.xy/max(b.w,.01)*uBild-q.xy/max(q.w,.01)*uBild; float l=length(d); d=l>1e-3?d/l:vec2(1.,0.); vS*=2.9; p.xy+=vec2(-d.y,d.x)*vS*2./uBild*p.w; gl_Position=p; }`,
     fragmentShader: `uniform vec3 uF,uR; uniform float uRot,uHell; varying float vS,vA; ${FARBE} void main(){ float al=(1.-smoothstep(1.1,2.3,abs(vS)))*(1.-smoothstep(.72,1.,vA)); if(al<.004) discard; gl_FragColor=vec4(ton()*mix(1.45,1.,uHell),al);${ENDE}`
-  });
+  }));
+  const BK = { value: 0 };
   netz(geo, 6, {
-    uniforms: WU,
+    uniforms: { ...WU, uAuf: BK },
     vertexShader: `${HOL} void main(){ vA=position.x/${NP - 3}.; vW=wert(position.x,.75); gl_Position=projectionMatrix*modelViewMatrix*vec4(${XA}+vA*${XL},${WY}-.012-position.y*.022,.0034,1.); }`,
     fragmentShader: `uniform vec3 uF; uniform float uAuf; varying float vA,vW; void main(){ gl_FragColor=vec4(uF,mix(.10,.95,smoothstep(.45,.55,vW))*(1.-smoothstep(.72,1.,vA))*uAuf);${ENDE}`
   });
   const linien = [0.1, 0.2, 0.3].map((m) => {
     const f = faden(2, { farbe: t, breite: 1, strich: 0.012 }), z = hoehe(m), rand = new V(XA + XL * 0.9, WY, z);
     f.setze([new V(XA, WY, z), rand]);
-    schild(() => `${zahlwort(m, 1)} m/s`, () => rand, breit, { seite: 'r' });
+    schild(() => `${zahlwort(m, 1)} m/s`, () => rand, breit, { seite: 'r' }, 'tempo');
     return f;
   });
-  schild(() => (istEn() ? 'Speed' : 'Tempo'), () => ende.set(XA - 0.008, WY, 0.012), reif, { seite: 'l', fach: () => fach(-1) });
+  schild(() => (istEn() ? 'Speed' : 'Tempo'), () => ende.set(XA - 0.008, WY, 0.012), reif, { seite: 'l', fach: () => fach(-1) }, 'tempo');
   const balken = new V(), halten = { da: false };
   schild(() => (istEn() ? 'Suction holds' : 'Sauger hält'), () => balken, () => (halten.da ? breit() : 0), { seite: 'u' });
   const wandBild = (e, rest, halt) => {
     WU.uKopf.value = kopf;
     WU.uRest.value = rest;
     WU.uRot.value = halt;
-    WU.uAuf.value = stufe(e, 0.35, 1);
-    for (const f of linien) f.U.uK.value = 0.42 * stufe(e, 0.6, 1);
+    WU.uAuf.value = stufe(e, 0.35, 1) * th('tempo');
+    BK.value = stufe(e, 0.35, 1) * th('fahrten');
+    wandNetze.forEach((m) => { m.visible = WU.uAuf.value > 0.01; });
+    for (const f of linien) f.U.uK.value = 0.42 * stufe(e, 0.6, 1) * th('tempo');
     if (!neu) return;
     neu = false;
     tx.needsUpdate = true;
@@ -238,7 +244,8 @@ export function messwerte(A, k, { g, geo, NP, DAUER, XA, XL, reif, fach }) {
   };
 
   return {
-    fahrten, nimm,
+    fahrten, nimm, winkel, WY,
+    tempo: () => v, hoehe: () => Math.max(0, A.arm.spitze.z),
     /** d Sekunden seit dem letzten Bild · e Auftritt 0..1 · rest Bruchteil bis zum nächsten Messpunkt · halt 0..1 E-STOP */
     bild(d, e, rest, halt) {
       fahrtenBild(e);

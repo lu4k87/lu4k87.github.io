@@ -107,14 +107,19 @@ export const gelenke = {
       P = Array.from({ length: 72 }, () => new V()),
       ort = Array.from({ length: 6 }, () => new V()),
       text = [];
+    /* Namen stehen außen am Ring, nie auf dem Arm: J1 bis J3 auf der Seite des Sockels, J4 bis J6 auf der Seite der Hand */
+    const uhren = k.el.querySelectorAll('.gj [data-winkel]'), namen = [], quer = new V();
+    let rechts = true, sicht = 1;
     for (let i = 0; i < 6; i++) {
       const s = A.schilder.neu({
         kap: k,
         text: [`J${i + 1} <b class="zahl">0°</b>`],
         ort: () => ort[i],
-        seite: i % 2 || !i ? 'l' : 'r',
+        seite: i < 3 ? 'l' : 'r',
+        da: () => sicht,
         still: true
       });
+      namen.push(s);
       text.push(s.el.querySelector('b'));
       s.el.querySelector('span').removeAttribute('data-en');
     }
@@ -210,6 +215,7 @@ export const gelenke = {
       an() {
         uhr = 0;
         hand = null;
+        F.entwirre();
         losgehen();
         F.eigen = fuehre;
       },
@@ -218,11 +224,16 @@ export const gelenke = {
         if (!g.visible) return;
         zeigeLot(e, dt);
         xyz.bild(e, A.arm.spitze);
+        /* Schwenkt die Hand auf die andere Seite, blenden die Namen dort aus und hier wieder ein */
+        quer.setFromMatrixColumn(A.B.K.matrixWorld, 0);
+        const weit = A.arm.spitze.dot(quer), soll = Math.abs(weit) > 0.06 ? weit > 0 : rechts;
+        sicht = soll === rechts ? nach(sicht, 1, 9, dt || 0.016) : nach(sicht, 0, 14, dt || 0.016);
+        if (soll !== rechts && (sicht < 0.05 || RUHIG)) rechts = soll;
         for (let i = 0; i < 6; i++) {
           const E = A.arm.M[i].elements, q = A.arm.q[i], c = Math.cos(-q), s = Math.sin(-q);
           o.set(E[12], E[13], E[14]);
           z.set(E[8], E[9], E[10]);
-          o.addScaledVector(z, i === 0 ? -0.055 : i === 5 ? 0.02 : 0);
+          o.addScaledVector(z, [-0.055, 0, 0, -0.1675, 0, 0.02][i]); // J4: am dunklen Ring des Unterarms, dort sitzt das Gelenk
           x.set(E[0] * c + E[4] * s, E[1] * c + E[5] * s, E[2] * c + E[6] * s);
           y.crossVectors(z, x);
           const r = RAD[i];
@@ -238,7 +249,16 @@ export const gelenke = {
           }
           bogen[i].setze(Q);
           zeiger[i].setze([Q[39].clone().lerp(o, 0.22), Q[39].clone().lerp(o, -0.16)]);
-          ort[i].copy(Q[39]).lerp(o, -0.3);
+          const s2 = (i < 3) === rechts ? -1 : 1;
+          namen[i].seite = s2 < 0 ? 'l' : 'r';
+          let aussen = -1e9;
+          for (const p of P) {
+            const w = p.dot(quer) * s2;
+            if (w > aussen) {
+              aussen = w;
+              ort[i].copy(p);
+            }
+          }
           bogen[i].U.uK.value = e;
           ganz[i].U.uK.value = e * 0.3;
           zeiger[i].U.uK.value = e;
@@ -250,10 +270,12 @@ export const gelenke = {
           D.innen.setze(D.P).U.uK.value = e * misch(0.08, 0.17, D.k);
           D.davor.setze(D.P).U.uK.value = e * misch(0.2, 0.38, D.k);
         }
-        if (t - letzt > 0.07) {
-          letzt = t;
-          for (let i = 0; i < 6; i++)
-            text[i].textContent = (Math.round(A.arm.q[i] / rad) || 0).toString().replace('-', '−') + '°';
+        /* dieselbe Zahl wie auf der Uhr links, im selben Bild; „Warum“ zeigt den Arm ohne Uhren und zählt selbst */
+        const takt = t - letzt > 0.07;
+        if (takt) letzt = t;
+        for (let i = 0; i < 6; i++) {
+          const w = uhren[i] ? uhren[i].textContent : takt ? `${Math.round(A.arm.q[i] / rad) || 0}°`.replace('-', '−') : text[i].textContent;
+          if (text[i].textContent !== w) text[i].textContent = w;
         }
       }
     };
