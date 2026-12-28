@@ -1,13 +1,13 @@
-// Steuerungskomponenten 6 bis 8: Sprache · Eye-Tracking an echten Objekten · Gaze-UI am Bildschirm
+// Steuerungskomponenten 4 und 5: Sprache · Blicksteuerung (Objekte auf dem Tisch und Fahrfelder am Bildschirm)
 import * as THREE from 'three';
 import { Auftritt } from '../auftritt.js';
 import { Ablauf } from '../ablauf.js';
 import { SITZ, START } from '../schablone.js';
 import { Schirm, zahlenfeld } from '../schirm.js';
-import { Faden, kreis } from '../faden.js';
-import { farbe, uni } from '../buehne.js';
-import { V, sicht, sichtfeld, schein, Worte, Bildtext, fragen, GREIFEN, Marke, Blick, Spurbild, NAMEN, tonTaste } from './helfer.js';
-import { klemm, nach, stufe, misch, rad, RUHIG, T, istEn } from '../hilfe.js';
+import { Faden } from '../faden.js';
+import { farbe } from '../buehne.js';
+import { V, sichtfeld, Worte, Bildtext, fragen, GREIFEN, Marke, Blick, Spurbild, NAMEN, tonTaste } from './helfer.js';
+import { klemm, nach, stufe, rad, RUHIG, T, istEn } from '../hilfe.js';
 import { ton } from '../ton.js';
 import { bauU } from '../teile.js';
 import { ZED } from '../twin.js';
@@ -30,11 +30,11 @@ export const sprache = {
     { c: [1.58, -0.40, 0.48], t: [0.50, -0.34, 0.212], f: 37, b: 0.003, fo: 1.05 },
     { c: [1.62, -0.32, 0.50], t: [0.48, -0.33, 0.215], f: 36.5, b: 0.003, fo: 1.05 }
   ],
-  ring: 2,
+  ring: 3,
   schablone: true,
   haeltStopp: false,
   async bau(A, k) {
-    const P = new Auftritt(A, 2),
+    const P = new Auftritt(A, 3),
       F = A.F,
       B = new Ablauf(A, { frei: true }),
       m = await P.lade('mikro', { dreh: [0, 0, 112 * rad], ort: [0, 0, 0.004] }),
@@ -309,220 +309,6 @@ export const sprache = {
 
 /** gesprochene Rückfrage je Objekt in der Sprache der Seite, Wort für Wort wie im Text: „Soll ich den blauen Würfel greifen?“ (m/ton/de_*, en_*) */
 const FRAGE = { blau: 'frage_blau', rot: 'frage_rot', gruen: 'frage_gruen' };
-export const blick = {
-  zeiger: true,
-  schmal: 1.1,
-  rand: 0.03,
-  kamera: [
-    { c: [1.36, -0.12, 0.42], t: [0.70, -0.42, 0.215], f: 24, b: 0.008, fo: 0.72, s: 1.4 },
-    { c: [1.58, -0.24, 0.54], t: [0.47, -0.24, 0.223], f: 36.5, b: 0.002, fo: 1.20 },
-    { c: [1.58, -0.12, 0.54], t: [0.44, -0.21, 0.232], f: 35.5, b: 0.002, fo: 1.20 },
-    { c: [1.55, 0, 0.53], t: [0.42, -0.18, 0.240], f: 34.5, b: 0.002, fo: 1.15 }
-  ],
-  ring: 5,
-  schablone: true,
-  async bau(A, k) {
-    const P = new Auftritt(A, 5), F = A.F, B = new Ablauf(A, { frei: true }), O = new THREE.Group();
-    P.innen.add(O);
-    await P.lade('tobii', { in: O });
-    O.position.set(-0.135, 0.195, 0.285);
-    O.rotation.z = 140 * rad;
-    P.spanne();
-    const bl = new Blick(A, O),
-      sp = new Spurbild(A),
-      G = new V(0.3, 0, 0),
-      Z = new V(0.3, 0, 0),
-      h = new V(),
-      marken = Object.fromEntries(
-        ['blau', 'rot', 'gruen'].map((n) => [n, new Marke(A, k, n, { still: () => fr === n })])
-      ),
-      frage = k.el.querySelector('[data-frage]'),
-      wort = k.el.querySelector('[data-objekt]');
-    frage.setAttribute('aria-live', 'polite');
-    // Ton: Der Roboter fragt, sobald der Blick des Besuchers lange genug auf einem Objekt ruht; im Selbstlauf bleibt es still
-    ton.lade(A.basis, ['klick', ...Object.values(FRAGE).flatMap((n) => ['de_' + n, 'en_' + n])]);
-    tonTaste(k);
-    let ziel = null, zeit = 0, fr = null, frT = 0, lenk = -9, plan = 0, planT = 0, wunsch = null, nk = null;
-    const schau = [[0.36, -0.05], 'gruen', [0.22, 0.05], 'rot', 'blau'];
-    let eigen = false;
-    const stell = (n, e) => {
-      if (n !== fr || !n) for (const x in FRAGE) for (const l of ['de_', 'en_']) ton.still(l + FRAGE[x]);
-      if (n && e && !eigen) ton.spiel((istEn() ? 'en_' : 'de_') + FRAGE[n], { sprache: true, laut: 1.3 });
-      fr = n;
-      frT = 0;
-      eigen = !!(n && e);
-      frage.hidden = !n;
-      frage.classList.toggle('eigen', eigen);
-      k.frage = frage;
-      k.hol = eigen ? frage : null;
-      if (n) wort.textContent = T(...GREIFEN[n]);
-    }, ja = async (taste) => {
-      const n = fr, S = A.schablone;
-      if (!n || F.teil) return;
-      stell(null);
-      zeit = 0;
-      S.vor = !taste;
-      /* vom Start in den Ausschnitt, ein eingesetztes Teil wieder zurück */
-      const wohin = S.sitzt(n) ? START[n] : SITZ[n];
-      if (await B.hole(A.teile[n])) await B.lege(wohin);
-      S.vor = true;
-      wunsch = null;
-      planT = S.fehlt().length ? 0.6 : 3;
-    };
-    const tipp = () => ton.wecke() && ton.spiel('klick', { laut: 0.8 });
-    const nein = () => {
-      stell(null);
-      zeit = -0.8;
-      wunsch = null;
-      planT = 0.4;
-    };
-    for (const n of ['blau', 'rot', 'gruen']) A.griffe.neu({
-      kap: k,
-      name: [`${NAMEN[n][0]} ansehen`, `Look at ${NAMEN[n][1]}`],
-      art: 'leer',
-      mass: 64,
-      ort: () => {
-        const t = A.teile[n];
-        return h.set(t.p.x, t.p.y, t.p.z + t.h * 0.6);
-      },
-      an: () => A.teile[n].da > 0.8 && A.teile[n] !== F.teil,
-      klick: () => {
-        tipp();
-        wunsch = n;
-        lenk = A.zeit;
-        if (fr && fr !== n) stell(null);
-      }
-    });
-    /* Breit steht die Frage mit Ja und Nein neben dem Bild; am Handy liegt sie weiter unten, dort zeigt sie der Untertitel (User 2026-12-27: kein Schild über dem Teil) */
-    const TEILE = Object.keys(NAMEN), text = new Bildtext(A, k, fragen(TEILE));
-    const s2 = A.schilder.neu({
-      kap: k,
-      text: ['zwei Augenkameras je Auge', 'two eye cameras per eye'],
-      ort: () => O.localToWorld(h.set(0.0372, 0.005, -0.0134)),
-      seite: 'r',
-      still: true,
-      da: () => 1 - stufe(k.u, 0.2, 0.35)
-    });
-    void s2;
-    return {
-      gruppe: P.g,
-      fuehrt: true,
-      teile: START,
-      an: () => {
-        B.an();
-        stell(null);
-        zeit = 0;
-        plan = 0;
-        planT = 0.2;
-        wunsch = null;
-      },
-      aus: () => {
-        stell(null);
-      },
-      tu: {
-        ja: (b) => (tipp(), ja(b)),
-        nein: () => (tipp(), nein()),
-        ...Object.fromEntries(['blau', 'rot', 'gruen'].map((n) => ['o_' + n, () => {
-          if (A.teile[n] === F.teil) return;
-          tipp();
-          wunsch = n;
-          lenk = A.zeit;
-          if (fr && fr !== n) stell(null);
-        }]))
-      },
-      bild({ e, aktiv, dt, t }) {
-        text.zeig(aktiv && !A.regie.quer ? TEILE.indexOf(fr) : -1);
-        text.bild();
-        P.zeige(stufe(e, 0.1, 0.8));
-        const da = stufe(e, 0.6, 1);
-        if (!P.g.visible) {
-          bl.bild(G, 0, t);
-          sp.bild(G, 0, dt);
-          for (const n in marken) marken[n].bild(dt, 0);
-          return;
-        }
-        if (aktiv) {
-          B.schritt(dt, null);
-          const mm = A.maus, hand = mm.da && !mm.auf && A.zeit - (mm.t ?? -9) < 3 && mm.ex > A.regie.frei.x;
-          if (hand) lenk = A.zeit;
-          ziel = null;
-          if (hand || wunsch) {
-            if (!wunsch) A.griffe.aufEbene({ clientX: mm.ex, clientY: mm.ey }, 0.01, Z) && Z.clampLength(0, 0.56);
-            let d = 58;
-            for (const n in A.teile) {
-              const q = A.teile[n];
-              if (q.da < 0.6 || q === F.teil) continue;
-              const p = A.griffe.px(h.set(q.p.x, q.p.y, q.p.z + q.h * 0.6)),
-                l = wunsch ? (wunsch === n ? 0 : 99) : Math.hypot(p.x - mm.ex, p.y - mm.ey);
-              if (l < d) {
-                d = l;
-                ziel = n;
-              }
-            }
-            if (fr && !eigen && ziel)
-              stell(ziel === fr ? fr : null, true); /* Besucher übernimmt die Frage der Vorführung */
-          }
-          else if (F.teil || F.plan) {
-            Z.copy(A.arm.spitze);
-            Z.z = Math.max(0.01, Z.z - 0.03);
-          } else if (!fr) {
-            planT -= dt;
-            if (planT < 0) {
-              const S = A.schablone, offen = S.fehlt().length;
-              if (!offen) S.zurueck(START);
-              let s;
-              do s = schau[plan++ % schau.length]; while (offen && S.sitzt(s)); // eingesetzte Teile sind erledigt
-              nk = typeof s === 'string' ? s : null;
-              if (!nk) Z.set(s[0], s[1], 0.005);
-              planT = nk ? (plan % schau.length === 0 || plan % 3 === 1 ? 2.6 : 0.65) : 0.5;
-            }
-            if (nk) ziel = nk;
-          } else ziel = fr;
-          if (ziel) {
-            const q = A.teile[ziel];
-            Z.set(q.p.x, q.p.y, q.p.z + q.h * 0.72);
-          }
-          const el = document.activeElement;
-          void el;
-          const kann = ziel && !fr && !F.plan && !F.teil;
-          if (kann && ziel === this.zv) zeit = Math.min(2, zeit + dt);
-          else if (!kann || ziel !== this.zv) zeit = zeit < 0 ? Math.min(0, zeit + dt) : Math.max(0, zeit - dt * 5);
-          this.zv = ziel;
-          if (kann && zeit >= 2) {
-            stell(ziel, hand || wunsch);
-            zeit = 0;
-            A.fluss.puls(5);
-          }
-          if (fr) {
-            frT += dt;
-            if (!eigen && A.zeit - lenk > 3.5 && A.selbst(4) && frT > 2.2)
-              ja(); /* selbst ausgelöst: nur ein Ja des Besuchers zählt */
-            else if (frT > 10) nein();
-          }
-        }
-        const sprung = G.distanceTo(Z);
-        G.lerp(Z, RUHIG ? 1 : 1 - Math.exp(-dt * (sprung > 0.05 ? 20 : 12)));
-        const zit = RUHIG ? 0 : 0.0009;
-        h.set(G.x + Math.sin(t * 31) * zit, G.y + Math.sin(t * 27 + 1) * zit, G.z);
-        O.position.z = 0.285 + (RUHIG ? 0 : Math.sin(t * 0.9) * 0.002);
-        const dx = G.x - 0.614, dy = G.y + 0.40;
-        O.rotation.z = nach(O.rotation.z, Math.atan2(dy, dx) + Math.PI / 2, 3, dt || 1);
-        O.rotation.x = nach(O.rotation.x, 0.16, 3, dt || 1);
-        O.updateWorldMatrix(true, true);
-        bl.bild(h.clone(), da, t);
-        sp.bild(h.set(G.x, G.y, Math.max(0.003, G.z)), da * 0.8, dt);
-        for (const n in marken)
-          marken[n].bild(
-            dt,
-            aktiv && (ziel === n || fr === n) && A.teile[n] !== F.teil ? da : 0,
-            fr === n ? 1 : ziel === n ? zeit / 2 : 0
-          );
-        void stufe;
-      }
-    };
-  },
-};
-
 const RF = {
   fl: [319, 132, 1, 1, 0],
   fwd: [694, 132, 1, 0, 0],
@@ -559,24 +345,28 @@ const FN = {
 };
 /** Brille – Bildschirm in m (0,66-fach verkleinert wie der Monitor: rund 55 cm am Schreibtisch) */
 const ABSTAND = 0.36;
-export const gazeui = {
+/** Startplätze dieses Kapitels: weiter vorn als sonst (schablone.js, START), dort verdeckte der Bildschirm das rote und das grüne Teil */
+const VORN = { blau: [0.335, -0.01, -0.2, 0], rot: [0.245, -0.09, -0.65, 0], gruen: [0.325, -0.165, 0, 0] };
+/** Blicksteuerung (User 2026-12-28: ein Kapitel statt zwei): Dieselbe Brille sieht auf den Tisch (Objekt ansehen, Rückfrage, Ja) oder auf den Bildschirm (Fahrfeld ansehen).
+    Die Vorführung zeigt beides im Wechsel: erstes Teil per Rückfrage, zweites über die Fahrfelder, drittes wieder per Rückfrage. */
+export const blick = {
   zeiger: true,
   schmal: 1.12,
   kamera: [
     { c: [1.60, -0.64, 0.42], t: [0.80, -0.47, 0.175], f: 25, b: 0.008 },
     { c: [1.66, -0.60, 0.48], t: [0.58, -0.37, 0.225], f: 34.5, b: 0.002 },
-    { c: [1.70, -0.53, 0.50], t: [0.56, -0.36, 0.225], f: 33, b: 0.002 }
+    { c: [1.70, -0.53, 0.50], t: [0.56, -0.36, 0.237], f: 33.5, b: 0.002 }
   ],
-  ring: 6,
+  ring: 4,
   schablone: true,
   async bau(A, k) {
-    const P = new Auftritt(A, 6),
+    const P = new Auftritt(A, 4),
       F = A.F,
-      B = new Ablauf(A, { frei: true, start: { blau: START.blau } }),
+      B = new Ablauf(A, { frei: true, start: VORN }),
       mo = await P.lade('monitor', { mass: 0.66 }),
       O = new THREE.Group();
-    /* schräg zur Kamera: So steht die Brille genau auf der Achse vor der Bildmitte und verdeckt den Bildschirm trotzdem nicht */
-    mo.rotation.z = 114 * rad;
+    /* schräg zur Kamera: So steht die Brille genau auf der Achse vor der Bildmitte, verdeckt den Bildschirm nicht und sieht links an ihm vorbei auf den Tisch */
+    mo.rotation.z = 120 * rad;
     mo.position.z = 0.004;
     const s = await Schirm.lade(
       A,
@@ -613,12 +403,14 @@ export const gazeui = {
       q.userData.ohneBau = true;
       mo.add(q);
     });
-    const m = await P.lade('tobii', { in: O });
+    await P.lade('tobii', { in: O });
     O.scale.setScalar(0.72);
+    O.rotation.order = 'ZXY'; // erst neigen, dann drehen: Der Blick geht nach unten auf den Tisch, die Brille kippt nicht zur Seite
     /* mittig vor dem Bildschirm, Gläser zu ihm: Beide Modelle zeigen nach −y */
     mo.updateMatrix();
     O.position.set(0, -ABSTAND / mo.scale.x, 0.3315).applyMatrix4(mo.matrix);
-    O.rotation.z = mo.rotation.z + Math.PI;
+    const ZUM_SCHIRM = mo.rotation.z + Math.PI;
+    O.rotation.z = ZUM_SCHIRM;
     P.innen.add(O);
     P.spanne();
     /* die Kamera, die das Bild im Fenster liefert */
@@ -626,14 +418,118 @@ export const gazeui = {
     kam.visible = false;
     A.B.dinge.add(kam);
     P.bau.uVon.value = 0;
-    const bl = new Blick(A, O),
+    const TEILE = Object.keys(NAMEN), S = A.schablone,
+      bl = new Blick(A, O),
       sp = new Spurbild(A, 5),
       ring = new Faden(48, { farbe: new THREE.Color('#ffffff'), breite: 1.8 }),
-      bogen = new Faden(48, { farbe: farbe('safe'), breite: 4 });
+      bogen = new Faden(48, { farbe: farbe('safe'), breite: 4 }),
+      marken = Object.fromEntries(TEILE.map((n) => [n, new Marke(A, k, n, { still: () => fr === n })])),
+      frage = k.el.querySelector('[data-frage]'),
+      wort = k.el.querySelector('[data-objekt]'),
+      G = new V(0.3, 0, 0), ziel = new V(), Z = new V(0.3, 0, 0), auge = new V(), ex = new V(), ez = new V(), h = new V(), v = new V();
     A.B.S.add(ring, bogen);
-    const g = [790, 500], z = [790, 500], G = new V(), ex = new V(), ez = new V(), h = new V(), v = new V();
-    let feld = null, zeit = 0, lenk = -9, taste = null, i = 0, planT = 0.3, plan = null, war = null, still = 0;
-    const S = A.schablone;
+    frage.setAttribute('aria-live', 'polite');
+    // Ton: Der Roboter fragt, sobald der Blick des Besuchers lange genug auf einem Objekt ruht; im Selbstlauf bleibt es still
+    ton.lade(A.basis, ['klick', ...Object.values(FRAGE).flatMap((n) => ['de_' + n, 'en_' + n])]);
+    tonTaste(k);
+    /* schirm: Der Blick ruht auf dem Bildschirm statt auf dem Tisch · lenk: letzte Eingabe des Besuchers */
+    let schirm = false, sk = 0, lenk = -9, planT = 0.2;
+
+    // ---------- Tisch: Objekt ansehen, Rückfrage, Ja ----------
+    let zeit = 0, vorher = null, fr = null, frT = 0, eigen = false, wunsch = null, holt = false, nk = null, dran = 0;
+    const schau = [[0.25, 0.04], 'gruen', [0.38, -0.08], 'rot', 'blau'];
+    const stell = (n, e) => {
+      if (n !== fr || !n) for (const x in FRAGE) for (const l of ['de_', 'en_']) ton.still(l + FRAGE[x]);
+      if (n && e && !eigen) ton.spiel((istEn() ? 'en_' : 'de_') + FRAGE[n], { sprache: true, laut: 1.3 });
+      fr = n;
+      frT = 0;
+      eigen = !!(n && e);
+      frage.hidden = !n;
+      frage.classList.toggle('eigen', eigen);
+      k.frage = frage;
+      k.hol = eigen ? frage : null;
+      if (n) wort.textContent = T(...GREIFEN[n]);
+    }, ja = async (taste) => {
+      const n = fr;
+      if (!n || F.teil) return;
+      stell(null);
+      zeit = 0;
+      wunsch = nk = null;
+      S.vor = !taste;
+      /* vom Start in den Ausschnitt, ein eingesetztes Teil wieder zurück */
+      const wohin = S.sitzt(n) ? VORN[n] : SITZ[n];
+      holt = true; // auch zwischen Holen und Ablegen: Sonst übernähme die Vorführung am Bildschirm das Teil
+      const liegt = await B.hole(A.teile[n]) && await B.lege(wohin);
+      holt = false;
+      if (!liegt) return; // der Besucher fährt selbst weiter
+      S.vor = true;
+      planT = S.fehlt().length ? 0.6 : 3;
+    }, nein = () => {
+      stell(null);
+      zeit = -0.8;
+      wunsch = null;
+      planT = 0.4;
+    }, tipp = () => ton.wecke() && ton.spiel('klick', { laut: 0.8 }), waehle = (n) => {
+      if (A.teile[n] === F.teil) return;
+      tipp();
+      wunsch = n;
+      lenk = A.zeit;
+      if (fr && fr !== n) stell(null);
+    };
+    for (const n of TEILE) A.griffe.neu({
+      kap: k,
+      name: [`${NAMEN[n][0]} ansehen`, `Look at ${NAMEN[n][1]}`],
+      art: 'leer',
+      mass: 64,
+      ort: () => {
+        const t = A.teile[n];
+        return h.set(t.p.x, t.p.y, t.p.z + t.h * 0.6);
+      },
+      an: () => A.teile[n].da > 0.8 && A.teile[n] !== F.teil,
+      klick: () => waehle(n)
+    });
+    /* Breit steht die Frage mit Ja und Nein neben dem Bild; am Handy liegt sie weiter unten, dort zeigt sie der Untertitel (User 2026-12-27: kein Schild über dem Teil) */
+    const text = new Bildtext(A, k, fragen(TEILE));
+    A.schilder.neu({
+      kap: k,
+      text: ['zwei Augenkameras je Auge', 'two eye cameras per eye'],
+      ort: () => O.localToWorld(h.set(0.0372, 0.005, -0.0134)),
+      seite: 'r',
+      still: true,
+      da: () => 1 - stufe(k.u, 0.2, 0.35)
+    });
+    /** Objekt unter dem Zeiger bzw. das gewählte */
+    const gesucht = (mm) => {
+      let d = 58, wer = null;
+      for (const n in A.teile) {
+        const q = A.teile[n];
+        if (q.da < 0.6 || q === F.teil) continue;
+        const p = A.griffe.px(h.set(q.p.x, q.p.y, q.p.z + q.h * 0.6)), l = wunsch ? (wunsch === n ? 0 : 99) : Math.hypot(p.x - mm.ex, p.y - mm.ey);
+        if (l < d) {
+          d = l;
+          wer = n;
+        }
+      }
+      return wer;
+    };
+    /** Vorführung am Tisch: Der Blick wandert, bis er auf einem offenen Teil ruht */
+    const wandern = (dt) => {
+      planT -= dt;
+      if (planT < 0) {
+        const offen = S.fehlt().length;
+        if (!offen) S.zurueck(VORN);
+        let s;
+        do s = schau[dran++ % schau.length]; while (offen && S.sitzt(s)); // eingesetzte Teile sind erledigt
+        nk = typeof s === 'string' ? s : null;
+        if (!nk) Z.set(s[0], s[1], 0.005);
+        planT = nk ? 2.6 : 0.5;
+      }
+      return nk;
+    };
+
+    // ---------- Bildschirm: Fahrfeld ansehen ----------
+    const g = [790, 500], z = [790, 500];
+    let feld = null, feldT = 0, taste = null, i = 0, plan = null, war = null;
     /** Vorführung: Welches Feld bringt die Spitze zur nächsten Station? Erst anheben, dann quer, zuletzt senken. Ein Feld gilt, bis seine Achse stimmt */
     const naechstesFeld = () => {
       const q = A.auftrag.ziel();
@@ -658,134 +554,199 @@ export const gazeui = {
         lenk = A.zeit;
       }
     })), true);
+    const fahreVor = (dt) => {
+      planT -= dt;
+      const n = naechstesFeld();
+      if (plan && n !== plan) {
+        /* Station erreicht: Der Blick wandert zurück ins Bild, der Arm hält */
+        plan = null;
+        planT = 0.55;
+        z[0] = 700 + (++i * 53) % 190;
+        z[1] = 420 + (i * 37) % 130;
+      } else if (planT < 0 && !plan && n) {
+        const q = mitte(plan = n);
+        z[0] = q[0] + 12;
+        z[1] = q[1] - 6;
+      }
+    };
+    /** Blick auf dem Bildschirm: Verweilzeit je Feld, danach fährt der Arm, solange der Blick bleibt. Ergibt [Richtung, Drehung] */
+    const felder = (dt) => {
+      const d = Math.hypot(z[0] - g[0], z[1] - g[1]), f = 1 - Math.exp(-dt * (d > 60 ? 22 : 12));
+      g[0] += (z[0] - g[0]) * f;
+      g[1] += (z[1] - g[1]) * f;
+      const n = schirm ? unter(g[0], g[1]) : null;
+      if (n !== feld) {
+        feld = n;
+        feldT = 0;
+      } else if (n) feldT += dt;
+      const an = n && feldT >= (n === 'stop' ? 0.6 : 1.4);
+      for (const q in RF) s.druck(q, q === n ? 1 : 0, an && q === n ? 1 : 0);
+      if (!an) {
+        war = null;
+        return [null, 0];
+      }
+      if (fr) nein(); // wer selbst fährt, hat die Rückfrage übergangen: Es wird nicht gegriffen
+      if (war !== n) {
+        war = n;
+        if (n === 'home') B.heim();
+        if (n === 'grip') B.greifer();
+        if (n === 'stop') F.abbruch();
+      }
+      const r = RF[n], w = F.ziel;
+      let ein = null;
+      if (r[2] || r[3] || r[4]) {
+        ein = v.set(r[2], r[3], r[4]).normalize().multiplyScalar(0.075);
+        if (Math.hypot(w.x + ein.x * 0.1, w.y + ein.y * 0.1) > 0.40 || (r[2] < 0 && w.x < 0.17)) ein = null;
+      }
+      return [ein, (r[5] || 0) * 0.5];
+    };
+
+    /** Wohin geht der Blick? Der Besucher geht vor (Fahrtaste, gewähltes Objekt, Zeiger), sonst zeigt die Vorführung Tisch und Bildschirm im Wechsel. Ergibt das angesehene Objekt */
+    const schaue = (dt) => {
+      const mm = A.maus, jung = (sek) => mm.da && !mm.auf && A.zeit - (mm.t ?? -9) < sek, tr = !wunsch && jung(4) ? s.treffer(mm.ex, mm.ey) : null, hand = !tr && jung(3) && mm.ex > A.regie.frei.x;
+      if (taste || tr || hand) lenk = A.zeit;
+      if (taste || tr) {
+        if (taste) wunsch = null;
+        schirm = true;
+        plan = null;
+        [z[0], z[1]] = taste ? mitte(taste) : tr;
+        return [null, false];
+      }
+      if (hand || wunsch) {
+        schirm = false;
+        if (!wunsch) A.griffe.aufEbene({ clientX: mm.ex, clientY: mm.ey }, 0.01, Z) && Z.clampLength(0, 0.56);
+        const wer = gesucht(mm);
+        if (fr && !eigen && wer) stell(wer === fr ? fr : null, true); /* Besucher übernimmt die Frage der Vorführung */
+        return [wer, true];
+      }
+      if (F.plan || holt) {
+        schirm = false;
+        Z.copy(A.arm.spitze);
+        Z.z = Math.max(0.01, Z.z - 0.03);
+      } else if (fr) {
+        schirm = false;
+        return [fr, false];
+      } else if (A.zeit - lenk > (B.half ? B.geduld() : 2)) {
+        B.half = false;
+        S.vor = true;
+        schirm = !!F.teil || S.fehlt().length === 2;
+        if (!schirm) return [wandern(dt), false];
+        nk = null;
+        fahreVor(dt);
+      } else {
+        /* Blick verlässt das Feld: sofort Halt */
+        plan = null;
+        z[0] = 790;
+        z[1] = 500;
+      }
+      return [null, false];
+    };
+    /** Verweilzeit auf dem Objekt, dann die Rückfrage; ohne Antwort verfällt sie nach zehn Sekunden */
+    const ruhe = (dt, wer, selbst) => {
+      if (wer) {
+        const q = A.teile[wer];
+        Z.set(q.p.x, q.p.y, q.p.z + q.h * 0.72);
+      }
+      const kann = wer && !fr && !F.plan && !F.teil;
+      if (kann && wer === vorher) zeit = Math.min(2, zeit + dt);
+      else zeit = zeit < 0 ? Math.min(0, zeit + dt) : Math.max(0, zeit - dt * 5);
+      vorher = wer;
+      if (kann && zeit >= 2) {
+        stell(wer, selbst);
+        zeit = 0;
+        A.fluss.puls(4);
+      }
+      if (!fr) return;
+      frT += dt;
+      if (!eigen && A.zeit - lenk > 3.5 && A.selbst(4) && frT > 2.2) ja(); /* selbst ausgelöst: nur ein Ja des Besuchers zählt */
+      else if (frT > 10) nein();
+    };
+    const kranz = (r, bis) => Array.from({ length: 48 }, (_, j) => {
+      const w = bis * j / 47;
+      return new V().copy(G).addScaledVector(ex, Math.sin(w) * r).addScaledVector(ez, Math.cos(w) * r);
+    });
     return {
       gruppe: P.g,
       fuehrt: true,
       teile: B.satz,
+      schaut: () => (schirm ? 'schirm' : 'tisch'), // diese und die nächste Zeile für tools/test_project_docs.py
+      gefragt: () => fr,
+      an: () => {
+        B.an();
+        stell(null);
+        zeit = feldT = dran = i = 0;
+        plan = wunsch = nk = feld = null;
+        schirm = false;
+        planT = 0.2;
+      },
+      aus: () => {
+        stell(null);
+        taste = null;
+      },
       halt: (id, an) => {
         taste = an ? { 'x+': 'fwd', 'x-': 'back', 'y+': 'left', 'y-': 'right', 'z+': 'up', 'z-': 'down' }[id] : null;
         lenk = A.zeit;
       },
-      an: () => {
-        B.an();
-        zeit = 0;
-        i = 0;
-        plan = null;
-        planT = 0.4;
-      },
-      aus: () => {
-        taste = null;
+      tu: {
+        ja: (b) => (tipp(), ja(b)),
+        nein: () => (tipp(), nein()),
+        ...Object.fromEntries(TEILE.map((n) => ['o_' + n, () => waehle(n)]))
       },
       bild({ e, aktiv, dt, t }) {
+        text.zeig(aktiv && !A.regie.quer ? TEILE.indexOf(fr) : -1);
+        text.bild();
         P.zeige(stufe(e, 0.1, 0.8));
         bau.uBau.value = stufe(e, 0.1, 0.8);
         kam.visible = P.g.visible;
         if (!P.g.visible) {
           bl.bild(G, 0, t);
           sp.bild(G, 0, dt);
+          for (const n in marken) marken[n].bild(dt, 0);
           ring.visible = bogen.visible = false;
           return;
         }
         s.bild(dt, stufe(e, 0.62, 1));
-        const da = stufe(e, 0.75, 1);
-        let ein = null, dw = 0;
+        const da = stufe(e, 0.75, 1), vorhin = schirm;
+        let wer = null;
         if (aktiv) {
-          const mm = A.maus;
-          let tr = null;
-          if (mm.da && !mm.auf && A.zeit - (mm.t ?? -9) < 4) tr = s.treffer(mm.ex, mm.ey);
-          if (tr) lenk = A.zeit;
-          if (taste) [z[0], z[1]] = mitte(taste);
-          else if (tr) [z[0], z[1]] = tr;
-          else if (A.zeit - lenk > (B.half ? B.geduld() : 2)) {
-            B.half = false;
-            S.vor = true;
-            planT -= dt;
-            const n = naechstesFeld();
-            if (plan && n !== plan) {
-              /* Ziel erreicht: Der Blick wandert zurück ins Bild, der Arm hält */
-              plan = null;
-              planT = S.fehlt().length ? 0.55 : 2.8;
-              z[0] = 700 + (++i * 53) % 190;
-              z[1] = 420 + (i * 37) % 130;
-            } else if (planT < 0 && !plan) {
-              if (n) {
-                const q = mitte(plan = n);
-                z[0] = q[0] + 12;
-                z[1] = q[1] - 6;
-              } else {
-                if (!S.fehlt().length) S.zurueck(B.start);
-                planT = 1;
-              }
-            }
-          } else if (lenk > 0) {
-            plan = null;
-            z[0] = 790;
-            z[1] = 500;
-          } /* Blick verlässt das Feld: sofort Halt */
-          const d = Math.hypot(z[0] - g[0], z[1] - g[1]), f = 1 - Math.exp(-dt * (d > 60 ? 22 : 12));
-          g[0] += (z[0] - g[0]) * f;
-          g[1] += (z[1] - g[1]) * f;
-          const n = unter(g[0], g[1]);
-          if (n !== feld) {
-            feld = n;
-            zeit = 0;
-          } else if (n) zeit += dt;
-          const bed = n === 'stop' ? 0.6 : 1.4, an = n && zeit >= bed;
-          if (an && war !== n) {
-            war = n;
-            if (n === 'home') B.heim();
-            if (n === 'grip') B.greifer();
-            if (n === 'stop') {
-              F.abbruch();
-              still = 1;
-            }
-          }
-          if (!an) war = null;
-          for (const q in RF) s.druck(q, q === n ? 1 : 0, an ? 1 : 0);
-          if (an) {
-            const r = RF[n];
-            if (r[2] || r[3] || r[4]) {
-              ein = v.set(r[2], r[3], r[4]).normalize().multiplyScalar(0.075);
-              const w = F.ziel;
-              if (Math.hypot(w.x + ein.x * 0.1, w.y + ein.y * 0.1) > 0.40 || (r[2] < 0 && w.x < 0.17))
-                ein = null;
-            }
-            dw = (r[5] || 0) * 0.5;
-          }
+          const [n, selbst] = schaue(dt);
+          wer = n;
+          ruhe(dt, wer, selbst);
+          const [ein, dw] = felder(dt);
           B.schritt(dt, ein, dw, !(A.zeit - lenk < 2));
-          still = Math.max(0, still - dt);
         }
+        if (schirm !== vorhin) sp.leer(); // die Spur liegt entweder auf dem Tisch oder auf dem Bildschirm
         O.updateWorldMatrix(true, true);
-        s.punkt(g[0], g[1], G);
+        s.punkt(g[0], g[1], h);
+        ziel.copy(schirm ? h : Z);
+        const weit = G.distanceTo(ziel);
+        G.lerp(ziel, RUHIG || (schirm && weit < 0.03) ? 1 : 1 - Math.exp(-dt * (weit > 0.05 ? 20 : 12)));
+        /* Der Kopf folgt dem Blick: auf den Tisch, zum Bildschirm steht er gerade davor */
+        O.getWorldPosition(auge);
+        const quer = Math.atan2(G.y - auge.y, G.x - auge.x) + Math.PI / 2, tief = Math.atan2(auge.z - G.z, Math.hypot(G.x - auge.x, G.y - auge.y));
+        O.rotation.z = nach(O.rotation.z, schirm ? ZUM_SCHIRM : quer + 2 * Math.PI * Math.round((ZUM_SCHIRM - quer) / (2 * Math.PI)), 5, dt || 1);
+        O.rotation.x = nach(O.rotation.x, schirm ? 0 : tief * 0.8, 5, dt || 1);
+        O.updateWorldMatrix(true, true);
+        sk = nach(sk, schirm ? 1 : 0, 8, dt || 1);
+        const zit = RUHIG || schirm ? 0 : 0.0009;
+        bl.bild(new V(G.x + Math.sin(t * 31) * zit, G.y + Math.sin(t * 27 + 1) * zit, G.z), da, t);
         ex.set(1, 0, 0).transformDirection(s.m.matrixWorld);
         ez.set(0, 0, 1).transformDirection(s.m.matrixWorld);
-        h.copy(G);
-        const dl = h.clone();
-        O.worldToLocal(dl);
-        bl.bild(G.clone(), da, t);
-        sp.bild(G, da * 0.7, dt, [ex, ez]);
-        const b0 = feld === 'stop' ? 0.6 : 1.4, q = klemm(zeit / b0), K = (r, a, b) => {
-          const Q = [];
-          for (let j = 0; j < 48; j++) {
-            const w = a + (b - a) * j / 47;
-            Q.push(new V().copy(G).addScaledVector(ex, Math.sin(w) * r).addScaledVector(ez, Math.cos(w) * r));
-          }
-          return Q;
-        };
-        ring.visible = da > 0.02;
-        ring.setze(K(0.0082, 0, 6.2832));
-        ring.U.uK.value = da * 0.9;
-        bogen.visible = da > 0.02 && feld && q > 0.01;
+        if (schirm) sp.bild(G, da * 0.7, dt, [ex, ez]);
+        else sp.bild(h.set(G.x, G.y, Math.max(0.003, G.z)), da * 0.8, dt);
+        for (const n in marken) marken[n].bild(dt, aktiv && (wer === n || fr === n) && A.teile[n] !== F.teil ? da : 0, fr === n ? 1 : wer === n ? zeit / 2 : 0);
+        const q = klemm(feldT / (feld === 'stop' ? 0.6 : 1.4));
+        ring.visible = da * sk > 0.02;
+        if (ring.visible) {
+          ring.setze(kranz(0.0082, 6.2832));
+          ring.U.uK.value = da * sk * 0.9;
+        }
+        bogen.visible = ring.visible && !!feld && q > 0.01;
         if (bogen.visible) {
-          bogen.setze(K(0.0118, 0, 6.2832 * q));
-          bogen.U.uK.value = da;
+          bogen.setze(kranz(0.0118, 6.2832 * q));
+          bogen.U.uK.value = da * sk;
           bogen.U.uF.value = farbe(q >= 1 ? 'vis' : 'safe');
         }
-        void sicht;
-        void misch;
-        void kreis;
-        void uni;
-        void schein;
       }
     };
   },

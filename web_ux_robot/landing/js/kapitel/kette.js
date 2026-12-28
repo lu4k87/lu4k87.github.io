@@ -154,7 +154,7 @@ const einpassen = (A, k) => {
 export const kette = {
   ohneKlein: true,
   haeltStopp: true,
-  ring: 10.5,
+  ring: 9.5,
   kamera: [
     { c: [0.52, -2.10, 0.86], t: [0, 0.10, 0.24], f: 35.5, b: 0.001, v: [0, -0.065] },
     { c: [0.66, -2.06, 0.82], t: [0, 0.10, 0.24], f: 35, b: 0.001, v: [0, -0.065] }

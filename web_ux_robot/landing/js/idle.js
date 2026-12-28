@@ -21,7 +21,7 @@ export const ORTE = {
   gesamt: null, // eigene Kameras je Fenster (kapitel/gesamt.js)
   uebersicht: { blick: [0, 0, 0.10], arm: [0, 0, 0.22], bogen: [-30, 30] },
   mr: { blick: [0.27, -0.05, 0.14], arm: [0.05, 0, 0.24], bogen: [-20, 20] },
-  gazeui: { ...GERAET, bogen: [-24, 15] },
+  blick: { ...GERAET, bogen: [-24, 15] },
   zwilling: { blick: [0.27, -0.14, 0.10], arm: [0.05, 0, 0.24], bogen: [-5, 24] },
   sehen: { blick: [0.32, -0.02, 0.06], arm: [0.22, -0.04, 0.24], bogen: [-24, 24] },
   ausweichen: { blick: [0.30, 0, 0.08], arm: [0.05, 0, 0.24], bogen: [-14, 14] },

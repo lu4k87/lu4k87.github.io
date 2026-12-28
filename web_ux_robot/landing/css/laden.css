@@ -186,13 +186,13 @@
 .laden-gruppe:is([data-teil="2"], [data-teil="4"]) ol {
   grid-template-columns: repeat(2, auto);
 }
-/* Teil 2 (User 2026-12-28): erst die linke Spalte von oben nach unten, dann die rechte; sie beginnt mit der Blicksteuerung */
+/* Teil 2 (User 2026-12-28): erst die linke Spalte von oben nach unten, dann die rechte; sie beginnt mit Virtual Reality */
 .laden-gruppe[data-teil="2"] ol {
   grid-auto-flow: dense;
   li {
     grid-column: 1;
   }
-  li[data-k="blick"], li[data-k="blick"] ~ li {
+  li[data-k="vr"], li[data-k="vr"] ~ li {
     grid-column: 2;
   }
 }

@@ -1,4 +1,4 @@
-// „Was?“ (User 2026-12-28, Was:B): Jede der vier Zahlen ist eine Taste und zeigt im Raum, was sie zählt: elf Geräte, drei KI-Modelle, sieben Prüfungen, ein Roboterarm.
+// „Was?“ (User 2026-12-28, Was:B): Jede der vier Zahlen ist eine Taste und zeigt im Raum, was sie zählt: zehn Geräte, drei KI-Modelle, sieben Prüfungen, ein Roboterarm.
 // Ohne Besucher geht es von selbst weiter. Die Namen der Prüfungen und Modelle stehen an der Liste (tools/landing/kapitel.py, was)
 import * as THREE from 'three';
 import { farbe, MASS } from '../buehne.js';
@@ -113,7 +113,7 @@ export const was = {
           o.m.material.uniforms.uK.value = o.k * e;
           o.m.scale.z = 0.05 + 0.95 * klemm(o.k);
         });
-        /* elf Geräte: eine Welle läuft durch alle */
+        /* zehn Geräte: eine Welle läuft durch alle */
         if (da[GERAETE] > 0.01) A.klein.forEach(({ g: G }, i) => {
           if (G) G.position.z += 0.05 * Math.max(0, Math.sin(t * 1.9 - i * 0.57)) ** 6 * da[GERAETE];
         });

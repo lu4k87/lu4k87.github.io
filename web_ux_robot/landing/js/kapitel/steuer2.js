@@ -119,10 +119,10 @@ export const vr = {
     { c: [1.66, -0.34, 0.62], t: [0.58, -0.38, 0.25], f: 32, b: 0.005, fo: 0.95, v: [-0.05, 0] },
     { c: [1.72, -0.26, 0.64], t: [0.44, -0.29, 0.20], f: 34, b: 0.003, fo: 1.0 }
   ],
-  ring: 3,
+  ring: 5,
   schablone: true,
   async bau(A, k) {
-    const P = new Auftritt(A, 3),
+    const P = new Auftritt(A, 5),
       F = A.F,
       B = new Ablauf(A, { start: NAH, quer: true, hoch: 0.17 }),
       O = await ladePosen(A.basis),
@@ -439,11 +439,11 @@ export const mr = {
     { c: [0.48, -1.88, 0.80], t: [0.125, 0, 0.18], f: 25, b: 0, fo: 2.10 },
     { c: [0.66, -1.80, 0.74], t: [0.125, 0, 0.18], f: 24.5, b: 0, fo: 2.10 }
   ],
-  ring: 4,
+  ring: 6,
   schablone: true,
   ruhe: 0.28,
   async bau(A, k) {
-    const P = new Auftritt(A, 4), F = A.F, B = new Ablauf(A, { start: { blau: START.blau } }), G = new THREE.Group(), O = new THREE.Group();
+    const P = new Auftritt(A, 6), F = A.F, B = new Ablauf(A, { start: { blau: START.blau } }), G = new THREE.Group(), O = new THREE.Group();
     A.B.S.add(G);
     A.B.dinge.add(O);
     const m = await P.lade('ml2', { in: O });
@@ -600,11 +600,11 @@ export const geste = {
     { c: [1.60, -0.56, 0.52], t: [0.48, -0.35, 0.19], f: 33, b: 0.003, fo: 1.00, v: [-0.07, 0] },
     { c: [1.62, -0.62, 0.54], t: [0.46, -0.33, 0.19], f: 32.5, b: 0.003, fo: 1.00, v: [-0.07, 0] }
   ],
-  ring: 8,
+  ring: 2,
   schablone: true,
   ohneDreh: true,
   async bau(A, k) {
-    const P = new Auftritt(A, 8),
+    const P = new Auftritt(A, 2),
       F = A.F,
       B = new Ablauf(A, { start: NAH, quer: true }),
       O = await ladePosen(A.basis),

@@ -59,10 +59,10 @@ export const touch = {
     { c: [1.54, -0.52, 0.52], t: [0.52, -0.36, 0.20], f: 39, b: 0.003, fo: 1.11 },
     { c: [1.58, -0.44, 0.54], t: [0.50, -0.35, 0.20], f: 37.5, b: 0.003, fo: 1.11 }
   ],
-  ring: 9,
+  ring: 8,
   schablone: true,
   async bau(A, k) {
-    const P = new Auftritt(A, 9),
+    const P = new Auftritt(A, 8),
       F = A.F,
       B = new Ablauf(A, { tempo: 0.17 }),
       O = new THREE.Group(),
@@ -228,11 +228,11 @@ export const remote = {
     { c: [1.74, -0.42, 0.56], t: [0.66, -0.27, 0.215], f: 37, b: 0.002, fo: 1.10 },
     { c: [1.78, -0.32, 0.56], t: [0.64, -0.26, 0.215], f: 35.5, b: 0.002, fo: 1.15 }
   ],
-  ring: 10,
+  ring: 9,
   schablone: true,
   ruhe: 0.8,
   async bau(A, k) {
-    const P = new Auftritt(A, 10),
+    const P = new Auftritt(A, 9),
       F = A.F,
       B = new Ablauf(A, { tempo: 0.17 }),
       L = await laptop(
@@ -360,7 +360,7 @@ export const remote = {
       },
       tu,
       recht: { laptop: sL, platz: sW, linie, schein }, // für tools/test_project_docs.py
-      dran: () => (riss ? [] : [wer ? 10 : 0]),
+      dran: () => (riss ? [] : [wer ? 9 : 0]),
       softwareOrt: (v) => v.set(0.50, -0.17, 0.004), // frei zwischen beiden Plätzen
       mit: () => eigen,
       bild({ e, aktiv, dt, t }) {

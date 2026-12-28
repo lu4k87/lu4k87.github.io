@@ -1,4 +1,4 @@
-// Bühne: Innenscheibe (Arbeitsfläche) · Prüfring aus sieben Segmenten · drehbarer Außenring mit elf Plätzen · Spiegelboden · Licht hell/dunkel
+// Bühne: Innenscheibe (Arbeitsfläche) · Prüfring aus sieben Segmenten · drehbarer Außenring mit zehn Plätzen · Spiegelboden · Licht hell/dunkel
 import * as THREE from 'three';
 import { Nach } from './nach.js';
 import { lichtkarte } from './studio.js';
@@ -10,7 +10,7 @@ export const MASS = {
   auB: 1.1,
   platz: 0.915,
   boden: -0.05,
-  plaetze: 11
+  plaetze: 10
 };
 const C = (h) => new THREE.Color(h), V3 = THREE.Vector3;
 /* Schattenrand: three.js streut 5 Proben je Bildpunkt zufällig; das Korn klebt am Bildschirm und krabbelt bei jeder Kamerafahrt über die Flächen.

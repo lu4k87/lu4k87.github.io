@@ -8,7 +8,7 @@ import { V } from './helfer.js';
 /** Rand des Sockels und Ort des Schilds „UX Robot Software“ (m) */
 const INNEN = 0.135, KERN = 0.155;
 /** Bei einem Gerät steht das Schild auf seiner Lichtbahn. Halbmesser (m), Seite, Winkel neben der Bahn: Kapitel, in denen dort Gerät, Teile oder Greifer im Weg wären */
-const SCHILD = { touch: [0.50, 'r'], gazeui: [0.62, 'u'], vr: [0.20, 'l'], mr: [0.64, 'u'], geste: [0.45, 'u', 0.35] };
+const SCHILD = { touch: [0.50, 'r'], blick: [0.62, 'u'], vr: [0.20, 'l'], mr: [0.64, 'u'], geste: [0.45, 'u', 0.35] };
 /** Lichtschweif: Bahnlängen je Sekunde · Bahnlängen bis zum nächsten (danach ist der Schweif ausgelaufen) */
 const TEMPO = 0.45, PAUSE = 2;
 

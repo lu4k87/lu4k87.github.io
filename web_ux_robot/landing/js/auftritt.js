@@ -111,7 +111,7 @@ export class Auftritt {
     }
   }
 }
-/** Kleine Geräte auf den elf Plätzen (ab der Übersicht sichtbar). Sie stehen mit ihrem tiefsten Punkt auf dem Teller, nur Brillen schweben: frei = Abstand */
+/** Kleine Geräte auf den zehn Plätzen (ab der Übersicht sichtbar). Sie stehen mit ihrem tiefsten Punkt auf dem Teller, nur Brillen schweben: frei = Abstand */
 const MONITOR = { mass: [0.597, 0.336], ort: [0, -0.0034, 0.3315] };
 export const KLEIN = [
   {
@@ -123,7 +123,9 @@ export const KLEIN = [
     dazu: [{ baue: baueTastatur, ort: [...TISCH.tastatur, 0] }, { baue: baueMaus, ort: [...TISCH.maus, 0] }]
   },
   { n: 'pad', mass: 0.95, dreh: [62, 0, 90] },
+  { n: 'leap', mass: 1.5, dreh: [0, 0, 90] },
   { n: 'mikro', mass: 0.62, dreh: [0, 0, 90] },
+  { n: 'tobii', mass: 0.86, frei: 0.047, dreh: [0, 0, 90] },
   {
     n: 'quest',
     mass: 0.78,
@@ -133,10 +135,7 @@ export const KLEIN = [
     )
   },
   { n: 'ml2', mass: 0.74, frei: 0.042, mittig: true, dreh: [0, 0, 90] },
-  { n: 'tobii', mass: 0.86, frei: 0.047, dreh: [0, 0, 90] },
-  { n: 'monitor', mass: 0.27, dreh: [0, 0, 90], schirm: { ...MONITOR, bild: 'gaze' } },
   { n: 'laptop', mass: 0.43, dreh: [0, 0, 90], schirm: { ...LAPTOP, an: 'glas', bild: 'vla' } },
-  { n: 'leap', mass: 1.5, dreh: [0, 0, 90] },
   {
     n: 'panel',
     mass: 0.62,

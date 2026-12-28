@@ -544,10 +544,10 @@
   }
 }
 
-/* Übersicht: elf Namen am Ring, links 1–6, rechts 7–11 (30 Zeilen = 6 × 5), in der Mitte die gezeigte Komponente */
+/* Übersicht: zehn Namen am Ring, links 1–5, rechts 6–10 (gleich viele je Seite = 5 Zeilen, platz() in tools/landing/kapitel.py), in der Mitte die gezeigte Komponente */
 .rad-w {
   --ring: min(45cqw, 19rem);
-  grid-template-rows: repeat(30, 1fr);
+  grid-template-rows: repeat(5, 1fr);
   row-gap: 0;
 }
 .wahl a {

@@ -539,7 +539,7 @@ export const uebersicht = {
   ring: (u) => -0.6 + u * 0.35,
   kleinAb: true,
   dreh: 'rund',
-  /** links: die elf Steuerungskomponenten; „Was?“ und das Titelblatt davor (titel.js) zeigen dieselben */
+  /** links: die zehn Steuerungskomponenten; „Was?“ und das Titelblatt davor (titel.js) zeigen dieselben */
   async bau(A, k, links = [...document.querySelectorAll('#uebersicht .wahl a')]) {
     await A.ladeKleinLauf;
     const F = A.F,
@@ -612,7 +612,7 @@ export const uebersicht = {
     };
     return {
       fuehrt: true,
-      teile: { blau: [0.333, -0.256, 0.8], rot: [0.312, 0.165, 1.5], gruen: [0.149, 0.263, 0] }, // zwischen den Lichtbahnen, auch wenn sich der Ring dreht
+      teile: { blau: [0.333, -0.256, 0.8], rot: [0.292, 0.199, 1.61], gruen: [0.102, 0.284, 0] }, // zwischen den Lichtbahnen, auch wenn sich der Ring dreht
       ueber(e) {
         const i = unter(e);
         zeige(i, true);

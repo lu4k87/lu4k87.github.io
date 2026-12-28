@@ -1,7 +1,7 @@
 // Digital Twin auf den Bildschirmen: derselbe Arm, dieselben Teile, live aus einer zweiten Kamera im virtuellen Labor (Ebene 1)
 import * as THREE from 'three';
 import { rad } from './hilfe.js';
-/** ZED Mini im Kapitel Gaze-UI: vorn auf dem Tisch, so flach, dass zu sehen ist, wann der Sauger aufsitzt (User 2026-12-28, Vorschau Blick:A „etwas flacher“). Dieselbe Lage gilt für das Bild und das Stativ */
+/** ZED Mini im Kapitel Blicksteuerung: vorn auf dem Tisch, so flach, dass zu sehen ist, wann der Sauger aufsitzt (User 2026-12-28, Vorschau Blick:A „etwas flacher“). Dieselbe Lage gilt für das Bild und das Stativ */
 export const ZED = { ort: [0.6, 0.03, 0.17], neig: 15 };
 const KAM = {
   ui: { c: [1.02, -0.66, 0.60], t: [0.09, 0.02, 0.2], f: 36 },

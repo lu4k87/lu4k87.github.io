@@ -282,6 +282,9 @@ br:is(.u, .v) { /* Umbruch am Ring: u immer, v nur in schmaler Spalte */
   html.live .b-geraet.b-geraet.b-geraet.b-geraet > .radpult { /* Abstand zum Ring als Lücke des Rasters: So merkt luft.js, wenn eine Taste hineinragt */
     column-gap: 1.3rem;
   }
+  html.live #blick .radpult > .r { /* luft.js lässt den Ring wachsen, bis „Rotes Rechteck“ gerade noch passt: Reserve für seine Rundung */
+    margin-right: 4px;
+  }
   .radpult > .l > * {
     margin-left: auto;
   }
