@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Ablauf } from '../ablauf.js';
 import { farbe } from '../buehne.js';
 import { Faden, kreis } from '../faden.js';
-import { nach, T, winkelnah } from '../hilfe.js';
+import { klemm, nach, T, winkelnah } from '../hilfe.js';
 import { FORM, passend } from '../schablone.js';
 import { LABOR, V } from './helfer.js';
 import { welten } from './szenen.js';
@@ -13,7 +13,8 @@ import { welten } from './szenen.js';
 const NAH = 0.075, FANG = 0.06, TISCH = 0.56, GILT = 6;
 /** Höhe der Spitze: leer · mit Teil in der Hand · über einem Teil (m) */
 const LEER = 0.14, VOLL = 0.16, UEBER = 0.05;
-const TEMPO = 0.32;
+/** Tempo der Spitze am Zeiger und nach einem Klick (m/s) · Sockel und Greifer drehen höchstens so schnell (rad/s) · Nachlauf (s) */
+const TEMPO = 0.25, DREH = 1, HAND = 1.6, NACHLAUF = 0.25;
 
 export const deckblatt = {
   raum: LABOR,
@@ -29,7 +30,7 @@ export const deckblatt = {
     g.add(ring, lot);
     A.B.S.add(g);
     let zeiger = null, seit = -9, nah = null, kr = 0, faehrt = false, da = false, danach = null;
-    const p = new V(), ziel = new V(), s = new V(), m = new V(), a = new V(), b = new V();
+    const p = new V(), ziel = new V(), s = new V(), m = new V(), a = new V(), b = new V(), tempo = new V(), weg = new V();
     const merk = (e) => {
       zeiger = { clientX: e.clientX, clientY: e.clientY };
       seit = A.zeit;
@@ -47,6 +48,15 @@ export const deckblatt = {
         }
       }
       return t;
+    };
+    /** Schritt von s zum Ziel wie ein echter Arm: um den Sockel herum statt quer darüber, mit begrenztem Tempo, weich an und weich aus */
+    const naeher = (dt) => {
+      const r = Math.hypot(s.x, s.y), w = Math.atan2(s.y, s.x);
+      weg.set(Math.atan2(ziel.y, ziel.x) - w, Math.hypot(ziel.x, ziel.y) - r, ziel.z - s.z).divideScalar(NACHLAUF);
+      weg.multiplyScalar(Math.min(1, TEMPO / Math.max(1e-6, Math.hypot(weg.x * r, weg.y, weg.z)), DREH / Math.max(1e-6, Math.abs(weg.x))));
+      tempo.lerp(weg, 1 - Math.exp(-dt * 4 / NACHLAUF));
+      const n = r + tempo.y * dt, v = w + tempo.x * dt;
+      s.set(Math.cos(v) * n, Math.sin(v) * n, s.z + tempo.z * dt);
     };
     /** Der eigene Ausschnitt des Teils in der Hand, wenn der Zeiger nah dran ist */
     const ausschnittBei = (q) => {
@@ -122,9 +132,14 @@ export const deckblatt = {
           m.set((nah?.p ?? f ?? q).x, (nah?.p ?? f ?? q).y, 0);
           F.klemme(ziel.copy(m).setZ(F.teil ? VOLL : nah ? nah.p.z + nah.h + UEBER : LEER));
           m.set(ziel.x, ziel.y, 0);
-          s.copy(F.ziel).lerp(ziel, 1 - Math.exp(-dt / 0.2));
-          F.folge(s, f ? passend(f.w - F.teil.dw, F.zw, f.sym) : nah ? winkelnah(nah.w, F.zw) : F.zw);
-        } else if (!faehrt) L.schritt(dt, null);
+          s.copy(F.ziel);
+          naeher(dt);
+          const w = f ? passend(f.w - F.teil.dw, F.zw, f.sym) : nah ? winkelnah(nah.w, F.zw) : F.zw;
+          F.folge(s, F.zw + klemm((w - F.zw) * (1 - Math.exp(-dt / 0.1)), -HAND * dt, HAND * dt));
+        } else {
+          if (dt) tempo.set(0, 0, 0);
+          if (!faehrt) L.schritt(dt, null);
+        }
         if (!g.visible) return;
         ring.setze(kreis(nah ? nah.r + 0.018 : f ? f.r + 0.018 : 0.034, 0.003, 72, 0, Math.PI * 2, m)).U.uK.value = kr;
         lot.setze([a.copy(m).setZ(0.004), b.copy(A.arm.spitze)]).U.uK.value = kr * (nah || faehrt ? 0 : 0.6);
