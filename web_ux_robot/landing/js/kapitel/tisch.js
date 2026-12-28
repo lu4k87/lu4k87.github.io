@@ -47,13 +47,15 @@ export class Tisch {
   async gib(t, da) {
     const { A, P } = this, F = A.F, u = ablage(t), uo = ueber(UEB), auf = oben(t), o = auf.clone().setZ(0.24);
     if (!await F.fahre([{ p: o, w: t.w, tempo: 0.42 }, { p: auf, tempo: 0.2, tu: () => F.greife(t), warte: 0.12 }, { p: o, tempo: 0.34 }]) || !da()) return false;
-    P.schau(UEB);
-    P.beugeSoll = VOR;
-    P.empfange(Object.keys(A.teile).find((n) => A.teile[n] === t), this.hand);
-    if (!await F.fahre([{ p: uo, w: 0, tempo: 0.32 }]) || !da()) return false;
-    await warteBis(A, () => P.handDa(), 2.5, da);
+    /* erst wenn der Greifer da ist, reicht sie die Hand; sie liegt bereit, während er absenkt (User 2026-12-28: nicht so lange mit offener Hand warten) */
+    const reiche = () => {
+      P.schau(UEB);
+      P.beugeSoll = VOR;
+      P.empfange(Object.keys(A.teile).find((n) => A.teile[n] === t), this.hand);
+    };
+    if (!await F.fahre([{ p: uo, w: 0, tempo: 0.32, tu: reiche }, { p: u, tempo: 0.07, warte: 0.5 }]) || !da()) return false;
+    await warteBis(A, () => P.handDa(), Infinity, da); // ohne Hand darunter lässt er nie los
     if (!da() || !await F.fahre([
-      { p: u, tempo: 0.07, warte: 0.5 },
       { p: u, tempo: 0.05, tu: () => { F.loese(); P.nimm(t); }, warte: 0.4 },
       { p: uo, tempo: 0.14 }
     ]) || !da()) return false;
@@ -67,12 +69,16 @@ export class Tisch {
   async zurueck(t, [x, y, w], da) {
     const { A, P } = this, F = A.F, uo = ueber(UEB), ab = new V(x, y, t.h + 0.002), hoch = ab.clone().setZ(0.24),
       zu = () => new V(t.m.position.x, t.m.position.y, t.m.position.z + t.h + 0.001);
-    this.nah = 0;
-    P.auf = true;
-    P.beugeSoll = VOR;
     P.schau(() => A.arm.spitze);
-    await warteBis(A, () => false, 1, da);
-    if (!da() || !await F.fahre([{ p: ueber(zu()), w: 0, tempo: 0.27 }]) || !da()) return;
+    /* wie in gib(): Sie öffnet die Hand erst, wenn der Greifer da ist */
+    const reiche = () => {
+      this.nah = 0;
+      P.auf = true;
+      P.beugeSoll = VOR;
+    };
+    if (!await F.fahre([{ p: uo, w: 0, tempo: 0.27, tu: reiche }, { p: ablage(t).setZ(AUF + t.h + 0.004), tempo: 0.08 }]) || !da()) return;
+    await warteBis(A, () => this.nk < 0.02 && P.handDa(), Infinity, da);
+    if (!da()) return;
     if (!await F.fahre([{ p: zu(), tempo: 0.08, tu: () => { P.gib(); F.greife(t); }, warte: 0.25 }, { p: uo, tempo: 0.2 }]) || !da()) return;
     P.ruhe();
     await F.fahre([{ p: hoch, w, tempo: 0.34 }, { p: ab, tempo: 0.16, tu: () => { t.p.set(x, y, 0); F.loese(); t.p.z = 0; }, warte: 0.15 }, { p: hoch, tempo: 0.3 }]);
