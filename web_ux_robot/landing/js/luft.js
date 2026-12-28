@@ -70,7 +70,7 @@ export function entzerren(R) {
         for (const n of ['--ring', '--ring-t']) I.style.removeProperty(n);
       }
     }
-    for (const e of b.querySelectorAll('.tafeln, .ff, .psys, .tempo, .rad-z > .mehr')) {
+    for (const e of b.querySelectorAll('.tafeln, .ff, .psys, .zonenliste')) {
       const f = frei(k), g = abstand(e);
       if (f > 2 * rem) setz(e, 'row-gap', Math.min(g + f * 0.06, g + 1.4 * rem).toFixed(0) + 'px');
     }

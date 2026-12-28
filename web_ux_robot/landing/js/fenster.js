@@ -53,9 +53,9 @@ class Fenster {
       if (f) f.stell(false);
     });
   }
-  /** kap · titel [de,en] · name [de,en] für Vorleser · form Breite/Höhe · inhalt Seitenverhältnis der Szene daneben · links Anteil der Fläche, um den die Szene neben dem Fenster nach links rückt · kamera(K,dt,t) · vor/nachher um das Fensterbild · ui Element über dem Bild · da() Sichtbarkeit 0…1 · passt(Fläche, quer) falsch: kein Fenster, die Szene behält ihren Platz */
+  /** kap · titel [de,en] · name [de,en] für Vorleser · form Breite/Höhe · inhalt Seitenverhältnis der Szene daneben · links Anteil der Fläche, um den die Szene neben dem Fenster nach links rückt · kamera(K,dt,t) · vor/nachher um das Fensterbild · ui Element über dem Bild · da() Sichtbarkeit 0…1 · takt = Sekunden je Bild (0 = jedes) · nebel px, die eine Szene unter dem Fenster vom hellen Verlauf über dem Satz frei bleibt · passt(Fläche, quer) falsch: kein Fenster, die Szene behält ihren Platz */
   neu(o) {
-    const F = this, f = { gross: false, g: 0, k: 0, r: {}, form: 1.55, inhalt: 1.4, links: 0, davor: [], ...o };
+    const F = this, f = { gross: false, g: 0, k: 0, r: {}, form: 1.55, inhalt: 1.4, links: 0, nebel: 0, takt: 0, davor: [], ...o };
     const el = f.el = document.createElement('figure');
     el.className = 'fenster';
     el.hidden = true;
@@ -153,7 +153,7 @@ class Fenster {
       rRest = { x: F.x, y: F.y, w: re.x - F.x - L * 0.5, h: F.h };
     const hb = F.h * (R.quer ? 0.43 : klein ? 0.46 : 0.42), b2 = Math.min((hb - kopf) * f.form, F.w - L * 2),
       ob = { x: rechts - b2, y: oben, w: b2, h: hoch(b2) }, yy = oben + ob.h + L * 0.5,
-      oRest = { x: F.x, y: yy, w: F.w, h: (R.quer ? unten + 4 : F.y + F.h) - yy };
+      oRest = { x: F.x, y: yy, w: F.w, h: (R.quer ? unten + 4 - f.nebel : F.y + F.h) - yy };
     const neben = gut(rRest.w, rRest.h) >= gut(oRest.w, oRest.h) * 0.98, rest = neben ? rRest : oRest;
     f.klein = neben ? re : ob;
     f.lage = neben ? 'neben' : 'oben';
@@ -238,7 +238,7 @@ class Fenster {
     /* langsame Rechner: jedes zweite Bild, dann aber Blick, Anzeigen und Szene gemeinsam: Anzeigen auf neuem Blick über altem Bild zitterten */
     f.n = (f.n || 0) + 1;
     f.offen = (f.offen || 0) + dt;
-    if ((B.guete < 3 || this.A.feinheit < 1) && f.n % 2 && f.fertig) return;
+    if (f.fertig && (((B.guete < 3 || this.A.feinheit < 1) && f.n % 2) || f.offen < f.takt - 0.004)) return;
     dt = f.offen;
     f.offen = 0;
     f.K.aspect = f.px.w / f.px.h;

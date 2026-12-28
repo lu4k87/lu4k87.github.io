@@ -323,7 +323,7 @@ html.nah .kap :is(.wegband, .textgrund) {
 .taste.halten > .frei, .taste.halten.frei > .offen {
   display: none;
 }
-.taste.halten.frei, .taste.halten.frei > i {
+.taste.halten.frei:not(.nur):not(.nur), .taste.halten.frei > i { /* stärker als die gesperrte Taste (seite.css), sonst stünde „Freigegeben“ dunkel auf Grün */
   background: var(--akzent);
   color: var(--auf-akzent);
   opacity: 1;
@@ -361,4 +361,15 @@ html.live:not([data-technik]) .kap .b-geraet :is(.fach, .ff, .i-z, .fz) {
   display: block;
   font-style: normal;
   font-weight: var(--g-kern);
+}
+
+/* ---------- Schilder und Griffe der Kapitel „Ist das sicher?“ ---------- */
+.schild.weit > span {
+  padding: .4rem .8rem;
+  font-size: 1.125rem;
+}
+/* auf dunklem Boden: helle Fläche statt nur eines Rings */
+.griff.hell {
+  background: var(--flaeche);
+  color: var(--fg);
 }

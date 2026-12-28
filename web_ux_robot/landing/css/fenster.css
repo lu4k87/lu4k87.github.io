@@ -108,6 +108,68 @@
   backdrop-filter: blur(10px);
   border-radius: 1.2% / 1%;
 }
+/* Blick der Kamera (js/kapitel/sicher.js): Rahmen um die erkannten Teile, darunter die Wahl Farbe · Tiefe · Erkannt */
+.erkannt, .erkannt svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.erkannt rect {
+  stroke: #5cf2c4;
+  stroke-width: 3;
+}
+.erkannt > span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: .15rem .55rem;
+  background: #5cf2c4;
+  color: #06231b;
+  font-size: .9375rem;
+  white-space: nowrap;
+}
+.bildart {
+  position: absolute;
+  left: .75rem;
+  bottom: .75rem;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--flaeche) 92%, transparent);
+}
+.fenster .bildart button {
+  min-height: 2.4rem;
+  padding: 0 .95rem;
+  border-radius: 4px;
+  color: var(--fg);
+  font-size: .9375rem;
+}
+.fenster .bildart button[aria-pressed="true"] {
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+/* kleines Fenster: erst fallen die Namen weg, dann die Tasten; vergrößert ist alles da */
+.fenster:has(.erkannt) {
+  container-type: inline-size;
+}
+@container (width < 340px) {
+  .erkannt > span {
+    display: none;
+  }
+  .fenster .bildart button {
+    min-height: 2rem;
+    padding: 0 .6rem;
+    font-size: .875rem;
+  }
+}
+@container (width < 220px) {
+  .bildart {
+    display: none;
+  }
+}
 @media (width < 700px) {
   .fenster figcaption {
     height: 1.875rem;

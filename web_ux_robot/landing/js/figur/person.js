@@ -228,7 +228,7 @@ export class Person {
         this.zv.y += (ny - this.zv.y) * g;
         k.x += this.zv.x * dt;
         k.y += this.zv.y * dt;
-        k.yaw = turnTo(k.yaw, 0, 1 - Math.exp(-dt * 5));
+        k.yaw = turnTo(k.yaw, this.zug.yaw ?? 0, 1 - Math.exp(-dt * 5));
       } else this.zv.set(0, 0, 0);
       this.tritt.tick(dt, k, this.zv, f.footOff);
       feet = this.tritt.feet;

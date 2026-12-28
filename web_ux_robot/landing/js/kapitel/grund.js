@@ -352,8 +352,8 @@ export const anStrecke = (P, k, aus) => {
 export const zwilling = {
   ohneKlein: true,
   kamera: [
-    { c: [1.00, -1.05, 0.74], t: [0.12, 0, 0.19], f: 28, b: 0.004 },
-    { c: [1.17, -0.76, 0.68], t: [0.12, 0, 0.19], f: 27, b: 0.004 }
+    { c: [1.24, -0.52, 0.60], t: [0.10, 0.01, 0.19], f: 30, b: 0.004 }, // von hier steht der Zielring neben der Kiste, nicht dahinter
+    { c: [1.32, -0.22, 0.56], t: [0.10, 0.01, 0.19], f: 29.5, b: 0.004 }
   ],
   ring: -0.6,
   async bau(A, k) {

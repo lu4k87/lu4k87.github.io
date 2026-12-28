@@ -629,36 +629,138 @@
   opacity: 1;
 }
 
-/* Sicherheitskette: sieben Prüfungen um den E-STOP */
-.rad7 {
-  --ring: min(42cqw, 18rem);
-  grid-template-rows: repeat(12, 1fr);
-  column-gap: 1rem;
+/* Aufforderung über der Bedienung: fett, was zu tun ist */
+.ansage {
+  font-size: var(--t-satz);
+  line-height: 1.35;
 }
-.rad7 li {
-  font-size: .9375em;
+.ansage b {
   font-weight: var(--g-kern);
-  line-height: 1.25;
-  text-wrap: balance;
 }
-.rad7 li > :is(b, span) {
-  display: block;
+.ansage > .nur-finger {
+  display: none;
 }
-.rad7 .zahl {
+@media (hover: none) and (pointer: coarse) {
+  .ansage > .nur-maus {
+    display: none;
+  }
+  .ansage > .nur-finger {
+    display: inline;
+  }
+}
+
+/* Sicherheitskette: vier Befehle, das Urteil der sieben Prüfungen, der E-STOP (js/kapitel/kette.js) */
+.befehle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+}
+.taste.befehl {
+  justify-content: flex-start;
+  gap: .75rem;
+  min-height: 3.35rem;
+  padding-inline: .9rem;
+  text-align: left;
+}
+.befehl .z {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
   color: var(--akzent);
 }
-.kette li.rot, .rad7 li.rot .zahl {
+.befehl[aria-pressed="true"] .z {
+  color: inherit;
+}
+.urteil {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
+  min-height: 6.4rem; /* so hoch wie der längste Satz: Die Tasten darunter bleiben stehen */
+  padding: .9rem 1.1rem;
+  border: 1px solid var(--linie-stark);
+  border-radius: var(--radius-karte);
+  background: var(--tafel);
+  transition: border-color .2s var(--aus), background-color .2s var(--aus);
+}
+.urteil p {
+  line-height: 1.35;
+}
+.urteil p > * {
+  display: block;
+}
+.urteil b {
+  margin-bottom: .15rem;
+  font-size: 1.1875rem;
+  font-weight: var(--g-kern);
+}
+.urteil[data-art="nein"] {
+  border-color: var(--rot);
+  background: color-mix(in srgb, var(--rot) 9%, var(--tafel));
+}
+.urteil[data-art="nein"] b {
   color: var(--rot);
 }
-.i-m [data-tu="estop"] {
-  width: calc(var(--ring) * .58);
-  max-width: 100%;
+.urteil[data-art="fertig"] {
+  border-color: var(--akzent);
+}
+.urteil[data-art="fertig"] b {
+  color: var(--akzent);
+}
+.antwort {
+  display: flex;
+  gap: .5rem;
+}
+@container (max-width: 28rem) {
+  .urteil {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 9.6rem;
+    align-content: space-between;
+  }
+  .antwort > .taste {
+    flex: 1;
+  }
+}
+.notaus {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1.4rem;
+  align-items: center;
+}
+.notaus > div {
+  display: grid;
+  gap: .6rem;
+  justify-items: start;
+}
+.notaus [data-tu="estop"] {
+  width: 8.2rem;
   aspect-ratio: 1;
+  padding: 0;
   border: .45rem solid var(--warn-schrift);
   border-radius: 50%;
   box-shadow: inset 0 0 0 2px var(--bg);
-  font-size: clamp(1rem, var(--ring) * .083, 1.35rem);
+  font-size: 1.2rem;
   white-space: nowrap;
+}
+.pruefliste {
+  display: grid;
+  gap: .4rem;
+}
+.pruefliste li {
+  display: flex;
+  gap: .75rem;
+  font-weight: var(--g-kern);
+}
+.pruefliste .zahl {
+  color: var(--akzent);
+}
+/* ohne 3D gibt es die Tafeln in der Szene nicht: Dann steht die Liste im Text */
+html:not(.js) .pruefliste, .ohne3d .pruefliste {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  white-space: normal;
 }
 
 /* Wahrnehmung: sieben Schritte als Leiste */
@@ -699,35 +801,70 @@
   background: var(--akzent);
   color: var(--auf-akzent);
 }
-.tore .rot .tor {
-  border-color: var(--rot);
-  background: var(--rot-flaeche);
-  color: #fff;
-}
 
-/* Simulierte Person: drei Zonen um den Arm */
-.rad-z {
-  --ring: min(43cqw, 17.5rem);
-  grid-template-rows: repeat(3, 1fr);
-  column-gap: 1.1rem;
+/* Simulierte Person: Karte der drei Zonen um den Arm, daneben das Tempo je Zone; die aktuelle Zone ist hervorgehoben (js/kapitel/mensch.js) */
+.abstand {
+  display: grid;
+  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+  gap: 1.6rem;
+  align-items: center;
 }
-.rad-z li > * {
+@container (max-width: 28rem) {
+  .abstand {
+    grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
+    gap: .75rem;
+  }
+  .groesse > b {
+    flex-basis: 100%;
+  }
+  .groesse > .taste {
+    flex: 1;
+  }
+}
+.zonenliste {
+  display: grid;
+  gap: .5rem;
+}
+.zonenliste li {
+  padding: .6rem .9rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-karte);
+  transition: background-color .2s var(--aus), border-color .2s var(--aus);
+}
+.zonenliste :is(b, span) {
   display: block;
 }
-.rad-z li > span {
-  font-size: var(--t-klein);
-  line-height: 1.35;
-  text-wrap: balance;
-}
-.tempo b {
+.zonenliste b {
   font-size: 1.35rem;
+  font-weight: var(--g-kern);
   line-height: 1.2;
 }
-.tempo li:nth-child(2) b {
-  color: var(--warn-schrift);
+.zonenliste li.an {
+  border-color: var(--akzent);
+  background: color-mix(in srgb, var(--akzent) 14%, transparent);
 }
-.tempo li:nth-child(3) b {
-  color: var(--rot);
+.zonenliste li.an[data-zone="1"] {
+  border-color: var(--warn-schrift);
+  background: color-mix(in srgb, var(--warn) 22%, transparent);
+}
+.zonenliste li.an[data-zone="0"] {
+  border-color: var(--rot);
+  background: color-mix(in srgb, var(--rot) 14%, transparent);
+}
+.groesse {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+}
+.groesse > b {
+  margin-right: auto;
+  font-weight: var(--g-kern);
+}
+.zonen {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 .zonen circle {
   stroke-width: 2;
@@ -751,8 +888,10 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.zonen .pers {
-  transform: translate(84px, -58px);
+.zonen .lot {
+  stroke: var(--fg);
+  stroke-width: 2.5;
+  stroke-dasharray: 7 7;
 }
 .zonen .pers circle {
   fill: var(--akzent);
@@ -761,19 +900,17 @@
   stroke: var(--auf-akzent);
   stroke-width: 2;
 }
-.text.da .zonen .pers {
-  animation: nahe 9s var(--aus) infinite;
+.zonen[data-zone="1"] .pers circle {
+  fill: var(--warn);
 }
-@keyframes nahe {
-  0%, 12%, 100% {
-    transform: translate(148px, -100px);
-  }
-  40%, 52% {
-    transform: translate(84px, -58px);
-  }
-  70%, 82% {
-    transform: translate(42px, -28px);
-  }
+.zonen[data-zone="1"] .pers use {
+  stroke: var(--auf-warn);
+}
+.zonen[data-zone="0"] .pers circle {
+  fill: var(--rot-flaeche);
+}
+.zonen[data-zone="0"] .pers use {
+  stroke: #fff;
 }
 html.ruht .bau * {
   animation-play-state: paused;
@@ -1253,6 +1390,24 @@ html.ruht .bau * {
 }
 /* sehr niedrig (kleines Notebook-Fenster): Kennzahl neben ihrem Zeichen, Fakten in einer Zeile mit ihrem Namen */
 @media (min-width: 900px) and (max-height: 800px) {
+  .taste.befehl {
+    min-height: 2.5rem;
+  }
+  .urteil {
+    min-height: 4.7rem;
+    padding: .4rem .9rem;
+  }
+  .urteil p {
+    line-height: 1.25;
+  }
+  .notaus [data-tu="estop"] {
+    width: 5.6rem;
+    border-width: .3rem;
+    font-size: 1rem;
+  }
+  .notaus > div {
+    gap: .3rem;
+  }
   .kk {
     gap: .2rem;
   }
