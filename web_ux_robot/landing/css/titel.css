@@ -41,9 +41,28 @@
   flex-wrap: wrap;
   gap: .75rem;
   margin-top: 1.6rem !important;
-  .taste {
-    min-height: 3rem;
-    padding-inline: 1.5rem;
+}
+/* „Beginnen“: feiner Ring mit Pfeil vor dem Wort, füllt sich beim Zeigen (User 2026-12-28, Start:A) */
+.taste.beginn {
+  gap: 1rem;
+  min-height: 3.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  .ico {
+    box-sizing: border-box;
+    flex: none;
+    width: 3.25rem;
+    height: 3.25rem;
+    padding: 1rem;
+    border: 1px solid var(--linie-stark);
+    border-radius: 50%;
+    transition: background-color .2s var(--aus), border-color .2s var(--aus), color .2s var(--aus);
+  }
+  &:is(:hover, :focus-visible) .ico {
+    border-color: var(--akzent);
+    background: var(--akzent);
+    color: var(--auf-akzent);
   }
 }
 
@@ -170,6 +189,13 @@
     --bis: 26%;
     --dicht: 86%;
     --aus-bei: 52%;
+    h1 {
+      margin-left: -.055em; /* das U beginnt optisch an der Textkante */
+      font-size: min(6.2vw, 17svh, 10.5rem);
+    }
+    .los {
+      margin-top: min(2.6rem, 3.8svh) !important;
+    }
   }
   .live .kap[data-form="titel"] {
     .claim {
@@ -189,12 +215,11 @@
       margin-top: min(2.2rem, 3.2svh) !important;
     }
     .aufgabe {
-      width: min(31vw, 40rem);
-      margin-top: min(2.2rem, 3.2svh) !important;
+      width: min(28.5vw, 50rem); /* endet vor dem Tisch */
+      margin-top: min(4rem, 5.4svh) !important;
       font-size: clamp(1rem, .85vw, 1.4rem);
     }
     .los .taste {
-      min-height: clamp(2.75rem, 5.6svh, 3.6rem);
       font-size: clamp(1rem, .85vw, 1.4rem);
     }
   }

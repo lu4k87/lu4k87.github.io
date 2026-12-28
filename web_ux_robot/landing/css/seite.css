@@ -231,16 +231,14 @@ h1:focus, h2:focus {
   align-items: center;
   gap: var(--a2);
   min-height: 2.75rem;
-  font-weight: var(--g-kern);
-  font-size: 1.125rem;
+  font-weight: var(--g-titel); /* wie der große Titel des Deckblatts */
+  font-size: 1.4rem;
   text-decoration: none;
-  letter-spacing: -.01em;
+  letter-spacing: -.015em;
   white-space: nowrap;
 }
-.marke .ico {
-  width: 24px;
-  height: 24px;
-  color: var(--akzent);
+.marke b {
+  font-weight: var(--g-kern);
 }
 .kopftasten {
   display: flex;
@@ -1316,11 +1314,15 @@ html.dreht, html.dreht * {
   html.live[data-form] .kopf {
     background: none;
   }
-  html.live[data-form] .marke {
+  /* nur Schrift, kein Kasten (User 2026-12-28, Marke:B). Vor den Szenen dieselbe Fläche wie die Tasten rechts: Sie sind teils weiß, teils fast schwarz */
+  html.live[data-form]:not([data-form="titel"]) .marke {
+    font-weight: var(--g-text);
+  }
+  html.live[data-form="szene"] .marke {
     padding-inline: .75rem;
     margin-left: -.75rem;
     border-radius: var(--radius-karte);
-    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
   }
   html.live[data-form] .kopf .taste {
     background: color-mix(in srgb, var(--bg) 86%, transparent);
@@ -1441,6 +1443,7 @@ html.dreht, html.dreht * {
     margin-inline: -.5rem;
     border-radius: var(--radius-karte);
     background: color-mix(in srgb, var(--bg) 82%, transparent);
+    font-weight: var(--g-text);
   }
 }
 /* Text höher als das Fenster: Er fährt in seiner Spalte mit (regie.js, pan) und endet unter der Kopfzeile */
