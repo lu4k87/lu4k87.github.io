@@ -7,10 +7,14 @@
   /* ---------- Überschrift ---------- */
   .live .kap:not(#deckblatt, [data-form="titel"]) > .halt {
     align-items: start;
-    padding-top: max(calc(var(--kopf) + 1.2rem), 7.6svh);
+    padding-top: calc(max(var(--kopf) + 1.2rem, 7.6svh) - var(--innen, 0rem));
   }
   .live .kap:not(#deckblatt, [data-form="titel"]) .text {
-    padding-top: 0;
+    padding-top: var(--innen, 0rem);
+  }
+  /* Text auf eigener Fläche: Sie reicht höher hinauf bis unter die Kopfzeile, die Überschrift bleibt auf der gemeinsamen Höhe (User 2026-12-28) */
+  .live .kap[data-form="saal"] {
+    --innen: 1.2rem;
   }
   .live .kk :is(.skala, .stichwort) {
     margin-bottom: 0;
