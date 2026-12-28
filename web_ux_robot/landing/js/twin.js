@@ -49,7 +49,8 @@ export class Twin {
   kamera(n) { return KAM[n]; }
   /** Bild für diesen Durchgang anfordern; liefert die Textur */
   bild(name, form = 1.6) {
-    let b = this.bilder.get(name);
+    const id = name + form.toFixed(2); // schmales und breites 3D-Fenster derselben Kamera
+    let b = this.bilder.get(id);
     if (!b) {
       const h = this.A.handy ? 660 : 900, // so hoch wie das 3D-Fenster, wenn der Bildschirm vergrößert wird
         rt = new THREE.WebGLRenderTarget(
@@ -67,9 +68,9 @@ export class Twin {
       K.updateProjectionMatrix();
       K.updateMatrixWorld();
       b = { rt, K };
-      this.bilder.set(name, b);
+      this.bilder.set(id, b);
     }
-    this.wunsch.set(name, b);
+    this.wunsch.set(id, b);
     return b.rt.texture;
   }
   rendere() {

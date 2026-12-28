@@ -3,6 +3,7 @@
 import { Feld } from '../feld.js';
 import { T, RUHIG } from '../hilfe.js';
 import { V } from './helfer.js';
+import { schritte } from './schrittlicht.js';
 /** Stellen der Aufnahme (s) */
 const M = { frage: 96.8, zurueck: 123.3, scharf: 131.4, heim: 140.5, messen: 150.7, sauber: 167.8, ende: 171 };
 const grad = Math.PI / 180;
@@ -58,7 +59,7 @@ export const sz_feld = {
     S.fund = A.schilder.neu({ kap: k, text: [''], still: true, seite: 'u', ort: () => { const d = F.funde?.find((q) => q.id === 'T2'); return d ? F.zuBuehne(mv.set(d.x, d.y, F.field.height(d.x, d.y) + (F.t > M.zurueck ? 0.1 : -0.28)), mv) : mv.set(0, 0, 0); }, da: () => (F.deckt && F.funde?.some((q) => q.id === 'T2' && q.state !== 'suspect') ? 1 : 0) });
     for (const s of [S.schild, S.fund]) s.el.lastElementChild.removeAttribute('data-en');
     const schreibe = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
-    const wartet = () => (!S.frei ? M.frage : !S.zuend ? M.scharf - 0.1 : M.ende);
+    const zeige = schritte(k), wartet = () => (!S.frei ? M.frage : !S.zuend ? M.scharf - 0.1 : M.ende);
     return {
       fuehrt: true,
       an() { setze(start()); },
@@ -77,6 +78,7 @@ export const sz_feld = {
         const p = F.stand?.phase, da = h < M.ende && F.t >= h - 0.02, fertig = F.t >= M.sauber, mine = F.funde?.find((d) => d.id === 'T2');
         schreibe(S.schild.el.lastElementChild, fertig ? T('Geräumt', 'Cleared') : da ? T(...LAGE.await) : T(...(LAGE[p === 'await' ? 'place' : p] || LAGE.inspect)));
         if (mine) schreibe(S.fund.el.lastElementChild, mine.state === 'cleared' ? T('Boden wieder frei', 'Ground clear again') : mine.state === 'clutter' ? T('Harmlos', 'Harmless') : T(`Mine, ${Math.round(mine.depth * 100)} cm tief`, `Mine, ${Math.round(mine.depth * 100)} cm deep`));
+        zeige(fertig || S.frei || da ? 2 : F.t < 60 ? 0 : 1);
         const lage = fertig ? 'fertig' : !S.frei ? (da ? 'frage' : 'pruefen') : !S.zuend ? (da ? 'zuenden' : 'setzen') : F.t < M.heim ? 'brand' : 'messen';
         if (P.dataset.lage === lage) return;
         P.dataset.lage = lage;

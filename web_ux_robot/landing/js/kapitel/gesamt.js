@@ -11,7 +11,10 @@ import { lochTisch } from '../schablone.js';
 import { Einsetzen } from './einsetzen.js';
 import { V } from './helfer.js';
 import { feldVorab } from './raeumen.js';
-import { OPT, sz_amr, sz_bar, sz_bau, sz_labor, sz_logistik, welten } from './szenen.js';
+import { sz_bar } from './bar.js';
+import { sz_bau } from './bau.js';
+import { sz_labor } from './labor.js';
+import { OPT, sz_amr, sz_logistik, welten } from './szenen.js';
 
 /** Je Fenster: Welten · Kamera (Ort c, Ziel t, Bildwinkel f senkrecht), enger geführt als im Kapitel der Szene · kap = Kapitel, dessen Ablauf hier läuft (auffuehrung.js), an der Stelle u, seit vor Sekunden;
  *  ohne kap setzt der Arm die drei Teile in die Schablone (einsetzen.js) · faehrt = die Halle bewegt sich unter der Basis und bleibt deshalb ganz · ziel = Kamera am Ende ihrer Strecke: Dort läge der Ort c hinter der Hallenwand */

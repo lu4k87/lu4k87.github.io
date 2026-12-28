@@ -25,6 +25,7 @@ export function zeigerring(A) {
     const x = document.elementFromPoint(m.ex, m.ey), k = A.regie.kap[A.akt];
     if (W.classList.contains('dreht')) return ['', '', 14];
     if (x?.closest('.g-fenster')) return ['klick', T('Klick: öffnen', 'Click: open'), 74]; // Fenster der Gesamtübersicht: zu groß zum Fassen
+    if (x?.closest('.grossglas')) return ['', '', 14]; // kleiner Ring, sonst verdeckt der Rahmen das Glas
     const taste = x?.closest(TASTEN);
     if (taste) return taste;
     if (!x || x.closest(FREI)) return ['', '', 14];
@@ -49,7 +50,7 @@ export function zeigerring(A) {
     if (taste) {
       const r = (taste.closest('.kreuz') ? taste.querySelector('.ico') : taste).getBoundingClientRect(), griff = taste.matches('.griff'); // Fahrfeld: Sein Rechteck ragt über die Form hinaus
       ziel = { x: r.x + r.width / 2, y: r.y + r.height / 2, b: r.width + 12, h: r.height + 12, r: griff && !taste.matches('.feld, .lupe') ? r.width / 2 + 6 : 9 };
-      if (griff) [art, text] = ['zieh', taste.matches('.stumm') ? '' : taste.getAttribute('aria-label')]; // stumm: Das Wort stünde vor dem, was der Griff zeigt
+      if (griff) [art, text] = [taste.matches('.station, .naechste') ? 'klick' : 'zieh', taste.matches('.naechste, .stumm') ? '' : taste.getAttribute('aria-label')]; // naechste trägt ihr Schild schon, stumm: Das Wort stünde vor dem, was der Griff zeigt
     }
     const s = 1 - Math.exp(-dt * (taste ? 20 : 26));
     for (const n in Z) Z[n] += (ziel[n] - Z[n]) * s;

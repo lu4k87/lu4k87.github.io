@@ -7,12 +7,12 @@ import { rund } from '../teile.js';
 import { V } from './helfer.js';
 
 /** Alles von der Basis aus gesehen, wenn sie am Tisch steht (m): Mitte und Oberkante des Tischs, Hallenboden */
-const TISCH = [0.06, -0.355, 0.03], BODEN = -0.2;
+export const TISCH = [0.06, -0.355, 0.03], BODEN = -0.2;
 const LANG = 0.38, TIEF = 0.20;
 /** Ladewanne auf der Basis (m): Mitte vorn, Fach je Karton (lichte Weite), Wand, Deck der Basis darunter, Boden mit Matte, Oberkante Rand und Stege */
 const WANNE = { x: 0.222, lang: 0.107, fach: 0.074, wand: 0.004, deck: -0.0125, boden: 0.004, rand: 0.020, steg: 0.013 };
 /** Je Karton ein Platz auf dem Tisch und ein Fach der Ladewanne; Reisehöhe der Greiferspitze (m) */
-const AM_TISCH = [-0.05, 0.06, 0.17].map((x) => new V(x, TISCH[1], TISCH[2] + 0.001)),
+export const AM_TISCH = [-0.05, 0.06, 0.17].map((x) => new V(x, TISCH[1], TISCH[2] + 0.001)),
   AUF_BASIS = [-1, 0, 1].map((i) => new V(WANNE.x, i * (WANNE.fach + WANNE.wand), WANNE.boden + 0.0005)), REISE = 0.20;
 const START = 0, ZIEL = 1, BASIS = 2;
 
@@ -31,7 +31,7 @@ function baue(G, stoff) {
 }
 
 /** Rollentisch wie die Bänder der Logistik: blaue Wangen, Rollen aus Alu, graue Beine; Ursprung Mitte Oberkante */
-function rollentisch() {
+export function rollentisch() {
   const G = { rahmen: [], rollen: [], beine: [] };
   for (const s of [-1, 1]) {
     G.rahmen.push(an(rund(LANG, 0.014, 0.05, 0.003), 0, s * (TIEF / 2 + 0.007), -0.044));

@@ -13,6 +13,7 @@ import { Rover } from './feld/rover.js';
 import { Targets } from './feld/targets.js';
 import { Live } from './feld/live.js';
 import { overlayUniforms } from './feld/overlay_glsl.js';
+import { Sieb } from './sieb.js';
 import { farbe } from './buehne.js';
 import { RAUSCH } from './stoffe.js';
 import { anteil, klemm, misch, feder, holeJson, nochmal, winkelnah, RUHIG } from './hilfe.js';
@@ -102,6 +103,7 @@ export class Feld {
     };
     this.nature = new Nature({ field, base, uniforms: U, renderer: R, tier: this.tier });
     await nochmal(() => this.nature.load());
+    this.sieb = new Sieb(this.nature.group);
     this.fx = new Fx({ uniforms: U, wind: this.nature.wind });
     this.rover = new Rover({ field, base, uniforms: U, terrain: this.terrain, water: this.water, fx: this.fx });
     await nochmal(() => this.rover.load());
@@ -275,6 +277,7 @@ export class Feld {
     const { renderer: R, camera: C, scene: S, post: P } = this;
     this.sky.followShadow(mitte, weit);
     this.nature.update(C);
+    this.sieb?.siebe(C, this.sky.dir, mitte, weit, this.water.mesh.position.z);
     this.fx.update(this.dt || 0, C);
     R.shadowMap.needsUpdate = true;
     this.water.reflect(S, C, this.hidden);

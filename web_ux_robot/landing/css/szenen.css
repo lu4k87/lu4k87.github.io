@@ -1,0 +1,400 @@
+/* „Wo hilft es?“: Karten und Tasten der Szenen, Schritte unter dem Titel */
+
+/* Karte über der Szene: Hallenplan (Intralogistik), Urteil (Labor) */
+.szkarte {
+  position: absolute;
+  top: 17%;
+  right: clamp(1rem, 9vw, 21rem);
+  padding: 1.4rem 1.5rem 1.5rem;
+  border: 1px solid color-mix(in srgb, var(--fg) 22%, transparent);
+  border-radius: var(--radius-tafel);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  color: var(--fg);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity .3s var(--aus);
+}
+html[data-kapitel="sz_amr"] #sz_amr .szkarte,
+html[data-kapitel="sz_labor"] #sz_labor .szkarte {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+.szkarte p {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+.szkarte .t {
+  margin-bottom: 1rem;
+  font-size: 1.5rem;
+}
+.szkarte button {
+  min-height: 2.9rem;
+  padding: 0 .85rem;
+  border: 1px solid color-mix(in srgb, var(--fg) 40%, transparent);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  font-size: 1.0625rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.szkarte button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--akzent) 16%, var(--bg));
+}
+.szkarte button:focus-visible {
+  outline: 3px solid var(--akzent);
+  outline-offset: 3px;
+}
+.szkarte button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+.szkarte button[data-ziel] {
+  border-color: var(--akzent);
+  background: var(--akzent);
+  color: var(--auf-akzent);
+  opacity: 1;
+}
+
+/* Schmal: im Text unter der Überschrift */
+.imtext.imtext {
+  position: static;
+  flex-wrap: wrap;
+  width: auto;
+  margin-block: 1.25rem;
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+.imtext.wandpult span {
+  flex: 1;
+}
+.imtext.wandpult input {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+}
+
+/* Intralogistik: Hallenplan mit Stationen, Stationen in der Halle als Tasten */
+.hallenplan {
+  width: min(31rem, 46vw);
+}
+.hallenplan .plan {
+  position: relative;
+}
+.hallenplan svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.hallenplan .w {
+  fill: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  stroke: color-mix(in srgb, var(--fg) 60%, transparent);
+  stroke-width: .06;
+}
+.hallenplan .s {
+  fill: none;
+  stroke: #d9a300;
+  stroke-width: .07;
+}
+.hallenplan .q {
+  fill: color-mix(in srgb, var(--fg) 34%, var(--bg));
+}
+.hallenplan .r {
+  fill: none;
+  stroke: var(--akzent);
+  stroke-width: .12;
+  stroke-linecap: round;
+  stroke-dasharray: .22 .2;
+  transition: opacity .3s;
+}
+.hallenplan .b rect {
+  fill: var(--akzent);
+}
+.hallenplan .b path {
+  fill: var(--bg);
+}
+.hallenplan button {
+  position: absolute;
+  min-height: 2.75rem;
+  transform: translate(-50%, -50%);
+}
+.griff.station {
+  width: auto;
+  height: auto;
+  margin: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.griff.station::before, .griff.station::after {
+  content: none;
+}
+.griff.station span {
+  display: block;
+  padding: .55rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--fg) 30%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  color: var(--fg);
+  font-size: 1.125rem;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  transition: background-color .2s var(--aus), color .2s var(--aus);
+}
+.griff.station:hover span {
+  border-color: var(--akzent);
+  background: color-mix(in srgb, var(--akzent) 16%, var(--bg));
+}
+.griff.station[data-ziel] span {
+  border-color: var(--akzent);
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+.griff.station:focus-visible {
+  outline: 0;
+}
+.griff.station:focus-visible span {
+  outline: 3px solid var(--akzent);
+  outline-offset: 3px;
+}
+
+/* Bau: Eingabe für das eigene Wort über der Wand */
+.wandpult {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  padding: .75rem .9rem .75rem 1.2rem;
+  border: 1px solid color-mix(in srgb, var(--fg) 22%, transparent);
+  border-radius: var(--radius-tafel);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  color: var(--fg);
+  font-size: 1.125rem;
+  white-space: nowrap;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s var(--aus);
+}
+.wandpult.da {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+.wandpult label {
+  margin: 0;
+}
+.wandpult span {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.wandpult input {
+  width: 11.5rem;
+  height: 2.9rem;
+  padding: 0 .9rem;
+  border: 1px solid color-mix(in srgb, var(--fg) 45%, transparent);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 1.375rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.wandpult input::placeholder {
+  color: var(--fg);
+  opacity: .6;
+}
+.wandpult button {
+  min-height: 2.9rem;
+  padding: 0 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--fg) 40%, transparent);
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.wandpult button:hover {
+  background: color-mix(in srgb, var(--akzent) 14%, transparent);
+}
+.wandpult button[type="submit"] {
+  border-color: var(--akzent);
+  background: var(--akzent);
+  color: var(--auf-akzent);
+}
+.wandpult button[type="submit"]:hover {
+  background: color-mix(in srgb, var(--akzent) 86%, var(--fg));
+}
+.wandpult :is(input, button):focus-visible {
+  outline: 3px solid var(--akzent);
+  outline-offset: 3px;
+}
+
+/* Labor: erst selbst urteilen */
+.pruefkarte {
+  width: min(24rem, 44vw);
+}
+.pruefkarte .urteil {
+  display: flex;
+  gap: .7rem;
+  margin-top: 1.1rem;
+}
+.pruefkarte .urteil button {
+  flex: 1;
+  min-height: 3.4rem;
+}
+.pruefkarte .stand {
+  min-height: 1.5em;
+  margin-top: 1rem;
+  font-weight: var(--g-kern);
+  font-variant-numeric: tabular-nums;
+}
+.griff.grossglas {
+  cursor: ew-resize;
+}
+.griff.grossglas::before, .griff.grossglas::after {
+  content: none;
+}
+.schild.schlecht > span {
+  border-color: #c9271c;
+  background: #c9271c;
+  color: #fff;
+}
+@media (min-width: 1100px) {
+  .pruefkarte {
+    top: 14%;
+    right: auto;
+    left: 28.5%;
+    width: min(21rem, 24vw);
+  }
+}
+
+/* Guide: Der Ring um die nächste Taste läuft in 8 s ab */
+.griff.naechste {
+  border-radius: 9px;
+  cursor: pointer;
+}
+.griff.naechste::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  box-shadow: 0 0 0 2px rgb(46 230 200 / .9), 0 0 26px 4px rgb(46 230 200 / .55);
+  transform: none;
+  animation: naechste 1.6s ease-in-out infinite;
+}
+.griff.naechste.rund, .griff.naechste.rund::before {
+  border-radius: 50%;
+}
+.griff.naechste::after {
+  content: none;
+}
+.griff.naechste:hover::before {
+  background: rgb(46 230 200 / .25);
+}
+.griff.naechste svg {
+  position: absolute;
+  inset: -11px;
+  width: calc(100% + 22px);
+  height: calc(100% + 22px);
+  overflow: visible;
+}
+.griff.naechste.rund svg {
+  transform: rotate(-90deg);
+}
+.griff.naechste :is(rect, circle) {
+  fill: none;
+  stroke: #2ee6c8;
+  stroke-width: 5;
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 - var(--um, 100));
+}
+@keyframes naechste {
+  50% {
+    box-shadow: 0 0 0 5px rgb(46 230 200 / .55), 0 0 40px 10px rgb(46 230 200 / .35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .griff.naechste::before {
+    animation: none;
+  }
+}
+
+/* Drei Schritte unter dem Titel: Der laufende ist gefüllt, erledigte Strecken sind durchgezogen. Kein Größenwechsel, der Kreis ist ein Schatten */
+.kap[data-form="szene"] .spur {
+  gap: 1.15rem;
+}
+.kap[data-form="szene"] .spur > span {
+  gap: .85rem;
+}
+.kap[data-form="szene"] .spur .z {
+  border-radius: 50%;
+  transition: background-color .35s var(--aus), box-shadow .35s var(--aus), color .35s var(--aus);
+}
+.kap[data-form="szene"] .spur .jetzt .z {
+  background: var(--akzent);
+  box-shadow: 0 0 0 .42rem var(--akzent);
+  color: var(--auf-akzent);
+}
+.kap[data-form="szene"] .spur i {
+  transition: background-color .35s var(--aus);
+}
+.kap[data-form="szene"] .spur i.durch {
+  background: var(--akzent);
+}
+
+/* Bar im hellen Look: Der untere Rand bleibt dunkel wie die Szene, die Schrift wird hell (nur breite Fenster) */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1), (min-width: 640px) and (max-height: 559px) and (min-aspect-ratio: 1/1) {
+  .live[data-theme="light"][data-kapitel="sz_bar"] :is(#sz_bar, .klappe, .leiste) {
+    --bg: #0d0b0a;
+    --flaeche: #1a1613;
+    --fg: #f4efe9;
+    --akzent: #2ee6c8;
+    --auf-akzent: #04211c;
+    --linie: rgb(244 239 233 / .2);
+    --linie-stark: rgb(244 239 233 / .42);
+    --hauch: rgb(244 239 233 / .08);
+    --hauch-stark: rgb(244 239 233 / .16);
+    color: var(--fg);
+  }
+  .live .textgrund {
+    background: none;
+  }
+  .live .textgrund::before, .live .textgrund::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, color-mix(in srgb, var(--bg) 88%, transparent) 12%, color-mix(in srgb, var(--bg) 62%, transparent) 55%, transparent);
+    transition: opacity .6s var(--aus);
+  }
+  .live[data-theme="light"] .textgrund::before {
+    background: linear-gradient(0deg, color-mix(in srgb, var(--bg) 94%, transparent) 25%, color-mix(in srgb, var(--bg) 84%, transparent) 62%, transparent);
+  }
+  .live .textgrund::after {
+    background: linear-gradient(0deg, rgb(13 11 10 / .92) 20%, rgb(13 11 10 / .7) 60%, transparent);
+    opacity: 0;
+  }
+  .live[data-theme="light"][data-kapitel="sz_bar"] .textgrund::before {
+    opacity: 0;
+  }
+  .live[data-theme="light"][data-kapitel="sz_bar"] .textgrund::after {
+    opacity: 1;
+  }
+}
+
+/* Flache Fenster: Karten kleiner, sonst reichen sie bis in Titel und Schritte */
+@media (min-width: 900px) and (max-height: 820px) {
+  .szkarte {
+    zoom: .8;
+  }
+}

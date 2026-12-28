@@ -27,10 +27,10 @@ export function weltStoff(w, art, o = {}) {
       attribute vec4 wa; varying vec4 vA; varying vec3 vWe; ${fest ? 'attribute vec4 wb; attribute float wm; varying vec4 vB; varying float vM;' : ''}`).replace('#include <project_vertex>', `#include <project_vertex>
       vWe=(modelMatrix*vec4(transformed,1.)).xyz; vA=vec4(wa.rgb*wa.rgb,wa.a); ${fest ? 'vB=wb; vM=wm;' : ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec4 vA; varying vec3 vWe; uniform float uRadius,uInnen,uRmax,uRest,uWeit0,uWeit1,uZeit; uniform vec3 uMitte,uGlut,uAuge; float gGlut=0.; ${fest ? 'varying vec4 vB; varying float vM;' : ''}
+      varying vec4 vA; varying vec3 vWe; uniform float uRadius,uInnen,uRmax,uRest,uWeit0,uWeit1,uZeit,uFern; uniform vec3 uMitte,uGlut,uAuge; float gGlut=0.; ${fest ? 'varying vec4 vB; varying float vM;' : ''}
       ${RAUSCH} ${HIMMEL}`).replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
       .replace('#include <clipping_planes_fragment>', WELLE).replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb*=vA.rgb;')
-      .replace('#include <opaque_fragment>', `outgoingLight+=uGlut*gGlut*gGlut*6.*mix(1.,.45,uHell); { float d=length(vWe.xy-uMitte.xy); float f=smoothstep(uWeit0,uWeit1,d); if(f>0.){ vec3 dr=normalize(vWe-uAuge); outgoingLight=mix(outgoingLight,himmel(vec3(dr.xy,abs(dr.z)*.15)),f); } }\n #include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', `outgoingLight*=uFern; outgoingLight+=uGlut*gGlut*gGlut*6.*mix(1.,.45,uHell); { float d=length(vWe.xy-uMitte.xy); float f=smoothstep(uWeit0,uWeit1,d); if(f>0.){ vec3 dr=normalize(vWe-uAuge); outgoingLight=mix(outgoingLight,himmel(vec3(dr.xy,abs(dr.z)*.15)),f); } }\n #include <opaque_fragment>`);
     if (fest)
       s.fragmentShader = s.fragmentShader.replace(
         '#include <roughnessmap_fragment>',
@@ -121,7 +121,7 @@ function durchStoff(w, o) {
 export function huelle(w, farbe3, r = 9) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, 40, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide,
-    uniforms: { ...w.u, uC: { value: new THREE.Color(...farbe3) } },
+    uniforms: { ...w.u, uRadius: (w.uHuelle = { value: 0 }), uC: { value: new THREE.Color(...farbe3) } },
     vertexShader: 'varying vec3 vWe; void main(){ vWe=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vWe,1.); }',
     fragmentShader: `varying vec3 vWe; uniform float uRadius,uInnen; uniform vec3 uMitte,uC; float gGlut=0.; ${RAUSCH} void main(){ ${WELLE} float h=vWe.z/9.; gl_FragColor=vec4(uC*(1.-.45*clamp(h,0.,1.)),1.);
   #include <tonemapping_fragment>
@@ -182,6 +182,7 @@ export class Welt {
       uGlut: { value: farbe('akzent') },
       uRmax: { value: 4 },
       uRest: { value: 1 },
+      uFern: { value: 1 }, // unter 1: Die Halle tritt zurück, während eine dunkle Szene hereinwächst
       uWeit0: { value: o.weit?.[0] ?? 1e3 },
       uWeit1: { value: o.weit?.[1] ?? 2e3 },
       uAuge: A.B.bu.uAuge
