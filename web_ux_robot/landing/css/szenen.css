@@ -330,26 +330,26 @@ html[data-kapitel="sz_labor"] #sz_labor .szkarte {
   }
 }
 
-/* Drei Schritte unter dem Titel: Der laufende ist gefüllt, erledigte Strecken sind durchgezogen. Kein Größenwechsel, der Kreis ist ein Schatten */
-.kap[data-form="szene"] .spur {
+/* Schritte unter dem Titel einer Szene und in „Das Prinzip“: Der laufende ist gefüllt, erledigte Strecken sind durchgezogen. Kein Größenwechsel, der Kreis ist ein Schatten */
+:is(.kap[data-form="szene"], #held) .spur {
   gap: 1.15rem;
 }
-.kap[data-form="szene"] .spur > span {
+:is(.kap[data-form="szene"], #held) .spur > span {
   gap: .85rem;
 }
-.kap[data-form="szene"] .spur .z {
+:is(.kap[data-form="szene"], #held) .spur .z {
   border-radius: 50%;
   transition: background-color .35s var(--aus), box-shadow .35s var(--aus), color .35s var(--aus);
 }
-.kap[data-form="szene"] .spur .jetzt .z {
+:is(.kap[data-form="szene"], #held) .spur .jetzt .z {
   background: var(--akzent);
   box-shadow: 0 0 0 .42rem var(--akzent);
   color: var(--auf-akzent);
 }
-.kap[data-form="szene"] .spur i {
+:is(.kap[data-form="szene"], #held) .spur i {
   transition: background-color .35s var(--aus);
 }
-.kap[data-form="szene"] .spur i.durch {
+:is(.kap[data-form="szene"], #held) .spur i.durch {
   background: var(--akzent);
 }
 

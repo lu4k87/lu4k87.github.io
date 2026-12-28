@@ -1,6 +1,6 @@
 // „Wie?“: ein Auftrag von der Bitte bis zur Hand, mit einem Nein in der Mitte (User 2026-12-27, Loop:A + Loop:B). Die Person bittet um ein Teil,
 // die KI schlägt den falschen Weg vor (blauer Arm, Digital Twin), die Person korrigiert, die KI plant neu, und erst nach dem „Ja“ fährt der weiße Arm.
-// Die Leiste zeigt, wer dran ist: Beim Nein springt sie zurück zur KI. Links steht das Gespräch zum Mitlesen.
+// Die Zeile unter dem Bild zeigt, wer dran ist: Beim Nein springt sie zurück zur KI. Links steht das Gespräch auf eigener Fläche (Zeile:A + Chat:A, 2026-12-28).
 // Der Besucher kann selbst Nein oder Ja sagen oder ein Teil anklicken; dann wartet der Arm auf ihn. Ohne ihn läuft das Gespräch von selbst.
 // Ton: Wer selbst eingreift, hört die Sätze; die Vorführung bleibt still.
 import * as THREE from 'three';
@@ -12,6 +12,7 @@ import { ton } from '../ton.js';
 import { person, PLATZ } from '../figur/person.js';
 import { LABOR, tonTaste, V } from './helfer.js';
 import { anStrecke, geist, strecke } from './grund.js';
+import { schritte } from './schrittlicht.js';
 import { Lauf, warte, welten } from './szenen.js';
 import { HEIMAT, Tisch, UEB, warteBis } from './tisch.js';
 
@@ -51,7 +52,7 @@ export const held = {
     const G = await geist(A, blau), bahn = new Faden(122, { farbe: blau, breite: 3.4, schweif: 0.1, grundk: 0.42 });
     g.add(G, bahn);
     am.stumm = true; // was gesagt wird, steht im Gespräch, nicht noch einmal am Kopf
-    const leisten = [...k.el.querySelectorAll('.staffel')], dialog = k.el.querySelector('.dialog'), nein = k.el.querySelector('[data-tu="nein"]'), ja = k.el.querySelector('[data-tu="ja"]');
+    const leiste = k.el.querySelector('.staffel'), spur = k.el.querySelector('.spur'), licht = schritte(k), dialog = k.el.querySelector('.dialog'), nein = k.el.querySelector('[data-tu="nein"]'), ja = k.el.querySelector('[data-tu="ja"]');
 
     let phase = -1, seit = 0, teil = null, wunsch = null, antwort = null, gast = false, inHand = null, nr = 0, q = null, gk = 0, W = null, runde = 0, abgelehnt = false;
     let zeilen = []; // [m = Person, k = KI, n = Nein, Satz]
@@ -62,15 +63,14 @@ export const held = {
       ton.still();
       if (ton.wecke()) ton.spiel('klick', { laut: 0.8 });
     }, zeig = () => {
-      for (const l of leisten) {
-        l.dataset.phase = phase;
-        l.dataset.runde = runde;
-        [...l.children].forEach((z, i) => {
-          z.classList.toggle('jetzt', i === phase);
-          if (i === phase) z.setAttribute('aria-current', 'step');
-          else z.removeAttribute('aria-current');
-        });
-      }
+      leiste.dataset.phase = phase;
+      leiste.dataset.runde = spur.dataset.runde = runde;
+      [...leiste.children].forEach((z, i) => {
+        z.classList.toggle('jetzt', i === phase);
+        if (i === phase) z.setAttribute('aria-current', 'step');
+        else z.removeAttribute('aria-current');
+      });
+      licht(phase);
       nein.disabled = ja.disabled = phase !== PLANT && phase !== ENTSCHEIDET || abgelehnt || antwort === 'ja';
     }, stand = (n) => {
       phase = n;

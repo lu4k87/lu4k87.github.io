@@ -1,4 +1,4 @@
-/* „Wie?“: ein Auftrag am Tisch (js/kapitel/held.js, User 2026-12-27, Loop:A + Loop:B). Links das Gespräch mit Nein und Ja, unten die Leiste, wer gerade dran ist */
+/* „Wie?“: ein Auftrag am Tisch (js/kapitel/held.js, User 2026-12-27, Loop:A + Loop:B). Links das Gespräch mit Nein und Ja, unten die Zeile, wer gerade dran ist */
 /* Kapitelkopf mit Ton-Schalter: erste Zeile rechts, wie im Einstieg (.kk.kk.kk: vor den Spalten der Geräte in anordnung.css) */
 .kk.kk.kk:has(> .ton) {
   grid-template-columns: minmax(0, 1fr) auto;
@@ -36,6 +36,31 @@
     inset: -.3rem 0;
   }
 }
+/* Das Gespräch auf eigener, ruhiger Fläche: Man sieht sofort, dass es ein Chat ist (User 2026-12-28, Chat:A) */
+.chat {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1rem 1.25rem 1.25rem;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius-tafel);
+  background: color-mix(in srgb, var(--flaeche) 55%, transparent);
+  .ueb {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin: 0;
+    font-size: 1.2em;
+    font-weight: var(--g-kern);
+    line-height: 1.3;
+  }
+  .ueb .z {
+    flex: none;
+    width: 1.35rem;
+    height: 1.35rem;
+    color: var(--akzent);
+  }
+}
 /* Gespräch zum Mitlesen: Mensch rechts, KI links, das Nein dunkel */
 .dialog {
   display: grid;
@@ -70,44 +95,45 @@
     font-size: 1.12em;
   }
 }
-/* mit 3D stehen drei Zeilen: Der Platz ist von Anfang an da, nichts springt */
+/* mit 3D stehen drei Zeilen: Der Platz ist von Anfang an da, nichts springt; der neueste Satz steht immer über den Tasten */
 .live .dialog {
+  align-content: end;
   min-height: calc(3 * 4.1rem);
 }
+/* Tasten nur so breit wie ihr Text, rechts auf der Seite des Menschen */
 .antwort {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: .5rem;
   .taste {
-    min-height: 3rem;
+    min-height: 2.5rem;
+    padding: .25rem 1.15rem;
   }
 }
 .ja:not(:disabled) {
   background: var(--akzent);
   color: var(--auf-akzent);
 }
-/* Wer ist dran: vier Felder, das laufende ist gefüllt */
+/* Wer ist dran, im Text schmaler Fenster: Zeichen und zwei Zeilen, das laufende Zeichen ist gefüllt */
 .staffel {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .5rem;
+  gap: 1.1rem 1rem;
   > li {
     display: flex;
     align-items: center;
-    gap: .8rem;
+    gap: 1rem;
     min-width: 0;
-    padding: .7rem .9rem .75rem;
-    border-radius: var(--radius-karte);
-    background: color-mix(in srgb, var(--bg) 92%, transparent);
-    box-shadow: inset 0 0 0 1px var(--linie);
-    transition: background-color .3s var(--aus), color .3s var(--aus);
+    padding: .2rem 0 .2rem .4rem;
   }
   .z {
     flex: none;
-    width: 1.7rem;
-    height: 1.7rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
     color: var(--akzent);
-    transition: color .3s var(--aus);
+    transition: background-color .3s var(--aus), box-shadow .3s var(--aus), color .3s var(--aus);
   }
   p {
     display: grid;
@@ -115,14 +141,15 @@
     margin: 0;
     line-height: 1.3;
   }
-  .jetzt {
+  .jetzt .z {
     background: var(--akzent);
+    box-shadow: 0 0 0 .4rem var(--akzent);
     color: var(--auf-akzent);
-    .z {
-      color: inherit;
-    }
   }
-  span + span, &[data-runde]:not([data-runde="0"]) li:has(span + span) span:first-of-type {
+}
+/* Schritt mit zwei Texten: nach einem Nein gilt der zweite („plant neu“) */
+.staffel, #held .spur {
+  span + span, &[data-runde]:not([data-runde="0"]) :has(> span + span) > span:first-of-type {
     display: none;
   }
   &[data-runde]:not([data-runde="0"]) span + span {
@@ -130,71 +157,46 @@
   }
 }
 @media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
-  .live #held {
-    .text .staffel {
-      display: none; /* steht unten über das ganze Bild */
-    }
-    > .halt {
-      padding-bottom: calc(var(--band) + 7rem);
-    }
-    .wegband {
-      right: max(var(--rand), 4rem);
-      bottom: calc(var(--band) + 1.4rem);
-      left: var(--rand);
+  .live #held .text .staffel {
+    display: none; /* steht als Zeile unter dem Bild */
+  }
+  #held .untertitel::before { /* vier Schritte sind breiter als drei: Der Schatten reicht bis unter die äußeren */
+    inset-inline: -2.5rem;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 92%, transparent) 56%, color-mix(in srgb, var(--bg) 74%, transparent) 78%, color-mix(in srgb, var(--bg) 30%, transparent) 91%, transparent);
+  }
+  #held .spur {
+    width: min(91%, 84rem);
+    > .jetzt {
+      font-weight: var(--g-kern);
     }
   }
-  .live.eingeklappt #held .wegband {
-    left: 3.5rem;
+  /* Der Boden des Labors ist auch im hellen Look dunkel: Die Zeile steht dort hell auf dunkel wie im Kapitel „Bar“ (szenen.css) */
+  [data-theme="light"] #held .wegband {
+    --bg: #0d0f11;
+    --fg: #eef2f3;
+    --akzent: #2ee6c8;
+    --auf-akzent: #04211c;
+    --linie: rgb(238 242 243 / .2);
+    --linie-stark: rgb(238 242 243 / .42);
+    color: var(--fg);
   }
-  .wegband .staffel {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    > li {
-      margin: 0;
-      padding: .9rem 1.2rem 1rem;
-      gap: 1rem;
-      clip-path: none;
-    }
-    .z {
-      width: 2rem;
-      height: 2rem;
-    }
-    b {
-      font-size: 1.3rem;
-      line-height: 1.25;
-    }
-    span {
-      font-size: 1.05rem;
-    }
-  }
-  /* Lage des Arms: Der Platz gehört der Leiste */
+  /* Lage des Arms: Der Platz gehört der Zeile */
   .live[data-kapitel="held"] .werte {
     visibility: hidden;
   }
 }
-/* Niedriges Fenster: zwei Zeilen Gespräch und eine flache Leiste, sonst liegen die Tasten darauf */
+/* Niedriges Fenster: zwei Zeilen Gespräch, sonst passt der Text nicht in die Höhe */
 @media (min-width: 900px) and (min-height: 560px) and (max-height: 680px) and (min-aspect-ratio: 1/1) {
   .live #held {
-    > .halt {
-      padding-bottom: calc(var(--band) + 5.4rem);
+    .chat {
+      gap: .7rem;
+      padding-block: .7rem .9rem;
     }
     .dialog {
       min-height: calc(2 * 4.1rem);
     }
     .dialog > li:nth-last-child(n + 3) {
       display: none;
-    }
-    .wegband {
-      bottom: calc(var(--band) + .9rem);
-    }
-    .staffel > li {
-      padding: .5rem .8rem .55rem;
-      gap: .7rem;
-    }
-    .staffel b {
-      font-size: 1.1rem;
-    }
-    .staffel span {
-      font-size: 1rem;
     }
   }
 }
@@ -243,7 +245,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .staffel > li, .staffel .z, .bildtext > span {
+  .staffel .z, .bildtext > span {
     transition: none !important;
   }
 }

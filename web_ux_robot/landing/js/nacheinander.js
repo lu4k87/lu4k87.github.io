@@ -60,7 +60,7 @@ function folge(k) {
   const leiste = k.el.querySelector('.wegband');
   if (leiste) {
     let art = 'block';
-    for (const x of leiste.querySelectorAll('.untertitel > p:not(.spur), .spur > *, .staffel > li, .wegkette > li')) if (da(x)) {
+    for (const x of leiste.querySelectorAll('.untertitel > p:not(.spur), .spur > *, .wegkette > li')) if (da(x)) {
       L.push([[x], PAUSE[art]]);
       art = 'teil';
     }

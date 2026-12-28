@@ -220,7 +220,7 @@
     left: calc(var(--rand) + var(--spalte) + 3.5rem);
     opacity: 0;
   }
-  .live:not([data-technik]) .wegkette, .live[data-technik] .untertitel:not(:only-child) { /* nur Geräte haben beides */
+  .live:not([data-technik]) .wegkette, .live[data-technik] .untertitel:not(:only-child) .spur { /* nur Geräte haben beides, der Satz bleibt */
     display: none;
   }
   /* Szenen: die drei Schritte stehen mittig unter dem Titel */
@@ -297,53 +297,53 @@
     box-shadow: 0 0 14px 3px var(--akzent);
     opacity: 0;
   }
+  /* Kette mit Fachnamen: dieselbe Zeile wie der Weg darüber, nur mit zwei Textzeilen je Schritt (User 2026-12-28, Zeile:A) */
   .wegkette {
-    --spitze: 1.4rem;
-    display: grid;
-    grid-auto-columns: 1fr;
-    grid-auto-flow: column;
-    margin: 0;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    width: min(96%, 96rem);
+    margin: 1.1rem auto 0;
     padding: 0;
-    border-radius: var(--radius-tafel);
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
-    box-shadow: inset 0 0 0 1px var(--linie);
     list-style: none;
   }
   .wegkette li {
     display: flex;
+    flex: 1 1 auto;
     align-items: center;
-    gap: 1.1rem;
+    gap: 1rem;
     min-width: 0;
-    margin-right: -1rem;
-    padding: 1.15rem 1.6rem 1.25rem 2.4rem;
-    clip-path: polygon(0 0, calc(100% - var(--spitze)) 0, 100% 50%, calc(100% - var(--spitze)) 100%, 0 100%, var(--spitze) 50%);
-  }
-  .wegkette li:first-child {
-    padding-left: 1.5rem;
-    clip-path: polygon(0 0, calc(100% - var(--spitze)) 0, 100% 50%, calc(100% - var(--spitze)) 100%, 0 100%);
   }
   .wegkette li:last-child {
-    margin-right: 0;
+    flex-grow: 0;
   }
-  .wegkette li:nth-child(even) {
-    background: color-mix(in srgb, var(--fg) 7%, transparent);
+  .wegkette li:not(:last-child)::after {
+    content: "";
+    flex: 1;
+    min-width: 1.5rem;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--linie-stark);
   }
   .wegband .z {
     flex: none;
-    width: 2.4rem;
-    height: 2.4rem;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 50%;
     color: var(--akzent);
   }
   .wegkette :is(b, div > span) {
     display: block;
   }
   .wegkette b {
-    font-size: 1.35rem;
-    line-height: 1.25;
+    font-size: 1.2rem;
+    line-height: 1.3;
   }
   .wegkette div > span {
-    font-size: 1.08rem;
-    line-height: 1.4;
+    max-width: 19rem;
+    font-size: 1.05rem;
+    line-height: 1.3;
     text-wrap: balance;
   }
   /* solange der Arm fährt, läuft das Licht mit dem Befehl vom Menschen zum Roboter (Klasse an: strecke.js) */
@@ -353,11 +353,11 @@
   .kap:has(.b-geraet.an) .spur i:nth-of-type(2)::after {
     animation-delay: .9s;
   }
-  .kap:has(.b-geraet.an) .wegkette li {
+  .kap:has(.b-geraet.an) .wegkette .z {
     animation: station 2.4s linear calc(var(--i) * .5s) infinite;
   }
-  .kap:has(.b-geraet.an) .wegband .z {
-    animation: station-z 2.4s linear calc(var(--i) * .5s) infinite;
+  .kap:has(.b-geraet.an) .wegkette li::after {
+    animation: station-weg 2.4s linear calc(var(--i) * .5s) infinite;
   }
 
   /* ---------- Szenen: Textband unten ---------- */
@@ -502,13 +502,72 @@
     --ring: clamp(9rem, 22svh, 42cqw);
   }
 }
+/* wenig Platz: Zeichen oben, Text darunter, die Linie läuft von Zeichen zu Zeichen. Die Kette hat zwei Textzeilen und braucht das früher als „Das Prinzip“ */
+@media (min-width: 900px) and (max-width: 2200px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
+  .wegkette {
+    --halb: .85rem; /* halbes Zeichen */
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    align-items: start;
+    gap: .5rem;
+    width: 100%;
+    margin-top: .8rem;
+  }
+  .wegkette li {
+    position: relative;
+    flex-direction: column;
+    gap: .55rem;
+    padding-top: .45rem; /* Ring um das laufende Zeichen */
+    text-align: center;
+  }
+  .wegkette li:not(:last-child)::after {
+    position: absolute;
+    top: calc(.45rem + var(--halb) - 1px);
+    left: calc(50% + var(--halb) + .7rem);
+    width: calc(100% - 2 * var(--halb) - .9rem);
+    min-width: 0;
+  }
+}
 @media (min-width: 900px) and (max-width: 1700px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
+  .wegkette {
+    --halb: .7rem;
+  }
+  #held .wegband .spur {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    align-items: start;
+    gap: .5rem;
+    width: 100%;
+    > i {
+      display: none;
+    }
+    > span {
+      position: relative;
+      flex-direction: column;
+      gap: .55rem;
+      padding-top: .45rem;
+      text-align: center;
+      text-wrap: balance;
+      white-space: normal;
+    }
+    > span:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: calc(1.15rem - 1px);
+      left: calc(50% + 1.4rem);
+      width: calc(100% - 2.3rem);
+      height: 2px;
+      background: var(--linie-stark);
+    }
+    > span:has(+ i.durch)::after {
+      background: var(--akzent);
+    }
+  }
   .live .wegband {
     right: 1rem;
     left: calc(var(--rand) + var(--spalte) + 1.5rem);
-  }
-  .wegkette {
-    --spitze: .8rem;
   }
   .untertitel {
     gap: .7rem;
@@ -517,21 +576,7 @@
     gap: .7rem;
     font-size: 1rem;
   }
-  .live .wegkette li {
-    align-items: flex-start;
-    margin-right: -.6rem;
-    padding: .7rem .9rem .8rem 1.3rem;
-  }
-  .live .wegkette li:first-child {
-    padding-left: .8rem;
-  }
-  .live .wegkette li:last-child {
-    margin-right: 0;
-  }
-  .wegkette .z {
-    display: none;
-  }
-  .wegband .spur .z {
+  .wegband :is(.spur, .wegkette) .z {
     width: 1.4rem;
     height: 1.4rem;
   }
@@ -550,12 +595,12 @@
   50%, 100% { left: calc(100% - 5px); opacity: 0; }
 }
 @keyframes station {
-  0%, 20% { background-color: var(--akzent); color: var(--auf-akzent); }
-  26%, 94% { background-color: transparent; color: var(--fg); }
+  0%, 20% { background-color: var(--akzent); box-shadow: 0 0 0 .42rem var(--akzent); color: var(--auf-akzent); }
+  26%, 94% { background-color: transparent; box-shadow: 0 0 0 0 transparent; color: var(--akzent); }
 }
-@keyframes station-z {
-  0%, 20% { color: var(--auf-akzent); }
-  26%, 94% { color: var(--akzent); }
+@keyframes station-weg {
+  0%, 8%, 48%, 100% { background-color: var(--linie-stark); }
+  20%, 36% { background-color: var(--akzent); }
 }
 /* knapp über 900 px breit: engere Schritte */
 @media (min-width: 900px) and (max-width: 1150px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
@@ -581,7 +626,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wegkette li, .wegband .z, .spur i::after {
+  .wegkette li::after, .wegkette .z, .spur i::after {
     animation: none !important;
   }
 }
