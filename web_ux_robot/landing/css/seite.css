@@ -865,6 +865,18 @@ input[type="range"]:active::-moz-range-thumb {
   top: 0;
   transform-origin: 50% 0;
 }
+/* Namen am Arm (J1 bis J6, X, Y, Z) treten zurück: ohne Kasten, nur ein Saum in der Farbe des Hintergrunds (User 2026-12-28, Badge:C) */
+.schild.kurz > span {
+  padding: .1rem .25rem;
+  background: none;
+  text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 6px var(--bg);
+}
+.schild.kurz > i {
+  opacity: .35;
+}
+.schild.kurz .zahl {
+  font-weight: 500;
+}
 .schild.stark > span {
   background: var(--akzent);
   color: var(--auf-akzent);

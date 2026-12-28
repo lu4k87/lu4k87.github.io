@@ -129,27 +129,30 @@ export class Achspfeil {
   }
 }
 
-/** Achsenkreuz an der Greiferspitze, erklärt die kartesische Bewegung (User 2026-12-27, Ort:A): alle drei Richtungen zugleich, mit Namen; scheint durch den Arm */
+/** Achsenkreuz an der Greiferspitze, erklärt die kartesische Bewegung (User 2026-12-27, Ort:A): alle drei Richtungen zugleich, scheint durch den Arm.
+ *  Fein und kurz, nur X, Y, Z als Namen (User 2026-12-28, Achse:C, Badge:C); Z zeigt nach unten, vom Greifer weg, Y bleibt links */
 export class Achsenkreuz {
   constructor(A, k, g) {
-    const wort = [['X', 'vor', 'forward'], ['Y', 'links', 'left'], ['Z', 'auf', 'up']];
     this.A = A;
-    this.f = wort.map(([n, ...w], i) => {
+    this.f = ['X', 'Y', 'Z'].map((n, i) => {
       const c = farbe('achse' + n),
-        r = new V().setComponent(i, 1),
+        r = new V().setComponent(i, i === 2 ? -1 : 1),
         ende = new V(),
-        f = new Faden(2, { farbe: c, breite: 2.6, tief: false, scharf: true, ordnung: 11 }),
-        s = new THREE.Mesh(new THREE.ConeGeometry(0.0055, 0.017, 24), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false }));
+        f = new Faden(2, { farbe: c, breite: 1.3, scharf: true, ordnung: 11 }),
+        s = new THREE.Mesh(new THREE.ConeGeometry(0.0034, 0.0105, 24), new THREE.MeshBasicMaterial({ transparent: true }));
+      /* immer vorn und trotzdem in der Tiefe eingetragen: Ohne Tiefentest schreibt WebGL keine Tiefe, dann verschwimmen die Pfeile mit dem Raum dahinter */
+      for (const m of [f, s]) m.material.depthFunc = THREE.AlwaysDepth;
       s.material.color = c; // lebt: folgt Hell und Dunkel
       s.renderOrder = 12;
       s.quaternion.setFromUnitVectors(new V(0, 1, 0), r);
       g.add(f, s);
       const G = A.schilder.neu({
         kap: k,
-        text: w.map((x) => `<b class="ax-${n.toLowerCase()}">${n}</b> ${x}`),
+        text: [`<b class="ax-${n.toLowerCase()}">${n}</b>`],
+        art: 'kurz',
         ort: () => ende,
-        seite: ['u', 'o', 'o'][i],
-        schmal: ['u', 'r', 'o'][i],
+        seite: ['u', 'o', 'u'][i],
+        schmal: ['u', 'r', 'u'][i],
         rand: 120, // bei 1440 × 900 ragt die Pfeilspitze zeitweise bis 90 px aus dem Fenster
         still: true,
         rang: 4,
@@ -160,9 +163,8 @@ export class Achsenkreuz {
     this.a = new V();
   }
   bild(e, spitze) {
-    const lang = this.A.regie.quer ? 0.13 : 0.085;
     for (const { f, s, r, ende } of this.f) {
-      s.position.copy(spitze).addScaledVector(r, lang);
+      s.position.copy(spitze).addScaledVector(r, 0.08);
       s.material.opacity = e;
       f.setze([this.a.copy(spitze).addScaledVector(r, 0.012), s.position]).U.uK.value = e;
       ende.copy(s.position).addScaledVector(r, 0.018);

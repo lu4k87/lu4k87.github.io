@@ -116,6 +116,7 @@ export const gelenke = {
       const s = A.schilder.neu({
         kap: k,
         text: [`J${i + 1} <b class="zahl">0°</b>`],
+        art: 'kurz',
         ort: () => ort[i],
         seite: i < 3 ? 'l' : 'r',
         da: () => sicht,
