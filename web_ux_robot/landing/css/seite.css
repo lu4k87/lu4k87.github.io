@@ -1117,10 +1117,10 @@ input[type="range"]:active::-moz-range-thumb {
     columns: auto;
   }
   .mliste [data-gruppe="szenen"] {
-    grid-area: 1 / 3 / span 9 / auto;
+    grid-area: 1 / 3 / span 8 / auto;
   }
   .mliste [data-gruppe="technik"] {
-    grid-area: 10 / 3 / span 7 / auto;
+    grid-area: 9 / 3 / span 7 / auto;
   }
 }
 

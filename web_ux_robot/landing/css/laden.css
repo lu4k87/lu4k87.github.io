@@ -136,7 +136,7 @@
 .laden-fragen {
   display: grid;
   grid-column: 1 / -1;
-  grid-template-columns: 1.2fr 2.1fr 1.05fr 1.35fr 1.3fr 1.3fr;
+  grid-template-columns: repeat(6, auto); /* so breit wie der längste Name: kein Name bricht um */
   gap: var(--a5) clamp(1.25rem, 1.6vw, 3rem);
   min-width: 0;
   margin: 0;
@@ -146,6 +146,7 @@
 .laden-gruppe {
   --da: 0;
   min-width: 0;
+  white-space: nowrap;
 }
 .laden-teil {
   position: relative;
@@ -183,7 +184,7 @@
   list-style: none;
 }
 .laden-gruppe:is([data-teil="2"], [data-teil="4"]) ol {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, auto);
 }
 .laden-gruppe ol li {
   font-size: var(--t-daten);
@@ -192,13 +193,16 @@
   text-wrap: balance;
 }
 /* jede Frage in einer Zeile: sonst stehen die Linien darunter nicht auf einer Höhe */
-@media (max-width: 2199px) {
+@media (max-width: 2399px) {
   .laden-teil {
     font-size: 1.1875rem;
   }
 }
 /* wenig Platz: nur die sechs Fragen, ohne Kapitelnamen */
-@media (max-width: 1799px), (max-height: 819px) {
+@media (max-width: 1879px), (max-height: 819px) {
+  .laden-gruppe {
+    white-space: normal;
+  }
   .laden-gruppe ol {
     display: none;
   }
@@ -206,7 +210,7 @@
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
-@media (max-width: 1799px) {
+@media (max-width: 1879px) {
   .laden-teil {
     flex-direction: column;
     align-items: flex-start;

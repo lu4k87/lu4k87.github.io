@@ -23,7 +23,7 @@ const blatt = (kamera, bau, o = {}) => ({
   ...o
 });
 
-/** 1 Worum geht es? Mensch und Roboter am selben Tisch */
+/** 1 Was ist UX Robot? Mensch und Roboter am selben Tisch */
 export const teil_start = blatt({ c: [1.72, -1.30, 0.62], t: [0.12, 0.34, 0.30], f: 35 }, async (A) => {
   await welten(A).bereit('raum');
   const P = await person(A), L = new Ablauf(A, { orte: [[0.31, -0.13, 0.2], [0.33, 0.10, 0.6]], tempo: 0.2 });
@@ -38,7 +38,7 @@ export const teil_start = blatt({ c: [1.72, -1.30, 0.62], t: [0.12, 0.34, 0.30],
   };
 }, { raum: LABOR });
 
-/** 3 Ist das sicher? Eine Hand kommt, der Arm bleibt stehen, bis sie wieder weg ist */
+/** 3 Wie bleibt es sicher? Eine Hand kommt, der Arm bleibt stehen, bis sie wieder weg ist */
 export const teil_sicher = blatt({ c: [1.18, -1.02, 0.60], t: [0.10, 0.04, 0.16], f: 29 }, async (A) => {
   const F = A.F, L = new Ablauf(A, AB), H = await hand(A), g = new THREE.Group(), warn = farbe('safe'), kuppel = schein(new THREE.SphereGeometry(0.17, 64, 40),
     'float f=pow(1.-abs(dot(n,v)),2.4),w=smoothstep(.06,.0,abs(fract(p.z*22.-uZeit*.5)-.5)); a=(f*.85+w*.05*(1.-f))*uK;', { farbe: warn, ordnung: 5, k: 0 }), ring = new Faden(96, { farbe: warn, breite: 3, scharf: true });
@@ -78,7 +78,7 @@ export const teil_sicher = blatt({ c: [1.18, -1.02, 0.60], t: [0.10, 0.04, 0.16]
   };
 });
 
-/** 4 Wo hilft es? Der Arm steht nicht mehr im Labor, sondern in einer Halle */
+/** 4 Wo arbeitet der Roboter? Der Arm steht nicht mehr im Labor, sondern in einer Halle */
 export const teil_szenen = blatt({ c: [0.62, -1.95, 0.86], t: [0.30, 0.02, 0.13], f: 40 }, async (A) => {
   await welten(A).bereit('logistik');
   const F = A.F, p = new V();
@@ -90,7 +90,7 @@ export const teil_szenen = blatt({ c: [0.62, -1.95, 0.86], t: [0.30, 0.02, 0.13]
   };
 });
 
-/** 5 Wie funktioniert es? Der Arm geht an seinen Gelenken auseinander und wieder zusammen */
+/** 5 Wie ist es aufgebaut? Der Arm geht an seinen Gelenken auseinander und wieder zusammen */
 export const teil_technik = blatt({ c: [1.62, 0.62, 0.42], t: [0.02, 0.02, 0.33], f: 30 }, async (A) => {
   const { arm, F } = A, g = new THREE.Group(), ak = farbe('akzent'), N = ['l1', 'l2', 'l3', 'l4', 'l5', 'l6'], O = N.map(() => new V()), m = new THREE.Matrix4(), a = new V(), b = new V(), d = new V(), p = new V(),
     linie = N.map(() => new Faden(2, { farbe: ak, breite: 1.6, strich: 0.012, scharf: true })), stelle = arm.stelle;
@@ -146,7 +146,7 @@ export const teil_technik = blatt({ c: [1.62, 0.62, 0.42], t: [0.02, 0.02, 0.33]
   };
 });
 
-/** 6 Was kommt heraus? Aus jeder Bewegung wird ein Messwert: sechs Säulen zeigen live die sechs Gelenkwinkel */
+/** 6 Was messen wir? Aus jeder Bewegung wird ein Messwert: sechs Säulen zeigen live die sechs Gelenkwinkel */
 export const teil_ende = blatt({ c: [1.42, -1.20, 0.72], t: [0.10, -0.02, 0.17], f: 31 }, async (A, k) => {
   const L = new Ablauf(A, { orte: [[0.24, 0.20, 0.2], [0.10, 0.30, 0.9]], tempo: 0.22 }), g = new THREE.Group(), ak = farbe('akzent'), h = new Float32Array(6), S = [];
   A.B.S.add(g);
