@@ -4,11 +4,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 /** Buchse am J6 (Stirnfläche) und Kabelabgang am Gehäuse: gemessen an link6.stl und vacuum_gripper_lite.stl */
 const BUCHSE = V(0, 46, -9), ABGANG = V(0, 37, 27), KNIE = 62, R_KABEL = 2.4;
-/** Kabelweg (User 2026-12-27, „Kabel:C“): der Winkelstecker zeigt zur Seite, das Kabel liegt als Schlaufe vor dem Gehäuse */
-const LEG = V(1, 0, 0), WEG = [
-  [V(20, KNIE, -9), V(40, 62, -9), V(48, 74, 4), V(36, 78, 15)],
-  [V(36, 78, 15), V(22, 83, 28), V(0, 72, 27), V(0, 47, 27)]
-];
+/** Kabelweg (User 2026-12-28, „Kabel:A“, löst Kabel:C ab): Winkelstecker und Bogen zeigen nach hinten zum Sockel (-x), 88 mm statt 102 mm. Biegelinie eines Kabels dieser Länge; der letzte Punkt steckt in der Tülle */
+const LEG = V(-1, 0, 0), WEG = [
+  [-20, 62, -9], [-26.4, 62.2, -8.4], [-34.2, 63.8, -3.2], [-36.9, 65.5, 2.3], [-36.6, 68.2, 11.5], [-33.6, 69.6, 17.1],
+  [-26.1, 70.7, 23.3], [-19.9, 70.3, 25.6], [-10.6, 67.1, 27], [-5.4, 63, 27.1], [-0.6, 54.5, 27], [0, 45, 27]
+].map((p) => V(...p));
 /** Drehkörper um die Strecke a → b; profil = [Weg, Radius] in mm */
 function dreh(a, b, profil, n = 28) {
   const g = new THREE.LatheGeometry(profil.map(([s, r]) => new THREE.Vector2(r, s)), n),
@@ -30,10 +30,8 @@ function fertig(L, ao = 225) {
 }
 const rund = (s0, s1, r, f = 0.8) => [[s0, 0], [s0, r - f], [s0 + f * 0.3, r - f * 0.3], [s0 + f, r], [s1 - f, r], [s1 - f * 0.3, r - f * 0.3], [s1, r - f], [s1, 0]];
 function kabel() {
-  const knie = V(0, KNIE, BUCHSE.z), P = new THREE.CurvePath(), schwarz = [];
-  for (const w of WEG) P.add(new THREE.CubicBezierCurve3(...w));
-  const pkt = Array.from({ length: 97 }, (_, i) => P.getPointAt(i / 96));
-  schwarz.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pkt), 120, R_KABEL, 14));
+  const knie = V(0, KNIE, BUCHSE.z), schwarz = [];
+  schwarz.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(WEG), 120, R_KABEL, 14));
   // Winkelstecker: kurzer Körper quer zur Überwurfmutter, Knickschutz mit Rillen
   schwarz.push(dreh(V(0, 55, BUCHSE.z), knie, rund(0, 7, 5.4)), new THREE.SphereGeometry(5.5, 28, 18).translate(0, KNIE, BUCHSE.z));
   schwarz.push(dreh(knie, knie.clone().add(LEG), [[0, 5.5], [9, 5.5], [10, 5.1], [10.6, 4.2], [11.4, 4.2], [11.8, 4.9], [13, 4.8], [13.4, 3.8], [14.2, 3.8], [14.6, 4.5], [15.8, 4.4], [16.2, 3.4], [17, 3.4], [17.4, 4], [19, 3.8], [21, 3], [21, 0]]));

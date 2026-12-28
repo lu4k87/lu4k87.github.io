@@ -256,11 +256,11 @@ class Geist {
     this.ort = new V(); /* Kneifpunkt */
     this.faden = new Faden(2, { farbe: new THREE.Color('#2ee6c8'), breite: 2, strich: 0.014 });
   }
-  /** Kneifpunkt der Hand (mitte, auf der Bühne) neben die Greiferspitze setzen; ein Faden zeigt die Kopplung. w = Drehung des Greifers, seine Kabelschlaufe steht bei etwa w - 70° */
+  /** Kneifpunkt der Hand (mitte, auf der Bühne) neben die Greiferspitze setzen; ein Faden zeigt die Kopplung. w = Drehung des Greifers, seine Kabelschlaufe steht bei etwa w - 110° */
   stelle(spitze, mitte, kneif, zug, w) {
     const m = new THREE.Matrix4(), ab = Math.atan2(spitze.y, spitze.x) - NEBEN.winkel,
       dreh = ab - klemm(ab, -NEBEN.frei, NEBEN.frei), a = NEBEN.winkel + dreh; /* Arm weit herumgeschwenkt: Die Hand dreht mit, ihr Unterarm zeigt immer vom Sockel weg */
-    const seit = NEBEN.seit + NEBEN.kabel * Math.max(0, Math.cos(a - w + 70 * rad));
+    const seit = NEBEN.seit + NEBEN.kabel * Math.max(0, Math.cos(a - w + 110 * rad));
     this.g.rotation.z = SEITLICH + dreh;
     this.ort.set(Math.cos(a) * seit, Math.sin(a) * seit, NEBEN.hoch).add(spitze);
     this.ort.z = Math.max(this.ort.z, NEBEN.boden);
