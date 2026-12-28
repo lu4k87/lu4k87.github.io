@@ -25,6 +25,7 @@ import { bild as fadenBild } from './faden.js';
 import { uni as stoffUni } from './stoffe.js';
 import { RUHIG, T, setzeSprache, istEn, beiSprache, nach, stufe, winkelnah, klemm, nochmal, pausiere } from './hilfe.js';
 import { ton } from './ton.js';
+import { Ladefilm } from './ladefilm.js';
 import { Twin } from './twin.js';
 import { KAPITEL } from './kapitel/alle.js';
 
@@ -575,13 +576,16 @@ const sperre = () => {
     for (const e of hinten) e.inert = false;
   };
 };
-/** Je fertigem Kapitel ein Bogen im Ladering, die Linie unter seiner Frage wächst mit */
+const ladefilm = new Ladefilm($('.laden-bahn'));
+/** Je fertigem Kapitel eine Marke auf der Bahn, die Linie unter seiner Frage wächst mit */
 const geladen = (k) => {
-  for (const e of $$(`.laden [data-k="${k.id}"]`)) e.classList.add('da');
-  const g = $(`.laden li[data-k="${k.id}"]`)?.closest('.laden-gruppe'), n = $$('.laden li.da').length;
+  const li = $(`.laden li[data-k="${k.id}"]`);
+  li?.classList.add('da');
+  const g = li?.closest('.laden-gruppe'), n = $$('.laden li.da').length;
   g?.style.setProperty('--da', g.querySelectorAll('.da').length / g.querySelectorAll('[data-k]').length);
   $('.laden-stand b').textContent = n;
   $('.laden-stand').setAttribute('aria-valuenow', n);
+  ladefilm.stand(n);
 };
 async function start() {
   const flaeche = $('#buehne');
@@ -665,6 +669,7 @@ async function start() {
     A.frei();
     requestAnimationFrame(laufe);
     W.classList.add('bereit');
+    ladefilm.aus();
     if (nacheinander.darf()) nacheinander.anfang(kap[A.regie.akt]);
   };
   const knopf = $('.laden-start'), startklar = () => {
@@ -692,6 +697,7 @@ async function start() {
     A.schmutz = true;
   }
   $('.laden').classList.add('voll');
+  ladefilm.zeige();
   startklar();
   A.alles = true;
 }

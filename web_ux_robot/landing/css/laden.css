@@ -1,6 +1,6 @@
-/* Ladebildschirm (User 2026-12-27: erst alle Kapitel laden, dann per Knopf starten; 2026-12-28, Vorschau „Ladebildschirm mit neuen Texten“, Bild:B):
-   in der Mitte der Ladering, der zur Start-Taste wird, links und rechts je drei Fragen.
-   Steht nur, solange 3D geladen wird (.live ohne .bereit); js/app.js füllt je fertigem Kapitel einen Bogen. Ohne WebGL oder ohne app.js entfällt er */
+/* Ladebildschirm (User 2026-12-27: erst alle Kapitel laden, dann per Knopf starten; 2026-12-28, Vorschau „Startbildschirm mit 3D-Roboterarm“, Arm:C):
+   links Name, Satz und Taste, rechts fährt der Roboterarm je geladenem Kapitel eine Marke ab, unten stehen die sechs Fragen.
+   Steht nur, solange 3D geladen wird (.live ohne .bereit); js/app.js meldet jedes fertige Kapitel. Ohne WebGL oder ohne app.js entfällt er */
 .laden {
   display: none;
 }
@@ -9,11 +9,9 @@
   position: fixed;
   z-index: 60;
   inset: 0;
-  --ring: clamp(11rem, min(21vw, 42svh), 30rem);
-  grid-template-columns: minmax(0, 1fr) var(--ring) minmax(0, 1fr);
-  align-content: safe center;
-  align-items: center;
-  gap: var(--a6) clamp(3rem, 4.5vw, 8rem);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--a6) var(--a7);
   padding: var(--a6) var(--rand);
   overflow: auto;
   overscroll-behavior: contain;
@@ -26,190 +24,120 @@
   width: 6px;
 }
 /* erst geht der Inhalt, dann der Grund: So steht nie Text über Text */
-.laden > *, .laden-gruppe {
+.laden > * {
   transition: opacity .25s var(--aus);
 }
 .live.bereit .laden {
   opacity: 0;
   visibility: hidden;
-  > *, .laden-gruppe {
+  > * {
     opacity: 0;
   }
 }
 .laden-kopf {
-  display: grid;
-  grid-column: 1 / -1;
-  gap: var(--a3);
-  text-align: center;
+  align-self: center;
 }
 .laden-name {
   margin: 0;
-  font-size: calc(var(--t-h1) * 1.05);
+  font-size: clamp(2.6rem, 1.6rem + 3.6vw, 8.5rem);
   font-weight: var(--g-titel);
-  line-height: 1.1;
+  line-height: 1;
 }
 .laden-satz {
-  margin: 0;
+  max-width: 34rem;
+  margin: var(--a5) 0 0;
   font-size: var(--t-satz);
   line-height: 1.45;
   text-wrap: balance;
 }
-/* ---------- Ladering ---------- */
+/* ---------- Taste und Zahl: gleicher Platz, nichts springt ---------- */
 .laden-lauf {
-  position: relative;
-  width: var(--ring);
-  aspect-ratio: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a3) var(--a5);
+  min-height: 4.5rem;
+  margin-top: var(--a6);
 }
-.laden-ring {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  fill: none;
-  stroke: var(--linie);
-  stroke-width: 4.5;
-  path {
-    transition: stroke .4s var(--aus), stroke-width .25s var(--aus);
-  }
-  .da {
-    stroke: var(--akzent);
-  }
-}
-/* Zeigt die Maus auf eine Frage, treten ihre Bögen hervor */
-.laden:has([data-teil="1"]:hover) [data-bogen="1"], .laden:has([data-teil="2"]:hover) [data-bogen="2"], .laden:has([data-teil="3"]:hover) [data-bogen="3"],
-.laden:has([data-teil="4"]:hover) [data-bogen="4"], .laden:has([data-teil="5"]:hover) [data-bogen="5"], .laden:has([data-teil="6"]:hover) [data-bogen="6"] {
-  path {
-    stroke-width: 10;
-  }
-}
-.laden-stand, .laden-fertig {
-  position: absolute;
+.laden-stand {
   margin: 0;
   font-size: var(--t-daten);
   font-weight: var(--g-kern);
   font-variant-numeric: tabular-nums;
   line-height: 1.35;
-  text-align: center;
-}
-.laden-stand {
-  inset: 0;
-  display: grid;
-  align-content: center;
-  gap: var(--a2);
-  padding: 0 18%;
   b {
-    font-size: calc(var(--ring) * .24);
+    margin-right: .25em;
+    font-size: var(--t-h2);
     font-weight: var(--g-titel);
     line-height: 1;
   }
 }
-/* der Knopf kam vor dem letzten Kapitel (langsames Netz): Die Zahl macht ihm Platz und steht im Satz unter dem Ring */
-.laden.startklar:not(.voll) .laden-lauf {
-  margin-bottom: 2.5rem;
-}
-.laden.startklar .laden-stand {
-  inset: calc(100% + 1.25rem) -2rem auto;
-  display: block;
-  padding: 0;
-  b {
-    font: inherit;
-  }
-}
-.laden-fertig {
-  inset: 79.5% 0 auto;
-}
-.laden-fertig, .laden.voll .laden-stand {
+.laden.voll .laden-stand, .laden-start {
   display: none;
 }
-.laden.voll .laden-fertig {
-  display: block;
-}
-/* Lauflicht und Knopf bewegen nur transform und opacity: Das läuft weiter, während die Kapitel den Rechner belegen */
-.laden-licht, .laden-licht::before, .laden-licht::after {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-}
-.laden-licht {
-  inset: 0;
-}
-/* Licht, das außen um den Ring läuft */
-.laden-licht::before {
-  content: "";
-  inset: -10px;
-  background: conic-gradient(transparent 62%, color-mix(in srgb, var(--akzent) 75%, transparent) 99%, transparent);
-  mask: radial-gradient(closest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
-  animation: laden-umlauf 2.8s linear infinite;
-  transition: opacity .5s var(--aus);
-}
-.laden.voll .laden-licht::before {
-  opacity: 0;
-}
-.bereit .laden-licht::before {
-  animation: none;
-}
-/* einmal, wenn alles geladen ist */
-.laden-licht::after {
-  content: "";
-  inset: 0;
-  border: 1px solid var(--akzent);
-  opacity: 0;
-}
-.laden.voll .laden-licht::after {
-  animation: laden-welle 1.2s var(--aus) .25s backwards;
-}
-@keyframes laden-umlauf {
-  to {
-    transform: rotate(1turn);
-  }
-}
-@keyframes laden-welle {
-  from {
-    opacity: .8;
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.2);
-  }
-}
-.laden-start {
-  position: absolute;
-  inset: 24%;
-  flex-direction: column;
-  gap: var(--a1);
-  min-height: 0;
-  padding: 0;
-  border-radius: 50%;
-  font-size: var(--t-h3);
-  opacity: 0;
-  visibility: hidden;
-  transform: scale(.72);
-  transition: opacity .45s var(--aus), transform .6s var(--aus), background-color .16s var(--aus); /* visibility sofort: Der Knopf bekommt im selben Schritt den Fokus */
+.laden.startklar .laden-start {
+  display: inline-flex;
+  gap: var(--a3);
+  min-height: 4.5rem;
+  padding: 0 3rem 0 2.25rem;
+  border-radius: 99px;
+  font-size: var(--t-h2);
+  font-weight: var(--g-text);
+  animation: laden-taste .5s var(--aus) backwards;
   svg {
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 2.25rem;
+    height: 2.25rem;
     fill: currentColor;
   }
 }
-.laden.startklar .laden-start {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-}
-/* nach dem Start: Der Knopf ist selbst sichtbar geschaltet und läge sonst unsichtbar über der Seitenmitte */
-.live.bereit .laden .laden-start {
-  visibility: hidden;
-  transition: visibility 0s .9s;
-}
 .laden.startklar .laden-start:active {
-  transform: scale(.97);
+  transform: scale(.98);
+}
+@keyframes laden-taste {
+  from {
+    opacity: 0;
+    transform: translateX(-1rem);
+  }
+}
+/* ---------- Roboterarm und Bahn: Film und Marken decken sich, beide füllen den Kasten gleich ---------- */
+.laden-bahn {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  > * {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  video {
+    object-fit: contain;
+    object-position: 50% 100%;
+  }
+  path {
+    fill: var(--linie-stark);
+    transition: fill .4s var(--aus), opacity .25s var(--aus);
+  }
+  .da {
+    fill: var(--akzent);
+  }
+}
+/* Zeigt die Maus auf eine Frage, treten ihre Marken hervor */
+.laden:has([data-teil]:hover) .laden-bahn path {
+  opacity: .35;
+}
+.laden:has([data-teil="1"]:hover) [data-bogen="1"], .laden:has([data-teil="2"]:hover) [data-bogen="2"], .laden:has([data-teil="3"]:hover) [data-bogen="3"],
+.laden:has([data-teil="4"]:hover) [data-bogen="4"], .laden:has([data-teil="5"]:hover) [data-bogen="5"], .laden:has([data-teil="6"]:hover) [data-bogen="6"] {
+  path {
+    opacity: 1;
+  }
 }
 /* ---------- Fragen mit ihren Kapiteln ---------- */
-.laden-seite {
+.laden-fragen {
   display: grid;
-  align-self: stretch;
-  align-content: space-between;
-  gap: var(--a6);
+  grid-column: 1 / -1;
+  grid-template-columns: 1.2fr 2.1fr 1.05fr 1.35fr 1.3fr 1.3fr;
+  gap: var(--a5) clamp(1.25rem, 1.6vw, 3rem);
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -249,98 +177,102 @@
 }
 .laden-gruppe ol {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--a2) var(--a5);
+  gap: var(--a2) var(--a4);
   margin: var(--a3) 0 0;
   padding: 0;
   list-style: none;
 }
+.laden-gruppe:is([data-teil="2"], [data-teil="4"]) ol {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .laden-gruppe ol li {
   font-size: var(--t-daten);
+  font-weight: var(--g-kern);
   line-height: 1.35;
   text-wrap: balance;
-  b {
-    display: block;
-    font-weight: var(--g-kern);
-  }
-  small {
-    display: block;
-    font-size: var(--t-klein);
-  }
 }
-/* Erklärungen nur, wo sie ohne Rollen Platz haben */
-@media (max-width: 1799px), (max-height: 939px) {
-  .laden-gruppe ol li small {
-    display: none;
+/* jede Frage in einer Zeile: sonst stehen die Linien darunter nicht auf einer Höhe */
+@media (max-width: 2199px) {
+  .laden-teil {
+    font-size: 1.1875rem;
   }
 }
 /* wenig Platz: nur die sechs Fragen, ohne Kapitelnamen */
-@media (max-width: 1100px), (max-height: 819px) {
+@media (max-width: 1799px), (max-height: 819px) {
   .laden-gruppe ol {
     display: none;
   }
+  .laden-fragen {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
-@media (max-width: 1100px) {
-  .live .laden {
-    --ring: 14rem;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--a5) var(--a6);
-  }
-  .laden-lauf {
-    grid-column: 1 / -1;
-    justify-self: center;
-    margin-block: var(--a4);
-  }
-  /* erst der Ring, dann alle sechs Fragen in einem Raster */
-  .laden-seite {
-    display: contents;
-  }
-  .laden-gruppe {
-    order: 1;
-  }
-  .laden.voll .laden-fertig {
-    display: none; /* der Knopf sagt es schon, unter ihm ist kein Platz */
-  }
-  .laden-start {
+@media (max-width: 1799px) {
+  .laden-teil {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--a2);
+    height: 100%;
     font-size: 1.125rem;
   }
 }
-@media (max-width: 600px) {
+/* schmal: Name, Taste, Roboterarm, Fragen untereinander */
+@media (max-width: 1100px) {
   .live .laden {
-    --ring: 12rem;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--a4);
-  }
-}
-/* Handy quer: Name und Satz neben den Ring, darunter die Fragen */
-@media (max-width: 1100px) and (max-height: 559px) {
-  .live .laden {
-    --ring: 9.5rem;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--a4) var(--a5);
-    padding-block: var(--a4);
-  }
-  .laden-kopf {
-    grid-column: span 2;
-    text-align: left;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: var(--a5);
   }
   .laden-lauf {
-    grid-column: auto;
-    margin-block: 0;
+    min-height: 3.5rem;
+    margin-top: var(--a4);
+  }
+  .laden.startklar .laden-start {
+    min-height: 3.5rem;
+    padding: 0 2rem 0 1.5rem;
+    font-size: var(--t-h3);
+  }
+  .laden-fragen {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .laden-teil {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--a3);
+    font-size: var(--t-h3);
+  }
+}
+@media (max-width: 600px) {
+  .laden-fragen {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--a3);
+  }
+  .laden-teil {
+    font-size: 1.125rem;
+  }
+}
+/* Handy quer: Roboterarm neben Name und Taste */
+@media (max-width: 1100px) and (max-height: 559px) {
+  .live .laden {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding-block: var(--a4);
+  }
+  .laden-satz {
+    margin-top: var(--a3);
+  }
+  .laden-fragen {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--a3) var(--a5);
   }
   .laden-teil {
     font-size: var(--t-daten);
   }
-  .laden-start svg {
-    width: 1.75rem;
-    height: 1.75rem;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .live .laden, .laden > *, .laden-gruppe, .laden-teil i, .laden-ring path, .laden-start {
+  .live .laden, .laden > *, .laden-teil i, .laden-bahn path {
     transition: none;
   }
-  .laden-licht {
-    display: none;
+  .laden.startklar .laden-start {
+    animation: none;
   }
 }
