@@ -9,6 +9,9 @@ import { farbe, uni } from '../buehne.js';
 import { V, sicht, sichtfeld, schein, Worte, Bildtext, fragen, GREIFEN, Marke, Blick, Spurbild, NAMEN, tonTaste } from './helfer.js';
 import { klemm, nach, stufe, misch, rad, RUHIG, T, istEn } from '../hilfe.js';
 import { ton } from '../ton.js';
+import { bauU } from '../teile.js';
+import { ZED } from '../twin.js';
+import { stativ } from '../stativ.js';
 
 /** Datei des Befehls (de_…, en_…) · Ansage der Oberfläche danach */
 /** Befehl der Person und Ansage des Roboters: Aufnahmen in der Sprache der Seite (m/ton/de_*, en_*) */
@@ -618,6 +621,10 @@ export const gazeui = {
     O.rotation.z = mo.rotation.z + Math.PI;
     P.innen.add(O);
     P.spanne();
+    /* die Kamera, die das Bild im Fenster liefert */
+    const bau = bauU(-0.005, ZED.ort[2] + 0.06, farbe('akzent')), kam = await stativ(A, ZED, bau);
+    kam.visible = false;
+    A.B.dinge.add(kam);
     P.bau.uVon.value = 0;
     const bl = new Blick(A, O),
       sp = new Spurbild(A, 5),
@@ -671,6 +678,8 @@ export const gazeui = {
       },
       bild({ e, aktiv, dt, t }) {
         P.zeige(stufe(e, 0.1, 0.8));
+        bau.uBau.value = stufe(e, 0.1, 0.8);
+        kam.visible = P.g.visible;
         if (!P.g.visible) {
           bl.bild(G, 0, t);
           sp.bild(G, 0, dt);

@@ -1,8 +1,11 @@
 // Digital Twin auf den Bildschirmen: derselbe Arm, dieselben Teile, live aus einer zweiten Kamera im virtuellen Labor (Ebene 1)
 import * as THREE from 'three';
+import { rad } from './hilfe.js';
+/** ZED Mini im Kapitel Gaze-UI: vorn auf dem Tisch, so flach, dass zu sehen ist, wann der Sauger aufsitzt (User 2026-12-28, Vorschau Blick:A „etwas flacher“). Dieselbe Lage gilt für das Bild und das Stativ */
+export const ZED = { ort: [0.6, 0.03, 0.17], neig: 15 };
 const KAM = {
   ui: { c: [1.02, -0.66, 0.60], t: [0.09, 0.02, 0.2], f: 36 },
-  zed: { c: [-0.62, 0.0, 0.86], t: [0.27, 0, 0.0], f: 44 },
+  zed: { c: ZED.ort, t: [ZED.ort[0] - Math.cos(ZED.neig * rad), ZED.ort[1], ZED.ort[2] - Math.sin(ZED.neig * rad)], f: 60 },
   seite: { c: [0.75, -1.05, 0.55], t: [0.1, 0, 0.2], f: 34 }
 };
 export class Twin {
