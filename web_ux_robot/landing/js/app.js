@@ -515,10 +515,11 @@ const halte = () => {
     }
   };
 };
-/** Großes Kapitel (vorab): seine Dateien kommen erst, wenn der Besucher bis auf drei Kapitel heran ist, und neben der Warteschlange */
+/** Großes Kapitel (vorab): seine Dateien kommen neben der Warteschlange, sobald es höchstens drei Kapitel vor dem Besucher liegt oder direkt hinter ihm; weiter hinten brächte das Laden nur die Fahrt zum Stocken */
 const holeVorab = (k) => (k.holt ||= k.vorab(A).then(() => { k.geholt = true; }, (e) => { k.geholt = e; }));
 const inNaehe = () => {
-  for (const k of kap) if (k.vorab && !k.holt && Math.abs(k.i - (A.sprung ?? A.regie.akt)) < 4) holeVorab(k).then(() => { if (A.alles) baue(k); });
+  const hier = A.sprung ?? A.regie.akt;
+  for (const k of kap) if (k.vorab && !k.holt && k.i - hier < 4 && k.i - hier > -2) holeVorab(k).then(() => { if (A.alles) baue(k); });
 };
 /** Kapitel i vorbereiten (einmal, nacheinander); Fehler betreffen nur dieses Kapitel */
 const baue = (k) => (k.bauen ||= (async () => {
