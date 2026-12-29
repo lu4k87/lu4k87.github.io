@@ -53,7 +53,7 @@ class Fenster {
       if (f) f.stell(false);
     });
   }
-  /** kap · titel [de,en] · name [de,en] für Vorleser · form Breite/Höhe · inhalt Seitenverhältnis der Szene daneben · links Anteil der Fläche, um den die Szene neben dem Fenster nach links rückt · kamera(K,dt,t) · vor/nachher um das Fensterbild · ui Element über dem Bild · da() Sichtbarkeit 0…1 · takt = Sekunden je Bild (0 = jedes) · nebel px, die eine Szene unter dem Fenster vom hellen Verlauf über dem Satz frei bleibt · passt(Fläche, quer) falsch: kein Fenster, die Szene behält ihren Platz · unter = Fenster, unter dem dieses steht (ein Stapel, das oberste teilt den Platz auf) · zusatz [de,en] was das Bild zeigt, hinter dem Titel */
+  /** kap · titel [de,en] · name [de,en] für Vorleser · form Breite/Höhe · inhalt Seitenverhältnis der Szene daneben · links Anteil der Fläche, um den die Szene neben dem Fenster nach links rückt · kamera(K,dt,t) · vor/nachher um das Fensterbild · ui Element über dem Bild · da() Sichtbarkeit 0…1 · takt = Sekunden je Bild (0 = jedes) · nebel px, die eine Szene unter dem Fenster vom hellen Verlauf über dem Satz frei bleibt · passt(Fläche, quer) falsch: kein Fenster, die Szene behält ihren Platz · reihe = die Fenster darunter stehen nebeneinander · unter = Fenster, unter dem dieses steht (ein Stapel, das oberste teilt den Platz auf) · zusatz [de,en] was das Bild zeigt, hinter dem Titel */
   neu(o) {
     const F = this, f = { gross: false, g: 0, k: 0, r: {}, form: 1.55, inhalt: 1.4, links: 0, nebel: 0, takt: 0, davor: [], stapel: [], ...o };
     f.unter?.stapel.push(f);
@@ -153,7 +153,7 @@ class Fenster {
       unten = R.quer ? Math.min(R.hud ? R.hud.y - 12 : 1e9, F.y + F.h - (f.kap.fuss ? 6 : R.hud ? 0 : L)) : F.y + F.h - 8, rechts = F.x + F.w - L, hoch = (b) => b / f.form + kopf,
       gut = (b, h) => Math.min(b / f.inhalt, h), n = f.stapel.length, luecke = klein ? 6 : L * 0.5;
     let b1 = klemm(F.w * 0.41, 0, 1040);
-    const zwei = n && ((unten - oben - luecke * n) / (n + 1) - kopf) * f.form < 200; // niedriges Fenster: gleich große Bilder wären zu klein, die unteren stehen nebeneinander
+    const zwei = n && (f.reihe || ((unten - oben - luecke * n) / (n + 1) - kopf) * f.form < 200); // niedriges Fenster: gleich große Bilder wären zu klein, die unteren stehen nebeneinander
     b1 = Math.min(b1, !n ? (unten - oben - kopf) * f.form : zwei ? (unten - oben - kopf * 2 - luecke + luecke * (n - 1) / n / f.form) * f.form * n / (n + 1) : ((unten - oben - luecke * n) / (n + 1) - kopf) * f.form);
     const re = { x: rechts - b1, y: oben, w: b1, h: hoch(b1) },
       rRest = { x: F.x, y: F.y, w: re.x - F.x - L * 0.5, h: F.h };

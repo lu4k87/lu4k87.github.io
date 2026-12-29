@@ -6,12 +6,11 @@ import { Ablauf } from '../ablauf.js';
 import { START } from '../schablone.js';
 import { Faden, kreis } from '../faden.js';
 import { anGeraet, ladePosen } from '../hand.js';
-import { farbe, uni, PAL } from '../buehne.js';
+import { farbe, PAL } from '../buehne.js';
 import { V, hand, schein } from './helfer.js';
 import { klemm, nach, stufe, misch, rad, RUHIG, beiSprache, T as Tx } from '../hilfe.js';
 import { vrFenster, gestenFenster } from '../einblick.js';
-import { MrBild, setzeMaske } from '../mrbild.js';
-import { tiefe } from '../stoffe.js';
+import { MrBild } from '../mrbild.js';
 import { ladeTouch, RUHEND } from '../touch.js';
 
 const MITTE = new V(0.28, 0.0, 0.12), NAH = { blau: [0.325, -0.065, 0.2, 0] }; /* in Reichweite der Hand am Teller */
@@ -386,55 +385,11 @@ export const vr = {
   },
 };
 
-// ── Mixed Reality: Einblendungen nur dort, wo das Glas davor liegt ──
-/** Gläser der Magic Leap 2 in mm ab Brillenmitte: zwei Kreise, Mitte ±x, Halbmesser r, Tiefe y (gemessen am Modell m/geraete/ml2.bin) */
-const LINSE = { x: 33, r: 22.9, y: 3 },
-  /** Brille von innen in mm: über beide Gläser · Höhe der Front */
-  GLASWEITE = 2 * (LINSE.x + LINSE.r), FRONTHOCH = 54;
-/** Shader: Abstand vom Rand des näheren Glases in mm an der Stelle q (mm ab Brillenmitte), innen positiv */
-const RAND = `float zumRand(vec2 q){ return ${LINSE.r}-length(vec2(abs(q.x)-${LINSE.x}.,q.y)); }`;
-const maske = {
-  uGlas: { value: new THREE.Matrix3() },
-  uText: { value: new THREE.Vector2(-2, -1) },
-  uK: { value: 0 }
-};
-/* Einblendungen laufen zum Glasrand hin weich aus, statt hart abgeschnitten zu enden */
-const GLAS = `uniform mat3 uGlas; uniform vec2 uText; ${RAND}
-float glas(){ vec3 q=uGlas*vec3(gl_FragCoord.xy,1.); return smoothstep(.4,5.5,zumRand(q.xy/q.z))*smoothstep(uText.x,uText.y,gl_FragCoord.x); }`;
-function maskiere(m) {
-  m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, maske);
-    s.fragmentShader = s.fragmentShader.replace('void main() {', `${GLAS} uniform float uK; void main() { float mk=glas()*uK; if(mk<.004) discard;`).replace(
-      '#include <opaque_fragment>',
-      '#include <opaque_fragment>\n gl_FragColor.a*=mk;'
-    );
-  };
-  m.customProgramCacheKey = () => 'mrglas';
-  return m;
-}
-
-/** nur die Front des Geräts: Bügel und Kopfband liefen neben dem Auge vorbei quer über den Text */
-const AUS = ['buegel', 'fuge', 'kopfband'];
-/** Rahmen von innen: Kanten fangen etwas Licht, sonst wäre er im Dunkeln eine schwarze Fläche. Er deckt überall, auch am Nasensteg (User 2026-12-28); nur vor der Textspalte läuft er aus */
-function vonInnen(M) {
-  const vor = M.onBeforeCompile, name = M.customProgramCacheKey();
-  M.transparent = true;
-  M.onBeforeCompile = (s, r) => {
-    vor(s, r);
-    s.uniforms.uText = maske.uText;
-    s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec2 uText;\nvoid main() {').replace('#include <tonemapping_fragment>',
-      `{ vec3 n=normalize(vNormal); float oben=max(0.,n.y);
-        gl_FragColor.rgb+=vec3(.62,.74,.76)*(.012+.05*oben*oben+.07*pow(1.-abs(n.z),2.)*(.4+.6*oben));
-        gl_FragColor.a*=smoothstep(uText.x,uText.y+1.25*(uText.y-uText.x),gl_FragCoord.x); }
-      #include <tonemapping_fragment>`);
-  };
-  M.customProgramCacheKey = () => name + '|innen';
-}
-
+// ── Mixed Reality: der Blick durch die Brille (brille.js), Einblendungen aus der echten Oberfläche ──
 export const mr = {
   dicht: 0.95,
   schmal: 1.1,
-  /* von vorn über den Tisch: Basis links, Greifer rechts im Glas, das Glas ganz im Bild */
+  /* von vorn über den Tisch: Basis links, Greifer rechts */
   kamera: [
     { c: [0.48, -1.88, 0.80], t: [0.125, 0, 0.18], f: 25, b: 0, fo: 2.10 },
     { c: [0.66, -1.80, 0.74], t: [0.125, 0, 0.18], f: 24.5, b: 0, fo: 2.10 }
@@ -443,58 +398,11 @@ export const mr = {
   schablone: true,
   ruhe: 0.28,
   async bau(A, k) {
-    const P = new Auftritt(A, 6), F = A.F, B = new Ablauf(A, { start: { blau: START.blau } }), G = new THREE.Group(), O = new THREE.Group();
+    const F = A.F, B = new Ablauf(A, { start: { blau: START.blau } }), G = new THREE.Group();
     A.B.S.add(G);
-    A.B.dinge.add(O);
-    const m = await P.lade('ml2', { in: O });
-    P.bau.uForm.value.set(0, 0.014);
-    /* echte Brille von innen; ein Tiefen-Durchgang hält die inneren Schichten zurück, wo der Rahmen vor der Textspalte ausläuft */
-    const geraet = Object.values(m.teile), uDicht = { value: 0 };
-    for (const M of new Set(geraet.map((t) => t.material))) vonInnen(M);
-    for (const t of geraet) {
-      t.visible = !AUS.includes(t.name);
-      t.renderOrder = 3;
-      if (t.name === 'glas') continue;
-      const v = new THREE.Mesh(t.geometry, tiefe(uDicht));
-      v.renderOrder = 2;
-      v.userData.ohneBau = true;
-      t.add(v);
-    }
-    /* klares Glas: Klarlack und Umgebungsspiegelung lagen als weiße Schlieren über den Einblendungen */
-    Object.assign(m.teile.glas.material, { clearcoat: 0, envMapIntensity: 0.1, specularIntensity: 0.15, opacity: 0.07, depthWrite: false });
-    m.teile.glas.material.color.setRGB(0.05, 0.09, 0.1);
-    // Einblendungen der echten Oberfläche; sichtbar nur, wo ein Glas davor liegt
-    setzeMaske(maskiere);
     const E = new MrBild(), QU = { p: null, M: A.arm.M, q: A.arm.q }, H = new Brille(A, k);
     G.add(E.g);
-    const schau = new V(), ort = new V(), re = new V(), ob = new V(), nv = new V(), p2 = new V(), o = new V(), x = new V(), y = new V(),
-      bild = new THREE.Matrix4(), c4 = [0, 0, 0].map(() => new THREE.Vector4());
-    /** Bildpunkt → Ort auf dem Glas in mm (Ebene durch die Glasmitte) */
-    const linse = () => {
-      const b = A.B.b * A.B.d / 2, h = A.B.h * A.B.d / 2;
-      m.localToWorld(o.set(0, LINSE.y, 0).multiplyScalar(1e-3));
-      m.localToWorld(x.set(1, LINSE.y, 0).multiplyScalar(1e-3)).sub(o);
-      m.localToWorld(y.set(0, LINSE.y, 1).multiplyScalar(1e-3)).sub(o);
-      c4[0].set(x.x, x.y, x.z, 0).applyMatrix4(bild);
-      c4[1].set(y.x, y.y, y.z, 0).applyMatrix4(bild);
-      c4[2].set(o.x, o.y, o.z, 1).applyMatrix4(bild);
-      const Z = (f) => c4.map(f);
-      maske.uGlas.value.set(...Z((q) => (q.x + q.w) * b), ...Z((q) => (q.y + q.w) * h), ...Z((q) => q.w)).invert();
-    };
-    /** Rechteck im linken (0) bzw. rechten (1) Glas, halb so breit und hoch wie b und h (mm), im Bild (-1…1); seine Ecken liegen noch im runden Glas */
-    const platz = (i, b, h) => {
-      const [p, q, r, s] = [[-b, -h], [b, -h], [b, h], [-b, h]].map(([u, v]) => {
-        m.localToWorld(o.set((i ? -1 : 1) * (LINSE.x - u), LINSE.y, v).multiplyScalar(1e-3)).project(A.B.K);
-        return [o.x, o.y];
-      });
-      return [Math.max(Math.min(p[0], q[0]), Math.min(r[0], s[0])), Math.max(p[1], q[1]), Math.min(Math.max(p[0], q[0]), Math.max(r[0], s[0])), Math.min(r[1], s[1])];
-    };
-    /** Glas g, in dem der Ort p liegt oder an dessen Rand er steht, und Abstand w von dessen Mitte; sonst null */
-    const glasUm = (p, glaeser) => {
-      x.copy(p).project(A.B.K);
-      const [g, w] = glaeser.map((g) => [g, Math.max(Math.abs(x.x - (g[0] + g[2]) / 2) / (g[2] - g[0]), Math.abs(x.y - (g[1] + g[3]) / 2) / (g[3] - g[1]))]).sort((a, b) => a[1] - b[1])[0];
-      return w < 1.15 ? { g, w } : null;
-    };
+    const schau = new V(), ort = new V(), x = new V();
     return {
       gruppe: G,
       fuehrt: true,
@@ -503,59 +411,33 @@ export const mr = {
         B.an();
         H.an();
       },
+      blick: H,
       mit: () => H.mitgemacht,
       bild({ e, aktiv, dt }) {
-        P.zeige(stufe(e, 0.1, 0.8));
         const an = e > 0.004;
-        G.visible = O.visible = an;
+        G.visible = an;
+        H.bild(an ? stufe(e, 0.15, 0.9) : 0, dt || 0.016);
         if (!an) return;
         if (aktiv) B.schritt(dt, null);
-        const K = A.B.K, R = A.regie, d = A.B.d || 1;
-        /* Einblendung läuft vor der Textspalte aus */
-        if (R.quer) maske.uText.value.set(R.frei.x - 24, R.frei.x + 24).multiplyScalar(d);
-        else maske.uText.value.set(-2, -1);
-        // Brille zwischen Auge und Arm, dort, wohin der Besucher sie führt
+        const K = A.B.K, R = A.regie;
         schau.set(...R.pose.t);
         ort.copy(K.position);
-        nv.copy(schau).sub(ort).normalize();
-        H.strahl(nv, dt);
-        re.set(nv.y, -nv.x, 0).normalize();
-        ob.crossVectors(re, nv);
-        const auf = stufe(e, 0.15, 1),
-          /* so nah, dass ein Glas Arm und Teil zugleich fasst und daneben Platz bleibt, sie zu führen; ein Glas ist nie schmaler als eine Karte samt Ecken (252 bzw. 146 px) */
-          ganz = Math.min(R.frei.w * (R.quer ? 0.92 : 0.94) / GLASWEITE, R.frei.h * 0.68 / FRONTHOCH),
-          jeMm = Math.min(ganz, Math.max(ganz * 0.72, (R.quer ? 252 : 146) / (2 * LINSE.r))),
-          passt = K.projectionMatrix.elements[5] * A.B.h / 2 / (jeMm * 1000);
-        O.position.copy(p2.copy(ort).addScaledVector(nv, passt).addScaledVector(ob, -(1 - auf) * 0.12));
-        H.mitte.copy(O.position);
-        O.rotation.set(0, 0, Math.atan2(nv.y, nv.x) + Math.PI / 2);
-        O.rotateX(-Math.asin(klemm(nv.z, -1, 1)));
-        /* Aufbauwelle von der Front (0) bis hinter die Fassung (0,56) */
-        const ax = P.bau.uAchse.value.set(0, 1, 0).applyQuaternion(O.quaternion), dp = ax.dot(p2);
-        P.bau.uVon.value = dp - 0.05;
-        P.bau.uBis.value = dp + 0.135;
-        P.bau.uBau.value = stufe(e, 0.1, 0.8) * 0.56;
-        uDicht.value = P.bau.uBau.value > 0.555 ? 1 : 0;
-        O.updateWorldMatrix(true, true);
-        bild.multiplyMatrices(K.projectionMatrix, K.matrixWorldInverse);
-        linse();
-        /* Anzeige rückt ganz ins Glas, sobald ihr Ort darin liegt; sonst ist sie nicht zu sehen */
-        const [gb, gh] = R.quer ? [20, 9] : [18, 12], glaeser = [platz(0, gb, gh), platz(1, gb, gh)], orte = [E.v.reich, E.v.z].map((L) => glasUm(L.sprite.position, glaeser)), eins = orte[0] && orte[0].g === orte[1]?.g, beide = eins && 2 * LINSE.r * jeMm > 300, g = beide && platz(glaeser.indexOf(orte[0].g), 14, 17), mitte = beide && (g[1] + g[3]) / 2;
-        /* beide im selben Glas: Höhe oben, Reichweite unten, nie übereinander; im kleinen Glas nur die, die seiner Mitte näher ist */
-        const [a, b] = orte.map((q, i) => (q && !(eins && !beide && (i ? q.w >= orte[0].w : q.w > orte[1].w)) ? q.g : null));
-        E.rahmen(beide ? [g[0], g[1], g[2], mitte] : a, beide ? [g[0], mitte, g[2], g[3]] : b);
+        /* jede Anzeige in das Glas, hinter dem ihr Ort liegt; beide im selben Glas: Höhe oben, Reichweite unten, nie übereinander */
+        const glaeser = [H.glas(0), H.glas(1)], [a, b] = [E.v.reich, E.v.z].map((L) => glaeser[+(x.copy(L.sprite.position).project(K).x > 0)]);
+        if (a === b) {
+          const mitte = (a[1] + a[3]) / 2;
+          E.rahmen([a[0], a[1], a[2], mitte], [a[0], mitte, a[2], a[3]]);
+        } else E.rahmen(a, b);
         const f = R.frei;
         E.v.frei.rahmen = [f.x / innerWidth * 2 - 0.98, 1.1 - (f.y + f.h) / R.Hv * 2, (f.x + f.w) / innerWidth * 2 - 1.02, 0.98 - f.y / R.Hv * 2]; // bleibt über der Überschrift
-        maske.uK.value = stufe(e, 0.6, 1);
         QU.p = A.arm.spitze;
         QU.lage = F.stopp ? 'estop' : F.v > 0.01 || F.plan ? 'moving' : 'idle';
         QU.gegriffen = !!F.teil;
         QU.hell = A.hell;
         E.bild(QU);
         E.stelle(R.pose.w);
-        /* Schrift 14 px, hochkant kleiner: Dort ist das Glas schmal */
         const d2 = ort.distanceTo(schau), jePx = 2 * d2 / (K.projectionMatrix.elements[5] * A.B.h);
-        E.groesse(K, E.faktor(jePx * (R.quer ? 1 : klemm(2 * LINSE.r * jeMm / 205, 0.75, 0.92)), d2));
+        E.groesse(K, E.faktor(jePx * (R.quer ? 1 : 0.85), d2));
       }
     };
   },

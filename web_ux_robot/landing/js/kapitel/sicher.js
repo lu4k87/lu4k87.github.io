@@ -188,6 +188,7 @@ const kamerabild = (A, k, tasse) => {
     inhalt: 1.25,
     nebel: 80,
     takt: 1 / 30, // so viele Bilder liefert die echte Kamera
+    reihe: true, // das Tischbild groß, die zwei Greiferkameras nebeneinander darunter (User 2026-12-28, Kamera:C)
     fov: 60,
     ui,
     kamera(K) {

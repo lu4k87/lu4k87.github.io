@@ -90,9 +90,9 @@ export class Fenster {
     for (const e of [this.f, this.schatten]) Object.assign(e.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px' });
     this.bild.style.height = this.schatten.style.height = r.h + 'px';
   }
-  /** Ausschnitt [x, y, b, h] der Oberfläche heranholen; null = alles. Im engen Fenster bleibt die Schrift lesbar, das Bild folgt darin der Maus; ganz = auch dort alles auf einmal */
+  /** Es bleibt immer die ganze Oberfläche im Bild (User 2026-12-28, Fenster:A). Ausschnitt [x, y, b, h] der gezeigten Stelle; null = alles. Im engen Fenster bleibt die Schrift lesbar, das Bild folgt darin der Maus; ganz = auch dort alles auf einmal */
   hol(a, ganz) {
-    const { w, h } = this.r, s = w / B, [x, y, b, c] = a || [0, 0, B, H], min = Math.max(1, h / H / s), z = klemm(Math.min(w / b, h / c) / s, min, Math.max(min, klemm(1.3 / s, 1, 3.4)));
+    const { w, h } = this.r, s = w / B, [x, y, b, c] = a || [0, 0, B, H], z = 1;
     this.folgt = this.eng && !ganz && z * s < LESBAR ? [x, y, b, c] : null;
     this.zSoll = this.folgt ? LESBAR / s : z;
     if (this.folgt) return;
