@@ -323,16 +323,25 @@
     flex: none;
     width: 1.6rem;
     height: 1.6rem;
-    color: var(--akzent);
   }
+  /* Grün heißt „gewählt“ (User 2026-12-29, Linie:B): Die übrigen Fragen sind leicht transparent */
   svg, span {
-    transition: scale .4s var(--aus), translate .4s var(--aus);
+    color: color-mix(in srgb, var(--fg) 80%, transparent);
+    transition: color .4s var(--aus), scale .4s var(--aus), translate .4s var(--aus);
   }
   /* Ladestand der Frage */
   i {
     position: absolute;
+    background: color-mix(in srgb, var(--fg) 35%, transparent);
+    transition: background-color .4s var(--aus), transform .4s var(--aus);
+  }
+}
+.laden-gruppe.aktiv .laden-teil {
+  svg, span {
+    color: var(--akzent);
+  }
+  i {
     background: var(--akzent);
-    transition: transform .4s var(--aus);
   }
 }
 .laden-gruppe ol {
