@@ -212,6 +212,8 @@ export const gelenke = {
     return {
       gruppe: g,
       fuehrt: true,
+      xyz,
+      lot,
       teile: {},
       /* Wer dreht, zieht oder tippt, bekommt eine ruhige Kamera; drei Sekunden später fährt sie weiter */
       haelt: () => !!hand || A.regie.zieht || !A.selbst(3),

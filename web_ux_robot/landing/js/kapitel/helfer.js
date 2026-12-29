@@ -138,8 +138,9 @@ export class Achsenkreuz {
       const c = farbe('achse' + n),
         r = new V().setComponent(i, i === 2 ? -1 : 1),
         ende = new V(),
-        f = new Faden(2, { farbe: c, breite: 1.3, scharf: true, ordnung: 11 }),
-        s = new THREE.Mesh(new THREE.ConeGeometry(0.0034, 0.0105, 24), new THREE.MeshBasicMaterial({ transparent: true }));
+        fein = !!k.achsen, // neben der Weglinie („Warum?“) feiner und ohne Leuchten (User 2026-12-29)
+        f = new Faden(2, { farbe: c, breite: fein ? 1 : 1.3, matt: fein, scharf: true, ordnung: 11 }),
+        s = new THREE.Mesh(new THREE.ConeGeometry(fein ? 0.0026 : 0.0034, fein ? 0.0085 : 0.0105, 24), new THREE.MeshBasicMaterial({ transparent: true }));
       /* immer vorn und trotzdem in der Tiefe eingetragen: Ohne Tiefentest schreibt WebGL keine Tiefe, dann verschwimmen die Pfeile mit dem Raum dahinter */
       for (const m of [f, s]) m.material.depthFunc = THREE.AlwaysDepth;
       s.material.color = c; // lebt: folgt Hell und Dunkel
@@ -158,9 +159,28 @@ export class Achsenkreuz {
         rang: 4,
         da: () => +(A.regie.quer || A.schilder.passt(G)) // Handy: ragt der Pfeil aus dem Bild, läge der Name sonst auf dem Greifer; breit rückt er am Rand ein
       });
-      return { f, s, r, ende };
+      return { f, s, r, ende, G, vz: i === 2 ? -1 : 1 };
     });
     this.a = new V();
+    this.namen = k.achsen;
+    if (!k.achsen) return;
+    for (const { G } of this.f) G.t.removeAttribute('data-en');
+    beiSprache(() => this.f.forEach((_, i) => this.nenne(i)));
+  }
+  /** k.achsen = je Achse { Richtung (1 oder -1): [deutsch, englisch] } */
+  nenne(i) {
+    const { G, vz } = this.f[i], n = 'XYZ'[i];
+    if (i === 1) G.seite = vz > 0 ? 'r' : 'l'; // neben der Pfeilspitze, darüber stehen die Namen der Gelenke
+    G.t.innerHTML = `<b class="ax-${n.toLowerCase()}">${n} ${T(...this.namen[i][vz])}</b>`;
+  }
+  /** Achse i zeigt ab jetzt in Richtung vz und heißt auch so */
+  richte(i, vz) {
+    const P = this.f[i];
+    if (P.vz === vz) return;
+    P.vz = vz;
+    P.r.setComponent(i, vz);
+    P.s.quaternion.setFromUnitVectors(this.a.set(0, 1, 0), P.r);
+    this.nenne(i);
   }
   bild(e, spitze) {
     for (const { f, s, r, ende } of this.f) {

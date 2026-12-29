@@ -252,7 +252,7 @@
   }
 }
 
-/* ---------- „Warum?“: sechs Regler gegen einen Satz (js/kapitel/warum.js); ohne 3D stehen dort die Punkte ---------- */
+/* ---------- „Warum?“: sechs Regler gegen drei Richtungen oder einen Satz (js/kapitel/warum.js); ohne 3D stehen dort die Punkte ---------- */
 html.js:not(.ohne3d) .punkte.flach {
   display: none;
 }
@@ -261,7 +261,7 @@ html.js:not(.ohne3d) .punkte.flach {
   gap: .9rem;
   container-type: inline-size;
   input {
-    height: 2rem;
+    height: 1.7rem;
   }
   input::-webkit-slider-thumb {
     width: 18px;
@@ -269,33 +269,62 @@ html.js:not(.ohne3d) .punkte.flach {
     margin-top: -7px;
   }
 }
-/* Der Stand hat immer seine eigene Zeile: Bräche er je nach Länge um, rutschten die Regler unter dem Zeiger weg */
-.p-kopf {
-  display: grid;
-  gap: .2rem;
-}
-.p-auftrag {
-  font-size: 1.12em;
-  font-weight: var(--g-kern);
-}
-.p-stand {
+/* „Aufgabe“: gleiches Feld wie „Die Frage hinter dem Projekt“ (User 2026-12-29).
+   Der Stand hat immer seine eigene Zeile: Bräche er je nach Länge um, rutschten die Regler unter dem Zeiger weg */
+.p-kopf.p-kopf > .p-stand {
   overflow: hidden;
   min-height: 1.6em;
+  font-size: 1em;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.live .b-warum .kernfrage {
+  gap: .4rem;
+  padding: 1rem 1.1rem;
+}
 .p-paar {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.p-spalte {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: .6rem;
+  min-width: 0;
+  padding: .9rem 1.1rem 1rem;
+  border-radius: var(--radius-karte);
+  background: var(--hauch);
+  > h3 {
+    font-size: 1.3em;
+    font-weight: var(--g-kern);
+    line-height: 1.2;
+  }
+  &.mit {
+    grid-template-rows: auto auto 1fr auto;
+    > h3, .p-zahl b {
+      color: var(--akzent);
+    }
+  }
+}
+.p-zahl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 1.6rem;
+  gap: .8rem;
+  line-height: 1.35;
+  > b {
+    font-size: 3rem;
+    font-weight: var(--g-titel);
+    line-height: 1;
+  }
 }
 .p-regler > label {
   display: grid;
-  grid-template-columns: 1.6rem minmax(0, 1fr) 3.4rem;
+  grid-template-columns: 1.6rem minmax(0, 1fr) 3.2rem;
   align-items: center;
-  gap: .7rem;
+  gap: .5rem;
   > span {
     font-weight: var(--g-kern);
   }
@@ -304,18 +333,66 @@ html.js:not(.ohne3d) .punkte.flach {
     font-variant-numeric: tabular-nums;
   }
 }
+/* Fahrtasten: links vor, zurück und seitlich, rechts daneben hoch und runter; der Pfeil trägt die Farbe seiner Achse in der Szene */
+.p-raum {
+  display: grid;
+  grid-template: ". vor . hoch" minmax(2.9rem, 1fr) "links zurueck rechts runter" minmax(2.9rem, 1fr) / 1fr 1fr 1fr 1.2fr;
+  align-content: center;
+  gap: .3rem;
+  > button {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: .05rem;
+    min-width: 0;
+    max-height: 4rem;
+    padding: .2rem;
+    border: 1px solid var(--linie);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--fg);
+    font: inherit;
+    font-size: max(.88em, 13px);
+    line-height: 1.15;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    transition: background .15s, color .15s;
+    &:hover {
+      border-color: var(--akzent);
+    }
+    &.gedrueckt {
+      border-color: var(--akzent);
+      background: var(--akzent);
+      color: var(--auf-akzent);
+      .ico {
+        color: inherit;
+      }
+    }
+  }
+  .ico {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  [data-halt^="x"] .ico { color: var(--achse-x); }
+  [data-halt^="y"] .ico { color: var(--achse-y); }
+  [data-halt^="z"] .ico { color: var(--achse-z); }
+  [data-halt="x+"] { grid-area: vor; }
+  [data-halt="x-"] { grid-area: zurueck; }
+  [data-halt="y+"] { grid-area: links; }
+  [data-halt="y-"] { grid-area: rechts; }
+  [data-halt^="z"] { margin-left: .6rem; }
+  [data-halt="z+"] { grid-area: hoch; }
+  [data-halt="z-"] { grid-area: runter; }
+  :is([data-halt="x-"], [data-halt="z-"]) .ico { rotate: 180deg; }
+  [data-halt="y+"] .ico { rotate: -90deg; }
+  [data-halt="y-"] .ico { rotate: 90deg; }
+}
 .p-satz {
   display: grid;
-  gap: .6rem;
-  padding: 1rem;
-  border-radius: var(--radius-karte);
-  background: var(--hauch);
-  > p {
-    color: var(--akzent);
-    font-weight: var(--g-kern);
-  }
+  gap: .3rem;
   > .taste {
-    min-height: 3.4rem;
+    min-height: 2.5rem;
     white-space: normal;
     text-wrap: balance;
   }
