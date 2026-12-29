@@ -866,6 +866,7 @@ function schritt(dt, zeichne = true) {
   A.welle.bild();
   if (!n.o?.fuehrt) ruhelage(dt);
   F.schritt(dt);
+  n.o?.nachArm?.(dt);
   try {
     A.person?.bild(dt);
   } catch (f) {

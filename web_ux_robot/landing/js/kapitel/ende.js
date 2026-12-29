@@ -1,17 +1,17 @@
-// Schluss: Der Arm schreibt Name und E-Mail in die Tischplatte. Zuerst immer die Angaben aus dem Kontakt; ändert der Besucher sie links, schreibt er neu.
+// Schluss: Der Arm schweißt Name und E-Mail in die Tischplatte. Zuerst immer die Angaben aus dem Kontakt; ändert der Besucher sie links, schreibt er neu.
 import * as THREE from 'three';
 import { farbe, uni } from '../buehne.js';
-import { RUHIG, T, beiSprache, klemm, misch, nach, stufe } from '../hilfe.js';
-import { Faden, kreis } from '../faden.js';
+import { RUHIG, T, beiSprache, klemm, misch, nach } from '../hilfe.js';
 import { breite, schreibbar, zeile } from '../schrift.js';
 import { V, lage, schein } from './helfer.js';
+import { Funken, GLUT } from './funken.js';
 
-/** Zwei gerade Zeilen vor dem Arm, von der Kamera aus waagerecht (User 2026-12-26), dünn geschrieben: groß der Name, darunter die Adresse. Längerer Text wird kleiner, damit der Arm ihn erreicht · r = halbe Strichstärke, tempo = m/s der Spitze */
+/** Zwei gerade Zeilen vor dem Arm, von der Kamera aus waagerecht (User 2026-12-26), haarfein geschrieben (User 2026-12-28): groß der Name, darunter die Adresse. Längerer Text wird kleiner, damit der Arm ihn erreicht · r = halbe Strichstärke, tempo = m/s der Spitze */
 const ZEILEN = [
-  { hoehe: 0.054, streck: 1.3, y: 0.210, luft: 0.26, r: 0.0025, tempo: 0.52 },
-  { hoehe: 0.0263, streck: 1.35, y: 0.290, luft: 0.23, r: 0.0016, tempo: 0.56 }
+  { hoehe: 0.054, streck: 1.3, y: 0.210, luft: 0.26, r: 0.00095, tempo: 0.52 },
+  { hoehe: 0.0263, streck: 1.35, y: 0.290, luft: 0.23, r: 0.00068, tempo: 0.56 }
 ], BREIT = 0.635;
-const NUT = 0.0006, FELD = { b: 0.68, h: 0.17, y: 0.2205 }; /* Nut ragt je Seite so weit über das Licht (m) · Bild mit den Nuten: Breite, Höhe, Mitte (m) */
+const NUT = 0.36, FELD = { b: 0.68, h: 0.17, y: 0.2205 }; /* Nut ragt je Seite so weit über das Licht (Anteil der halben Strichstärke) · Bild mit den Nuten: Breite, Höhe, Mitte (m) */
 const HUB = 0.012, ECKE = 0.009; /* Spitze zwischen zwei Zügen anheben (m) · Zeit je rad Richtungswechsel (s) */
 const aufTisch = (p, z) => new V(...lage(p.x, p.y), z);
 /** Züge mit Anteil am ganzen Strich (0…1); Punkte (i, .) sind etwas kräftiger */
@@ -58,7 +58,7 @@ const nutbild = () => {
       ZEILEN.forEach(({ r }, nr) => {
         x.beginPath();
         for (const { P } of Z.filter((z) => z.nr === nr)) P.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](n / 2 + p.x * m, h / 2 + (p.y - FELD.y) * m));
-        x.lineWidth = (r + rand) * 2 * m;
+        x.lineWidth = r * (1 + rand) * 2 * m;
         x.stroke();
       });
     }
@@ -86,12 +86,12 @@ const spitzenweg = (Z) => {
   });
   return W;
 };
-/** Licht in der Nut: Form aus dem Bild, heiss = frisch geschrieben */
+/** Licht in der Nut: Form aus dem Bild; h = Hitze der frischen Naht, sie kühlt über Orange auf den Akzent ab */
 const LICHT = (() => {
   const [a, b] = [lage(1, 0), lage(0, 1)].map((q) => `vec2(${q.map((x) => x.toFixed(6))})`);
-  return `if(u.x>uBis) discard; float heiss=uHeiss*exp(-(uBis-u.x)*70.);
+  return `if(u.x>uBis) discard; float h=uHeiss*exp(-(uBis-u.x)*8.);
   a=texture2D(tNut,vec2(dot(p.xy,${a})/${FELD.b}+.5,.5-(dot(p.xy,${b})-${FELD.y})/${FELD.h})).b;
-  c=mix(uF*1.05+vec3(1.)*(.26+heiss*.9),uF*.95+vec3(1.)*heiss*.5,uHell);`;
+  c=mix(mix(uF*1.05+vec3(.26),uF*.95,uHell),glut(h)*mix(1.+7.*h*h,1.05+2.4*h*h,uHell),smoothstep(.015,.22,h));`;
 })();
 /** Schein auf dem Metall: addiert sich im Dunkeln, färbt im Hellen */
 const lichtschein = (r, ort) => {
@@ -112,7 +112,7 @@ const MELDUNG = {
 };
 export const ende = {
   ohneKlein: true,
-  quer: 1.66, // die Schritte links und rechts bleiben neben dem Text im Bild
+  quer: 1.66,
   schmal: 1.25,
   ring: -0.6,
   kamera: [
@@ -142,37 +142,19 @@ export const ende = {
       licht = schein(
         new THREE.BufferGeometry(),
         LICHT,
-        { k: 0, u: U, kopf: 'uniform float uBis,uHeiss; uniform sampler2D tNut;', ordnung: 4 }
+        { k: 0, u: U, kopf: `uniform float uBis,uHeiss; uniform sampler2D tNut; ${GLUT}`, ordnung: 4 }
       ),
       hof = [lichtschein(0.32, aufTisch(new V(0, 0.18, 0), 0.0014)), lichtschein(0.42, aufTisch(new V(0, 0.27, 0), 0.0013))],
-      tip = schein(
-        new THREE.SphereGeometry(0.0085, 28, 20),
-        'float f=dot(n,v); a=uK*smoothstep(0.,.7,f); c=mix(uF,vec3(1.),.75*(1.-uHell));',
-        { k: 0, ordnung: 7 }
-      ),
+      funken = new Funken(A.B.schweiss),
       staerke = (m) => m.material.uniforms.uK;
     nut.name = 'nut';
     licht.name = 'schrift';
     licht.frustumCulled = false; // die Form wechselt mit dem Text
     nut.position.copy(aufTisch(new V(0, FELD.y, 0), 0.0018));
     nut.rotation.z = Math.atan2(lage(1, 0)[1], lage(1, 0)[0]);
-    g.add(nut, licht, ...hof, tip);
+    g.add(nut, licht, ...hof, funken.gruppe);
     A.B.S.add(g);
-    /* Ablauf der Untersuchung: 1–3 links, 4–6 rechts vom Roboter, jeweils von oben nach unten */
-    const ak = farbe('akzent'), [qx, qy] = lage(1, 0), [ox, oy] = lage(0, 1), PUNKT = 0.020;
-    const orte = [...k.el.querySelectorAll('.prozess li span')].map((n, i) => {
-      const links = i < 3, s = links ? -1 : 1, x = s * [0.50, 0.56, 0.50][i % 3], y = [-0.24, 0.07, 0.38][i % 3], p = new V(qx * x + ox * y, qy * x + oy * y, 0.012),
-        aussen = p.clone().add(new V(qx, qy, 0).multiplyScalar(s * 1.2 * PUNKT)), punkt = new Faden(64, { farbe: ak, breite: 4 }).setze(kreis(PUNKT, 0, 64));
-      punkt.position.copy(p);
-      g.add(punkt);
-      A.schilder.neu({ kap: k, text: [n.dataset.de || n.innerHTML, n.dataset.en].map((x) => `<b class="nr6">${i + 1}</b> ${x}`), still: true, art: 'gross6', seite: links ? 'l' : 'r', ort: () => aussen, da: () => stufe(k.e, 0.7, 1) });
-      return p;
-    });
-    for (const i of [0, 1, 3, 4]) {
-      const a = orte[i], b = orte[i + 1], v = b.clone().sub(a).setLength(1.6 * PUNKT);
-      g.add(new Faden(2, { farbe: ak, breite: 2.4, grundk: 0.55 }).setze([a.clone().add(v), b.clone().sub(v)]));
-    }
-    let da = 0, lebt = 0, st = 0, warte = 0, l = 0, puls = 1, i = 0, weg, name = 1, steht = null, neu = 0, eigen = false;
+    let da = 0, sicht = 0, lebt = 0, st = 0, warte = 0, l = 0, puls = 1, i = 0, weg, name = 1, steht = null, neu = 0, eigen = false;
     /** leeres Feld = Angabe aus dem Kontakt */
     const texte = () => felder.map((f, nr) => {
       const t = schreibbar(nr ? f.value.replace(/\s/g, '') : f.value).trim();
@@ -287,6 +269,7 @@ export const ende = {
         lebt++;
         F.traege = traege;
         F.abbruch();
+        funken.leer();
       },
       bild({ e, dt, aktiv }) {
         const d = dt || 0.016;
@@ -316,12 +299,17 @@ export const ende = {
           q = staerke(licht).value = nach(staerke(licht).value, da * e, da ? 12 : neu > 0 ? 9 : 2.2, d);
         staerke(nut).value = e;
         U.uBis.value = l;
-        U.uHeiss.value = nach(U.uHeiss.value, +schreibt, schreibt ? 10 : 2, d);
+        U.uHeiss.value = nach(U.uHeiss.value, +schreibt, schreibt ? 10 : 0.9, d);
         staerke(hof[0]).value = q * klemm(l / name) * 0.7;
         staerke(hof[1]).value = q * klemm((l - name) / (1 - name)) * 0.6;
-        staerke(tip).value = nach(staerke(tip).value, +schreibt, 12, d);
-        tip.position.copy(A.arm.spitze);
-        tip.visible = staerke(tip).value > 0.02;
+        sicht = e;
+      },
+      /** Bogen, Licht und Naht erst mit der neuen Lage des Arms, sonst liegen sie ein Bild hinter der Spitze */
+      nachArm(dt) {
+        if (RUHIG) return;
+        U.uBis.value = l;
+        const z = A.arm.spitze;
+        if (funken.schritt(dt, z, st === 1 && l > 0 && l < 0.999 && z.z < 0.0075, sicht)) A.schmutz = true;
       }
     };
   },

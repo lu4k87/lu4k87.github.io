@@ -314,7 +314,10 @@ export class Buehne {
     Object.assign(k.shadow.camera, { left: -1.25, right: 1.25, top: 1.25, bottom: -1.25, near: 0.8, far: 6.5 });
     const g = this.gegen = new THREE.DirectionalLight(0xbfe9ff, 0.9);
     g.position.set(-2.4, 1.6, 1.5);
-    this.S.add(k, k.target, g);
+    /* Lichtbogen im Schlusskapitel (kapitel/funken.js): von Anfang an dabei und dunkel, sonst übersetzt three.js beim ersten Funken alle Stoffe neu; Ebenen wie der Lichtkegel (kegel.js) */
+    const s = this.schweiss = new THREE.PointLight(0xbcd6ff, 0, 0.9, 2);
+    for (const l of [1, 6]) s.layers.enable(l);
+    this.S.add(k, k.target, g, s);
     const dom = new THREE.Mesh(
       new THREE.SphereGeometry(18, 48, 32),
       new THREE.ShaderMaterial({

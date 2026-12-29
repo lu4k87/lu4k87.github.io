@@ -420,10 +420,3 @@ html.js:not(.ohne3d) .nur2d {
 }
 
 .b-ende .schreiben h3 { text-wrap: balance; }
-
-/* Schluss: sechs Schritte links und rechts vom Roboter */
-.schild.gross6 > span { font-size: 1.2rem; }
-@media (max-width: 1800px) {
-  .schild.gross6 > span { font-size: 1rem; }
-}
-.nr6 { margin-right: .3em; color: var(--akzent); font-weight: var(--g-kern); }
