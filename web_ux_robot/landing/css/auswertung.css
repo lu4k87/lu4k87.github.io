@@ -288,3 +288,14 @@
     min-height: 2.75rem;
   }
 }
+/* Docker (js/kapitel/docker.js) */
+.dk-block { display: grid; gap: 1rem; }
+:is(.dk-plus, .dk-fuenf) { display: grid; }
+:is(.dk-plus, .dk-fuenf) li { display: grid; grid-template-columns: 1.5rem minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; gap: .9rem; min-height: 2.9rem; padding: .35rem 0; border-top: 1px solid var(--linie-stark); }
+:is(.dk-plus, .dk-fuenf) b { font-weight: var(--g-kern); }
+:is(.dk-plus, .dk-fuenf) .z { width: 1.45rem; height: 1.45rem; color: var(--akzent); }
+.dk-weg { display: grid; }
+.dk-weg i { grid-area: 1 / 1; font-style: normal; transition: opacity .5s, visibility .5s; }
+.dk-weg i:last-child { color: var(--akzent); font-weight: var(--g-kern); }
+:is(html.js:not(.ohne3d) .dk-fuenf li:not(.drin) i:last-child, .dk-fuenf .drin i:first-child, html:is(:not(.js), .ohne3d) .dk-weg i:first-child) { visibility: hidden; opacity: 0; } /* ohne 3D steht alles schon im Container */
+.dk-los { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: center; gap: 1rem; padding-top: .9rem; border-top: 1px solid var(--linie-stark); }

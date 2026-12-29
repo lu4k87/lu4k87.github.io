@@ -207,7 +207,7 @@ export const stapel = {
       for (const x of chips.querySelectorAll('[data-en]')) sprachlich(x);
       pfad.innerHTML = weg.slice(-6).map((n, j, L) => `<li><button type="button" data-tu="stein" data-n="${n}" ${j === L.length - 1 ? 'aria-current="true"' : ''}><span>${text(O.T[n].e, 'de')}</span></button></li>`).join('');
       while (pfad.clientWidth && pfad.scrollWidth > pfad.clientWidth + 1 && pfad.children.length > 1) pfad.firstChild.remove(); // eine Zeile: Der Anfang des Wegs entfällt zuerst
-      zaehl.textContent = TX(`${gesehen.size} von 44 Bausteinen gesehen`, `${gesehen.size} of 44 building blocks seen`);
+      zaehl.textContent = TX(`${gesehen.size} von ${O.T.length} Bausteinen gesehen`, `${gesehen.size} of ${O.T.length} building blocks seen`);
       s.t.textContent = t.name;
       const mitte = O.ort(i, new V(), 0.012);
       arme.forEach((f, j) => { const n = N[i][j]; f.da = n != null; if (f.da) { const z = O.ort(n, new V(), 0.012); f.setze(bogen(mitte, z, 20, 0.03 + 0.18 * mitte.distanceTo(z))); } });

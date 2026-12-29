@@ -22,7 +22,7 @@ Räum-Rover / demining rover                     siehe Datei / see file  m/feld/
   (m/feld/)
 meshoptimizer 1.1 (lib/addons/libs/)            MIT                  lib/LICENSE-meshoptimizer
   https://github.com/zeux/meshoptimizer
-Simple Icons 16, 26 Logos (m/logos/)             CC0 1.0              m/logos/LICENSE
+Simple Icons 16, 27 Logos (m/logos/)             CC0 1.0              m/logos/LICENSE
   https://github.com/simple-icons/simple-icons
   Markenhinweis / trademark notice: m/logos/DISCLAIMER.md
 

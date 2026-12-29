@@ -31,6 +31,7 @@ import { stapel } from './stapel.js';
 import { hardware } from './hardware.js';
 import { messen } from './messen.js';
 import { ende } from './ende.js';
+import { docker } from './docker.js';
 import { monitoring, diagnose, evaluierung } from './auswertung.js';
 import { angeschlossen } from './leitungen.js';
 /** Reihenfolge wie auf dem Ring der Übersicht (tools/landing/texte.py, nr) */
@@ -64,6 +65,7 @@ export const KAPITEL = {
   apps,
   nexus,
   diagnose,
+  docker,
   messen,
   monitoring,
   evaluierung,
