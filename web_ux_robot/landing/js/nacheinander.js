@@ -1,18 +1,20 @@
-// Inhalte erscheinen nacheinander (User 2026-12-28: „nach und nach einblenden, nicht zu langsam, nicht zu schnell“; Tempo:ruhiger): Kopf, Kernsatz, Ring mit seinen Namen, Zahlen, der Satz unten.
-// Der alte Text geht gleich nach dem Klick, der neue baut sich auf, während die Kamera noch fliegt; Tasten und Auftrag kommen, sobald der Arm im Kapitel bereit ist.
-// Nur in breiten Fenstern mit 3D, schmal bringt das Scrollen die Inhalte selbst nacheinander. Ein Klick oder die Tab-Taste zeigt den Rest auf der Stelle.
+// Inhalte erscheinen nacheinander (User 2026-12-28: „nach und nach einblenden“; 2026-12-29: „langsam … mit dezenten fade effekten“, Aufbau:A): Kopf, Kernsatz, Ring mit seinen Namen, Zahlen, der Satz unten.
+// Der alte Text geht gleich nach dem Klick. Während die Kamera fliegt, kommt nur der Kopf; der Rest baut sich auf, sobald sie im Kapitel ist. Vorher stand bei der Ankunft schon alles da, und niemand sah den Aufbau.
+// Nur in breiten Fenstern mit 3D, schmal bringt das Scrollen die Inhalte selbst nacheinander. Ein Klick oder die Tab-Taste zeigt den Rest auf der Stelle, Ziehen an der Szene nicht.
 import { RUHIG, weich } from './hilfe.js';
 
-const DAUER = 770, // ms je Element
-  LAENGSTENS = 2240, // ms bis zum Beginn des letzten Elements; bei vielen Elementen rücken alle enger zusammen
-  WIEDER = 0.55, // so lang dauert es, wenn der Besucher das Kapitel schon kennt
-  KURVE = 'cubic-bezier(.2, .7, .2, 1)', // wie --aus (tokens.css)
-  PAUSE = { blatt: 270, kopf: 160, block: 210, teil: 90 }, // ms zum Element davor
+const DAUER = 1300, // ms je Element
+  LAENGSTENS = 3800, // ms bis zum Beginn des letzten Elements; bei vielen Elementen rücken alle enger zusammen
+  WIEDER = 0.7, // so lang dauert es, wenn der Besucher das Kapitel schon kennt
+  KURVE = 'cubic-bezier(.33, .1, .3, 1)', // weicher Beginn: --aus (tokens.css) wäre nach einem Drittel der Zeit fast fertig
+  PAUSE = { blatt: 520, kopf: 380, block: 420, teil: 190 }, // ms zum Element davor
+  DICHT = 160, // ms zwischen Tasten, die nach dem Arm noch nachkommen
+  KOPF = '.kk, .kk *, .teil, h1, h2', // kommt schon während der Fahrt
   GANZ = 'h1, h2, h3, p, li, button, a, img, svg, address, dl > div, .paarwahl, .striche, .mass, .stand, .wechsel, .kreuz', // erscheint als Ganzes
   WARTET = ':is(.taste, input, .auftrag, .dialog, .staffel):not(.technik)', // gehört zum Arm: erst, wenn das Kapitel läuft
-  SCHILDER = [0.48, 0.13], // s bis zum ersten Schild am Arm, s je weiteres
-  GEHT = 0.24, // s, bis der alte Text weg ist
-  KOMMT = 0.3; // s, bis die Fläche des neuen Textes steht
+  SCHILDER = [0.7, 0.3], // s bis zum ersten Schild am Arm, s je weiteres
+  GEHT = 0.4, // s, bis der alte Text weg ist
+  KOMMT = 0.5; // s, bis die Fläche des neuen Textes steht
 
 const da = (x) => !x.matches('.vh') && ((x.checkVisibility?.() ?? true) || getComputedStyle(x).display === 'contents'); // ohne eigenen Kasten gilt ein Element sonst als unsichtbar
 const kinder = (x) => [...x.children].filter(da);
@@ -73,9 +75,14 @@ export class Nacheinander {
     this.A = A;
     this.z = 0; // Kapitel, dessen Text steht oder gerade kommt: Danach richten sich Schleier, Pfeil und Zeitband
     this.lauf = [];
-    this.warten = []; // davon: was auf den Arm wartet
+    this.warten = []; // davon: was auf die Kamera wartet; arm = Tasten und Auftrag, die auch ein Klick nicht vorzieht
     this.halt = 0; // ms, um die sie zurückgestellt sind; 0 = das Kapitel läuft
-    addEventListener('pointerdown', () => this.eile(), { capture: true, passive: true });
+    let ab = null; // hier ging der Finger oder die Maustaste herunter
+    addEventListener('pointerdown', (e) => {
+      ab = [e.clientX, e.clientY];
+      if (e.target.closest?.('.text')) this.eile();
+    }, { capture: true, passive: true });
+    addEventListener('pointerup', (e) => { if (ab && Math.hypot(e.clientX - ab[0], e.clientY - ab[1]) < 6) this.eile(); }, { capture: true, passive: true });
     addEventListener('focusin', (e) => { if (e.target.closest?.('.text') && e.target.matches('a, button, input')) this.weg(); }); // nie ein Fokus, den man nicht sieht
     document.addEventListener('click', (e) => {
       const k = A.regie?.kap[this.z];
@@ -121,42 +128,46 @@ export class Nacheinander {
     this.weg();
     this.kap = k;
     const L = nur ? [...k.el.querySelectorAll(nur)].filter(da).map((x) => [[x], PAUSE.teil]) : folge(k);
+    const halt = nur || k.te > 0.02 ? 0 : (this.A.regie.weiter?.dauer || 0) * 1000 + 600, // spätestens dann steht alles da
+      rest = halt ? L.findIndex(([E]) => !E.every((e) => e.matches(KOPF))) : -1; // ab hier wartet die Reihe auf die Kamera und zählt von vorn
     let t = 0;
-    const ab = L.map(([, pause], i) => (t += i ? pause : 0)), enger = Math.min(1, LAENGSTENS / (t || 1)) * (k.bekannt && !nur ? WIEDER : 1), dauer = DAUER * (k.bekannt ? 0.8 : 1),
-      halt = nur || k.te > 0.02 ? 0 : (this.A.regie.weiter?.dauer || 0) * 1000 + 600; // spätestens dann stehen auch die Tasten da
+    const ab = L.map(([, pause], i) => (t = i === rest ? 0 : t + (i ? pause : 0))), enger = Math.min(1, LAENGSTENS / (Math.max(...ab) || 1)) * (k.bekannt && !nur ? WIEDER : 1), dauer = nur ? 700 : DAUER * (k.bekannt ? 0.8 : 1);
+    this.kopfEnde = rest > 0 ? spaeter + (ab[rest - 1] + PAUSE.block) * enger : 0;
     /* wer schon eine eigene Verschiebung hat (Namen rund um den Ring), blendet nur ein */
     const steigt = L.map(([E]) => E.map((e) => !E.fest && !e.ownerSVGElement && getComputedStyle(e).translate === 'none'));
     L.forEach(([E], i) => {
-      const bereit = spaeter + ab[i] * enger, wartet = halt && E.some((e) => e.closest(WARTET) || e.querySelector(WARTET));
+      const bereit = spaeter + ab[i] * enger, arm = !!halt && E.some((e) => e.closest(WARTET) || e.querySelector(WARTET)), wartet = arm || (rest >= 0 && i >= rest);
       E.forEach((e, j) => {
         const a = e.animate(
-          { opacity: 0, ...(steigt[i][j] && { translate: '0 .6rem' }), offset: 0 },
+          { opacity: 0, ...(steigt[i][j] && { translate: '0 .5rem' }), offset: 0 },
           { duration: dauer, delay: bereit + (wartet ? halt : 0), easing: KURVE, fill: 'backwards' }
         );
         this.lauf.push(a);
-        if (wartet) this.warten.push([a, i, bereit]);
+        if (wartet) this.warten.push({ a, i, bereit, arm });
       });
     });
     this.halt = halt;
     if (!nur) k.schilderAb = halt ? Infinity : this.A.zeit + spaeter / 1000 + SCHILDER[0];
     k.bekannt = true;
   }
-  /** Das Kapitel läuft: Jetzt kommen Tasten, Auftrag und Schilder, jedes nicht früher als an seiner Stelle in der Reihe */
+  /** Die Kamera ist im Kapitel: Jetzt läuft der Rest der Reihe, frühestens nach dem Kopf. Hat schon jemand geklickt, kommen die Tasten dicht hintereinander */
   ankunft(k) {
     let n = -1, vor = null;
-    for (const [a, i, bereit] of this.warten.splice(0)) {
+    for (const { a, i, bereit } of this.warten.splice(0)) {
+      if (a.playState === 'finished') continue;
       if (i !== vor) n++;
       vor = i;
-      const jetzt = a.currentTime ?? 0;
-      a.currentTime = jetzt + this.halt + bereit - Math.max(bereit, jetzt + n * PAUSE.teil);
+      const jetzt = a.currentTime ?? 0, noch = this.eilig ? n * DICHT : bereit + Math.max(0, this.kopfEnde - jetzt);
+      a.currentTime = this.halt + bereit - noch;
     }
     this.halt = 0;
     k.schilderAb = this.A.zeit + SCHILDER[0];
   }
   /** Wer schon klickt, wartet nicht auf den Rest: Alles steht da, nur die Tasten kommen weiter erst mit dem Arm */
   eile() {
-    const wartet = this.warten.map(([a]) => a);
-    for (const a of this.lauf) if (!wartet.includes(a)) a.finish();
+    const tasten = this.warten.filter((x) => x.arm).map((x) => x.a);
+    for (const a of this.lauf) if (!tasten.includes(a)) a.finish();
+    this.eilig = true;
   }
   /** Ende der Reihe: Alles steht sofort da */
   weg() {
@@ -164,6 +175,7 @@ export class Nacheinander {
     this.lauf = [];
     this.warten = [];
     this.halt = 0;
+    this.eilig = false;
     if (this.kap) this.kap.schilderAb = null;
     this.kap = null;
   }

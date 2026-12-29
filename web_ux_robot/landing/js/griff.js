@@ -314,7 +314,7 @@ export class Schilder {
         G.a = 0;
       } else {
         G.an = k > (G.an ? 0.25 : 0.4);
-        k = G.a = klemm((G.a || 0) + (G.an ? 0.12 : -0.12));
+        k = G.a = klemm((G.a || 0) + (G.an ? 0.03 : -0.12));
       }
       if (G.matt && k > 0) k *= G.m = still ? G.matt() : misch(G.m ?? 1, G.matt(), 0.25);
       if (k > 0.01 && !G.h) {
