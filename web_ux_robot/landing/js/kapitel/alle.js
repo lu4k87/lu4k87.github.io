@@ -13,6 +13,7 @@ import { vla } from './vla.js';
 import { touch, remote } from './steuer4.js';
 import { kette } from './kette.js';
 import { sehen } from './sicher.js';
+import { ueben } from './ueben.js';
 import { ausweichen } from './ausweichen.js';
 import { sz_standard } from './standard.js';
 import { sz_logistik } from './szenen.js';
@@ -47,6 +48,7 @@ export const KAPITEL = {
   ...Object.fromEntries(RING.map((id, i) => [id, angeschlossen(GERAETE[id], i)])),
   kette,
   sehen,
+  ueben,
   ausweichen,
   figur,
   guide,

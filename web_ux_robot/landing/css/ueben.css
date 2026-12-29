@@ -1,0 +1,163 @@
+/* Übungsplatz (js/kapitel/ueben.js): Bibliothek als Regal neben der Szene, Durchgänge des Testlaufs */
+:is(.bib, .probe) h3 {
+  margin: 0;
+  font-size: var(--t-h3);
+  font-weight: var(--g-kern);
+  line-height: 1.25;
+}
+:is(.bib, .probe) > p {
+  margin: .25rem 0 1rem;
+  font-size: var(--t-daten);
+  line-height: 1.5;
+}
+.kacheln {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: var(--a2);
+}
+.kacheln button {
+  display: grid;
+  justify-items: center;
+  gap: .125rem;
+  padding: .5rem;
+  border: 1px solid var(--linie-stark);
+  border-radius: var(--radius);
+  background: var(--flaeche);
+  color: var(--fg);
+  font: inherit;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: border-color .2s, background-color .2s;
+}
+.kacheln button:hover {
+  border-color: var(--twin);
+  background: color-mix(in srgb, var(--twin) 10%, var(--flaeche));
+}
+.kacheln b {
+  font-size: var(--t-daten);
+  font-weight: var(--g-kern);
+}
+.kacheln span {
+  font-size: var(--t-klein);
+}
+:is(.kacheln, .bibzug) svg {
+  width: 3rem;
+  height: 3rem;
+  pointer-events: none;
+}
+:is(.kacheln, .bibzug) .h {
+  fill: color-mix(in srgb, var(--twin) 45%, #ffffff);
+}
+:is(.kacheln, .bibzug) .m {
+  fill: color-mix(in srgb, var(--twin) 80%, #ffffff);
+}
+:is(.kacheln, .bibzug) .d {
+  fill: color-mix(in srgb, var(--twin) 75%, #000000);
+}
+:is(.kacheln, .bibzug) :is(.stiel, .steg) {
+  fill: none;
+  stroke: color-mix(in srgb, var(--twin) 45%, #ffffff);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+:is(.kacheln, .bibzug) .stiel {
+  stroke: color-mix(in srgb, var(--twin) 75%, #000000);
+}
+.bibzug {
+  position: fixed;
+  z-index: 99;
+  left: -2.25rem;
+  top: -2.25rem;
+  padding: .75rem;
+  border: 1px solid var(--twin);
+  border-radius: var(--radius);
+  background: var(--flaeche);
+  pointer-events: none;
+}
+.bib > .taste {
+  width: 100%;
+  margin-top: var(--a3);
+}
+.halt > .bib {
+  position: absolute;
+  z-index: 3;
+  right: 3.25rem;
+  top: 5.5rem;
+  width: 17rem;
+  padding: 1rem;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius-tafel);
+  background: color-mix(in srgb, var(--flaeche) 90%, transparent);
+  pointer-events: auto;
+}
+.halt > .bib.zu {
+  visibility: hidden;
+}
+.halt > .bib .kacheln {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.echtvirtuell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-daten);
+}
+.echtvirtuell li {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.echtvirtuell i {
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--akzent);
+  border-radius: 2px;
+}
+.echtvirtuell .v {
+  border-color: var(--twin);
+  background: color-mix(in srgb, var(--twin) 34%, transparent);
+}
+.probe > .taste {
+  width: 100%;
+}
+.probe .beides {
+  display: grid;
+}
+.runden {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--a2);
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.runden li {
+  display: grid;
+  justify-items: center;
+  gap: .125rem;
+  padding: .5rem .25rem;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  background: var(--hauch);
+  font-size: var(--t-klein);
+}
+.runden b {
+  font-size: var(--t-daten);
+  font-weight: var(--g-kern);
+  white-space: nowrap;
+}
+.runden .gut {
+  border-color: var(--akzent);
+  background: color-mix(in srgb, var(--akzent) 14%, transparent);
+}
+.runden .schlecht {
+  border-color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+}
+.runden .jetzt {
+  border-color: var(--twin);
+}

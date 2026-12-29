@@ -59,6 +59,8 @@ function folge(k) {
       art = 'teil';
     }
   }
+  const neben = k.el.querySelector('.halt > .bib'); // Bibliothek neben der Szene (kapitel/ueben.js)
+  if (neben) for (const e of zerlegt(neben)) L.push([e, PAUSE.teil]);
   const leiste = k.el.querySelector('.wegband');
   if (leiste) {
     let art = 'block';
@@ -80,10 +82,10 @@ export class Nacheinander {
     let ab = null; // hier ging der Finger oder die Maustaste herunter
     addEventListener('pointerdown', (e) => {
       ab = [e.clientX, e.clientY];
-      if (e.target.closest?.('.text')) this.eile();
+      if (e.target.closest?.('.text, .bib')) this.eile();
     }, { capture: true, passive: true });
     addEventListener('pointerup', (e) => { if (ab && Math.hypot(e.clientX - ab[0], e.clientY - ab[1]) < 6) this.eile(); }, { capture: true, passive: true });
-    addEventListener('focusin', (e) => { if (e.target.closest?.('.text') && e.target.matches('a, button, input')) this.weg(); }); // nie ein Fokus, den man nicht sieht
+    addEventListener('focusin', (e) => { if (e.target.closest?.('.text, .bib') && e.target.matches('a, button, input')) this.weg(); }); // nie ein Fokus, den man nicht sieht
     document.addEventListener('click', (e) => {
       const k = A.regie?.kap[this.z];
       if (e.target.closest('[data-technik-taste]') && this.darf()) this.los(k, 0, '.fach, .ff > div, .i-z > li, .wegkette > li');
