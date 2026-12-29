@@ -1,10 +1,12 @@
-/* Ladebildschirm (User 2026-12-27: erst alle Kapitel laden, dann per Knopf starten; 2026-12-28, Vorschau „Einflug der Roboterteile“, Flug:C):
-   Die Szene füllt den oberen Bereich in voller Breite. Links Name und Satz, in der Mitte kreisen die Teile ein und werden zum Roboterarm, er zeigt nach rechts auf „Starten“; unten stehen die sechs Fragen.
+/* Ladebildschirm (User 2026-12-27: erst alle Kapitel laden, dann per Knopf starten; 2026-12-29, Vorschau „neuer Hintergrund und neue Gesamtansicht“, Welt:C + Ansicht:C):
+   Die Szene füllt den ganzen Bildschirm: Der Roboterarm baut sich auf einem Feld aus sehr feinen Stiften zusammen und zeigt nach rechts auf „Starten“.
+   Links stehen Name, Satz und die sechs Fragen untereinander, neben der aktiven Frage ihre Kapitel.
    Steht nur, solange 3D geladen wird (.live ohne .bereit); js/app.js meldet jedes fertige Kapitel. Ohne WebGL oder ohne app.js entfällt er */
 .laden {
   display: none;
 }
 .live .laden {
+  --schleier: rgb(16 32 40 / .72);
   display: grid;
   position: fixed;
   z-index: 60;
@@ -50,27 +52,61 @@
   line-height: 1.45;
   text-wrap: balance;
 }
-/* breit: Name und Satz stehen auf der Szene, sie reicht bis an die Fensterränder */
+[data-theme="light"].live .laden {
+  --schleier: rgb(237 243 244 / .72);
+}
+/* breit: Alles steht auf der Szene, sie reicht bis an die Fensterränder */
 @media (min-width: 1101px) {
   .live .laden {
     grid-template-columns: minmax(0, 1fr);
-    padding-top: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+    padding-block: min(9vh, 7.5rem) min(7vh, 5.5rem);
+    overflow: clip;
+  }
+  /* weicher Grund links: Die Schrift bleibt vor den hellen Stiften lesbar. In der Farbe der Szene, nicht schwarz, und ohne sichtbares Ende (User 2026-12-29) */
+  .laden::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0 auto 0 0;
+    width: 68vw;
+    background: linear-gradient(90deg, var(--schleier), color-mix(in srgb, var(--schleier) 92%, transparent) 25%, color-mix(in srgb, var(--schleier) 68%, transparent) 50%, color-mix(in srgb, var(--schleier) 26%, transparent) 76%, transparent);
+    transition: opacity .25s var(--aus);
+    pointer-events: none;
+  }
+  .live.bereit .laden::before {
+    opacity: 0;
   }
   .laden-kopf {
-    z-index: 1;
+    z-index: 2;
     grid-area: 1 / 1;
+    align-self: start;
     justify-self: start;
     width: min(24rem, 24vw);
   }
   .laden-name {
-    white-space: nowrap;
+    width: max-content;
   }
   .laden-satz {
     text-wrap: pretty;
   }
-  .laden-bahn {
-    grid-area: 1 / 1;
-    margin-inline: calc(var(--rand) * -1);
+  /* alles geladen: Ein Lichtstreif zieht einmal durch den Namen */
+  .laden.voll .laden-name {
+    mask: linear-gradient(105deg, #000 42%, rgb(0 0 0 / .35) 50%, #000 58%) 130% 0 / 300% 100%;
+    animation: laden-streif 1.8s var(--aus) .3s backwards;
+  }
+  .laden > .laden-bahn {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+    /* --mx, --my (js/ladeliste.js): Die Szene gibt der Maus ein wenig nach */
+    transform: translate(calc(var(--schub, 0px) + var(--mx, 0) * -10px), calc(var(--my, 0) * -6px)) scale(1.015);
+    transition: opacity .25s var(--aus), transform .9s cubic-bezier(.2, .7, .2, 1);
+  }
+}
+@keyframes laden-streif {
+  from {
+    mask-position: 0 0;
   }
 }
 /* ---------- Zahl der Kapitel: bleibt als Platz stehen, damit nichts springt ---------- */
@@ -113,7 +149,7 @@
   .laden-start {
     position: absolute;
     z-index: 1;
-    top: calc(100cqh - var(--fb) * 912 / 2880 * (1 - var(--fy)));
+    top: calc(var(--fb) / 2 * var(--fy));
     left: calc(50cqw + var(--fb) * (var(--fx) - .5));
     translate: var(--druck, 0) -50%; /* --druck: so weit hat der Greifer sie gerade eingedrückt (js/ladefilm.js) */
   }
@@ -126,8 +162,11 @@
     font-size: var(--t-h3);
   }
 }
+.laden.startklar .laden-start.ruht {
+  animation: none; /* sonst begänne die Einblendung beim Klick von vorn, die Taste spränge */
+}
 .laden.startklar .laden-start:active {
-  transform: scale(.98);
+  scale: .98;
 }
 @keyframes laden-taste {
   from {
@@ -135,18 +174,86 @@
     transform: translateX(-1rem);
   }
 }
-/* Der Greifer zeigt jetzt auf die Taste: zwei Ringe laufen von ihr weg */
-.laden-start::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 1px solid var(--akzent);
-  border-radius: inherit;
-  opacity: 0;
-  pointer-events: none;
+/* Die Taste wartet darauf, gedrückt zu werden (User 2026-12-29: „ganz dezent“): Sie kommt dem Greifer etwas entgegen, gibt nach, als hätte er sie angetippt, dabei läuft ein leiser Ring weg, dann ruht sie.
+   Erst wenn der Arm auf sie zeigt; beim Klick kommt sie zur Ruhe (js/ladefilm.js) */
+.laden-start {
+  isolation: isolate;
+  &::before, &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  &::before {
+    z-index: -1;
+    box-shadow: 0 .5rem 3.5rem -.25rem var(--akzent);
+    opacity: .5;
+  }
+  &::after {
+    border: 1px solid var(--akzent);
+    opacity: 0;
+  }
 }
-.laden-bahn.zeigt .laden-start::after {
-  animation: laden-ruf 1.6s var(--aus) 2;
+@media (prefers-reduced-motion: no-preference) {
+  .laden.startklar .laden-bahn.zeigt .laden-start:not(.ruht) {
+    animation: laden-wartet 4.8s ease-in-out infinite;
+    &::before {
+      animation: laden-schein 4.8s ease-in-out infinite;
+    }
+    &::after {
+      animation: laden-ring 4.8s ease-out infinite;
+    }
+    svg {
+      animation: laden-pfeil 4.8s ease-in-out infinite;
+    }
+  }
+}
+@keyframes laden-wartet {
+  0%, 74%, 100% {
+    transform: none;
+  }
+  30% {
+    transform: translateX(-4px) scale(1.022);
+  }
+  44% {
+    transform: translateX(2px) scale(.98);
+  }
+  60% {
+    transform: translateX(-1px) scale(1.006);
+  }
+}
+@keyframes laden-schein {
+  0%, 74%, 100% {
+    opacity: .5;
+  }
+  30% {
+    opacity: .8;
+  }
+  44% {
+    opacity: .4;
+  }
+}
+@keyframes laden-pfeil {
+  0%, 60%, 100% {
+    transform: none;
+  }
+  34% {
+    transform: translateX(3px);
+  }
+}
+@keyframes laden-ring {
+  0%, 43% {
+    opacity: 0;
+    transform: none;
+  }
+  45% {
+    opacity: .7;
+  }
+  78%, 100% {
+    opacity: 0;
+    transform: scale(1.12, 1.4);
+  }
 }
 .laden-bahn .laden-start.getippt::after {
   animation: laden-ruf .7s var(--aus);
@@ -162,7 +269,7 @@
 }
 /* ---------- Roboterarm: drei Filme übereinander, die Taste rechnet mit ihrem Ausschnitt ---------- */
 .laden-bahn {
-  --fb: min(100cqw * 1.28, 100cqh * 2880 / 912); /* Breite des Films: so hoch wie der Bereich, seine leeren Seiten dürfen überstehen; schmal so, dass die Taste noch passt */
+  --fb: max(100cqw, min(100cqw * 1.28, 100cqh * 3360 / 1064)); /* Breite des Films (tools/landing/filmtakt.py, BILD und BUEHNE): füllt das Fenster, darf an den Seiten überstehen, aber nur so weit, dass die Taste noch passt; unten läuft das Stiftfeld über den Rand hinaus */
   display: grid;
   grid-template-columns: minmax(0, 1fr); /* sonst wächst die Spalte mit dem Film, und er steht links statt mittig */
   position: relative;
@@ -172,12 +279,12 @@
   min-height: 0;
   video {
     grid-area: 1 / 1;
-    place-self: end center;
+    place-self: start center;
     width: var(--fb);
     max-width: none;
     height: auto;
     min-height: 0;
-    aspect-ratio: 2880 / 912;
+    aspect-ratio: 2;
   }
   video + video {
     opacity: 0;
@@ -186,12 +293,14 @@
     }
   }
 }
-/* ---------- Fragen mit ihren Kapiteln ---------- */
+/* fast quadratische Fenster sind höher als der Film: lang auslaufen lassen */
+@media (min-width: 1101px) and (max-aspect-ratio: 25/16) {
+  .laden-bahn video {
+    mask: linear-gradient(#000 60%, transparent);
+  }
+}
+/* ---------- Fragen untereinander, neben der aktiven stehen ihre Kapitel (js/ladeliste.js) ---------- */
 .laden-fragen {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(6, auto); /* so breit wie der längste Name: kein Name bricht um */
-  gap: var(--a5) clamp(1.25rem, 1.6vw, 3rem);
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -199,88 +308,126 @@
 }
 .laden-gruppe {
   --da: 0;
+  position: relative;
   min-width: 0;
-  white-space: nowrap;
 }
 .laden-teil {
-  position: relative;
   display: flex;
   align-items: center;
   gap: var(--a3);
   margin: 0;
-  padding-bottom: var(--a2);
-  border-bottom: 1px solid var(--linie);
   font-size: var(--t-h3);
   font-weight: var(--g-kern);
   line-height: 1.25;
-  text-wrap: balance;
   svg {
     flex: none;
     width: 1.6rem;
     height: 1.6rem;
     color: var(--akzent);
   }
+  svg, span {
+    transition: scale .4s var(--aus), translate .4s var(--aus);
+  }
+  /* Ladestand der Frage */
   i {
     position: absolute;
-    inset: auto 0 -1px;
-    height: 2px;
     background: var(--akzent);
-    transform: scaleX(var(--da));
-    transform-origin: 0 50%;
     transition: transform .4s var(--aus);
   }
 }
 .laden-gruppe ol {
-  display: grid;
-  gap: var(--a2) var(--a4);
-  margin: var(--a3) 0 0;
-  padding: 0;
-  list-style: none;
+  display: none;
 }
-.laden-gruppe:is([data-teil="2"], [data-teil="4"]) ol {
-  grid-template-columns: repeat(2, auto);
-}
-/* Teil 2 (User 2026-12-28): erst die linke Spalte von oben nach unten, dann die rechte; sie beginnt mit Virtual Reality */
-.laden-gruppe[data-teil="2"] ol {
-  grid-auto-flow: dense;
-  li {
-    grid-column: 1;
+@media (min-width: 1101px) {
+  .laden-fragen {
+    z-index: 2;
+    grid-area: 2 / 1;
+    align-self: end;
+    justify-self: start;
+    white-space: nowrap;
   }
-  li[data-k="vr"], li[data-k="vr"] ~ li {
-    grid-column: 2;
-  }
-}
-.laden-gruppe ol li {
-  font-size: var(--t-daten);
-  font-weight: var(--g-kern);
-  line-height: 1.35;
-  text-wrap: balance;
-}
-/* jede Frage in einer Zeile: sonst stehen die Linien darunter nicht auf einer Höhe */
-@media (max-width: 2399px) {
-  .laden-teil {
-    font-size: 1.1875rem;
-  }
-}
-/* wenig Platz: nur die sechs Fragen, ohne Kapitelnamen */
-@media (max-width: 1879px), (max-height: 819px) {
   .laden-gruppe {
-    white-space: normal;
+    padding: clamp(.4rem, 1vh, .75rem) 0 clamp(.4rem, 1vh, .75rem) 2rem;
+  }
+  /* eine Linie über alle Fragen, sie füllt sich von oben nach unten */
+  .laden-gruppe::before, .laden-teil i {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 2px;
+  }
+  .laden-gruppe::before {
+    background: var(--linie-stark);
+  }
+  .laden-teil i {
+    transform: scaleY(var(--da));
+    transform-origin: 50% 0;
+  }
+  .laden-gruppe.aktiv .laden-teil {
+    svg {
+      scale: 1.25;
+    }
+    span {
+      translate: .5rem 0;
+    }
+  }
+}
+/* Kapitel, wo neben der Spalte Platz ist: immer mittig neben allen sechs Fragen, so springen sie beim Wechsel nicht */
+@media (min-width: 1880px) and (min-height: 820px) {
+  .laden-gruppe ol {
+    position: absolute;
+    top: calc(var(--nr) * -100%);
+    left: calc(100% + 1.5rem);
+    display: grid;
+    align-content: center;
+    gap: var(--a2) 2rem;
+    width: max-content;
+    height: 600%;
+    margin: 0;
+    padding: 0 0 0 1.5rem;
+    list-style: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .3s, visibility 0s .3s;
+  }
+  .laden-gruppe.aktiv ol {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity .5s .15s;
+  }
+  .laden-gruppe ol li {
+    font-size: var(--t-daten);
+    font-weight: var(--g-kern);
+    line-height: 1.35;
+    opacity: 0;
+    translate: 0 .5rem;
+    transition: opacity .5s var(--aus), translate .5s var(--aus);
+  }
+  .laden-gruppe ol li.da, .laden.voll .laden-gruppe ol li {
+    opacity: 1;
+    translate: none;
+  }
+  /* „Womit steuerst du?“ (User 2026-12-28): erst die linke Spalte von oben nach unten, dann die rechte; sie beginnt mit Virtual Reality */
+  .laden-gruppe[data-teil="2"] ol {
+    grid-template-columns: repeat(2, auto);
+    grid-auto-flow: dense;
+    li {
+      grid-column: 1;
+    }
+    li[data-k="vr"], li[data-k="vr"] ~ li {
+      grid-column: 2;
+    }
+  }
+}
+/* 16:9: Die Szene rückt nach rechts, sonst läge die zweite Spalte auf dem Ring um den Roboter */
+@media (min-width: 1880px) and (max-width: 2399.98px) {
+  .laden {
+    --schub: 3.2vw;
   }
   .laden-gruppe ol {
-    display: none;
-  }
-  .laden-fragen {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-}
-@media (max-width: 1879px) {
-  .laden-teil {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--a2);
-    height: 100%;
-    font-size: 1.125rem;
+    left: calc(100% + .5rem);
+    column-gap: 1.25rem;
+    padding-left: 1rem;
   }
 }
 /* schmal: Name, Taste, Roboterarm, Fragen untereinander */
@@ -297,14 +444,18 @@
   .laden-bahn {
     grid-template-rows: 3.5rem minmax(0, 1fr);
     gap: var(--a4);
+    overflow: visible; /* der Schein der Taste */
     container-type: normal;
     video {
       grid-area: 2 / 1;
-      width: 100%;
-      height: 100%;
-      max-height: 78vw; /* höher beschnitten passt der Greifer nicht mehr ins Bild */
+      width: 100vw; /* bis an die Fensterränder */
+      height: calc(100% * 1680 / 1064); /* nur der Ausschnitt mit dem Arm (BUEHNE), der Rest darunter ist ausgeblendet */
+      max-height: calc(78vw * 1680 / 1064); /* höher beschnitten passt der Greifer nicht mehr ins Bild */
       aspect-ratio: auto;
       object-fit: cover;
+      object-position: 50% 32%;
+      mask: linear-gradient(transparent, #000 9%, #000 52%, transparent 63%);
+      pointer-events: none;
     }
   }
   .laden-start {
@@ -317,13 +468,20 @@
     font-size: var(--t-h3);
   }
   .laden-fragen {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--a5) clamp(1.25rem, 1.6vw, 3rem);
   }
   .laden-teil {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--a3);
-    font-size: var(--t-h3);
+    padding-bottom: var(--a2);
+    border-bottom: 1px solid var(--linie);
+    text-wrap: balance;
+    i {
+      inset: auto 0 0;
+      height: 2px;
+      transform: scaleX(var(--da));
+      transform-origin: 0 50%;
+    }
   }
 }
 @media (max-width: 600px) {
@@ -345,6 +503,11 @@
   .laden-satz {
     margin-top: var(--a3);
   }
+  .laden-bahn video {
+    width: 100%;
+    mask: linear-gradient(transparent, #000 9%, #000 52%, transparent 63%), linear-gradient(90deg, transparent, #000 8% 92%, transparent);
+    mask-composite: intersect;
+  }
   .laden-fragen {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--a3) var(--a5);
@@ -354,10 +517,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .live .laden, .laden > *, .laden-teil i {
+  .live .laden, .laden > *, .laden-teil :is(i, svg, span), .laden-gruppe ol, .laden-gruppe ol li {
     transition: none;
   }
-  .laden.startklar .laden-start, .laden-bahn.zeigt .laden-start::after {
+  .laden.voll .laden-name, .laden.startklar .laden-start {
     animation: none;
   }
 }

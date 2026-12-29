@@ -56,6 +56,10 @@ export class Ladefilm {
     const { v, warte, druck } = this;
     if (RUHIG || this.vorbei || this.drueckt || !druck.readyState || v.currentTime < +druck.dataset.ab || !matchMedia('(min-width: 1101px)').matches) return null;
     this.drueckt = true;
+    /* Die Taste kommt aus ihrer kleinen Bewegung weich zur Ruhe, bevor der Greifer sie berührt */
+    const lage = getComputedStyle(taste).transform;
+    taste.classList.add('ruht');
+    taste.animate([{ transform: lage }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
     clearTimeout(this.wecker);
     const [schritt, plaetze, hin, tipp, halt, zurueck, tiefe] = druck.dataset.takt.split(',').map(Number), wartet = v.ended, film = wartet ? warte : v,
       platz = wartet ? Math.ceil((warte.currentTime + 0.3) / schritt) : 0, anfang = (platz % plaetze) * (hin + tipp + halt + zurueck);
