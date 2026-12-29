@@ -35,15 +35,17 @@ THREE.ShaderChunk.lights_fragment_end += `
 { vec3 sp=reflectedLight.directSpecular+reflectedLight.indirectSpecular; float h=max(sp.r,max(sp.g,sp.b)),u=max(0.,h-${SPITZE}),k=(h-u+u/(1.+u/${SPITZE}))/max(h,1e-4)*mix(${GLANZ},${METALL},metalnessFactor);
   reflectedLight.directSpecular*=k; reflectedLight.indirectSpecular*=k; clearcoatSpecularDirect*=${LACK}; clearcoatSpecularIndirect*=${LACK}; }
 #endif`;
+/* Dunkles Licht seit 2026-12-28 deutlich heller (User, Vorschau Licht:B): Der Ring mit den Geräten war fast schwarz.
+   Er spiegelt vor allem die Lichtkarte, deshalb wirken die Farbe des Metalls und deren Grundlicht (umwelt) stärker als die Sonne */
 export const PAL = {
   dunkel: {
     grund: C('#0d0f11'),
     schein: C('#20272a'),
-    boden: C('#0a0c0d'),
+    boden: C('#101415'),
     akzent: C('#2ee6c8'),
     text: C('#eef2f3'),
-    metall: C('#1b1e20'),
-    metall2: C('#131517'),
+    metall: C('#566064'),
+    metall2: C('#434b4f'),
     gravur: C('#9fb4b8'),
     rot: C('#ff4438'),
     twin: C('#60a5fa'),
@@ -296,7 +298,7 @@ export class Buehne {
   }
   umwelt() {
     this.karten = {
-      dunkel: lichtkarte(this.R, { grund: 0.045, boden: 0.02, decke: 4.2, streif: 15, kante: 9 }),
+      dunkel: lichtkarte(this.R, { grund: 0.17, boden: 0.02, decke: 4.2, streif: 15, kante: 9 }),
       hell: lichtkarte(this.R, { grund: 0.82, boden: 0.5, decke: 4.0, streif: 7.5, kante: 3.4, ton: 1 })
     };
     this.S.environment = this.karten[this.hell > 0.5 ? 'hell' : 'dunkel'];
@@ -491,8 +493,8 @@ export class Buehne {
     this.umlicht = (h > 0.5 ? 0.92 : 1) * (0.25 + 0.75 * t);
     const { lerp } = THREE.MathUtils;
     this.soll = {
-      um: this.umlicht * this.dip * (1 - 0.5 * k),
-      sonne: lerp(2.1, 2.5, h) * (0.3 + 0.7 * t) * (1 - 0.86 * k),
+      um: this.umlicht * this.dip * lerp(1.25 - 0.25 * k, 1 - 0.5 * k, h),
+      sonne: lerp(2.1, 2.5, h) * (0.3 + 0.7 * t) * (1 - lerp(0.66, 0.86, h) * k),
       gegen: lerp(0.9, 0.3, h) * (1 - 0.6 * k),
       vig: lerp(0.34, 0.06, h) + 0.14 * k,
       glueh: lerp(0.08, 0.02, h),

@@ -189,7 +189,7 @@ export class Welt {
     };
     Object.assign(
       this,
-      { umHell: 1, umDunkel: 0.5, sonneHell: 2.4, sonneDunkel: 1.5, restHell: 1, restDunkel: 0.42 },
+      { umHell: 1, umDunkel: 0.64, sonneHell: 2.4, sonneDunkel: 1.92, restHell: 1, restDunkel: 0.54 },
       o.licht
     );
   }

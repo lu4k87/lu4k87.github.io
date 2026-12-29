@@ -3,7 +3,7 @@
 // Kamera, Drehen und Zoomen führt weiter die Regie: 1 m auf der Bühne sind anker.s Meter im Feld. So steht der Rover dort, wo sonst der Arm steht.
 import * as THREE from 'three';
 import { loadField } from './feld/field.js';
-import { Sky } from './feld/sky.js';
+import { Sky, LIGHTS } from './feld/sky.js';
 import { Terrain } from './feld/terrain.js';
 import { Water } from './feld/water.js';
 import { Post } from './feld/post.js';
@@ -18,6 +18,7 @@ import { farbe } from './buehne.js';
 import { RAUSCH } from './stoffe.js';
 import { anteil, klemm, misch, feder, holeJson, nochmal, winkelnah, RUHIG } from './hilfe.js';
 const V = THREE.Vector3, Z = new V(0, 0, 1);
+LIGHTS.evening.exposure = 0.875; // ein Viertel heller als in der UX | Control Interface (User 2026-12-28); sky.js bleibt unverändert
 const STUFEN = {
   hoch: { samples: 4, ao: true, shadow: 4096, reflect: 0.34, grass: 1, step: 1 },
   mittel: { samples: 4, ao: true, shadow: 2048, reflect: 0.25, grass: 0.5, step: 1 },

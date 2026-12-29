@@ -56,8 +56,8 @@ export function kegel(A) {
     spot.position.copy(L);
     spot.target.position.copy(fokus);
     spot.angle = nach(spot.angle, n.vorn ? 0.36 : 0.27, 2, dt);
-    spot.intensity = 6.6 * stark; // 8.6 brannte die weißen Schultern des Arms aus (User 2026-12-26)
-    U.uK.value = k;
+    spot.intensity = (5.6 + B.hell) * stark; // 8.6 brannte die weißen Schultern des Arms aus (User 2026-12-26)
+    U.uK.value = k * (0.85 + 0.15 * B.hell);
     const lang = L.distanceTo(fokus), r = Math.tan(spot.angle) * lang;
     strahl.position.copy(L);
     strahl.lookAt(q.copy(L).multiplyScalar(2).sub(fokus)); // öffnet sich entlang −z

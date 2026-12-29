@@ -50,17 +50,17 @@ const folgen = (K) => {
   });
 };
 export const OPT = {
-  raum: { himmel: [0.5, 0.52, 0.54], licht: { restDunkel: 0.40 }, fertig: raster },
-  logistik: { weit: [2.6, 6.5], himmel: [0.62, 0.65, 0.68], licht: { restDunkel: 0.42 } },
-  amr: { himmel: [0.62, 0.65, 0.68], mitte: [0, 0, 0], auge: [0.5, 0, 0.5], licht: { restDunkel: 0.42 } },
-  bau: { himmel: [0.5, 0.53, 0.56], auge: [0.3, 0.3, 0.45], licht: { restDunkel: 0.40 } },
+  raum: { himmel: [0.5, 0.52, 0.54], licht: { restDunkel: 0.51 }, fertig: raster },
+  logistik: { weit: [2.6, 6.5], himmel: [0.62, 0.65, 0.68], licht: { restDunkel: 0.54 } },
+  amr: { himmel: [0.62, 0.65, 0.68], mitte: [0, 0, 0], auge: [0.5, 0, 0.5], licht: { restDunkel: 0.54 } },
+  bau: { himmel: [0.5, 0.53, 0.56], auge: [0.3, 0.3, 0.45], licht: { restDunkel: 0.51 } },
   bar: {
     huelle: [0.016, 0.011, 0.008],
     himmel: [0.02, 0.018, 0.016],
     auge: [0.34, 0, 0.32],
-    licht: { restHell: 1.8, restDunkel: 1.35, umHell: 1.35, umDunkel: 1.15, sonneHell: 1.6, sonneDunkel: 1.3 }
+    licht: { restHell: 2.3, restDunkel: 2.2, umHell: 1.73, umDunkel: 1.88, sonneHell: 1.6, sonneDunkel: 2.13 }
   },
-  labor: { himmel: [0.5, 0.52, 0.54], licht: { restDunkel: 0.40 } },
+  labor: { himmel: [0.5, 0.52, 0.54], licht: { restDunkel: 0.51 } },
 };
 /** Stand der Welle, ab dem der neue Raum das Bild füllt (rund 1 m um den Arm): Dann wechselt das Licht */
 const LICHT = 0.4;
