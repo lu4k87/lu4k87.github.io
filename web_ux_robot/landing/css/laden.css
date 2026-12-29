@@ -1,5 +1,5 @@
 /* Ladebildschirm (User 2026-12-27: erst alle Kapitel laden, dann per Knopf starten; 2026-12-29, Vorschau „neuer Hintergrund und neue Gesamtansicht“, Welt:C + Ansicht:C):
-   Die Szene füllt den ganzen Bildschirm: Der Roboterarm baut sich auf einem Feld aus sehr feinen Stiften zusammen und zeigt nach rechts auf „Starten“.
+   Die Szene füllt den ganzen Bildschirm: Der Roboterarm baut sich auf einem Feld aus sehr feinen Stiften zusammen und steht am Schluss über der Taste „Starten“, unten in der Mitte.
    Links stehen Name, Satz und die sechs Fragen untereinander, neben der aktiven Frage ihre Kapitel.
    Steht nur, solange 3D geladen wird (.live ohne .bereit); js/app.js meldet jedes fertige Kapitel. Ohne WebGL oder ohne app.js entfällt er */
 .laden {
@@ -20,19 +20,20 @@
   scrollbar-width: thin;
   scrollbar-color: var(--linie-stark) transparent;
   background: var(--bg);
-  transition: opacity .7s var(--aus) .2s, visibility 0s .9s;
+  transition: opacity 1.7s cubic-bezier(.45, 0, .3, 1) .35s, visibility 0s 2.1s;
 }
 .laden::-webkit-scrollbar {
   width: 6px;
 }
-/* erst geht der Inhalt, dann der Grund: So steht nie Text über Text */
-.laden > * {
-  transition: opacity .25s var(--aus);
+/* Langsam zum Deckblatt (User 2026-12-29: „langsam animiert zur nächsten seite faden“): erst gehen Schrift und Taste, dann löst sich der Film in die 3D-Szene auf. So steht nie Text über Text */
+.laden > *, .live.bereit .laden-start {
+  transition: opacity .6s var(--aus);
 }
 .live.bereit .laden {
   opacity: 0;
   visibility: hidden;
-  > * {
+  pointer-events: none;
+  > :not(.laden-bahn), .laden-start {
     opacity: 0;
   }
 }
@@ -71,7 +72,7 @@
     inset: 0 auto 0 0;
     width: 68vw;
     background: linear-gradient(90deg, var(--schleier), color-mix(in srgb, var(--schleier) 92%, transparent) 25%, color-mix(in srgb, var(--schleier) 68%, transparent) 50%, color-mix(in srgb, var(--schleier) 26%, transparent) 76%, transparent);
-    transition: opacity .25s var(--aus);
+    transition: opacity .6s var(--aus);
     pointer-events: none;
   }
   .live.bereit .laden::before {
@@ -101,7 +102,12 @@
     overflow: visible;
     /* --mx, --my (js/ladeliste.js): Die Szene gibt der Maus ein wenig nach */
     transform: translate(calc(var(--schub, 0px) + var(--mx, 0) * -10px), calc(var(--my, 0) * -6px)) scale(1.015);
-    transition: opacity .25s var(--aus), transform .9s cubic-bezier(.2, .7, .2, 1);
+    transition: transform .9s cubic-bezier(.2, .7, .2, 1);
+  }
+  /* dabei geht die Kamera ein wenig heran */
+  .live.bereit .laden > .laden-bahn {
+    transform: scale(1.07);
+    transition: transform 2.4s cubic-bezier(.45, 0, .3, 1);
   }
 }
 @keyframes laden-streif {
@@ -126,7 +132,7 @@
 .laden.voll .laden-stand {
   visibility: hidden;
 }
-/* ---------- Taste: vor der Greiferspitze, der Arm zeigt auf sie (User 2026-12-28) ---------- */
+/* ---------- Taste: unten in der Mitte, der Greifer steht über ihr und drückt sie von oben (User 2026-12-29) ---------- */
 .laden-start {
   display: none;
 }
@@ -151,7 +157,7 @@
     z-index: 1;
     top: calc(var(--fb) / 2 * var(--fy));
     left: calc(50cqw + var(--fb) * (var(--fx) - .5));
-    translate: var(--druck, 0) -50%; /* --druck: so weit hat der Greifer sie gerade eingedrückt (js/ladefilm.js) */
+    translate: -50% var(--druck, 0); /* --fx, --fy: Mitte ihrer Oberkante; --druck: so weit hat der Greifer sie gerade eingedrückt (js/ladefilm.js) */
   }
 }
 /* wenig Breite: kleinere Taste, sonst reicht sie bis an den Rand */
@@ -171,7 +177,7 @@
 @keyframes laden-taste {
   from {
     opacity: 0;
-    transform: translateX(-1rem);
+    transform: translateY(1rem);
   }
 }
 /* Die Taste wartet darauf, gedrückt zu werden (User 2026-12-29: „ganz dezent“): Sie kommt dem Greifer etwas entgegen, gibt nach, als hätte er sie angetippt, dabei läuft ein leiser Ring weg, dann ruht sie.
@@ -214,13 +220,13 @@
     transform: none;
   }
   30% {
-    transform: translateX(-4px) scale(1.022);
+    transform: translateY(-4px) scale(1.022);
   }
   44% {
-    transform: translateX(2px) scale(.98);
+    transform: translateY(2px) scale(.98);
   }
   60% {
-    transform: translateX(-1px) scale(1.006);
+    transform: translateY(-1px) scale(1.006);
   }
 }
 @keyframes laden-schein {
@@ -526,7 +532,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .live .laden, .laden > *, .laden-teil :is(i, svg, span), .laden-gruppe ol, .laden-gruppe ol li {
+  .live .laden, .laden > *, .live.bereit .laden > .laden-bahn, .live.bereit .laden-start, .laden-teil :is(i, svg, span), .laden-gruppe ol, .laden-gruppe ol li {
     transition: none;
   }
   .laden.voll .laden-name, .laden.startklar .laden-start {

@@ -68,7 +68,7 @@ export class Ladefilm {
     druck.currentTime = anfang;
     return new Promise((unten) => {
       const notfalls = setTimeout(unten, 5000); // Film bleibt hängen (Stromsparmodus, Fenster verdeckt): Die Seite beginnt trotzdem
-      let laeuft = false, dran = false;
+      let laeuft = false, dran = false; // --druck schiebt die Taste nach unten (css/laden.css)
       const bild = () => {
         const t = druck.currentTime - anfang;
         if (!laeuft) {
@@ -111,6 +111,6 @@ export class Ladefilm {
         v.removeAttribute('src');
         v.load();
       }
-    }, 1200);
+    }, 2600); // so lange blendet er zum Deckblatt über (css/laden.css)
   }
 }

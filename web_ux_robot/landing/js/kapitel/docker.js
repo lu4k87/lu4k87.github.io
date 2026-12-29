@@ -106,7 +106,7 @@ async function packen(A, k) {
         p.z = 0.002 + Math.sin(Math.PI * x) * 0.36 + x * 0.03;
         b.w.position.copy(p);
         b.w.scale.setScalar(1 - 0.35 * x);
-        b.w.visible = b.k < 0.985;
+        b.w.visible = e > 0.35 && b.k < 0.985; // bild() läuft auch in fremden Kapiteln
         b.r.U.uK.value = stufe(b.k, 0.05, 0.4) * stufe(e, 0.8, 1);
         if (b.k > 0.97) alleDrin++;
         zeilen[i].classList.toggle('drin', b.k > 0.6);
@@ -145,6 +145,7 @@ export const docker = {
     return {
       fuehrt: true,
       teile: {},
+      gruppen: X.W,
       tu: X.tu,
       an: () => X.los(),
       aus: () => { A.armWeg = false; },
