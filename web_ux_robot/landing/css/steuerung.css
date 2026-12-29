@@ -144,6 +144,12 @@ html.nah .kap :is(.wegband, .textgrund) {
 .a-t > span {
   text-wrap: balance;
 }
+.a-t b {
+  color: var(--akzent); /* „Auftrag:“ in jedem Kapitel (User 2026-12-29) */
+}
+[data-theme="light"] .a-t b {
+  color: color-mix(in srgb, var(--akzent) 74%, var(--fg)); /* auf der getönten Karte sonst nur 3,98 : 1 */
+}
 .a-t > .z {
   flex: none;
   width: 1.45rem;
@@ -234,7 +240,8 @@ html.nah .kap :is(.wegband, .textgrund) {
   width: 1.45rem;
 }
 
-/* Deckblatt: ohne Fläche unter einer Linie, die zugleich der Balken ist (User 2026-12-28, Links:A). Links ein Mini-Tisch aus
+/* Deckblatt: eigener Bereich ohne Fläche (User 2026-12-29, Bereich:A). „Auftrag:“ und Stand als Kopfzeile, darunter die Linie, die
+   zugleich der Balken ist (User 2026-12-28, Links:A). Links ein Mini-Tisch aus
    Ebenen gleicher Größe: Ein gesetztes Teil sinkt in seinen Ausschnitt, --rand schneidet es an dessen vorderer Kante ab
    (Projektion der Umrisse aus schablone.js) */
 .aufgabe.auftrag {
@@ -245,28 +252,30 @@ html.nah .kap :is(.wegband, .textgrund) {
   background: none;
 }
 .aufgabe.auftrag > .mass {
-  grid-area: 1 / 1 / 2 / -1;
+  grid-area: 2 / 1 / 3 / -1;
   height: 2px;
-  margin-bottom: 1.1rem;
+  margin-block: .55rem 1.2rem;
   border-radius: 0;
   background: var(--linie-stark);
 }
 .aufgabe.auftrag > .tisch {
-  grid-area: 2 / 1 / 5 / 2;
+  grid-area: 3 / 1 / 5 / 2;
   align-self: center;
   justify-self: stretch;
 }
-/* „Auftrag:“ teilt sich die Zeile mit dem Stand, der Satz darunter nutzt die ganze Breite */
+/* „Auftrag:“ teilt sich die Kopfzeile mit dem Stand, der Satz steht unter der Linie neben dem Mini-Tisch */
 .aufgabe.auftrag > .a-t, .aufgabe.auftrag > .a-t > span {
   display: contents;
 }
 .aufgabe.auftrag > .a-t > span > * {
   grid-area: 3 / 2 / 4 / -1;
+  align-self: end;
   font-size: 1.065em; /* mal 1.08em aus .a-t */
   line-height: 1.35;
 }
 .aufgabe.auftrag > .a-t > span > b {
-  grid-area: 2 / 2;
+  grid-area: 1 / 1 / 2 / 3;
+  font-size: 1.3em;
 }
 .aufgabe.auftrag > :is(.a-t, .tipp) > :is(.z, .ico) {
   display: none;
@@ -279,10 +288,10 @@ html.nah .kap :is(.wegband, .textgrund) {
   line-height: 1.45;
 }
 .aufgabe.auftrag > .stand {
-  grid-area: 2 / 3;
+  grid-area: 1 / 3;
   display: flex;
   gap: .4em;
-  align-self: start;
+  align-self: end;
   line-height: 1.55;
   font-variant-numeric: tabular-nums;
 }
