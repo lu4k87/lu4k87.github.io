@@ -368,8 +368,10 @@ export class Regie {
       return;
     }
     if (d) this.A.welle.wechsel();
+    const neu = !weich && i === this.akt && n.o?.vonVorn; // dasselbe Kapitel noch einmal: gleich am Anfang, ohne die Halle davor
+    if (neu) n.o.vonVorn();
     const nach = zurueck ? this.schluss(i) : this.anf(i);
-    if (!weich) this.g = nach - (i ? 0.16 : 0);
+    if (!weich) this.g = nach - (i && !neu ? 0.16 : 0);
     const von = weich ? g : this.g;
     this.weiter = { i, von, nach, ziel: von, t: 0, dauer: this.start ? this.start.dauer * 0.8 : 1.4, spiel: 0, d };
   }

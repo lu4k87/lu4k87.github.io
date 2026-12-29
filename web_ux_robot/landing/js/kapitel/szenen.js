@@ -135,6 +135,7 @@ export class Welten {
       if (!w) continue;
       const s = sicht.get(p);
       w.g.visible = !!s;
+      w.mitWelle(s?.r ?? 1e3, s?.i ?? 0);
       if (s) {
         w.u.uRadius.value = s.r;
         w.u.uInnen.value = s.i;

@@ -128,7 +128,7 @@ export class Zeitband {
     if (stand !== this.stand) this.marken[this.i].lastElementChild.style.setProperty('--k', this.stand = stand);
     if (!this.spielt) return;
     if (!R.quer) this.spiele(false);
-    else if (!R.weiter?.fertig) this.ruhe = 0;
+    else if (!R.weiter?.fertig || k.o?.bleibt?.()) this.ruhe = 0; // bleibt: Das Kapitel ist erzählt, seine Szene aber noch nicht
     else if ((this.ruhe += dt) > HALT) {
       if (this.i === this.kap.length - 1) this.spiele(false);
       else this.blaettern(1);

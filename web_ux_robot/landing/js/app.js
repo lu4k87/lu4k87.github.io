@@ -123,9 +123,9 @@ const zuKapitel = (i, weich = true) => {
   if (A.regie?.quer) {
     A.schmutz = true;
     A.direkt = false;
-    /* In und aus Hallen mit eigener Lage (Kapitel: blende) führt kein freier Flugweg: überblenden statt durch Wände und Säulen fahren */
+    /* In und aus Hallen mit eigener Lage (Kapitel: blende) führt kein freier Flugweg: überblenden statt durch Wände und Säulen fahren. Ebenso, wenn das laufende Kapitel von vorn beginnen kann (vonVorn) */
     const r = A.regie.akt;
-    if (weich && i !== r && kap.slice(Math.min(i, r), Math.max(i, r) + 1).some((k) => k.blende)) weich = false;
+    if (weich && (i === r ? kap[i].o?.vonVorn : kap.slice(Math.min(i, r), Math.max(i, r) + 1).some((k) => k.blende))) weich = false;
     clearTimeout(A.schnitt);
     A.sprung = null;
     if (weich) W.classList.remove('schnitt', 'geschnitten'); // neue Fahrt mitten in der Abblende: Bild wieder aufhellen

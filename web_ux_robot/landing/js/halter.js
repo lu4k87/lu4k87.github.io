@@ -187,7 +187,7 @@ export async function ladeHalter(basis, arm, bau) {
       const M5 = sauger.matrix, M4 = arm.glied.l4.matrix, lage = [...M5.elements, ...M4.elements, ...arm.glied.l5.matrix.elements];
       if (lage.every((x, i) => x === stand[i])) return; // der Arm steht: Das Kabel liegt schon richtig
       stand = lage;
-      const a = achse(M5, 2), x4 = achse(M4, 0), y4 = achse(M4, 1), z4 = achse(M4, 2), vor = z4.clone().addScaledVector(a, -z4.dot(a)).normalize();
+      const a = achse(M5, 2), x4 = achse(M4, 0), y4 = achse(M4, 1), z4 = achse(M4, 2), vor = y4.clone().cross(a); // Oberseite des Unterarms, mit dem Handgelenk mitgedreht: gilt für beide Knickrichtungen
       g.updateWorldMatrix(true, true);
       inv.copy(arm.matrixWorld).invert();
       for (const t of teile) t.i.copy(t.m = arm.glied[t.n].matrix).invert();

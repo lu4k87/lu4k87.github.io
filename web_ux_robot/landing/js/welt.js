@@ -166,6 +166,12 @@ const daten = (A, name) => {
   if (!DATEN.has(name)) DATEN.set(name, hole(A, name).catch((e) => { DATEN.delete(name); throw e; })); // nächster Versuch lädt neu
   return DATEN.get(name);
 };
+const MITTEN = new WeakMap(), ORT = new THREE.Vector3();
+/** Mitte eines Netzes in der Welt. Eigener Speicher: Ein zu früh gerechnetes g.boundingSphere ließe three.js Netze ausblenden, die sich erst später füllen */
+const mitte = ({ geometry: g, matrixWorld }) => {
+  if (!MITTEN.has(g)) MITTEN.set(g, (g.boundingBox || new THREE.Box3().setFromBufferAttribute(g.attributes.position)).getCenter(new THREE.Vector3()));
+  return ORT.copy(MITTEN.get(g)).applyMatrix4(matrixWorld);
+};
 export class Welt {
   constructor(A, name, o = {}) {
     this.A = A;
@@ -175,6 +181,7 @@ export class Welt {
     this.g.visible = false;
     this.teile = {};
     this.haelften = {};
+    this.weg = new Set(); // was mitWelle() gerade verdeckt
     this.u = {
       uRadius: { value: 0 },
       uInnen: { value: 0 },
@@ -223,6 +230,27 @@ export class Welt {
     this.o.fertig?.(this);
     return this;
   }
+  /** Nachgebaute Teile und alle Schatten kennen die Welle nicht. Solange sie läuft, gibt es sie nur, wo sie schon und noch steht (r = außen, i = innen):
+   *  Sonst ständen Rollentisch, Glas und Werkzeug schon oder noch in der Nachbarhalle. Ohne Welle (1e3, 0) ist alles da */
+  mitWelle(r, i) {
+    const vorher = this.weg, laeuft = r < 1e3 || i > 0;
+    if (!laeuft && !vorher.size) return;
+    const kennt = (m) => { // Stoffe von hier und die Schablone
+      const s = [].concat(m.material)[0];
+      return !!(m.userData.kopf || s.userData.glut || Object.values(s.uniforms || {}).includes(this.u.uInnen));
+    }, schalte = (m, an) => {
+      if (kennt(m)) m.castShadow = an;
+      else m.layers[an ? 'enable' : 'disable'](0); // nur das Hauptbild: Die Fenster zeigen die Halle ohne Welle
+    };
+    this.weg = new Set();
+    if (laeuft) this.g.traverse((m) => {
+      if (!m.geometry?.attributes.position || !(vorher.has(m) || (kennt(m) ? m.castShadow : m.layers.isEnabled(0)))) return;
+      const d = mitte(m).distanceTo(this.u.uMitte.value);
+      if (d < i || d >= r) this.weg.add(m);
+    });
+    for (const m of vorher) if (!this.weg.has(m)) schalte(m, true); // auch ein Werkzeug, das der Arm inzwischen genommen hat
+    for (const m of this.weg) if (!vorher.has(m)) schalte(m, false);
+  }
   /** Lichtkarte aus der Szene selbst, gesehen von der Arbeitsfläche */
   backeKarte(ort = this.o.auge || [0.35, 0, 0.35]) {
     const R = this.A.B.R,
@@ -234,6 +262,7 @@ export class Welt {
       i = this.u.uInnen.value;
     this.u.uRadius.value = 1e3;
     this.u.uInnen.value = 0;
+    this.mitWelle(1e3, 0);
     this.u.uRest.value = 1;
     S.add(this.g);
     this.g.visible = true;
@@ -257,6 +286,7 @@ export class Welt {
     this.g.visible = v;
     this.u.uRadius.value = r;
     this.u.uInnen.value = i;
+    if (v) this.mitWelle(r, i);
     P.dispose();
     return this.karte;
   }

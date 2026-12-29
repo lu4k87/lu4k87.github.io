@@ -47,7 +47,7 @@ export const DREHBUCH = {
   sz_standard: [['greifer', 0.80, 17, 0, 13, [0, 0.11]], ['greifer', 0.82, 2, -2, 12, [0, 0.11]], [null, 0.94, -12, 3, 9, [0, 0.05]]],
   sz_logistik: [['arm', 0.74, -6, 0, 13, [0, 0.08]], [[0.3, 0, 0.16], 0.86, 3, 3, 12, [-0.03, 0.01]], [null, 0.94, -3, 2, 8, [0, 0.04]]],
   sz_amr: [[null, 0.8, 0, 0, 13], [null, 0.94, 0, 0, 10]],
-  sz_bau: [['greifer', 0.72, -30, 1, 13, [0.02, 0.04]], ['greifer', 0.84, -20, 3, 12, [0, 0.02]]],
+  sz_bau: [[null, 0.82, -9, 2, 13, [0, 0.045]], [null, 0.92, 4, 2, 12, [0, 0.02]]], // Hier fährt die Halle unter dem Roboter durch: Auf den Greifer gerichtet, hinkte die Kamera hinterher, bis hinter die Hallenwand
   sz_bar: [['arm', 0.80, -10, 0, 13, [0, 0.10]], [null, 0.88, 6, 2, 12, [0, 0.08]]],
   sz_labor: [['arm', 0.80, -8, -1, 13, [0, 0.10]], ['greifer', 0.70, 5, -2, 12, [0.14, 0.10]], [null, 0.92, -4, 2, 8, [0, 0.08]]],
   sz_feld: [['greifer', 0.78, -14, -3, 13], [null, 0.86, 12, 3, 12]],
