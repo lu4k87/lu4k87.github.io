@@ -812,21 +812,6 @@ input[type="range"]:active::-moz-range-thumb {
   background: var(--fg);
   transform-origin: 0 50%;
 }
-.schild .haken {
-  display: none;
-}
-.schild.gut .haken {
-  display: inline-block;
-  width: 1.05em;
-  height: 1.05em;
-  margin-left: .35em;
-  vertical-align: -.15em;
-  fill: none;
-  stroke: var(--akzent);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 .schild.r > span {
   left: 14px;
   top: 0;
