@@ -20,7 +20,7 @@
   scrollbar-width: thin;
   scrollbar-color: var(--linie-stark) transparent;
   background: var(--bg);
-  transition: opacity 1.7s cubic-bezier(.45, 0, .3, 1) .35s, visibility 0s 2.1s;
+  transition: opacity 1.6s cubic-bezier(.45, 0, .3, 1) .55s, visibility 0s 2.2s;
 }
 .laden::-webkit-scrollbar {
   width: 6px;
@@ -104,10 +104,11 @@
     transform: translate(calc(var(--schub, 0px) + var(--mx, 0) * -10px), calc(var(--my, 0) * -6px)) scale(1.015);
     transition: transform .9s cubic-bezier(.2, .7, .2, 1);
   }
-  /* dabei geht die Kamera ein wenig heran */
-  .live.bereit .laden > .laden-bahn {
-    transform: scale(1.07);
-    transition: transform 2.4s cubic-bezier(.45, 0, .3, 1);
+  /* mit dem Klick geht die Kamera ruhig auf die Taste zu */
+  .laden > .laden-bahn.drueckt, .live.bereit .laden > .laden-bahn {
+    transform: translate(var(--schub, 0px), 0) scale(1.09);
+    transform-origin: 50% 80%;
+    transition: transform 4.2s cubic-bezier(.4, 0, .3, 1);
   }
 }
 @keyframes laden-streif {
@@ -151,131 +152,57 @@
     fill: currentColor;
   }
 }
-@media (min-width: 1101px) {
-  .laden-start {
-    position: absolute;
-    z-index: 1;
-    top: calc(var(--fb) / 2 * var(--fy));
-    left: calc(50cqw + var(--fb) * (var(--fx) - .5));
-    translate: -50% var(--druck, 0); /* --fx, --fy: Mitte ihrer Oberkante; --druck: so weit hat der Greifer sie gerade eingedrückt (js/ladefilm.js) */
-  }
-}
-/* wenig Breite: kleinere Taste, sonst reicht sie bis an den Rand */
-@media (min-width: 1101px) and (max-width: 1799px) {
-  .laden.startklar .laden-start {
-    min-height: 3.5rem;
-    padding: 0 1.5rem 0 1.125rem;
-    font-size: var(--t-h3);
-  }
-}
-.laden.startklar .laden-start.ruht {
-  animation: none; /* sonst begänne die Einblendung beim Klick von vorn, die Taste spränge */
-}
-.laden.startklar .laden-start:active {
-  scale: .98;
-}
 @keyframes laden-taste {
   from {
     opacity: 0;
     transform: translateY(1rem);
   }
 }
-/* Die Taste wartet darauf, gedrückt zu werden (User 2026-12-29: „ganz dezent“): Sie kommt dem Greifer etwas entgegen, gibt nach, als hätte er sie angetippt, dabei läuft ein leiser Ring weg, dann ruht sie.
-   Erst wenn der Arm auf sie zeigt; beim Klick kommt sie zur Ruhe (js/ladefilm.js) */
-.laden-start {
-  isolation: isolate;
-  &::before, &::after {
-    content: "";
+/* breit: Sie sitzt genau auf der Taste im Film (--fx, --fy = Mitte der Oberseite, --kb, --kt, --kh = Maße der Kappe in m, --fm = 1 m als Anteil der Filmbreite, tools/landing/filmtakt.py) und wächst mit ihm.
+   Ist die Taste aus den Stiften gestiegen (.zeigt), bleibt von der Fläche nur die Schrift. --druck: so weit ist die Taste im Film gerade eingedrückt (js/ladefilm.js) */
+@media (min-width: 1101px) {
+  .laden.startklar .laden-start {
+    --m: calc(var(--fb) * var(--fm));
     position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-  }
-  &::before {
-    z-index: -1;
-    box-shadow: 0 .5rem 3.5rem -.25rem var(--akzent);
-    opacity: .5;
-  }
-  &::after {
-    border: 1px solid var(--akzent);
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .laden.startklar .laden-bahn.zeigt .laden-start:not(.ruht) {
-    animation: laden-wartet 4.8s ease-in-out infinite;
-    &::before {
-      animation: laden-schein 4.8s ease-in-out infinite;
-    }
-    &::after {
-      animation: laden-ring 4.8s ease-out infinite;
-    }
+    z-index: 1;
+    top: calc(var(--fb) / 2 * var(--fy) + var(--m) * var(--kt) * .16);
+    left: calc(50cqw + var(--fb) * (var(--fx) - .5));
+    justify-content: center;
+    gap: calc(var(--m) * .012);
+    width: calc(var(--m) * var(--kb));
+    height: calc(var(--m) * var(--kh));
+    min-height: 0;
+    padding: 0;
+    translate: -50% var(--druck, 0);
+    font-size: calc(var(--m) * .031);
+    line-height: 1;
+    transition: background-color .5s var(--aus), box-shadow .5s var(--aus), opacity .6s var(--aus);
     svg {
-      animation: laden-pfeil 4.8s ease-in-out infinite;
+      width: 1.1em;
+      height: 1.1em;
+    }
+  }
+  .laden.startklar .zeigt .laden-start {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    transform: none;
+    svg {
+      transition: transform .25s var(--aus);
+    }
+    &:hover svg {
+      transform: translateX(.12em);
     }
   }
 }
-@keyframes laden-wartet {
-  0%, 74%, 100% {
-    transform: none;
-  }
-  30% {
-    transform: translateY(-4px) scale(1.022);
-  }
-  44% {
-    transform: translateY(2px) scale(.98);
-  }
-  60% {
-    transform: translateY(-1px) scale(1.006);
-  }
-}
-@keyframes laden-schein {
-  0%, 74%, 100% {
-    opacity: .5;
-  }
-  30% {
-    opacity: .8;
-  }
-  44% {
-    opacity: .4;
-  }
-}
-@keyframes laden-pfeil {
-  0%, 60%, 100% {
-    transform: none;
-  }
-  34% {
-    transform: translateX(3px);
-  }
-}
-@keyframes laden-ring {
-  0%, 43% {
-    opacity: 0;
-    transform: none;
-  }
-  45% {
-    opacity: .7;
-  }
-  78%, 100% {
-    opacity: 0;
-    transform: scale(1.12, 1.4);
-  }
-}
-.laden-bahn .laden-start.getippt::after {
-  animation: laden-ruf .7s var(--aus);
-}
-@keyframes laden-ruf {
-  from {
-    opacity: .9;
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.14, 1.42);
+@media (max-width: 1100px) {
+  .laden.startklar .laden-start:active {
+    scale: .98;
   }
 }
 /* ---------- Roboterarm: drei Filme übereinander, die Taste rechnet mit ihrem Ausschnitt ---------- */
 .laden-bahn {
-  --fb: max(100cqw, min(100cqw * 1.28, 100cqh * 3360 / 1064)); /* Breite des Films (tools/landing/filmtakt.py, BILD und BUEHNE): füllt das Fenster, darf an den Seiten überstehen, aber nur so weit, dass die Taste noch passt; unten läuft das Stiftfeld über den Rand hinaus */
+  --fb: max(100cqw, min(100cqw * 1.28, 100cqh * 3360 / 1150)); /* Breite des Films (tools/landing/filmtakt.py, BILD und SICHTBAR): füllt das Fenster, darf an den Seiten überstehen, aber nur so weit, dass die Taste noch passt; unten läuft das Stiftfeld über den Rand hinaus */
   display: grid;
   grid-template-columns: minmax(0, 1fr); /* sonst wächst die Spalte mit dem Film, und er steht links statt mittig */
   position: relative;
@@ -468,8 +395,8 @@
       max-height: calc(78vw * 1680 / 1064); /* höher beschnitten passt der Greifer nicht mehr ins Bild */
       aspect-ratio: auto;
       object-fit: cover;
-      object-position: 50% 32%;
-      mask: linear-gradient(transparent, #000 9%, #000 52%, transparent 63%);
+      object-position: 50% 0;
+      mask: linear-gradient(transparent, #000 5%, #000 55%, transparent 63%);
       pointer-events: none;
     }
   }
