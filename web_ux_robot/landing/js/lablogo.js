@@ -4,7 +4,7 @@ import * as THREE from 'three';
 /** Breite durch Höhe des Logos */
 export const FORMAT = 1290 / 401;
 /** An der Wand x = WAND: Mitte y, z und Breite (m), über der Leiste zwischen Textspalte und Roboter: In 16:9 reicht die Überschrift „Du führst, er folgt.“ weit nach rechts */
-const WAND = -2.3, MITTE = [0.71, 0.53], BREIT = 0.75;
+const WAND = -2.3, MITTE = [0.98, 0.53], BREIT = 0.75;
 const N = 2048, H = Math.round(N / FORMAT);
 /** Rand im Bild der Gravur: Dort liegt die Kante der Nut (Bildpunkte) */
 const LUFT = 24;
