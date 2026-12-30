@@ -770,6 +770,10 @@ export class Regie {
   drinnen(P, d, n, luft = 0, bei) {
     const k = this.kap[this.akt], b = k.raum, q = this.ort(P, d, n, this.rq ||= new V()), e = 0.01;
     if (k.raumIn) k.raumIn.worldToLocal(q);
+    if (b.ecke) { // hinten links ist die Wand rund (laborwand.js)
+      const w = (p) => Math.hypot(Math.min(0, p.x - b[0] - b.ecke), Math.max(0, p.y - b[3] + b.ecke));
+      if (w(q) > Math.max(b.ecke - luft, bei ? w(bei) + e : 0)) return false;
+    }
     const u = (i, v) => (bei ? Math.min(b[i] + luft, v - e) : b[i] + luft), o = (i, v) => (bei ? Math.max(b[i] - luft, v + e) : b[i] - luft);
     return q.x > u(0, bei?.x) && q.x < o(1, bei?.x) && q.y > u(2, bei?.y) && q.y < o(3, bei?.y) && q.z < o(4, bei?.z);
   }

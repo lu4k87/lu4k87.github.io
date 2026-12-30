@@ -867,7 +867,8 @@ input[type="range"]:active::-moz-range-thumb {
 .schild.kurz > span {
   padding: .1rem .25rem;
   background: none;
-  text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 6px var(--bg);
+  /* dicht genug, dass auch Rot und Grün auf der hellen Laborwand lesbar bleiben */
+  text-shadow: 0 0 1px var(--bg), 0 0 2px var(--bg), 0 0 2px var(--bg), 0 0 3px var(--bg), 0 0 4px var(--bg), 0 0 6px var(--bg), 0 0 9px var(--bg);
 }
 .schild.kurz > i {
   opacity: .35;
