@@ -163,6 +163,137 @@
   }
 }
 
+/* ---------- Titelblatt Teil 1: Weg in drei Stationen, die Klammer darunter fasst sie zusammen (User 2026-12-30, Weg:A; Zeichen immer mittig über ihrem Text) ---------- */
+.satzteil {
+  display: inline-block; /* bricht als Ganzes um */
+}
+.blattweg, .blattklammer {
+  --knoten: 2.6em;
+  --spalt: 1.4em;
+  width: 100%;
+  font-size: max(1rem, var(--t-satz) * .9);
+  text-align: center;
+  b {
+    font-size: 1.5em;
+    font-weight: var(--g-text);
+    line-height: 1.2;
+  }
+  span {
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+}
+.blattweg {
+  display: grid;
+  gap: 1.6rem var(--spalt);
+  margin-top: 2rem !important;
+  > li {
+    position: relative;
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: .4em;
+  }
+}
+.knoten {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--knoten);
+  height: var(--knoten);
+  margin-bottom: .2em;
+  border: 1px solid color-mix(in srgb, var(--akzent) 60%, transparent);
+  border-radius: 50%;
+  color: var(--akzent);
+  .z {
+    width: 1.4em;
+    height: 1.4em;
+  }
+}
+.blattklammer {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: .3em;
+  margin-top: 1.2rem !important;
+  padding-top: 1.7em; /* Bogen und Stiel bis zum Zeichen */
+  &::before, &::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: .8em;
+    border: 1px solid var(--linie-stark);
+    border-top: 0;
+    border-radius: 0 0 .8em .8em;
+  }
+  &::after {
+    border-color: var(--akzent);
+    opacity: 0;
+  }
+  .knoten::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    width: 1px;
+    height: .9em;
+    background: var(--linie-stark);
+  }
+}
+@media (min-width: 560px) {
+  .blattweg {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    > li:not(:last-child)::before, > li:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: calc(var(--knoten) / 2);
+      left: calc(50% + var(--knoten) / 2 + .5em);
+      width: calc(100% + var(--spalt) - var(--knoten) - 1em);
+      height: 1px;
+      background: var(--linie-stark);
+    }
+    > li:not(:last-child)::after {
+      width: calc((100% + var(--spalt) - var(--knoten) - 1em) * .4);
+      background: linear-gradient(90deg, transparent, var(--akzent), transparent);
+      opacity: 0;
+    }
+  }
+}
+/* Ein weiches Licht geht den Weg entlang: Zeichen, Linie, Zeichen …, zuletzt über die Klammer zur Auswertung, dann lange Ruhe. Es bewegt sich immer nur eine Stelle; erst, wenn alles eingeblendet ist */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-kapitel="teil_start"] {
+    .knoten::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--akzent) 16%, transparent);
+      box-shadow: 0 0 0 1px var(--akzent), 0 0 1.5em -.2em color-mix(in srgb, var(--akzent) 45%, transparent);
+      opacity: 0;
+      animation: blatt-licht 11s ease-in-out calc(5s + var(--ab, 0s)) infinite;
+    }
+    .blattweg > li:not(:last-child)::after {
+      animation: blatt-lauf 11s ease-in-out calc(5.8s + var(--ab, 0s)) infinite;
+    }
+    .blattweg > li:nth-child(2) { --ab: 1.7s; }
+    .blattweg > li:nth-child(3) { --ab: 3.4s; }
+    .blattklammer { --ab: 5.2s; }
+    .blattklammer::after {
+      animation: blatt-licht 11s ease-in-out 9.3s infinite;
+    }
+  }
+}
+@keyframes blatt-licht {
+  0%, 20%, 100% { opacity: 0; }
+  8% { opacity: 1; }
+}
+@keyframes blatt-lauf {
+  0% { opacity: 0; transform: none; }
+  6% { opacity: 1; }
+  12%, 100% { opacity: 0; transform: translateX(150%); }
+}
+
 /* ---------- Mit 3D neben dem Bild: große Schrift über einem weichen Schatten statt auf einer Fläche ---------- */
 @media (min-width: 900px) and (min-aspect-ratio: 1/1), (min-width: 640px) and (max-height: 559px) and (min-aspect-ratio: 1/1) {
   .live .kap[data-form="titel"] .text.text {
@@ -221,6 +352,13 @@
     }
     .los {
       margin-top: min(2.2rem, 3.2svh) !important;
+    }
+    :is(.blattweg, .blattklammer) {
+      width: min(33vw, 58rem); /* endet vor dem Tisch */
+      font-size: clamp(1rem, .92vw, 1.45rem);
+    }
+    .blattweg {
+      margin-top: min(2.8rem, 4svh) !important;
     }
     :is(.los, .aufgabe) {
       width: min(28.5vw, 50rem); /* endet vor dem Tisch */
