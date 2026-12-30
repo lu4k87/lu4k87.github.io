@@ -1,12 +1,12 @@
 /* Ladebildschirm (User 2026-12-27: erst alle Kapitel laden, dann per Knopf starten; 2026-12-29, Vorschau „neuer Hintergrund und neue Gesamtansicht“, Welt:C + Ansicht:C):
-   Die Szene füllt den ganzen Bildschirm: Der Roboterarm baut sich auf einem Feld aus sehr feinen Stiften zusammen und steht am Schluss über der Taste „Starten“, unten in der Mitte.
+   Die Szene füllt den ganzen Bildschirm: Der Roboterarm baut sich auf einem Feld aus Sechseck-Säulen zusammen und steht am Schluss über der Taste „Starten“, unten in der Mitte.
    Links stehen Name, Satz und die sechs Fragen untereinander, neben der aktiven Frage ihre Kapitel.
    Steht nur, solange 3D geladen wird (.live ohne .bereit); js/app.js meldet jedes fertige Kapitel. Ohne WebGL oder ohne app.js entfällt er */
 .laden {
   display: none;
 }
 .live .laden {
-  --schleier: rgb(16 32 40 / .72);
+  --schleier: rgb(20 38 46 / .9);
   display: grid;
   position: fixed;
   z-index: 60;
@@ -54,7 +54,7 @@
   text-wrap: balance;
 }
 [data-theme="light"].live .laden {
-  --schleier: rgb(237 243 244 / .72);
+  --schleier: rgb(240 244 245 / .8);
 }
 /* breit: Alles steht auf der Szene, sie reicht bis an die Fensterränder */
 @media (min-width: 1101px) {
@@ -64,13 +64,13 @@
     padding-block: min(9vh, 7.5rem) min(7vh, 5.5rem);
     overflow: clip;
   }
-  /* weicher Grund links: Die Schrift bleibt vor den hellen Stiften lesbar. In der Farbe der Szene, nicht schwarz, und ohne sichtbares Ende (User 2026-12-29) */
+  /* weicher Grund links: Die Schrift bleibt vor den hellen Säulen lesbar. In der Farbe der Szene, nicht schwarz, und ohne sichtbares Ende (User 2026-12-29) */
   .laden::before {
     content: "";
     position: absolute;
     z-index: 1;
     inset: 0 auto 0 0;
-    width: 68vw;
+    width: 60vw;
     background: linear-gradient(90deg, var(--schleier), color-mix(in srgb, var(--schleier) 92%, transparent) 25%, color-mix(in srgb, var(--schleier) 68%, transparent) 50%, color-mix(in srgb, var(--schleier) 26%, transparent) 76%, transparent);
     mask: radial-gradient(21vw 34vh at 50vw 88%, transparent 48%, #000); /* nicht über der Taste: Sie wirkte darunter matt */
     transition: opacity .6s var(--aus);
@@ -164,7 +164,7 @@
   outline: 0;
 }
 /* breit: Die Taste gehört zum Film. Der Knopf liegt genau auf ihrer Vorderseite, in derselben Schräge: transform kommt aus js/ladefilm.js (schrift), --kb, --kh = Maße der Kappe in m, --fm = 1 m als Anteil der Filmbreite (tools/landing/filmtakt.py).
-   Er erscheint erst, wenn sie aus den Stiften gestiegen ist (.zeigt), vorher lag er als zweiter, flacher Knopf schief auf ihr (User 2026-12-30). Zu sehen ist von ihm nur die Schrift: Sie leuchtet in einem dunklen, vertieften Feld (Vorschau „Starttaste ohne doppelten Knopf“, Auftritt:A + Schrift:B).
+   Er erscheint erst, wenn sie aus den Säulen gestiegen ist (.zeigt), vorher lag er als zweiter, flacher Knopf schief auf ihr (User 2026-12-30). Zu sehen ist von ihm nur die Schrift: Sie leuchtet in einem dunklen, vertieften Feld (Vorschau „Starttaste ohne doppelten Knopf“, Auftritt:A + Schrift:B).
    .flach: Der Film läuft nicht, dann ist er selbst der Knopf */
 @media (min-width: 1101px) {
   .laden.startklar .laden-start {
@@ -231,7 +231,7 @@
 }
 /* ---------- Roboterarm: drei Filme übereinander, die Taste rechnet mit ihrem Ausschnitt ---------- */
 .laden-bahn {
-  --fb: max(100cqw, min(100cqw * 1.28, 100cqh * 3360 / 1150)); /* Breite des Films (tools/landing/filmtakt.py, BILD und SICHTBAR): füllt das Fenster, darf an den Seiten überstehen, aber nur so weit, dass die Taste noch passt; unten läuft das Stiftfeld über den Rand hinaus */
+  --fb: max(100cqw, min(100cqw * 1.28, 100cqh * 3360 / 1150)); /* Breite des Films (tools/landing/filmtakt.py, BILD und SICHTBAR): füllt das Fenster, darf an den Seiten überstehen, aber nur so weit, dass die Taste noch passt; unten läuft das Säulenfeld über den Rand hinaus */
   display: grid;
   grid-template-columns: minmax(0, 1fr); /* sonst wächst die Spalte mit dem Film, und er steht links statt mittig */
   position: relative;
@@ -357,6 +357,7 @@
     margin: 0;
     padding: 0 0 0 1.5rem;
     list-style: none;
+    isolation: isolate;
     opacity: 0;
     visibility: hidden;
     transition: opacity .3s, visibility 0s .3s;
@@ -366,8 +367,20 @@
     visibility: visible;
     transition: opacity .5s .15s;
   }
+  /* derselbe Grund hinter den Kapiteln: Die zweite Spalte reicht bis neben die Taste, dort sind die Säulen so hell wie die Schrift. Ganz weich, dazu ein Schein um die Buchstaben: kein Kasten zu sehen */
+  .laden-gruppe ol::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 6% .75rem 3% 2.5rem;
+    border-radius: 50%;
+    background: var(--schleier);
+    filter: blur(2.25rem);
+    opacity: .95;
+  }
   .laden-gruppe ol li {
     font-size: var(--t-daten);
+    text-shadow: 0 0 .3em var(--schleier), 0 0 .7em var(--schleier), 0 0 1.2em var(--schleier);
     font-weight: var(--g-kern);
     line-height: 1.35;
     opacity: 0;
