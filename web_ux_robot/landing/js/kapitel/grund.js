@@ -558,12 +558,10 @@ export const uebersicht = {
       q.add(f);
       return f;
     }) : [];
-    /** Geschaffte Aufträge (Stand:A): Haken am Namen links und am Schild, Licht um den Platz (bild) */
+    /** Geschaffte Aufträge (Stand:A): Haken am Namen links, Licht um den Platz (bild); am Schild keiner (User 2026-12-30) */
     const hake = () => {
       zahl = A.auftrag.fertig.size;
-      links.forEach((a, i) => {
-        for (const x of [a, namen[i].el]) x.classList.toggle('gut', A.auftrag.fertig.has(a.hash.slice(1)));
-      });
+      links.forEach((a) => a.classList.toggle('gut', A.auftrag.fertig.has(a.hash.slice(1))));
     };
     const zeige = (i, buehne = false) => {
       vonBuehne = buehne; // von dort kommt kein Ende, wenn die Maus sie verlässt (bild)
@@ -584,7 +582,7 @@ export const uebersicht = {
     });
     const namen = links.map((a, i) => A.schilder.neu({
       kap: k,
-      text: [a.dataset.kurz, a.dataset.kurzEn].map((n) => `<b class="nr">${i + 1}</b><span class="nam">${n}</span><svg class="haken" viewBox="0 0 24 24" aria-hidden="true"><use href="#z-haken"/></svg>`),
+      text: [a.dataset.kurz, a.dataset.kurzEn].map((n) => `<b class="nr">${i + 1}</b><span class="nam">${n}</span>`),
       ort: () => {
         A.B.plaetze[i].getWorldPosition(p);
         p.z = 0.17 + heb[i] * 0.05;
