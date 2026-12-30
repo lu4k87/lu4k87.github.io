@@ -94,9 +94,6 @@
       padding-inline: .7rem;
       white-space: nowrap;
     }
-    .tore li {
-      text-align: center;
-    }
 
     /* ---------- Evaluierung und Schluss ---------- */
     .tafeln p {
@@ -222,17 +219,6 @@
 /* genug Höhe: kleinere Schrift, 1,5 Zeilenabstand überall, klare Abstände zwischen den Gruppen, Zeichen über den Kennzahlen */
 @media (min-width: 900px) and (min-height: 860px) and (min-aspect-ratio: 1/1) {
   html.live {
-    /* Sieben Schritte in zwei Reihen: vier, darunter drei breitere */
-    .tore {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      gap: 1rem .5rem;
-      li {
-        grid-column: span 3;
-      }
-      li:nth-child(n + 5) {
-        grid-column: span 4;
-      }
-    }
     .bau:not(.b-geraet) {
       gap: clamp(.8rem, 2.4svh, 1.5rem);
       font-size: max(.95rem, 14.5px);

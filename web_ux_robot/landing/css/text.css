@@ -731,45 +731,6 @@ html:not(.js) .pruefliste, .ohne3d .pruefliste {
   white-space: normal;
 }
 
-/* Wahrnehmung: sieben Schritte als Leiste */
-.tore {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: .3rem;
-}
-.tore li {
-  position: relative;
-  display: grid;
-  gap: .55rem;
-  align-content: start;
-  font-size: var(--t-klein);
-  font-weight: var(--g-kern);
-  line-height: 1.25;
-}
-.tor {
-  display: grid;
-  place-items: center;
-  height: 5.2rem;
-  border: 1.5px solid var(--linie-stark);
-  border-bottom: 3px solid var(--akzent);
-  background: linear-gradient(0deg, color-mix(in srgb, var(--akzent) 20%, transparent), transparent 80%);
-  color: var(--akzent);
-  transition: background-color .2s var(--aus), color .2s var(--aus);
-}
-.tor .z {
-  width: 2rem;
-  height: 2rem;
-  color: inherit;
-}
-.tore .war .tor {
-  border-color: var(--akzent);
-}
-.tore .an .tor {
-  border-color: var(--akzent);
-  background: var(--akzent);
-  color: var(--auf-akzent);
-}
-
 /* Simulierte Person: Karte der drei Zonen um den Arm, daneben das Tempo je Zone; die aktuelle Zone ist hervorgehoben (js/kapitel/mensch.js) */
 .abstand {
   display: grid;
@@ -1525,10 +1486,6 @@ html.ruht .bau * {
   .film img {
     height: 3.4rem;
   }
-  .tore {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    row-gap: .7rem;
-  }
 }
 @container (max-width: 30rem) {
   .i-z li:nth-child(n) {
@@ -1606,10 +1563,6 @@ html.ruht .bau * {
     grid-template-columns: minmax(0, 1fr);
     gap: .15rem;
   }
-  .tore {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    row-gap: .8rem;
-  }
   .film {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     row-gap: .8rem;
@@ -1629,10 +1582,6 @@ html.ruht .bau * {
   .wofuer > span {
     flex: 1;
     min-width: 0;
-  }
-  .tore li {
-    font-size: .8125rem;
-    letter-spacing: -.015em;
   }
   .boegen li {
     grid-template-columns: minmax(0, 1fr) auto;

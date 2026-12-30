@@ -1,0 +1,219 @@
+/* Objekterkennung: Liste der Funde, rote Greifpunkte als Tasten, YOLO im Kamerabild (js/kapitel/erkennung.js) */
+/* linksbündig wie alles darunter */
+html.live .b-sehen > .tipp {
+  justify-content: flex-start;
+}
+.fragen {
+  display: grid;
+  gap: 1.5rem;
+}
+html:not(.live) .fragen {
+  margin-top: 1.5rem;
+}
+.fragen > li {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: .65rem;
+}
+.fragen h3 {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  margin: 0;
+  font-size: 1.3125rem;
+  font-weight: var(--g-kern);
+  line-height: 1.3;
+}
+.fragen h3 .z {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--akzent);
+}
+.funde {
+  width: 100%;
+  border-bottom: 1px solid var(--linie);
+}
+.fund {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1.1fr) minmax(0, 1.05fr) minmax(0, 1.35fr);
+  gap: .85rem;
+  align-items: center;
+  min-height: 2.9rem;
+  padding: .2rem .8rem;
+  transition: background-color .18s var(--aus);
+}
+.fund + .fund {
+  border-top: 1px solid var(--linie);
+}
+.fund.namen {
+  min-height: 2rem;
+  font-size: .9375rem;
+}
+.fund b {
+  font-weight: var(--g-kern);
+}
+.fund.zeig {
+  background: var(--hauch);
+}
+.live .fund.ziel {
+  background: color-mix(in srgb, var(--akzent) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--akzent);
+}
+.fund > .offen {
+  grid-column: 3 / 5;
+}
+.fund > .wert {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+.fund > .wert > i {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--akzent) calc(var(--k) * 100%), var(--hauch-stark) 0);
+}
+.fund > :is(.wert, .ort) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.fund > .kennung {
+  justify-self: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 3px;
+}
+.fund > .kennung.blau {
+  background: #2f62e8;
+}
+.fund > .kennung.gruen {
+  border-radius: 50%;
+  background: #12954a;
+}
+.fund > .kennung.rot {
+  width: 1.5rem;
+  height: .85rem;
+  background: #e0261b;
+}
+.fund > .kennung.fremd {
+  border: 1.5px dashed var(--fg);
+  border-radius: 50%;
+}
+/* so breit wie ihr Text (User 2026-12-30) */
+.fragen .greifen.greifen {
+  width: auto;
+  min-height: 3rem;
+  margin: 0;
+  padding-inline: 1.5rem;
+}
+.greifen .z {
+  width: 1.4rem;
+  height: 1.4rem;
+  color: inherit;
+}
+@container (max-width: 30rem) {
+  .fund {
+    grid-template-columns: 1.5rem minmax(0, 1fr) minmax(0, 1fr);
+    row-gap: .1rem;
+  }
+  .fund > .ort {
+    grid-column: 2 / 4;
+  }
+  .fund > .offen {
+    grid-column: 2 / 4;
+  }
+  .fund.namen {
+    display: none;
+  }
+}
+
+/* Greifpunkte in der Szene */
+.griff.greif::before {
+  inset: 7px;
+}
+.griff.greif:is(:hover, .zeig, :focus-visible)::before {
+  border: 2px solid var(--akzent);
+  background: color-mix(in srgb, var(--akzent) 22%, transparent);
+  transform: none;
+}
+.griff.greif.ziel::before {
+  border: 2.5px solid var(--akzent);
+}
+.greif > i {
+  position: absolute;
+  inset: 9px;
+  border: 2px solid #ff6a60;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .6); /* sonst geht die rote Welle auf dem roten Rechteck unter */
+  opacity: 0;
+  pointer-events: none;
+}
+.greif.da:not(.ruhig) > i {
+  animation: greifwelle 3.6s ease-out calc(var(--i) * 1.2s) infinite;
+}
+.greif.da:not(.ruhig) > i:last-of-type {
+  animation-delay: calc(var(--i) * 1.2s + .28s);
+}
+@keyframes greifwelle {
+  0% {
+    transform: scale(.4);
+    opacity: 0;
+  }
+  6% {
+    opacity: .95;
+  }
+  34%, 100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .greif.da:not(.ruhig) > i:first-of-type {
+    animation: none;
+    opacity: .95;
+  }
+  .greif.da:not(.ruhig) > i:last-of-type {
+    animation: none;
+  }
+}
+
+/* Namen der Bildarten: je kleiner das Fenster, desto kürzer */
+.bildart :is(i, b) {
+  font: inherit;
+}
+@container (width < 560px) {
+  .bildart i {
+    display: none;
+  }
+}
+@container (width < 400px) {
+  .bildart b {
+    display: none;
+  }
+}
+
+/* YOLO im Kamerabild: gestrichelt = keine Klasse, gelb = falsch erkannt */
+.erkannt rect {
+  fill: none;
+}
+.erkannt rect.fremd {
+  stroke: #fff;
+  stroke-dasharray: 9 7;
+}
+.erkannt > span.fremd {
+  background: #14181a;
+  color: #fff;
+}
+.erkannt rect.falsch {
+  stroke: #ffb02e;
+}
+.erkannt > span.falsch {
+  background: #ffb02e;
+  color: #1b1300;
+}
+.erkannt rect:is(.zeig, .ziel) {
+  stroke-width: 5;
+}

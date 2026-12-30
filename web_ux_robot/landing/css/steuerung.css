@@ -74,10 +74,7 @@ html.nah .kap :is(.wegband, .textgrund) {
   transition: opacity .7s var(--aus);
 }
 
-/* Schritte einer Liste direkt anwählen */
-.kette li:has(> .schritt) {
-  position: relative;
-}
+/* Zeile einer Liste direkt anwählen: Taste liegt über der ganzen Zeile */
 .schritt {
   position: absolute;
   inset: 0;

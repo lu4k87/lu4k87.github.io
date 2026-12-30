@@ -1,4 +1,4 @@
-// Wahrnehmung: der Weg vom Kamerabild zum Griff, daneben das Bild der Kamera (die sieben Prüfungen: kette.js)
+// Wahrnehmung: der Weg vom Kamerabild zum Griff, daneben das Bild der Kamera (Liste, Greifpunkte und YOLO-Werte: erkennung.js; die sieben Prüfungen: kette.js)
 import * as THREE from 'three';
 import { farbe, uni } from '../buehne.js';
 import { Faden, kreis } from '../faden.js';
@@ -6,9 +6,10 @@ import { ladeModell } from '../modell.js';
 import { machStoff } from '../stoffe.js';
 import { bauU, walze } from '../teile.js';
 import { fenster, ebene } from '../fenster.js';
-import { RUHIG, klemm, anteil, misch, nach, rad, sanft, stufe, sprachlich } from '../hilfe.js';
-import { V, hand, schein, schritte, NAMEN } from './helfer.js';
+import { T, RUHIG, klemm, anteil, misch, nach, rad, sanft, stufe, sprachlich, beiSprache } from '../hilfe.js';
+import { V, hand, schein, NAMEN } from './helfer.js';
 import { geist, anStrecke } from './grund.js';
+import { REIHE, Stand, YOLO, greifpunkte, liste, prozent } from './erkennung.js';
 
 export const mitAo = (g) => {
   g.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1), 1));
@@ -144,41 +145,59 @@ export const tassenform = (bau) => {
   g.add(m, netz(new THREE.TubeGeometry(henkel, 48, 0.0046, 16), 'weiss_glanz', bau));
   return g;
 };
-const ARTEN = [['farbe', 'Farbe', 'Colour'], ['tiefe', 'Tiefe', 'Depth'], ['erkannt', 'Erkannt', 'Detected']];
+/** Bild:B (User 2026-12-30): dasselbe Bild durch zwei YOLO-Modelle. Das eigene kennt die drei Objekte, das Standardmodell nur Alltagsdinge */
+const ARTEN = [['farbe', 'Farbe', 'Colour'], ['tiefe', 'Tiefe', 'Depth'], ['erkannt', '<i>YOLO: </i>eigenes<b> Modell</b>', '<i>YOLO: </i>own<b> model</b>'], ['standard', '<i>YOLO: </i>Standard<b>modell</b>', '<i>YOLO: </i>standard<b> model</b>']]; // <i> und <b> fallen in kleinen Fenstern weg (erkennung.css)
 /** Die zwei Raspberry-Pi-Kameras am Greifer, Namen wie im UX | Control Interface: Fenster (Name, was es zeigt), Vorlesetext, Schild an der Kamera, Seite des Schilds */
 const PI = [
   { titel: ['Live Stream 1', 'Live Stream 1'], zusatz: ['Nozzle', 'Nozzle'], name: ['Livebild der Raspberry-Pi-Kamera 1, schräg auf den Saugnapf', 'Live image of Raspberry Pi camera 1, angled at the suction cup'], schild: ['Raspberry-Pi-Kamera 1:<br> Blick auf die Nozzle', 'Raspberry Pi camera 1:<br> looks at the nozzle'], seite: 'l' },
   { titel: ['Live Stream 2', 'Live Stream 2'], zusatz: ['nach unten', 'Down'], name: ['Livebild der Raspberry-Pi-Kamera 2, vorn am Greifer, gerade nach unten', 'Live image of Raspberry Pi camera 2, at the front of the gripper, straight down'], schild: ['Raspberry-Pi-Kamera 2:<br> gerade nach unten', 'Raspberry Pi camera 2:<br> straight down'], seite: 'r' }
 ];
 /** Drei Fenster neben der Szene (User 2026-12-28): dasselbe Geschehen aus Sicht der ZED Mini, als Farbbild, als Tiefenbild oder mit den erkannten Teilen (Vorschau Sehen:A), darunter die zwei Raspberry-Pi-Kameras am Greifer. Das erste folgt den Schritten, bis der Besucher selbst wählt */
-const kamerabild = (A, k, tasse) => {
-  const S = A.B.S, p = new V(), n = ['blau', 'rot', 'gruen'], ui = document.createElement('div'), wahl = document.createElement('div');
+const kamerabild = (A, k, tasse, ST) => {
+  const S = A.B.S, p = new V(), n = ['blau', 'rot', 'gruen', 'tasse'], GROSS = { ...MASSE, tasse: [0.085, 0.085, TASSE.h] }, ui = document.createElement('div'), wahl = document.createElement('div');
   let art = '', selbst = false, runde = 0;
   /* Steht der Arm vor einem Teil, erkennt die Kamera es nicht: je Bild ein Teil mit einem Strahl geprüft */
   const strahl = new THREE.Raycaster(), verdeckt = {}, pruefe = (n) => {
-    const P = A.teile[n].m, weg = p.set(0, 0, MASSE[n][2] / 2).applyMatrix4(P.matrixWorld).sub(ZED.p), weit = weg.length();
+    const P = A.teile[n]?.m || tasse, weg = p.set(0, 0, GROSS[n][2] / 2).applyMatrix4(P.matrixWorld).sub(ZED.p), weit = weg.length();
     strahl.set(ZED.p, weg.normalize());
     strahl.far = weit - 0.04;
     verdeckt[n] = strahl.intersectObjects(Object.values(A.arm.glied), true).length > 0;
   };
   ebene(tasse, 1);
   ui.className = 'erkannt';
-  ui.innerHTML = `<svg aria-hidden="true">${n.map(() => '<rect rx="3"/>').join('')}</svg>${n.map((t) => `<span data-en="${NAMEN[t][1]}">${NAMEN[t][0]}</span>`).join('')}`;
+  ui.innerHTML = `<svg aria-hidden="true">${n.map(() => '<rect rx="3"/>').join('')}</svg>${n.map(() => '<span></span>').join('')}`;
   wahl.className = 'bildart';
   wahl.role = 'group';
   wahl.ariaLabel = 'Bild der Kamera';
   wahl.dataset.enAria = 'Camera image';
   wahl.innerHTML = ARTEN.map(([w, de, en]) => `<button type="button" data-art="${w}" data-en="${en}" aria-pressed="false">${de}</button>`).join('');
-  const tasten = [...wahl.children], R = [...ui.querySelectorAll('rect')].map((r, i) => ({ r, t: ui.children[i + 1], n: n[i] })), stell = (w) => {
+  const tasten = [...wahl.children], R = [...ui.querySelectorAll('rect')].map((r, i) => ({ r, t: ui.children[i + 1], n: n[i] })), texte = () => {
+    const eigen = art !== 'standard', werte = eigen ? YOLO.eigen : YOLO.standard;
+    for (const q of R) {
+      const w = werte[q.n], fremd = eigen && !w, falsch = !eigen && q.n !== 'tasse';
+      q.weg = !eigen && !w;
+      q.t.textContent = fremd ? T('keine Klasse', 'no class') : q.weg ? '' : `${eigen ? T(...NAMEN[q.n]) : T('Tasse', 'Cup')} ${prozent(w)}${falsch ? T(' · falsch', ' · wrong') : ''}`;
+      for (const e of [q.r, q.t]) {
+        e.classList.toggle('fremd', fremd);
+        e.classList.toggle('falsch', falsch);
+        e.classList.toggle('zeig', ST.zeig === q.n);
+        e.classList.toggle('ziel', eigen && ST.gewaehlt && ST.ziel === q.n);
+      }
+    }
+    A.schmutz = true;
+  }, stell = (w) => {
     if (w === art) return;
     art = w;
     for (const b of tasten) b.setAttribute('aria-pressed', String(b.dataset.art === w));
+    texte();
   };
   for (const b of tasten) b.addEventListener('click', () => {
     A.beruehrt();
     selbst = true;
     stell(b.dataset.art);
   });
+  ST.hoerer.push(texte);
+  beiSprache(texte);
   const f = fenster(A).neu({
     kap: k,
     titel: ['ZED M Live Stream', 'ZED M Live Stream'],
@@ -200,15 +219,16 @@ const kamerabild = (A, k, tasse) => {
     },
     vor() {
       const x = k.u * SCHRITTE;
-      if (!selbst) stell(x < 0.55 ? 'farbe' : x < 1.25 ? 'tiefe' : 'erkannt');
+      if (!selbst) stell(x < 1.05 ? 'farbe' : x > 2.05 && x < 2.85 ? 'tiefe' : 'erkannt');
       S.overrideMaterial = art === 'tiefe' ? tiefe : null;
     },
     nach() {
       S.overrideMaterial = null;
       const b = f.px.w, h = f.px.h, belegt = [];
-      if (art === 'erkannt') pruefe(n[runde++ % 3]);
+      const yolo = art === 'erkannt' || art === 'standard';
+      if (yolo) pruefe(n[runde++ % 4]);
       for (const q of R) { // Ecken jedes Teils ins Kamerabild gerechnet
-        const P = A.teile[q.n], m = MASSE[q.n], da = art === 'erkannt' && P.da > 0.6 && !verdeckt[q.n];
+        const P = A.teile[q.n] || { m: tasse, da: 1 }, m = GROSS[q.n], da = yolo && !q.weg && P.da > 0.6 && !verdeckt[q.n];
         q.r.style.opacity = q.t.style.opacity = +da;
         if (!da) continue;
         let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -268,8 +288,7 @@ export const sehen = {
     const F = A.F, S = A.B.S, ak = farbe('akzent'), bl = farbe('twin'), O = new THREE.Group(), g = new THREE.Group();
     A.B.dinge.add(O);
     S.add(g);
-    const li = [...k.el.querySelectorAll('.kette li')];
-    schritte(A, li);
+    const ST = new Stand();
     const bau = bauU(-0.005, 0.42, ak), tb = bauU(-0.002, 0.10, ak);
     const [Z, G] = await Promise.all([
       ladeModell(A.basis + 'geraete/zedm', { bau, stoffe: { led: { stoff: 'led', ei: 2.4 } } }),
@@ -304,7 +323,18 @@ export const sehen = {
     tasse.position.set(T.x, T.y, 0);
     tasse.rotation.z = 0.7;
     O.add(tasse);
-    const bild = kamerabild(A, k, tasse);
+    const tu = {
+      waehle(n) {
+        A.beruehrt();
+        ST.setze({ gewaehlt: true, wunsch: n });
+        A.regie.spule(4.4 / SCHRITTE, true); // Bahn liegt, der Plan wartet auf die Bestätigung
+      },
+      greife() {
+        A.beruehrt();
+        A.regie.spule(0.985, true);
+      }
+    };
+    const bild = kamerabild(A, k, tasse, ST);
     // Sichtfeld der Kamera bis zur Tischplatte
     const c = Math.cos(ZED.neig), s = Math.sin(ZED.neig), auf = ([sx, sy]) => {
       const d = new V(-c - s * ZED.bv * sy, ZED.bh * sx, -s + c * ZED.bv * sy), t = ZED.p.z / -d.z;
@@ -340,83 +370,39 @@ export const sehen = {
       const mm = (v) => String(Math.round(v * 1000)).replace('-', '−'), P0 = PLATZ[n];
       o.s = A.schilder.neu({
         kap: k,
-        text: NAMEN[n].map((name) => `<b>${name}</b><br> <span class="mono">x ${mm(P0[0])} · y ${mm(P0[1])} mm</span>`),
+        text: NAMEN[n].map((name) => `<b>${name}</b> ${prozent(YOLO.eigen[n]).replace(' ', '&nbsp;')}`),
         still: true,
         seite: 'o',
         ort: () => new V(t.p.x, t.p.y, t.p.z + z + 0.012),
         da: () => o.name || 0
       });
+      A.schilder.neu({ kap: k, text: [`x ${mm(P0[0])} · y ${mm(P0[1])} mm`, `x ${mm(P0[0])} · y ${mm(P0[1])} mm`], still: true, seite: 'o', ort: () => new V(t.p.x, t.p.y, t.p.z + z + 0.012), da: () => o.wo || 0 });
       return o;
     });
-    // Voxel der OctoMap (30 mm) um die Tasse
-    const VX = [], VM = 0.03;
-    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) for (let l = 0; l < 4; l++) {
-      const gx = Math.round(T.x / VM) + i,
-        gy = Math.round(T.y / VM) + j,
-        x = gx * VM,
-        y = gy * VM,
-        d = Math.hypot(x - T.x, y - T.y),
-        hx = T.x + Math.cos(0.7) * 0.055,
-        hy = T.y + Math.sin(0.7) * 0.055;
-      if (l * VM < T.h && (d < T.r + 0.010 || (Math.hypot(x - hx, y - hy) < 0.017 && l < 3)))
-        VX.push(new V(x, y, (l + 0.5) * VM));
-    }
-    const vg = new THREE.InstancedBufferGeometry(), wb = new THREE.BoxGeometry(VM * 0.94, VM * 0.94, VM * 0.94);
-    for (const n of ['position', 'normal', 'uv']) vg.setAttribute(n, wb.attributes[n]);
-    vg.setIndex(wb.index);
-    vg.setAttribute('ort', new THREE.InstancedBufferAttribute(new Float32Array(VX.flatMap((p) => p.toArray())), 3));
-    vg.setAttribute(
-      'nr',
-      new THREE.InstancedBufferAttribute(
-        new Float32Array(VX.map((p) => klemm(p.z / 0.12 * 0.6 + Math.random() * 0.4))),
-        1
-      )
-    );
-    vg.instanceCount = VX.length;
-    const vU = { uF: { value: bl }, uAuf: { value: 0 }, uK: { value: 1 }, uHell: uni.uHell },
-      vox = new THREE.Mesh(vg, new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        uniforms: vU,
-        vertexShader: 'attribute vec3 ort; attribute float nr; uniform float uAuf; varying vec2 vU; varying vec3 vN,vV; varying float vA,vH; void main(){ float k=clamp(uAuf*2.2-nr*1.2,0.,1.); k=k*k*(3.-2.*k); vA=k; vU=uv; vH=ort.z; vec4 m=modelViewMatrix*vec4(position*k+ort+vec3(0.,0.,(1.-k)*.03),1.); vN=normalMatrix*normal; vV=-m.xyz; gl_Position=projectionMatrix*m; }',
-        fragmentShader: `uniform vec3 uF; uniform float uK,uHell; varying vec2 vU; varying vec3 vN,vV; varying float vA,vH; void main(){ vec2 w=fwidth(vU),d=min(vU,1.-vU)/max(w,1e-5); float l=1.-smoothstep(1.,2.2,min(d.x,d.y)); float f=.5+.5*abs(normalize(vN).z); float a=(.17*f+l*.8)*vA*uK; if(a<.004) discard; gl_FragColor=vec4(mix(uF,vec3(.75,.93,1.),clamp(vH/.12,0.,1.)*.45)*mix(1.25,.9,uHell),a);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-      }`
-      }));
-    vox.frustumCulled = false;
-    vox.renderOrder = 6;
-    g.add(vox);
-    const boden = schein(
-      new THREE.PlaneGeometry(1.16, 1.16),
-      'float r=length(p.xy); vec2 q=abs(fract(p.xy/.06-.5)-.5)*.06,w=fwidth(p.xy); float l=max(1.-smoothstep(.0002,.0002+w.x*1.4,q.x),1.-smoothstep(.0002,.0002+w.y*1.4,q.y)); float f=uW*.62; a=(.05+.34*l+.9*smoothstep(.03,.0,abs(r-f)))*step(r,f)*smoothstep(.58,.42,r); c=uB;',
-      { u: { uW: { value: 0 }, uB: { value: bl } }, kopf: 'uniform float uW; uniform vec3 uB;', ordnung: 2 }
-    );
-    boden.position.z = 0.0012;
-    g.add(boden);
-    // Bahn: Start → 70 mm über der Greifkugel → 2 mm darüber
-    const b0 = PLATZ.blau,
-      KU = new V(b0[0], b0[1], 0.04),
-      vorp = KU.clone().setZ(0.04 + UEBER),
-      P = new THREE.CatmullRomCurve3(
-        [START, new V(0.235, 0.205, 0.235), new V(0.330, 0.045, 0.232), new V(0.332, -0.062, 0.180), vorp],
-        false,
-        'centripetal'
-      ).getSpacedPoints(
-        60
-      ),
-      griff = KU.clone().setZ(0.0412),
-      bahn = new Faden(61, { farbe: bl, breite: 3.6, schweif: 0.09, grundk: 0.62 }),
+    // Bahn: Start → 70 mm über der Greifkugel des Ziels → 2 mm darüber
+    const b0 = [...PLATZ.blau], KU = new V(), vorp = new V(), griff = new V(), UO = new V();
+    let P = [], neuSeit = 9;
+    const bahn = new Faden(61, { farbe: bl, breite: 3.6, schweif: 0.09, grundk: 0.62 }),
       lot = new Faden(2, { farbe: bl, breite: 2, strich: 0.010 }),
       vr = new Faden(48, { farbe: bl, breite: 2.4 }),
       haken = new Zeichen([[[-5, 0], [-1.4, -4], [6, 4.4]]], { mass: 0.055, breite: 5 }),
       uhr = new Faden(72, { farbe: ak, breite: 4 }),
       uhr0 = new Faden(72, { farbe: ak, breite: 1.4, grundk: 0.5 });
-    bahn.setze(P);
-    lot.setze([vorp, KU]);
-    vr.setze(kreis(0.020, 0, 48, 0, Math.PI * 2, vorp));
+    const rechne = () => {
+      const n = ST.ziel, h = MASSE[n][2];
+      b0.splice(0, 4, ...PLATZ[n]);
+      KU.set(b0[0], b0[1], h);
+      vorp.copy(KU).setZ(h + UEBER);
+      griff.copy(KU).setZ(h + 0.0012);
+      UO.copy(vorp);
+      P = new THREE.CatmullRomCurve3([START, ...BOGEN[n].map((p) => new V(...p)), vorp], false, 'centripetal').getSpacedPoints(60);
+      bahn.setze(P);
+      lot.setze([vorp, KU]);
+      vr.setze(kreis(0.020, 0, 48, 0, Math.PI * 2, vorp));
+      neuSeit = 0;
+      ST.neu();
+    };
     g.add(bahn, lot, vr, haken.g, uhr, uhr0);
-    const UO = vorp.clone();
     for (const f of haken.L) f.U.uF.value = ak;
     let sk = 0, gq = null, bt = 0;
     const h = new V(),
@@ -440,22 +426,8 @@ export const sehen = {
       1.05,
       'o'
     );
-    sag(
-      'Kollisionskörper: oben offen,<br> der Greifer kommt von oben',
-      'Collision body: open at the top,<br> the gripper comes from above',
-      () => h.set(b0[0] + 0.026, b0[1] - 0.012, 0.004),
-      2.35,
-      3.3,
-      'r'
-    );
-    sag(
-      'ohne Klasse:<br> Voxel mit 30&nbsp;mm Kante',
-      'no class:<br> voxels with 30&nbsp;mm edges',
-      () => h.set(T.x, T.y, 0.135),
-      2.35,
-      3.3,
-      'o'
-    );
+
+
     sag('70&nbsp;mm über der Greifkugel', '70&nbsp;mm above the grasp point', () => h.lerpVectors(vorp, KU, 0.5), 3.7, 4.12, 'l'); // am Maß selbst und erst, wenn es gezeichnet ist
     sag(
       'Bahn ausführen?<br> Der Plan verfällt nach 15&nbsp;s.',
@@ -483,6 +455,9 @@ export const sehen = {
       'l',
       'stark'
     );
+    liste(A, k, ST, tu);
+    greifpunkte(A, k, ST, tu, (n) => h2.set(A.teile[n].p.x, A.teile[n].p.y, A.teile[n].p.z + MASSE[n][2] + 0.001), (n) => st() > 2.75 && F.teil !== A.teile[n]);
+    rechne();
     A.griffe.neu({
       kap: k,
       name: ['Bahn bestätigen', 'Confirm the path'],
@@ -491,7 +466,7 @@ export const sehen = {
       ort: () => h2.copy(UO),
       an: () => st() > 4.1 && st() < 5,
       klick: () => {
-        A.regie.spule(0.985);
+        tu.greife();
       }
     });
     const TEILE = Object.fromEntries(Object.entries(PLATZ));
@@ -511,7 +486,13 @@ export const sehen = {
         if (sk) sk = 0;
         bild.neu();
       },
-      aus: () => li.forEach((l) => l.classList.remove('an', 'war')),
+      aus: () => {
+        if (!F.teil && ST.ziel !== 'blau') {
+          ST.ziel = 'blau';
+          rechne();
+        }
+        ST.setze({ gewaehlt: false, wunsch: null, zeig: null });
+      },
       bild({ u, e, aktiv, dt, t }) {
         const da = stufe(e, 0.3, 0.95), x = u * SCHRITTE;
         bau.uBau.value = stufe(e, 0.1, 0.8);
@@ -521,18 +502,23 @@ export const sehen = {
           wolke.m.visible = false;
           return;
         }
-        if (aktiv) li.forEach((l, i) => {
-          const an = Math.min(6, Math.floor(x + 0.02)) === i;
-          l.classList.toggle('an', an);
-          l.classList.toggle('war', i < x - 0.98);
-        });
-        // 1 Erfassen: Tiefenbild läuft als Front über den Tisch
-        const fr = RUHIG ? 1.1 : 1.12 * stufe(x, 0.12, 1.25),
-          kegelK = da * stufe(x, 0.05, 0.75) * (1 - 0.82 * sch(u, 2, 0, 0.6)) * (1 - stufe(x, 3.6, 4));
+        neuSeit += dt;
+        // neues Ziel: Der Arm legt ab und fährt erst zurück zum Start, dann gilt es
+        if (ST.wunsch && sk < 0.02) {
+          if (F.teil) F.loese();
+          ST.ziel = ST.wunsch;
+          ST.wunsch = null;
+          for (const n of REIHE) A.teile[n].nach(...PLATZ[n]);
+          rechne();
+        }
+        ST.setze({ faehrt: sk > 0.02 && sk <= 0.97, fertig: sk > 0.97 });
+        // 1 Farbbild, 3 Tiefenbild: läuft als Front über den Tisch
+        const fr = RUHIG ? 1.1 : 1.12 * stufe(x, 2.0, 2.75),
+          kegelK = da * stufe(x, 0.05, 0.75) * (1 - 0.6 * stufe(x, 2.85, 3.2)) * (1 - stufe(x, 3.6, 4));
         kegel.material.uniforms.uK.value = kegelK;
         kegel.visible = kegelK > 0.01;
         rand.U.uK.value = kegelK * 0.8;
-        wolke.bild(fr, da * (1 - 0.55 * sch(u, 3, 0, 0.5)) * (1 - 0.5 * sch(u, 5, 0, 0.4)), sch(u, 2, 0, 0.6));
+        wolke.bild(fr, da * (1 - stufe(x, 3.0, 3.5)), 0);
         const fa = klemm(1 - fr, 0, 1), dz = -s + c * ZED.bv * (fa * 2 - 1), fz = (y) => {
           const d = new V(-c - s * ZED.bv * (fa * 2 - 1), ZED.bh * y, dz), q = ZED.p.z / -d.z;
           return ZED.p.clone().addScaledVector(d, q).setZ(0.003);
@@ -542,35 +528,25 @@ export const sehen = {
           front.setze([fz(-1), fz(1)]);
           front.U.uK.value = da * 0.9;
         }
-        // 2 Erkennen, 3 Kollisionswelt
+        // 2 YOLO: Ecken und Klasse; 3 Tiefe: Ort und Greifpunkt
         dinge.forEach((o, i) => {
-          const an = sch(u, 1, 0.12 + i * 0.14, 0.34 + i * 0.14) * da,
-            ko = sch(u, 2, 0.05 + i * 0.05, 0.4 + i * 0.05),
-            frei = o.n === 'blau' ? 1 - stufe(x, 5.35, 5.6) : 1;
-          o.name = sch(u, 1, 0.25 + i * 0.14, 0.45 + i * 0.14) * (1 - sch(u, 2, 0.0, 0.25));
+          const an = stufe(x, 1.1 + i * 0.14, 1.32 + i * 0.14) * da, tief = stufe(x, 2.35 + i * 0.1, 2.7 + i * 0.1), meins = o.n === ST.ziel, frei = meins ? 1 - stufe(x, 5.35, 5.6) : 1;
+          o.name = stufe(x, 1.2 + i * 0.14, 1.4 + i * 0.14) * (1 - stufe(x, 2.0, 2.2));
+          o.wo = tief * (1 - stufe(x, 3.0, 3.25));
           const U = o.m.userData.U;
-          o.m.visible = an > 0.01 && frei > 0.01;
           o.m.position.set(o.t.p.x, o.t.p.y, o.t.p.z + o.h / 2);
-          if (o.n === 'blau' && F.teil) o.m.visible = false;
+          o.m.visible = an > 0.01 && frei > 0.01 && !(meins && F.teil);
           o.m.rotation.z = o.t.w;
           o.m.scale.setScalar(1 + 0.45 * (1 - an));
-          o.m.material.uniforms.uK.value = an * frei * misch(1, 0.72, stufe(x, 3.4, 4));
-          U.uEck.value = 1 - ko;
-          U.uFuell.value = ko;
-          o.ku.visible = an > 0.5;
+          o.m.material.uniforms.uK.value = an * frei * misch(1, meins || ST.zeig === o.n ? 1 : 0.4, stufe(x, 3, 3.4));
+          U.uEck.value = 1;
+          U.uFuell.value = 0;
+          o.ku.visible = tief > 0.02 && !(meins && F.teil);
           o.ku.position.set(o.t.p.x, o.t.p.y, o.t.p.z + o.h + 0.001);
-          if (o.n === 'blau' && x > 5.62) o.ku.visible = !F.teil && o.ku.visible;
-          o.ku.scale.setScalar(0.001 + stufe(an, 0.5, 1) * (o.n === 'blau' && x > 2.9 ? 1.25 : 1));
+          o.ku.scale.setScalar(0.001 + tief * ((meins && x > 2.9) || ST.zeig === o.n ? 1.3 : 1));
         });
-        const vk = sch(u, 2, 0.12, 0.7);
-        vU.uAuf.value = vk;
-        vU.uK.value = da * misch(1, 0.6, stufe(x, 3.4, 4)) * (1 - 0.55 * stufe(x, 5, 5.5));
-        vox.visible = vk > 0.01;
-        boden.material.uniforms.uW.value = sanft(anteil(x, 2.0, 2.75));
-        boden.material.uniforms.uK.value = da * (1 - 0.65 * stufe(x, 3.2, 3.8)) * (1 - stufe(x, 5, 5.6));
-        boden.visible = x > 2.01;
         // 4 Planen, 5 Bestätigen
-        const pk = stufe(x, 3.05, 3.75), ja = stufe(x, 4.66, 4.86), los = stufe(x, 5.9, 6.3);
+        const pk = stufe(x, 3.05, 3.75) * sanft(klemm(neuSeit / 0.9)), ja = stufe(x, 4.66, 4.86), los = stufe(x, 5.9, 6.3);
         bahn.visible = pk > 0.01 && los < 0.99;
         bahn.U.uBis.value = pk * bahn.laenge;
         bahn.U.uK.value = da * (1 - los);
@@ -582,7 +558,7 @@ export const sehen = {
         if (G.visible) {
           G.stoff.uniforms.uK.value = gg * 0.85;
           const q = x < 4 ? sanft(klemm(anteil(x, 3.15, 3.85))) : sanft(klemm((t * 0.36) % 1.35));
-          G.stelle(gq = A.ik(anStrecke(P, q, h), gq || F.q, misch(SW, 0.25, q)));
+          G.stelle(gq = A.ik(anStrecke(P, q, h), gq || F.q, misch(SW, b0[2], q)));
         }
         const fk = stufe(x, 4.05, 4.25) * (1 - stufe(x, 5.0, 5.2)) * da;
         bt = x > 4.05 && x < 4.66 ? bt + dt : 0;
@@ -604,12 +580,12 @@ export const sehen = {
         haken.g.position.copy(UO).setZ(UO.z + 0.045);
         haken.bild(ja, fk, A.regie.auge || UO);
         // 6 Greifen, 7 Prüfen: der Arm folgt dem Scrollen, aber höchstens mit Arbeitstempo
-        const soll = anteil(x, 5.05, 6.05);
+        const soll = ST.wunsch ? 0 : anteil(x, 5.05, 6.05);
         sk += klemm(soll - sk, -dt * 0.75, dt * 0.55);
         if (aktiv) {
           const p = kq(sk), w = sk < 0.62 ? misch(SW, b0[2], sanft(sk / 0.62)) : b0[2];
           F.folge(p, w);
-          const B = A.teile.blau;
+          const B = A.teile[ST.ziel];
           if (sk > 0.815 && !F.teil && B.da > 0.9 && F.p.distanceTo(griff) < 0.004) F.greife(B);
           if (sk < 0.80 && F.teil) {
             F.loese();
@@ -622,3 +598,9 @@ export const sehen = {
   },
 };
 const PLATZ = { blau: [0.300, -0.125, 0.25, 0], rot: [0.345, 0.190, 0.35, 0], gruen: [0.175, -0.205, 0, 0] };
+/** Zwischenpunkte der Bahn je Ziel, hoch genug über allem, was auf dem Tisch steht */
+const BOGEN = {
+  blau: [[0.235, 0.205, 0.235], [0.330, 0.045, 0.232], [0.332, -0.062, 0.180]],
+  gruen: [[0.225, 0.190, 0.235], [0.285, 0.010, 0.235], [0.235, -0.140, 0.190]],
+  rot: [[0.190, 0.275, 0.225], [0.290, 0.240, 0.200]]
+};
