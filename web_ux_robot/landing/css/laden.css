@@ -163,8 +163,8 @@
 .laden-start:not(.tasten):focus-visible {
   outline: 0;
 }
-/* breit: Die Taste gehört zum Film. Der Knopf liegt genau auf ihrer Vorderseite, in derselben Schräge: transform kommt aus js/ladefilm.js (schrift), --kb, --kh = Maße der Kappe in m, --fm = 1 m als Anteil der Filmbreite (tools/landing/filmtakt.py).
-   Er erscheint erst, wenn sie aus den Säulen gestiegen ist (.zeigt), vorher lag er als zweiter, flacher Knopf schief auf ihr (User 2026-12-30). Zu sehen ist von ihm nur die Schrift: Sie leuchtet in einem dunklen, vertieften Feld (Vorschau „Starttaste ohne doppelten Knopf“, Auftritt:A + Schrift:B).
+/* breit: Die Taste gehört zum Film. Der Knopf liegt genau auf dem Glasfenster in ihrer Vorderseite, in derselben Schräge: transform kommt aus js/ladefilm.js (schrift), --kb, --kh = Maße des Fensters in m, --fm = 1 m als Anteil der Filmbreite (tools/landing/filmtakt.py).
+   Er erscheint erst, wenn sie aus den Säulen gestiegen ist (.zeigt), vorher lag er als zweiter, flacher Knopf schief auf ihr (User 2026-12-30). Zu sehen ist von ihm nur die Leuchtschrift, das Fenster gehört zum Film (Vorschau „Starttaste: drei hochwertigere Bauarten“, Taste:B).
    .flach: Der Film läuft nicht, dann ist er selbst der Knopf */
 @media (min-width: 1101px) {
   .laden.startklar .laden-start {
@@ -174,13 +174,13 @@
     top: 0;
     left: 0;
     justify-content: center;
-    gap: .15em;
+    gap: .2em;
     width: calc(var(--m) * var(--kb));
     height: calc(var(--m) * var(--kh));
     min-height: 0;
-    padding: 0 0 calc(var(--m) * .0112); /* mittig im Feld */
+    padding: 0;
     border: 0;
-    font-size: calc(var(--m) * .028);
+    font-size: calc(var(--m) * .0255);
     font-weight: var(--g-taste);
     line-height: 1;
     letter-spacing: .012em;
@@ -190,37 +190,33 @@
     svg {
       width: 1.2em; /* das Dreieck darin ist so hoch wie das große S */
       height: 1.2em;
-      margin-left: -.4em;
+      margin-left: -.35em;
     }
-    /* auch die Oberseite der Taste lässt sich anklicken */
+    /* die ganze Taste lässt sich anklicken, auch ihre Oberseite */
     &::before {
       content: "";
       position: absolute;
-      inset: -45% 0 0;
+      inset: -120% -17% -60%;
     }
   }
   .laden.startklar .laden-bahn:not(.zeigt, .flach) .laden-start {
     opacity: 0;
     pointer-events: none;
   }
+  /* ohne Film gibt es kein Fenster: Der Knopf bringt seine Fläche selbst mit, höher als die Schrift */
+  .laden.startklar .flach .laden-start {
+    border-radius: .5em;
+    background: var(--akzent);
+    box-shadow: 0 0 0 .4em var(--akzent);
+  }
   .laden.startklar .zeigt .laden-start {
-    --schein: rgb(70 255 220 / .55);
-    isolation: isolate; /* hält das Feld hinter der Schrift */
+    --schein: rgb(46 230 200 / .45);
     background: none;
     box-shadow: none;
-    color: #b8fff3;
+    color: #c9fff5;
     text-shadow: 0 0 .35em var(--schein);
     svg {
-      filter: drop-shadow(0 0 .3em var(--schein));
-    }
-    &::after {
-      content: "";
-      position: absolute;
-      z-index: -1;
-      inset: 10% 15% 30%; /* unten so viel Platz, dass es auch gedrückt über dem Gehäuse bleibt */
-      border-radius: 99px;
-      background: linear-gradient(#031512, #07251f);
-      box-shadow: inset 0 .1em .16em #000, 0 .045em 0 rgb(170 255 238 / .5); /* oben Schatten, unten Lichtkante */
+      filter: drop-shadow(0 0 .25em var(--schein));
     }
   }
 }
