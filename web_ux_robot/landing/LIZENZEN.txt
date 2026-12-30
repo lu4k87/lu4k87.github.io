@@ -33,6 +33,10 @@ Sprachaufnahmen / voice recordings (m/ton/)     künstlich erzeugt    -
   Voices of the human and the robot are designed, the same in every chapter
   https://github.com/QwenLM/Qwen3-TTS
 
+Logo Usability Lab (m/lab/)                     Hochschule Rhein-Waal / Rhine-Waal University
+  Logo des Labors, keine freie Lizenz / logo of the lab, not under a free licence
+  Slogan gesetzt in Montserrat (SIL OFL 1.1), als Pfad / slogan set in Montserrat, as outlines
+
 Übrige Modelle, Szenen, Bilder, Texte und Programme: Projekt UX Robot.
 All other models, scenes, images, texts and programs: UX Robot project.
 Produktnamen und Marken gehören ihren Inhabern. / Product names and trademarks belong to their owners.

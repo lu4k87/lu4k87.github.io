@@ -4,6 +4,7 @@ import { Welt } from '../welt.js';
 import { uni, farbe } from '../buehne.js';
 import { Faden } from '../faden.js';
 import { rund } from '../teile.js';
+import { wandlogo } from '../lablogo.js';
 import { raster } from '../raster.js';
 import { klemm, anteil, stufe, nach, rad, T, RUHIG } from '../hilfe.js';
 import { V } from './helfer.js';
@@ -50,7 +51,7 @@ const folgen = (K) => {
   });
 };
 export const OPT = {
-  raum: { himmel: [0.5, 0.52, 0.54], licht: { restDunkel: 0.51 }, fertig: raster },
+  raum: { himmel: [0.5, 0.52, 0.54], licht: { restDunkel: 0.51 }, fertig: (w) => { raster(w); wandlogo(w); } },
   logistik: { weit: [2.6, 6.5], himmel: [0.62, 0.65, 0.68], licht: { restDunkel: 0.54 } },
   amr: { himmel: [0.62, 0.65, 0.68], mitte: [0, 0, 0], auge: [0.5, 0, 0.5], licht: { restDunkel: 0.54 } },
   bau: { himmel: [0.5, 0.53, 0.56], auge: [0.3, 0.3, 0.45], licht: { restDunkel: 0.51 } },

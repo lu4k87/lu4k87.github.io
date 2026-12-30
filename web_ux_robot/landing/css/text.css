@@ -1263,6 +1263,23 @@ html.ruht .bau * {
   padding-top: .85rem;
   border-top: 1px solid var(--linie);
 }
+.lab-logo { /* Usability Lab, immer mit Slogan: nie schmaler, sonst ist er nicht mehr lesbar */
+  display: block;
+  width: clamp(20.5rem, 12.1vw, 28rem);
+  aspect-ratio: 1290 / 401;
+  background: url("../m/lab/logo-dark.svg") center / contain no-repeat;
+}
+[data-theme="light"] .lab-logo {
+  background-image: url("../m/lab/logo-light.svg");
+}
+.abspann.im-text { /* wo das Band unter dem 3D-Bild fehlt */
+  display: grid;
+  gap: var(--a4);
+  padding-top: var(--a5);
+  > .lab-logo {
+    width: min(100%, 20.5rem);
+  }
+}
 .kont .taste {
   flex: none;
 }

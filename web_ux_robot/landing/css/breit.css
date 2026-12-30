@@ -258,6 +258,14 @@
     text-align: center;
     text-wrap: balance;
   }
+  .live .abspann.im-text {
+    display: none;
+  }
+  .untertitel.abspann > p {
+    font-size: clamp(1.15rem, .7vw, 1.6rem);
+    line-height: 1.35;
+    text-align: center;
+  }
   .spur {
     display: flex;
     align-items: center;

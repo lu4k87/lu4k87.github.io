@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { farbe, uni } from '../buehne.js';
 import { RUHIG, T, beiSprache, klemm, misch, nach } from '../hilfe.js';
+import { gravur } from '../lablogo.js';
 import { breite, schreibbar, zeile } from '../schrift.js';
 import { V, lage, schein } from './helfer.js';
 import { Funken, GLUT } from './funken.js';
@@ -12,6 +13,8 @@ const ZEILEN = [
   { hoehe: 0.0263, streck: 1.35, y: 0.290, luft: 0.23, r: 0.00068, tempo: 0.56 }
 ], BREIT = 0.635;
 const NUT = 0.36, FELD = { b: 0.68, h: 0.17, y: 0.2205 }; /* Nut ragt je Seite so weit über das Licht (Anteil der halben Strichstärke) · Bild mit den Nuten: Breite, Höhe, Mitte (m) */
+/** Logo des UX Lab, graviert mittig unter Name und Adresse (User 2026-12-30): Mitte und Breite (m) */
+const LOGO = { y: 0.396, b: 0.30 };
 const HUB = 0.012, ECKE = 0.009; /* Spitze zwischen zwei Zügen anheben (m) · Zeit je rad Richtungswechsel (s) */
 const aufTisch = (p, z) => new V(...lage(p.x, p.y), z);
 /** Züge mit Anteil am ganzen Strich (0…1); Punkte (i, .) sind etwas kräftiger */
@@ -129,14 +132,18 @@ export const ende = {
       felder = [...form.querySelectorAll('input')],
       meldung = k.el.querySelector('.schreibstand'),
       bild = nutbild(),
+      logo = await gravur(),
       // dunkle Nut mit feiner Kante: steht von Anfang an da
       tNut = { value: bild },
-      nut = schein(
-        new THREE.PlaneGeometry(FELD.b, FELD.h),
+      nute = (b, h, tNut) => schein(
+        new THREE.PlaneGeometry(b, h),
         `vec2 m=texture2D(tNut,u).rg; float kante=max(0.,m.r-m.g),tief=mix(.86,.42,uHell);
         a=m.g*tief+kante*.62; c=mix(vec3(.0012,.0033,.0039),uKante,kante*.62/max(a,1e-3));`,
         { k: 0, u: { tNut, uKante: { value: farbe('gravur') } }, kopf: 'uniform sampler2D tNut; uniform vec3 uKante;' }
       ),
+      nut = nute(FELD.b, FELD.h, tNut),
+      logoB = LOGO.b * (1 + 2 * logo.rand),
+      zeichen = nute(logoB, logoB / logo.format, { value: logo.bild }),
       // Licht darin
       U = { uBis: { value: 0 }, uHeiss: { value: 0 }, tNut },
       licht = schein(
@@ -151,8 +158,10 @@ export const ende = {
     licht.name = 'schrift';
     licht.frustumCulled = false; // die Form wechselt mit dem Text
     nut.position.copy(aufTisch(new V(0, FELD.y, 0), 0.0018));
-    nut.rotation.z = Math.atan2(lage(1, 0)[1], lage(1, 0)[0]);
-    g.add(nut, licht, ...hof, funken.gruppe);
+    zeichen.name = 'lablogo';
+    zeichen.position.copy(aufTisch(new V(0, LOGO.y, 0), 0.0018));
+    zeichen.rotation.z = nut.rotation.z = Math.atan2(lage(1, 0)[1], lage(1, 0)[0]);
+    g.add(nut, zeichen, licht, ...hof, funken.gruppe);
     A.B.S.add(g);
     let da = 0, sicht = 0, lebt = 0, st = 0, warte = 0, l = 0, puls = 1, i = 0, weg, name = 1, steht = null, neu = 0, eigen = false;
     /** leeres Feld = Angabe aus dem Kontakt */
@@ -297,7 +306,7 @@ export const ende = {
         }
         const schreibt = st === 1 && l > 0 && l < 0.999,
           q = staerke(licht).value = nach(staerke(licht).value, da * e, da ? 12 : neu > 0 ? 9 : 2.2, d);
-        staerke(nut).value = e;
+        staerke(nut).value = staerke(zeichen).value = e;
         U.uBis.value = l;
         U.uHeiss.value = nach(U.uHeiss.value, +schreibt, schreibt ? 10 : 0.9, d);
         staerke(hof[0]).value = q * klemm(l / name) * 0.7;
