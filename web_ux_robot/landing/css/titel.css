@@ -40,12 +40,12 @@
 .los {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center; /* mittig über der Aufgabe, darum gleich breit wie .aufgabe (User 2026-12-29) */
+  justify-content: center; /* mittig unter der Aufgabe, darum gleich breit wie .aufgabe (User 2026-12-30) */
   gap: .75rem;
   width: min(100%, 34rem);
   margin-top: 1.6rem !important;
 }
-/* „Beginnen“: feiner Ring mit Pfeil vor dem Wort, füllt sich beim Zeigen (User 2026-12-28, Start:A) */
+/* „UX Robot Tour beginnen“: feiner Ring mit Pfeil vor dem Wort, füllt sich beim Zeigen (User 2026-12-28, Start:A) */
 .taste.beginn {
   gap: 1rem;
   min-height: 3.25rem;
@@ -364,7 +364,7 @@
       width: min(28.5vw, 50rem); /* endet vor dem Tisch */
     }
     .aufgabe {
-      margin-top: min(6.5rem, 9svh) !important; /* eigener Bereich: deutlich mehr Abstand als in der Spalte darüber */
+      margin-top: min(4rem, 6svh) !important; /* eigener Bereich: mehr Abstand als in der Spalte darüber und zur Taste darunter */
       font-size: clamp(1rem, .85vw, 1.4rem);
     }
     .los .taste {
@@ -383,7 +383,7 @@
   }
 }
 
-/* ---------- Deckblatt: Aufgabe unter den Tasten (js/kapitel/auftakt.js); ohne Bewegung lässt sich der Arm dort nicht führen ---------- */
+/* ---------- Deckblatt: Aufgabe über der Taste (js/kapitel/auftakt.js); ohne Bewegung lässt sich der Arm dort nicht führen ---------- */
 .aufgabe.aufgabe {
   width: min(100%, 34rem);
   margin-top: 1.6rem !important; /* wie .los: vor „> * + *“ am Titelblatt */
