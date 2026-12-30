@@ -1224,10 +1224,10 @@ html.ruht .bau * {
   padding-top: .85rem;
   border-top: 1px solid var(--linie);
 }
-.lab-logo { /* Usability Lab, immer mit Slogan: nie schmaler, sonst ist er nicht mehr lesbar */
+.lab-logo { /* UX Lab, immer mit Slogan: nie schmaler, sonst ist er nicht mehr lesbar */
   display: block;
   width: clamp(20.5rem, 12.1vw, 28rem);
-  aspect-ratio: 1290 / 401;
+  aspect-ratio: 1410 / 401;
   background: url("../m/lab/logo-dark.svg") center / contain no-repeat;
 }
 [data-theme="light"] .lab-logo {

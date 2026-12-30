@@ -1,8 +1,8 @@
-// Logo des UX Lab der Hochschule Rhein-Waal (User 2026-12-30, Ort:C): an der Wand des Laborraums (laborwand.js) und graviert in der Platte des letzten Kapitels.
-// Quelle: m/lab/ (aus UX Lab Orga, unverändert, immer mit Slogan)
+// Logo des UX Lab der Hochschule Rhein-Waal (User 2026-12-30, Ort:C): an der Wand des Laborraums (laborwand.js, Köpfe über der Schrift) und graviert in der Platte des letzten Kapitels.
+// Quelle: m/lab/ (Köpfe aus dem Logo „Usability Lab“, Schriftzug „UX LAB“ in Montserrat; Logo:A und Wand:C, User 2026-12-30), immer mit Slogan
 import * as THREE from 'three';
-/** Breite durch Höhe des Logos */
-export const FORMAT = 1290 / 401;
+/** Breite durch Höhe des Logos · seiner gestapelten Fassung für die Wand */
+export const FORMAT = 1410 / 401, WANDFORMAT = 760 / 806;
 const N = 2048, H = Math.round(N / FORMAT);
 /** Rand im Bild der Gravur: Dort liegt die Kante der Nut (Bildpunkte) */
 const LUFT = 24;
@@ -10,11 +10,12 @@ const flaeche = (n, h) => {
   const c = Object.assign(document.createElement('canvas'), { width: n, height: h });
   return [c, c.getContext('2d', { willReadFrequently: true })];
 };
-let datei = null, form = null;
-/** Das farbige Logo als Bild, einmal geladen */
-export const ladeLogo = () => (datei ||= (async () => {
+const dateien = {};
+let form = null;
+/** Das farbige Logo als Bild, je Fassung einmal geladen: light = breit, wand = gestapelt */
+export const ladeLogo = (fassung = 'light') => (dateien[fassung] ||= (async () => {
   const b = new Image();
-  b.src = new URL('../m/lab/logo-light.svg', import.meta.url).href;
+  b.src = new URL(`../m/lab/logo-${fassung}.svg`, import.meta.url).href;
   await b.decode();
   return b;
 })());
