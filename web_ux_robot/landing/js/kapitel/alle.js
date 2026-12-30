@@ -5,6 +5,7 @@ import { deckblatt } from './auftakt.js';
 import * as titel from './titel.js';
 import { warum } from './warum.js';
 import { was } from './was.js';
+import { umgebung } from './umgebung.js';
 import { ui, pad } from './steuer1.js';
 import { rcu } from './oberflaeche.js';
 import * as steuer2 from './steuer2.js';
@@ -43,6 +44,7 @@ export const KAPITEL = {
   ...titel,
   warum,
   was,
+  umgebung,
   gesamt,
   uebersicht: angeschlossen(grund.uebersicht),
   rcu,

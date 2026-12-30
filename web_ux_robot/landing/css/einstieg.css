@@ -174,18 +174,18 @@
   .live #held .text .staffel {
     display: none; /* steht als Zeile unter dem Bild */
   }
-  #held .untertitel::before { /* vier Schritte sind breiter als drei: Der Schatten reicht bis unter die äußeren */
+  :is(#held, #umgebung) .untertitel::before { /* vier Schritte sind breiter als drei: Der Schatten reicht bis unter die äußeren */
     inset-inline: -2.5rem;
     background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 92%, transparent) 56%, color-mix(in srgb, var(--bg) 74%, transparent) 78%, color-mix(in srgb, var(--bg) 30%, transparent) 91%, transparent);
   }
-  #held .spur {
+  :is(#held, #umgebung) .spur {
     width: min(91%, 84rem);
     > .jetzt {
       font-weight: var(--g-kern);
     }
   }
   /* Der Boden des Labors ist auch im hellen Look dunkel: Die Zeile steht dort hell auf dunkel wie im Kapitel „Bar“ (szenen.css) */
-  [data-theme="light"] #held .wegband {
+  [data-theme="light"] :is(#held, #umgebung) .wegband {
     --bg: #0d0f11;
     --fg: #eef2f3;
     --akzent: #2ee6c8;
@@ -195,7 +195,7 @@
     color: var(--fg);
   }
   /* Lage des Arms: Der Platz gehört der Zeile */
-  .live[data-kapitel="held"] .werte {
+  .live:is([data-kapitel="held"], [data-kapitel="umgebung"]) .werte {
     visibility: hidden;
   }
 }
@@ -265,5 +265,63 @@
 @media (prefers-reduced-motion: reduce) {
   .staffel .z, .bildtext > span {
     transition: none !important;
+  }
+}
+
+/* ---------- „Das Zusammenspiel“ (js/kapitel/umgebung.js) ---------- */
+.anteil-kopf {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0 0 -.9rem;
+  padding: 0 1rem 0 3.4rem;
+  font-size: var(--t-satz);
+  font-weight: var(--g-kern);
+  > :last-child {
+    color: var(--akzent);
+  }
+}
+.anteil {
+  display: grid;
+  gap: .55rem;
+  font-size: var(--t-daten);
+  button {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .25rem .9rem;
+    align-items: center;
+    width: 100%;
+    padding: .75rem 1rem .85rem;
+    border: 1px solid var(--linie);
+    border-radius: var(--radius-tafel);
+    background: color-mix(in srgb, var(--flaeche) 55%, transparent);
+    color: var(--fg);
+    font: inherit;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .3s var(--aus), background-color .3s var(--aus);
+  }
+  .z {
+    width: 1.5rem;
+    height: 1.5rem;
+    color: var(--akzent);
+  }
+  b {
+    font-size: 1.15em;
+    font-weight: var(--g-kern);
+  }
+  .paar {
+    grid-column: 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  button:hover {
+    border-color: var(--linie-stark);
+  }
+  [aria-current] {
+    border-color: var(--akzent);
+    background: color-mix(in srgb, var(--akzent) 14%, var(--flaeche));
   }
 }

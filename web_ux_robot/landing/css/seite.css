@@ -1102,7 +1102,7 @@ input[type="range"]:active::-moz-range-thumb {
 /* drei Spalten auf gemeinsamem Zeilenraster: eine Überschrift oder ein Eintrag = eine Zeile */
 @media (min-width: 900px) {
   #menue {
-    --zeilenhoehe: clamp(1.75rem, calc((100svh - 10.5rem) / 18), 2.75rem); /* 18 Zeilen: Auch im niedrigen Fenster steht das ganze Menü da */
+    --zeilenhoehe: clamp(1.625rem, calc((100svh - 10.5rem) / 19), 2.75rem); /* 19 Zeilen: Auch im niedrigen Fenster steht das ganze Menü da */
   }
   .mliste {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1113,16 +1113,16 @@ input[type="range"]:active::-moz-range-thumb {
     min-height: var(--zeilenhoehe);
   }
   .mliste [data-gruppe="start"] {
-    grid-area: 1 / 1 / span 6 / auto;
+    grid-area: 1 / 1 / span 7 / auto;
   }
   .mliste [data-gruppe="sicher"] {
-    grid-area: 7 / 1 / span 7 / auto;
+    grid-area: 8 / 1 / span 7 / auto;
   }
   .mliste [data-gruppe="ende"] {
-    grid-area: 14 / 1 / span 5 / auto;
+    grid-area: 15 / 1 / span 5 / auto;
   }
   .mliste [data-gruppe="steuer"] {
-    grid-area: 1 / 2 / span 18 / auto;
+    grid-area: 1 / 2 / span 19 / auto;
   }
   .mliste [data-gruppe="steuer"] ul {
     columns: auto;

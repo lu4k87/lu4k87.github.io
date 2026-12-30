@@ -257,7 +257,7 @@ export class Regie {
   }
   /** Passt der Text eines Kapitels nicht in die Höhe des Fensters, rückt er in zwei Stufen zusammen (.eng, .eng2) */
   enger() {
-    const G = this.kap.filter((k) => k.fuss || k.el.matches('.eng, #held'));
+    const G = this.kap.filter((k) => k.fuss || k.el.matches('.eng, #held, #umgebung'));
     for (const k of G) k.el.classList.remove('eng', 'eng2');
     this.spalten();
     for (const s of ['eng', 'eng2']) {

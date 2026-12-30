@@ -10,7 +10,7 @@ const X0 = -2.3, X1 = 3.4, Y0 = -3.4, Y1 = 2.5, BODEN = -0.754, DECKE = 2.2, ECK
 const VOR = 0.11, KREIS = 0.585, MIT = 0.5;
 /** Platz je Kapitel im freien Bild neben dem Text: Mitte (Anteil der Breite, der Höhe) und Breite des Logos (Anteil der Höhe). Was nicht passt, rückt ins Bild */
 const PLATZ = {
-  deckblatt: [0.2, 0.27, 0.36], teil_start: [0.76, 0.3, 0.44], warum: [0.93, 0.24, 0.3], held: [0.18, 0.26, 0.34], figur: [0.22, 0.2, 0.3],
+  deckblatt: [0.2, 0.27, 0.36], teil_start: [0.76, 0.3, 0.44], warum: [0.93, 0.24, 0.3], umgebung: [0.19, 0.25, 0.27], held: [0.18, 0.26, 0.34], figur: [0.22, 0.2, 0.3],
   guide: [0.1, 0.2, 0.24], sz_standard: [0.3, 0.27, 0.36], sz_labor: [0.53, 0.2, 0.25], evaluierung: [0.14, 0.25, 0.34], sonst: [0.75, 0.28, 0.36]
 };
 /** In den Fenstern der Gesamtübersicht (eigene Kameras): Weg auf der Wand, Höhe, Breite (m) */

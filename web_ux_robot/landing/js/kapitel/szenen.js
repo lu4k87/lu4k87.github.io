@@ -15,6 +15,7 @@ const WELT = {
     deckblatt: ['raum'],
     teil_start: ['raum'],
     warum: ['raum'],
+    umgebung: ['raum'],
     held: ['raum'],
     rcu: ['raum'],
     figur: ['raum'],

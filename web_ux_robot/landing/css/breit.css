@@ -382,7 +382,7 @@
     backdrop-filter: none;
   }
   /* Wie ein Untertitel (User 2026-12-27, Vorschau „Szenen unten heller und aufgeräumt“, Unten:B): nur Titel und Schritte, der Text dazu erst mit dem Pfeil (klappe.js) */
-  html.live .kap[data-form="szene"]:not(#held):has(.b-szene) > .halt {
+  html.live .kap[data-form="szene"]:not(#held, #umgebung):has(.b-szene) > .halt {
     padding-bottom: calc(var(--band) + 2.7rem); /* darunter stehen die Schritte */
   }
   html.live .b-szene {
@@ -541,7 +541,7 @@
   .wegkette {
     --halb: .7rem;
   }
-  #held .wegband .spur {
+  :is(#held, #umgebung) .wegband .spur {
     display: grid;
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
