@@ -5,7 +5,8 @@ import { Ablauf } from '../ablauf.js';
 import { fk, ikLage } from '../arm.js';
 import { farbe } from '../buehne.js';
 import { Faden } from '../faden.js';
-import { klemm, nach, rad, T, beiSprache } from '../hilfe.js';
+import { klemm, nach, rad, T, beiSprache, istEn } from '../hilfe.js';
+import { ton } from '../ton.js';
 import { gelenke } from './grund.js';
 import { LABOR, V } from './helfer.js';
 import { warte, welten } from './szenen.js';
@@ -27,6 +28,7 @@ export const warum = {
     await welten(A).bereit('raum');
     const f = await gelenke.bau(A, k), { F } = A, L = new Ablauf(A, { tempo: 0.3 }), M = Array.from({ length: 7 }, () => new THREE.Matrix4()), oben = new V(),
       P = k.el.querySelector('.probier'), R = [...P.querySelectorAll('input')], O = [...P.querySelectorAll('output')], stand = P.querySelector('.p-stand');
+    ton.lade(A.basis, ['klick', 'de_hol_blau', 'en_hol_blau']);
     let modus = TOUR, soll = [], seit = 0, zuege = 0, text = '', nr = 0;
     beiSprache(() => { text = ''; });
     const sag = (t) => { if (t !== text) stand.innerHTML = text = t; };
@@ -126,6 +128,11 @@ export const warum = {
         async satz() {
           if (A.regie.kap[A.akt] !== k) return;
           const ich = ++nr, da = () => ich === nr, t = A.teile.blau;
+          ton.still();
+          if (ton.wecke()) {
+            ton.spiel('klick', { laut: 0.8 });
+            ton.spiel((istEn() ? 'en_' : 'de_') + 'hol_blau', { nach: 0.22, sprache: true, laut: 1.3 });
+          }
           wechsel(SATZ);
           L.nutzer = true;
           if (!(F.teil === t || await L.hole(t, 0.34)) || !da()) return;
@@ -159,6 +166,7 @@ export const warum = {
       },
       aus() {
         nr++;
+        ton.still();
         gehalten.clear();
         modus = TOUR;
         F.eigen = null;
