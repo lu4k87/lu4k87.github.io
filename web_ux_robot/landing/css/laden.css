@@ -155,43 +155,59 @@
 @keyframes laden-taste {
   from {
     opacity: 0;
-    transform: translateY(1rem);
+    translate: 0 1rem;
   }
 }
-/* breit: Sie sitzt genau auf der Taste im Film (--fx, --fy = Mitte der Oberseite, --kb, --kt, --kh = Maße der Kappe in m, --fm = 1 m als Anteil der Filmbreite, tools/landing/filmtakt.py) und wächst mit ihm.
-   Ist die Taste aus den Stiften gestiegen (.zeigt), bleibt von der Fläche nur die Schrift. --druck: so weit ist die Taste im Film gerade eingedrückt (js/ladefilm.js) */
+/* Der Fokus sitzt von selbst auf ihr, damit die Eingabetaste startet: kein Rahmen, bis jemand mit Tab wandert (User 2026-12-30: der dünne Ring „sieht nicht professionell aus“) */
+.laden-start:not(.tasten):focus-visible {
+  outline: 0;
+}
+/* breit: Sie liegt genau auf der Vorderseite der Taste im Film, in derselben Schräge: transform kommt aus js/ladefilm.js (schrift), --kb, --kh = Maße der Kappe in m, --fm = 1 m als Anteil der Filmbreite (tools/landing/filmtakt.py).
+   Ist die Taste aus den Stiften gestiegen (.zeigt), bleibt von der Fläche nur die Schrift, in die Kappe geprägt: kräftig, unten eine Lichtkante, oben eine Schattenkante (User 2026-12-30, Vorschau „Schrift ‚Starten‘ auf der Taste“, A) */
 @media (min-width: 1101px) {
   .laden.startklar .laden-start {
     --m: calc(var(--fb) * var(--fm));
+    --kante-unten: rgb(190 255 242 / .55);
+    --kante-oben: #021713;
     position: absolute;
     z-index: 1;
-    top: calc(var(--fb) / 2 * var(--fy) + var(--m) * var(--kt) * .16);
-    left: calc(50cqw + var(--fb) * (var(--fx) - .5));
+    top: 0;
+    left: 0;
     justify-content: center;
-    gap: calc(var(--m) * .012);
+    gap: .15em;
     width: calc(var(--m) * var(--kb));
     height: calc(var(--m) * var(--kh));
     min-height: 0;
-    padding: 0;
-    translate: -50% var(--druck, 0);
-    font-size: calc(var(--m) * .031);
+    padding: 0 0 calc(var(--m) * .009); /* etwas über der Mitte: gedrückt bleibt sie über dem Gehäuse ganz zu lesen */
+    border: 0;
+    font-size: calc(var(--m) * .03);
+    font-weight: 600;
     line-height: 1;
+    letter-spacing: .012em;
+    transform-origin: 0 0;
     transition: background-color .5s var(--aus), box-shadow .5s var(--aus), opacity .6s var(--aus);
     svg {
-      width: 1.1em;
-      height: 1.1em;
+      width: 1.2em; /* das Dreieck darin ist so hoch wie das große S */
+      height: 1.2em;
+      margin-left: -.4em;
+    }
+    /* auch die Oberseite der Taste lässt sich anklicken */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -45% 0 0;
     }
   }
+  [data-theme="light"] .laden.startklar .laden-start {
+    --kante-unten: transparent;
+    --kante-oben: rgb(0 40 34 / .55);
+  }
   .laden.startklar .zeigt .laden-start {
-    border-color: transparent;
     background: none;
     box-shadow: none;
-    transform: none;
+    text-shadow: 0 .024em 0 var(--kante-unten), 0 -.014em 0 var(--kante-oben);
     svg {
-      transition: transform .25s var(--aus);
-    }
-    &:hover svg {
-      transform: translateX(.12em);
+      filter: drop-shadow(0 .024em 0 var(--kante-unten)) drop-shadow(0 -.014em 0 var(--kante-oben));
     }
   }
 }

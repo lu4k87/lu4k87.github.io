@@ -1,14 +1,8 @@
 // Filme im Ladebildschirm (tools/landing/ladefilm.py): Die Teile des Roboterarms docken so weit an, wie Kapitel geladen sind, danach wartet er mit ruhiger Kamera, nach dem Klick drückt er die Taste.
 // Filme statt 3D: Sie laufen weiter, während die Kapitel den Rechner belegen; gesteuert wird nur das Tempo
-import { RUHIG, klemm, sanft, misch } from './hilfe.js';
-/** Höhe (m) über der ruhenden Taste zur Sekunde s im Leerlauf, d Sekunden nach dem Beginn des Drückens: [Greiferspitze, Oberseite der Taste]. Film (tools/landing/ladefilm.html) und Schrift der Taste rechnen beide damit.
-    Wartend kommt sie dem Greifer alle 4 s etwas entgegen (User 2026-12-29: „ganz dezent“); gedrückt folgt sie ihm. Er fährt in einem Zug durch die Berührung, ohne davor zu bremsen. an = 0 … 1: so weit atmet der Arm schon */
-export const tastenweg = (s, d, [runde, luft, tiefe, aus, senk, halt, heb], an = 1) => {
-  const y = s / runde * Math.PI * 2, p = (s / runde * 3 % 1 + 1) % 1, hub = 0.0045 * Math.sin(Math.PI * klemm((p - 0.05) / 0.4)) ** 2 - 0.0015 * Math.sin(Math.PI * klemm((p - 0.42) / 0.24)) ** 2,
-    hin = sanft(klemm((d - aus) / senk)), weg = sanft(klemm((d - aus - senk - halt) / heb)),
-    oben = luft * (1 + 0.07 * an * Math.sin(2 * y) + 0.13 * Math.sin(Math.PI * klemm(d / (aus + senk * 0.5))) ** 2), spitze = misch(misch(oben, -tiefe, hin), luft * 1.1, weg);
-  return [spitze, Math.min(hub * (1 - sanft(klemm(d / 0.4))), spitze)];
-};
+import { RUHIG, klemm, misch } from './hilfe.js';
+import { tastenweg, aufs } from './tastenweg.js';
+import { AB, SCHRITT, HUB, LAGEN } from './schriftlage.js';
 /** So lange (s) nimmt sich der Arm für den Weg zum nächsten Stand, höchstens so schnell (fach) holt er auf, um höchstens so viel zieht das Tempo je Schritt an: Die Kamerafahrt bleibt weich (User 2026-12-28) */
 const TAKT = 0.8, SCHNELL = 1.6, ANZUG = 0.3;
 export class Ladefilm {
@@ -17,7 +11,9 @@ export class Ladefilm {
     [this.v, this.warte, this.druck] = kasten.querySelectorAll('video');
     this.zeiten = this.v.dataset.t.split(',').map(Number);
     this.takt = this.druck.dataset.takt.split(',').map(Number); // Plätze, Länge eines Stücks, dann die Werte für tastenweg()
-    this.meter = +getComputedStyle(kasten).getPropertyValue('--fm');
+    this.taste = kasten.querySelector('.laden-start');
+    this.sekunde = [-AB, 0];
+    addEventListener('resize', () => this.schrift(...this.sekunde));
     this.ziel = 0;
     this.v.addEventListener('timeupdate', () => this.lenke());
     if (RUHIG) this.v.addEventListener('loadeddata', () => { this.v.currentTime = this.v.duration - 0.05; }, { once: true }); // nur das Schlussbild
@@ -45,7 +41,10 @@ export class Ladefilm {
     clearTimeout(this.wecker);
     if (this.drueckt) return;
     const v = this.v, rest = this.ziel - v.currentTime;
-    if (v.currentTime >= +v.dataset.zeigt) this.kasten.classList.add('zeigt');
+    if (v.currentTime >= +v.dataset.zeigt && !this.kasten.classList.contains('zeigt')) {
+      this.kasten.classList.add('zeigt');
+      this.mit();
+    }
     if (RUHIG || this.vorbei || v.ended) return;
     if (rest < 0.03) return v.pause();
     const bau = Math.min(this.ziel, this.zeiten.at(-1)) - v.currentTime; // das Zeigen am Schluss läuft im Tempo des Films
@@ -53,22 +52,26 @@ export class Ladefilm {
     if (v.paused) v.play().catch(() => { /* Stromsparmodus: Der Arm bleibt stehen, die Zahl der Kapitel zählt trotzdem */ });
     if (rest < 9) this.wecker = setTimeout(() => this.lenke(), rest / v.playbackRate * 1000);
   }
-  /** Der zweite Film beginnt mit dem Bild, mit dem der erste endet: erst zeigen, wenn es gezeichnet ist. Die Schrift geht mit der wartenden Taste mit */
+  /** Der zweite Film beginnt mit dem Bild, mit dem der erste endet: erst zeigen, wenn es gezeichnet ist */
   leerlauf() {
     if (this.vorbei || this.drueckt) return;
     this.warte.addEventListener('timeupdate', () => this.warte.classList.add('da'), { once: true });
     this.warte.play().catch(() => { /* Stromsparmodus: Das Schlussbild bleibt stehen */ });
-    const mit = () => {
-      if (this.drueckt || this.vorbei) return;
-      this.schrift(this.warte.currentTime, 0);
-      requestAnimationFrame(mit);
-    };
-    mit();
   }
-  /** Die Taste gehört zum Film, die Seite legt nur ihre Schrift darauf: um denselben Weg verschieben (--druck, css/laden.css). true = der Greifer berührt sie */
+  /** Die Schrift geht Bild für Bild mit: Kamera und wartende Taste bewegen sich ein wenig */
+  mit() {
+    if (this.drueckt || this.vorbei) return;
+    this.schrift(this.warte.currentTime || (this.v.ended ? 0 : this.v.currentTime - this.v.duration), 0);
+    if (!RUHIG) requestAnimationFrame(() => this.mit());
+  }
+  /** Die Taste gehört zum Film, die Seite legt nur ihre Schrift auf die Vorderseite: s = Sekunde im Leerlauf (davor negativ), d = Sekunden seit Beginn des Drückens. true = der Greifer berührt sie */
   schrift(s, d) {
-    const [spitze, lage] = tastenweg(s, d, this.takt.slice(2));
-    this.kasten.style.setProperty('--druck', `${(-lage * this.meter * this.v.clientWidth).toFixed(2)}px`);
+    this.sekunde = [s, d];
+    const [spitze, lage] = tastenweg(Math.max(s, 0), d, this.takt.slice(2)), { taste, v } = this, b = taste.offsetWidth;
+    if (b && innerWidth > 1100) {
+      const runde = this.takt[2], x = klemm(((s > runde ? s - runde : s) + AB) / SCHRITT, 0, LAGEN.length - 1.001), i = Math.floor(x), links = v.offsetLeft;
+      taste.style.transform = aufs(b, taste.offsetHeight, LAGEN[i].map((e, j) => (misch(e, LAGEN[i + 1][j], x - i) + HUB[j] * lage) * (j % 2 ? v.offsetHeight : v.offsetWidth) + (j % 2 ? 0 : links)));
+    } else taste.style.transform = '';
     return spitze <= lage;
   }
   /** Klick auf „Starten“ (User 2026-12-28, 2026-12-30 „nicht realistisch“): Der Arm holt kurz aus, fährt in einem Zug auf die Taste und drückt sie ins Gehäuse. Der dritte Film hat dafür je Platz im Leerlauf ein Stück,
@@ -91,7 +94,7 @@ export class Ladefilm {
       const bild = () => {
         const t = druck.currentTime - anfang;
         if (!laeuft) {
-          if (wartet) this.schrift(warte.currentTime, 0);
+          this.schrift(wartet ? warte.currentTime : v.currentTime - v.duration, 0);
           if (film.ended || (wartet && warte.currentTime >= platz * schritt - 0.01)) {
             film.pause();
             if (!druck.seeking && druck.readyState > 2) {
