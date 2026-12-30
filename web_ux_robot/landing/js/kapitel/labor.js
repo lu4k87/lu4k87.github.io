@@ -18,6 +18,8 @@ const RACK = { in: [52, 4, 5], ok: [-42, 4, 5], defect: [-84, 2, 5] }, PL = (n, 
   const [x, y] = toWorld(deg, (r - (rows - 1) / 2) * 0.022, (c - (cols - 1) / 2) * 0.022);
   return new V(x, y, 0.010);
 };
+/** Glasboden bei leerer Fahrt und mit Glas: 15 mm über den Holmen des Scanners (Oberkante 158 mm), wie travel_bottom() in vla_bridge/tube.py */
+const LEER = 0.115, UEBER = 0.173;
 export const sz_labor = {
   raum: LABOR,
   ohneKlein: true,
@@ -187,10 +189,11 @@ export const sz_labor = {
       F.unten = 0.1;
       grossZeigt(s);
       const gut = await F.fahre([
-        { p: P(a, 0.115), w: w0, tempo: 0.42 },
+        ...(F.p.z < LEER + s.h - 0.005 ? [{ p: F.p.clone().setZ(LEER + s.h), tempo: 0.26 }] : []), // abgebrochen im Rack oder im Tor: erst senkrecht heraus
+        { p: P(a, LEER), w: w0, tempo: 0.42 },
         { p: P(a, a.z), w: w0, tempo: 0.22, tu: () => F.greife(s), warte: 0.4 },
-        { p: P(a, 0.115), w: w0, tempo: 0.26 },
-        { p: P(SC, 0.115), w: wt, tempo: 0.36 },
+        { p: P(a, UEBER), w: w0, tempo: 0.26 },
+        { p: P(SC, UEBER), w: wt, tempo: 0.36 },
         {
           p: P(SC, SC.z),
           w: wt,
@@ -201,17 +204,17 @@ export const sz_labor = {
           },
           warte: GR ? 9.4 : 1.3
         }, {
-          p: P(SC, 0.115),
+          p: P(SC, UEBER),
           w: wt,
           tempo: 0.24,
           tu: () => { scan = 0; }
-        }, { p: P(z, 0.115), w: w1, tempo: 0.38 }, {
+        }, { p: P(z, UEBER), w: w1, tempo: 0.38 }, {
           p: P(z, z.z),
           w: w1,
           tempo: 0.18,
           tu: () => setz(s, z),
           warte: 0.35
-        }, { p: P(z, 0.115), w: w1, tempo: 0.3 }]);
+        }, { p: P(z, LEER), w: w1, tempo: 0.3 }]);
       if (gut && da()) {
         n++;
         s.def ? de++ : ok++;
