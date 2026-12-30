@@ -66,6 +66,7 @@ export class Person {
     this.zu = 0;
     this.auf = true; // Hand bleibt offen, solange der Greifer am Teil ist
     this.rel = new THREE.Matrix4();
+    this.dreh = new THREE.Quaternion(); // offene Hand gegen ihre Grundhaltung gedreht: ein Teil vor dem Gesicht ansehen
     const sx = 1;
     this.pol = { Right: new V(-0.4 * sx, 0.3, -1), Left: new V(0.4 * sx, 0.3, -1) };
     this.t1 = new V();
@@ -154,7 +155,7 @@ export class Person {
     const g = GRIFFE[n], z = new V();
     this.griff = g;
     this.auf = true;
-    this.arm('Right', 'palme', () => z.copy(ort()).sub(this.t3.set(...g.p)));
+    this.arm('Right', 'palme', () => z.copy(ort()).sub(this.t3.set(...g.p).applyQuaternion(this.dreh)));
   }
   handDa(seite = 'Right') {
     const a = this.a[seite];
@@ -271,8 +272,11 @@ export class Person {
         } else {
           a.ziel.copy(q);
           const H = HAND[a.art];
-          dreh(a.f.set(...H.f));
+          a.f.set(...H.f);
           a.h.set(...H.h);
+          if (a.art === 'palme') for (const x of [a.f, a.h]) x.applyQuaternion(this.dreh);
+          dreh(a.f);
+          dreh(a.h);
           a.c = H.c;
         }
       }

@@ -1,5 +1,6 @@
 // „Wie?“: ein Auftrag von der Bitte bis zur Hand, mit einem Nein in der Mitte (User 2026-12-27, Loop:A + Loop:B). Die Person bittet um ein Teil,
 // die KI schlägt den falschen Weg vor (blauer Arm, Digital Twin), die Person korrigiert, die KI plant neu, und erst nach dem „Ja“ fährt der weiße Arm.
+// Hat sie das Teil, hebt sie es vor das Gesicht, sieht es 3 s an und gibt es mit einem Satz zurück; die KI antwortet, der Arm legt es ab (User 2026-12-30).
 // Die Zeile unter dem Bild zeigt, wer dran ist: Beim Nein springt sie zurück zur KI. Links steht das Gespräch auf eigener Fläche (Zeile:A + Chat:A, 2026-12-28).
 // Der Besucher kann selbst Nein oder Ja sagen oder ein Teil anklicken; dann wartet der Arm auf ihn. Ohne ihn läuft das Gespräch von selbst.
 // Ton: Jeder Satz wird gesprochen, vom ersten an (User 2026-12-28); der Knopf auf dem Ladebild hat den Ton freigegeben, der Schalter oben rechts stellt ihn ab.
@@ -14,7 +15,7 @@ import { LABOR, tonTaste, V } from './helfer.js';
 import { anStrecke, geist, strecke } from './grund.js';
 import { schritte } from './schrittlicht.js';
 import { Lauf, warte, welten } from './szenen.js';
-import { HEIMAT, Tisch, UEB, warteBis } from './tisch.js';
+import { HEIMAT, Tisch, UEB, WARTET, warteBis } from './tisch.js';
 
 const REIHE = ['blau', 'rot', 'gruen'], BITTET = 0, PLANT = 1, ENTSCHEIDET = 2, FAEHRT = 3;
 /** Sätze: Name der Aufnahme (m/ton/de_*, en_*), deutsch, englisch. Person und KI haben eigene Stimmen */
@@ -30,7 +31,9 @@ const SATZ = {
   ki_blau: ['„Ich hole den blauen Würfel.“', '“I will fetch the blue cube.”'],
   ki_rot: ['„Ich hole das rote Rechteck.“', '“I will fetch the red rectangle.”'],
   ki_gruen: ['„Ich hole den grünen Zylinder.“', '“I will fetch the green cylinder.”'],
-  ki_neu: ['„Dann so. Passt das?“', '“Like this then. Is that right?”']
+  ki_neu: ['„Dann so. Passt das?“', '“Like this then. Is that right?”'],
+  zurueck: ['„Danke, nimm es bitte zurück.“', '“Thanks, please take it back.”'],
+  ki_zurueck: ['„Gern, ich lege es wieder ab.“', '“Sure, I will put it back.”']
 };
 /** So lange fährt der blaue Arm vor · Bedenkzeit der Person · so lange wartet der Arm auf einen Besucher (s) · Zeilen des Gesprächs, die stehen bleiben */
 const VORFAHRT = 3, BEDENKT = 1.2, GEDULD = 60, ZEILEN = 3;
@@ -39,7 +42,7 @@ export const held = {
   raum: LABOR,
   ohneKlein: true,
   dicht: 0.95, // das Wandschild schimmert sonst hinter der Überschrift durch
-  dauer: 34,
+  dauer: 46, // bis das Teil wieder auf dem Tisch liegt
   kamera: [
     /* Mensch und Roboter stehen sich gegenüber, beide ganz im Bild (User 2026-12-28, Wie:A) */
     { c: [2.36, 0.12, 0.74], t: [0.07, 0.30, 0.35], f: 34, b: 0.004 },
@@ -54,7 +57,7 @@ export const held = {
     am.stumm = true; // was gesagt wird, steht im Gespräch, nicht noch einmal am Kopf
     const leiste = k.el.querySelector('.staffel'), spur = k.el.querySelector('.spur'), licht = schritte(k), dialog = k.el.querySelector('.dialog'), nein = k.el.querySelector('[data-tu="nein"]'), ja = k.el.querySelector('[data-tu="ja"]');
 
-    let phase = -1, seit = 0, teil = null, wunsch = null, antwort = null, gast = false, inHand = null, nr = 0, q = null, gk = 0, W = null, runde = 0, abgelehnt = false;
+    let phase = -1, seit = 0, teil = null, wunsch = null, antwort = null, gast = false, inHand = null, nr = 0, q = null, gk = 0, W = null, runde = 0, abgelehnt = false, zurueck = false, sieht = false;
     let zeilen = []; // [m = Person, k = KI, n = Nein, Satz]
     const v = new V(), p = new V(), naechstes = (n) => REIHE[(REIHE.indexOf(n) + 1) % REIHE.length];
     ton.lade(A.basis, ['klick', ...Object.keys(SATZ).flatMap((n) => ['de_' + n, 'en_' + n])]);
@@ -65,6 +68,7 @@ export const held = {
     }, zeig = () => {
       leiste.dataset.phase = phase;
       leiste.dataset.runde = spur.dataset.runde = runde;
+      for (const x of [leiste, spur]) x.toggleAttribute('data-zurueck', zurueck);
       [...leiste.children].forEach((z, i) => {
         z.classList.toggle('jetzt', i === phase);
         if (i === phase) z.setAttribute('aria-current', 'step');
@@ -113,20 +117,12 @@ export const held = {
     };
     const gespraech = async (da) => {
       if (P.weg || teile.blau.da < 0.95) return warte(A, 0.15, da);
-      if (inHand) {
-        await warteBis(A, () => wunsch, 5, da);
-        if (!da()) return;
-        const n = inHand;
-        inHand = null;
-        await am.zurueck(teile[n], HEIMAT[n], da);
-        if (!da()) return;
-      }
       teil = antwort = null;
       abgelehnt = false;
       runde = 0;
       zeilen = [];
       stand(BITTET);
-      F.fahre([{ p: new V(0.27, 0.02, 0.27), w: 0, tempo: 0.4 }]);
+      F.fahre([{ p: WARTET, w: 0, tempo: 0.4 }]);
       P.schau(() => A.arm.spitze);
       await warteBis(A, () => wunsch, 0.8, da);
       if (!da()) return;
@@ -172,7 +168,26 @@ export const held = {
       }
       stand(FAEHRT);
       A.fluss.puls();
-      if (await am.gib(teile[teil], da)) inHand = teil;
+      if (!await am.gib(teile[teil], da)) return;
+      inHand = teil;
+      sieht = true;
+      await am.betrachte(() => wunsch, da); // wer schon das nächste Teil will, muss nicht warten
+      if (!da()) return;
+      sieht = false;
+      zurueck = true;
+      stand(BITTET);
+      P.schau(() => A.arm.spitze);
+      const spricht = warte(A, sag('m', 'zurueck'), da);
+      if (!await am.senke(da)) return;
+      await spricht;
+      if (!da()) return;
+      stand(FAEHRT);
+      sag('k', 'ki_zurueck');
+      A.fluss.puls();
+      await am.zurueck(teile[inHand], HEIMAT[inHand], da);
+      if (!da()) return;
+      inHand = null;
+      zurueck = false;
     }, lauf = new Lauf(A, gespraech);
 
     /** Teil unter dem Zeiger */
@@ -191,8 +206,8 @@ export const held = {
       gruppe: P.g,
       fuehrt: true,
       teile: HEIMAT,
-      haelt: () => gast && phase >= PLANT, // Der Besucher ist mitten im Gespräch: Die Kamera wartet
-      szene: () => phase, // Idle-Kamera (idle.js): je Schritt eine eigene Einstellung
+      haelt: () => gast && (phase >= PLANT || !!inHand), // Der Besucher ist mitten im Gespräch: Die Kamera wartet
+      szene: () => (sieht ? 4 : phase), // Idle-Kamera (idle.js): je Schritt eine eigene Einstellung, die letzte für das Ansehen
       wort: () => (offen(zeiger) ? T('Klick: Ja, fahr los', 'Click: yes, go ahead') : T('Klick: dieses Teil', 'Click: this part')),
       ueber: (e) => !!(zeiger = unter(e)),
       klick(e) {
@@ -202,7 +217,7 @@ export const held = {
       tu: { nein: () => entscheide('nein'), ja: () => entscheide('ja') },
       an() {
         teil = wunsch = antwort = inHand = null;
-        gast = abgelehnt = false;
+        gast = abgelehnt = zurueck = sieht = false;
         nr = runde = 0;
         stand(-1);
         P.geh(PLATZ.x, PLATZ.y, 0);
@@ -212,6 +227,7 @@ export const held = {
         lauf.halt();
         ton.still();
         inHand = null;
+        zurueck = sieht = false;
         am.heim();
         P.ruhe();
         stand(-1);

@@ -1,5 +1,6 @@
-// Am Tisch mit der Person: einen Satz sprechen, ein Teil in ihre offene Hand legen, es zurückstellen (Einstieg und „Simulierte Person“)
-import { klemm, misch, nach } from '../hilfe.js';
+// Am Tisch mit der Person: einen Satz sprechen, ein Teil in ihre offene Hand legen, es ansehen lassen, es zurückstellen (Einstieg und „Simulierte Person“)
+import * as THREE from 'three';
+import { klemm, misch, nach, RUHIG, sanft } from '../hilfe.js';
 import { V, Worte } from './helfer.js';
 import { ton } from '../ton.js';
 /** Platz der drei Teile · Punkt, an dem der Greifer übergibt */
@@ -14,6 +15,9 @@ export const ueber = (p) => {
 };
 /** So weit beugt sich die Person vor, damit die Hand ohne gestreckten Arm unter das Teil reicht (rad) */
 export const VOR = 0.26;
+/** Ansehen (User 2026-12-30): Unterseite des Teils vor dem Gesicht · Handfläche zum Gesicht geneigt, hin und her gewendet (rad) · Dauer oben, Weg hinauf oder hinunter (s) · Greifer wartet so lange über dem Tisch */
+const BLICK = new V(0.215, 0.40, 0.56), NEIGT = 0.38, WENDET = 0.42, ANSEHEN = 3, HEBT = 1.3;
+export const WARTET = new V(0.27, 0.02, 0.27);
 export const ablage = (t) => UEB.clone().setZ(AUF + t.h);
 export const oben = (t) => new V(t.p.x, t.p.y, t.p.z + t.h + 0.001);
 export const warteBis = async (A, f, s, da) => {
@@ -28,10 +32,12 @@ export class Tisch {
     this.A = A;
     this.P = P;
     this.nah = this.nk = this.satzAn = 0; // nah: Die Hand nimmt das Teil zu sich heran
+    this.hoch = this.hk = this.oben = 0; // hoch: Sie hebt es vor das Gesicht · oben = Sekunden, die sie es schon ansieht
+    this.lage = new THREE.Euler();
     this.rede = null;
     const hp = new V(), sprech = new V();
-    /** Unterseite des Teils in der offenen Hand: unter dem Greifer, beim Ansehen näher am Körper */
-    this.hand = () => hp.set(misch(UEB.x, 0.166, this.nk), misch(UEB.y, 0.355, this.nk), misch(AUF, 0.31, this.nk));
+    /** Unterseite des Teils in der offenen Hand: unter dem Greifer, danach näher am Körper, beim Ansehen vor dem Gesicht */
+    this.hand = () => hp.set(misch(UEB.x, 0.166, this.nk), misch(UEB.y, 0.355, this.nk), misch(AUF, 0.31, this.nk)).lerp(BLICK, sanft(this.hk));
     this.satz = new Worte(A, k, { ort: () => P.fig.pos('Head', sprech).add(A.regie.quer ? MUND : UEBER), seite: 'r', schmal: 'o' });
   }
   /** Sie spricht einen Satz: Wörter und Lippen im selben Takt; laut = Dauer der Aufnahme oder 0. Liefert die Dauer */
@@ -65,6 +71,22 @@ export class Tisch {
     P.schau(() => t.m.position);
     return true;
   }
+  /** Sie hebt das Teil vor das Gesicht und sieht es an; genug() bricht früher ab. Erst macht der Greifer Platz, sonst stieße ihre Hand von unten an ihn */
+  async betrachte(genug, da) {
+    const { A, P } = this, F = A.F;
+    F.fahre([{ p: WARTET, w: 0, tempo: 0.34 }]);
+    await warteBis(A, () => F.p.y < 0.17, Infinity, da);
+    if (!da()) return;
+    this.hoch = 1;
+    P.beugeSoll = 0;
+    await warteBis(A, () => this.oben >= ANSEHEN || genug(), Infinity, da);
+  }
+  /** Sie nimmt das Teil wieder herunter; true, sobald der Greifer kommen darf */
+  async senke(da) {
+    this.hoch = 0;
+    await warteBis(this.A, () => this.hk < 0.02, Infinity, da);
+    return da();
+  }
   /** Der Greifer holt das Teil aus der Hand und stellt es an seinen Platz */
   async zurueck(t, [x, y, w], da) {
     const { A, P } = this, F = A.F, uo = ueber(UEB), ab = new V(x, y, t.h + 0.002), hoch = ab.clone().setZ(0.24),
@@ -90,11 +112,17 @@ export class Tisch {
     if (A.F.teil) A.F.loese();
     A.F.faktor = 1;
     A.ordne(orte);
-    this.nah = 0;
+    this.nah = this.hoch = this.hk = this.oben = 0;
+    P.dreh.identity();
     this.rede = null;
   }
   bild(dt, aktiv) {
     this.nk = nach(this.nk, this.nah, 3.4, dt);
+    this.hk = klemm(this.hk + (this.hoch ? dt : -dt) / HEBT);
+    this.oben = this.hk === 1 && this.P.handDa() ? this.oben + dt : this.hk ? this.oben : 0; // erst unten wieder 0, sonst drehte die Hand beim Abbrechen ruckartig zurück
+    /* oben wendet sie es einmal nach links und rechts */
+    const k = sanft(this.hk);
+    this.P.dreh.setFromEuler(this.lage.set(-NEIGT * k, 0, RUHIG ? 0 : WENDET * k * Math.sin(2 * Math.PI * klemm(this.oben / ANSEHEN))));
     this.satz.k = this.satzAn = nach(this.satzAn, this.rede && aktiv && !this.stumm ? 1 : 0, 12, dt);
     const r = this.rede;
     if (!r) return;
