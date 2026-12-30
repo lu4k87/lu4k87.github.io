@@ -399,7 +399,7 @@
     display: none;
   }
   /* die Kennzahlen stehen dann als eine Zeile unter dem Ring: Bild, Wert, Bedeutung */
-  html.live[data-technik] .b-geraet.b-geraet > .radpult + .i-z {
+  html.live[data-technik] .b-geraet.b-geraet > :is(.radpult, .ersetzt) + .i-z {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, max-content));
     justify-content: space-between;
@@ -460,7 +460,7 @@
       min-height: 1.5rem;
       padding-block: 0;
     }
-    html.live[data-technik] .eng2 .b-geraet.b-geraet > .radpult + .i-z {
+    html.live[data-technik] .eng2 .b-geraet.b-geraet > :is(.radpult, .ersetzt) + .i-z {
       gap: 1rem;
       > li:nth-child(n) {
         gap: .5rem;

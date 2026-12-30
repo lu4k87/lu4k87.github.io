@@ -496,9 +496,9 @@ export class Zielkreuz {
     });
   }
 }
-/** Vorhängeschloss: das Zeichen für das Steuerungsrecht (Control-Lock). Vorderseite −y; auf(soll, dt): 1 = offen und grün, 0 = zu und grau */
+/** Vorhängeschloss: das Zeichen für das Steuerungsrecht (Control-Lock). Vorderseite −y; auf(k, dt, farbe): k = 1 offen, 0 = zu */
 export function schloss() {
-  const g = new THREE.Group(), ak = farbe('akzent'), grau = new THREE.Color('#79858a'), R = 0.0135, H = 0.036,
+  const g = new THREE.Group(), R = 0.0135, H = 0.036,
     lack = new THREE.MeshPhysicalMaterial({ roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.2, metalness: 0.25 }),
     stahl = new THREE.MeshPhysicalMaterial({ color: '#dfe6e8', metalness: 1, roughness: 0.24 }),
     dunkel = new THREE.MeshStandardMaterial({ color: '#0c1012', roughness: 0.6 }),
@@ -520,14 +520,14 @@ export function schloss() {
     o.userData.ohneBau = true;
     o.castShadow = !!o.isMesh;
   });
-  lack.emissive = ak;
   g.offen = 0;
-  g.auf = (soll, dt) => {
+  g.auf = (soll, dt, f = farbe('akzent')) => {
     const k = g.offen = nach(g.offen, soll, 7, dt);
     buegel.position.z = k * 0.0125;
     buegel.rotation.z = -k * 0.62;
-    lack.color.copy(grau).lerp(ak, k);
-    lack.emissiveIntensity = 0.42 * k;
+    lack.color.copy(f);
+    lack.emissive.copy(f);
+    lack.emissiveIntensity = 0.30 + 0.12 * k;
   };
   g.auf(0, 1);
   return g;

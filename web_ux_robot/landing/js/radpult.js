@@ -6,6 +6,7 @@ const neu = (klasse) => Object.assign(document.createElement('div'), { className
 /** liefert die Funktion, die ein Kapitel umstellt (true) oder zurückstellt (false); null = Kapitel ohne passende Tasten */
 function pult(b) {
   const inst = b.querySelector('.inst'), unten = b.querySelector('.unten'), rad = inst?.querySelector('.i-r');
+  const platz = unten?.querySelector('.plaetze'); // Remote Control: Die zwei Geräte-Karten stehen anstelle des Rings
   if (!rad || !unten || unten.querySelector('input, .halten')) return null; // die Freigabe braucht eine breite Taste
   const alle = [...unten.querySelectorAll('.bedienung button')].filter((x) => !x.closest('.frage'));
   if (alle.length < 2 || alle.length > 8) return null;
@@ -23,10 +24,15 @@ function pult(b) {
     tu(x);
   };
   return (an) => {
-    if (an === inst.classList.contains('radpult')) return;
-    inst.classList.toggle('radpult', an);
+    const art = platz ? 'ersetzt' : 'radpult';
+    if (an === inst.classList.contains(art)) return;
+    inst.classList.toggle(art, an);
     unten.hidden = an;
-    if (an) {
+    if (an && platz) {
+      setze(kopf, (x) => inst.before(x));
+      setze(platz, (x) => inst.before(x));
+      setze(zahlen, (x) => inst.after(x));
+    } else if (an) {
       haende.forEach((x, i) => setze(x, () => (i ? rechts : links).append(x)));
       tasten.forEach((x, i) => setze(x, () => (istLinks(i) ? links : rechts).append(x)));
       stopp.forEach((x) => setze(x, () => drunter.append(x)));
