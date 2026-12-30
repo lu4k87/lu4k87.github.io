@@ -695,7 +695,7 @@ async function start() {
   const knopf = $('.laden-start'), startklar = () => {
     if (A.laeuft || A.aus || $('.laden').classList.contains('startklar')) return;
     $('.laden').classList.add('startklar');
-    ladefilm.schrift(...ladefilm.sekunde); // legt sie auf die Taste im Film
+    ladefilm.startklar();
     addEventListener('keydown', (e) => e.key === 'Tab' && knopf.classList.add('tasten'), true); // der Rahmen für die Tastatur kommt erst, wenn jemand mit Tab wandert
     knopf.focus({ preventScroll: true }); // Eingabetaste startet
   };

@@ -14,10 +14,11 @@
   --hauch-stark: rgb(238 242 243 / .15);
   --sans: "Hanken Grotesk", system-ui, sans-serif;
   --mono: var(--sans); /* Messwerte: Schrift wie der Text, ihre Ziffern sind von Haus aus gleich breit */
-  /* Strichstärken: nur diese drei, nirgends feste Zahlen */
+  /* Strichstärken: nur diese, nirgends feste Zahlen */
   --g-titel: 200;
   --g-text: 300;
   --g-kern: 400;
+  --g-taste: 600; /* nur die Leuchtschrift auf der Taste „Starten“ im Film (User 2026-12-30) */
   --t-h1: clamp(2.4rem, 1.45rem + 3vw, 4.6rem);
   --t-h2: clamp(1.85rem, 1.3rem + 1.55vw, 3rem);
   --t-h3: 1.375rem;

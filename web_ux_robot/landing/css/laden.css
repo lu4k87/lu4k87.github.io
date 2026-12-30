@@ -72,6 +72,7 @@
     inset: 0 auto 0 0;
     width: 68vw;
     background: linear-gradient(90deg, var(--schleier), color-mix(in srgb, var(--schleier) 92%, transparent) 25%, color-mix(in srgb, var(--schleier) 68%, transparent) 50%, color-mix(in srgb, var(--schleier) 26%, transparent) 76%, transparent);
+    mask: radial-gradient(21vw 34vh at 50vw 88%, transparent 48%, #000); /* nicht über der Taste: Sie wirkte darunter matt */
     transition: opacity .6s var(--aus);
     pointer-events: none;
   }
@@ -162,13 +163,12 @@
 .laden-start:not(.tasten):focus-visible {
   outline: 0;
 }
-/* breit: Sie liegt genau auf der Vorderseite der Taste im Film, in derselben Schräge: transform kommt aus js/ladefilm.js (schrift), --kb, --kh = Maße der Kappe in m, --fm = 1 m als Anteil der Filmbreite (tools/landing/filmtakt.py).
-   Ist die Taste aus den Stiften gestiegen (.zeigt), bleibt von der Fläche nur die Schrift, in die Kappe geprägt: kräftig, unten eine Lichtkante, oben eine Schattenkante (User 2026-12-30, Vorschau „Schrift ‚Starten‘ auf der Taste“, A) */
+/* breit: Die Taste gehört zum Film. Der Knopf liegt genau auf ihrer Vorderseite, in derselben Schräge: transform kommt aus js/ladefilm.js (schrift), --kb, --kh = Maße der Kappe in m, --fm = 1 m als Anteil der Filmbreite (tools/landing/filmtakt.py).
+   Er erscheint erst, wenn sie aus den Stiften gestiegen ist (.zeigt), vorher lag er als zweiter, flacher Knopf schief auf ihr (User 2026-12-30). Zu sehen ist von ihm nur die Schrift: Sie leuchtet in einem dunklen, vertieften Feld (Vorschau „Starttaste ohne doppelten Knopf“, Auftritt:A + Schrift:B).
+   .flach: Der Film läuft nicht, dann ist er selbst der Knopf */
 @media (min-width: 1101px) {
   .laden.startklar .laden-start {
     --m: calc(var(--fb) * var(--fm));
-    --kante-unten: rgb(190 255 242 / .55);
-    --kante-oben: #021713;
     position: absolute;
     z-index: 1;
     top: 0;
@@ -178,14 +178,15 @@
     width: calc(var(--m) * var(--kb));
     height: calc(var(--m) * var(--kh));
     min-height: 0;
-    padding: 0 0 calc(var(--m) * .009); /* etwas über der Mitte: gedrückt bleibt sie über dem Gehäuse ganz zu lesen */
+    padding: 0 0 calc(var(--m) * .0112); /* mittig im Feld */
     border: 0;
-    font-size: calc(var(--m) * .03);
-    font-weight: 600;
+    font-size: calc(var(--m) * .028);
+    font-weight: var(--g-taste);
     line-height: 1;
     letter-spacing: .012em;
     transform-origin: 0 0;
-    transition: background-color .5s var(--aus), box-shadow .5s var(--aus), opacity .6s var(--aus);
+    transition: opacity .35s var(--aus);
+    animation: none;
     svg {
       width: 1.2em; /* das Dreieck darin ist so hoch wie das große S */
       height: 1.2em;
@@ -198,16 +199,28 @@
       inset: -45% 0 0;
     }
   }
-  [data-theme="light"] .laden.startklar .laden-start {
-    --kante-unten: transparent;
-    --kante-oben: rgb(0 40 34 / .55);
+  .laden.startklar .laden-bahn:not(.zeigt, .flach) .laden-start {
+    opacity: 0;
+    pointer-events: none;
   }
   .laden.startklar .zeigt .laden-start {
+    --schein: rgb(70 255 220 / .55);
+    isolation: isolate; /* hält das Feld hinter der Schrift */
     background: none;
     box-shadow: none;
-    text-shadow: 0 .024em 0 var(--kante-unten), 0 -.014em 0 var(--kante-oben);
+    color: #b8fff3;
+    text-shadow: 0 0 .35em var(--schein);
     svg {
-      filter: drop-shadow(0 .024em 0 var(--kante-unten)) drop-shadow(0 -.014em 0 var(--kante-oben));
+      filter: drop-shadow(0 0 .3em var(--schein));
+    }
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 10% 15% 30%; /* unten so viel Platz, dass es auch gedrückt über dem Gehäuse bleibt */
+      border-radius: 99px;
+      background: linear-gradient(#031512, #07251f);
+      box-shadow: inset 0 .1em .16em #000, 0 .045em 0 rgb(170 255 238 / .5); /* oben Schatten, unten Lichtkante */
     }
   }
 }

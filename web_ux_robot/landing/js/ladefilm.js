@@ -12,16 +12,19 @@ export class Ladefilm {
     this.zeiten = this.v.dataset.t.split(',').map(Number);
     this.takt = this.druck.dataset.takt.split(',').map(Number); // Plätze, Länge eines Stücks, dann die Werte für tastenweg()
     this.taste = kasten.querySelector('.laden-start');
-    this.sekunde = [-AB, 0];
+    this.sekunde = [0, 0];
     addEventListener('resize', () => this.schrift(...this.sekunde));
     this.ziel = 0;
-    this.v.addEventListener('timeupdate', () => this.lenke());
+    this.v.addEventListener('timeupdate', () => {
+      kasten.classList.remove('flach');
+      this.lenke();
+    });
     if (RUHIG) this.v.addEventListener('loadeddata', () => { this.v.currentTime = this.v.duration - 0.05; }, { once: true }); // nur das Schlussbild
     else this.v.addEventListener('ended', () => this.leerlauf(), { once: true });
   }
   /** n Kapitel geladen */
   stand(n) {
-    this.ziel = this.zeiten[n - 1] || 0;
+    if (!this.fertigbauen) this.ziel = this.zeiten[n - 1] || 0;
     this.lenke();
   }
   /** alles geladen: zu Ende bauen, auf „Starten“ zeigen; den Leerlauf erst jetzt holen, vorher zählt jede Leitung für die Kapitel */
@@ -36,6 +39,21 @@ export class Ladefilm {
       }).catch(() => { /* ohne diesen Film beginnt die Seite gleich nach dem Klick */ });
     }
     this.lenke();
+  }
+  /** Der Knopf darf kommen: Er ist die Taste im Film, also baut der Film jetzt zu Ende, auch wenn noch Kapitel fehlen (langsames Netz).
+      Läuft er nicht (Stromsparmodus, Datei fehlt), erscheint statt ihrer ein flacher Knopf (.flach), nie beide zugleich (User 2026-12-30, Vorschau „Starttaste ohne doppelten Knopf“, Auftritt:A) */
+  startklar() {
+    this.fertigbauen = true;
+    this.ziel = Infinity;
+    this.schrift(...this.sekunde);
+    this.lenke();
+    const wache = (vorher) => setTimeout(() => {
+      if (this.vorbei || this.kasten.classList.contains('zeigt')) return;
+      const jetzt = this.v.currentTime;
+      this.kasten.classList.toggle('flach', jetzt - vorher < 0.1);
+      wache(jetzt);
+    }, 2500);
+    wache(this.v.currentTime);
   }
   lenke() {
     clearTimeout(this.wecker);
