@@ -574,3 +574,31 @@ html.js:not(.ohne3d) .punkte.flach {
     outline-offset: 2px;
   }
 }
+
+/* KI-Modelle (js/kapitel/kimodelle.js): Name an jeder Kugel, beim gewählten groß und mit einem Satz */
+.schild.ki .ki-satz {
+  display: none;
+}
+.schild.ki.an {
+  & > span {
+    padding: .45rem .8rem .55rem;
+    text-align: center;
+  }
+  & b {
+    display: block;
+    font-size: 1.9em;
+    line-height: 1.15;
+  }
+  & .ki-satz {
+    display: block;
+  }
+}
+/* schmal: Neben dem Arm ist nur Platz für den Namen */
+@media not all and (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .schild.ki.an .ki-satz {
+    display: none;
+  }
+  .schild.ki.an b {
+    font-size: 1.3em;
+  }
+}

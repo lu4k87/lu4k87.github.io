@@ -2,10 +2,10 @@
 // Ohne Besucher geht es von selbst weiter. Die Namen der Prüfungen und Modelle stehen an der Liste (tools/landing/kapitel.py, was)
 import * as THREE from 'three';
 import { farbe, MASS } from '../buehne.js';
-import { Faden } from '../faden.js';
 import { kette, klemm, nach, RUHIG } from '../hilfe.js';
 import { uebersicht } from './grund.js';
 import { schein, V } from './helfer.js';
+import { KiModelle } from './kimodelle.js';
 import { angeschlossen } from './leitungen.js';
 
 const SICHT = [
@@ -23,7 +23,7 @@ export const was = {
   ...basis,
   kamera: [SICHT[0]],
   async bau(A, k) {
-    const f = await basis.bau(A, k), g = new THREE.Group(), v = new V(), ai = farbe('ai'), ak = farbe('akzent'), liste = k.el.querySelector('.w-zahlen'), namen = JSON.parse(liste.dataset.namen);
+    const f = await basis.bau(A, k), g = new THREE.Group(), v = new V(), ak = farbe('akzent'), liste = k.el.querySelector('.w-zahlen'), namen = JSON.parse(liste.dataset.namen);
     A.B.S.add(g);
     /* erst mit 3D bewirkt ein Klick etwas: Tasten entstehen hier, im HTML stehen nur die Zahlen */
     const tasten = [...liste.children].map((l, i) => {
@@ -44,13 +44,6 @@ export const was = {
       const alt = s.da;
       s.da = () => (alt?.() ?? 1) * da[GERAETE];
     }
-    /** KI-Modelle: Glaskugeln nebeneinander über dem Arm */
-    const kugeln = namen.ki.map((text) => {
-      const m = schein(new THREE.SphereGeometry(0.05, 48, 32), 'float f=pow(1.-abs(dot(n,v)),1.8); a=(.22+.75*f)*uK;', { farbe: ai, ordnung: 4 }), l = new Faden(2, { farbe: ai, breite: 1.8, strich: 0.014 });
-      g.add(m, l);
-      schild({ text, ort: () => v.copy(m.position).setZ(m.position.z + 0.055), da: () => da[KI] });
-      return { m, l };
-    });
     /** Prüfungen: gläserne Wände auf dem Prüfring */
     const R = (MASS.prA + MASS.prB) / 2, W = TAU / namen.pruefungen.length, waende = namen.pruefungen.map((text, i) => {
       const geo = new THREE.CylinderGeometry(R, R, 0.13, 40, 1, true, i * W + 0.03 + Math.PI / 2, W - 0.06).rotateX(Math.PI / 2).translate(0, 0, 0.065),
@@ -68,6 +61,7 @@ export const was = {
       if (i !== n) [n, zeit] = [i, z];
       seit = A.zeit;
     };
+    const ki = new KiModelle(A, k, g, namen.ki, () => da[KI], () => geh(KI, FAHRT[1]));
     return {
       ...f,
       tu: {
@@ -97,14 +91,7 @@ export const was = {
         A.regie.stell(k.id, [{ c: cam.slice(0, 3), t: cam.slice(3, 6), f: cam[6] }]);
         tasten.forEach((b, i) => b.setAttribute('aria-pressed', String(i === n)));
         for (let i = 0; i < 4; i++) da[i] = nach(da[i], +(i === n), 6, dt || 1);
-        const w = Math.atan2(A.B.K.position.y, A.B.K.position.x);
-        kugeln.forEach(({ m, l }, i) => {
-          const q = (i - 1) * 0.24; // quer zum Blick
-          m.position.set(-Math.sin(w) * q, Math.cos(w) * q, 0.60 + 0.010 * Math.sin(t * 1.1 + i * 2));
-          m.material.uniforms.uK.value = da[KI] * e;
-          m.visible = l.visible = da[KI] > 0.01;
-          l.setze([m.position, v.setFromMatrixPosition(A.arm.M[2])]).U.uK.value = da[KI] * e * 0.7;
-        });
+        ki.bild(dt, t, e);
         waende.forEach((o, i) => {
           o.k = nach(o.k, n === PRUEFT && A.zeit - seit > 0.8 + i * 0.25 ? 1 : 0, 8, dt || 1);
           o.m.visible = o.k > 0.01;
