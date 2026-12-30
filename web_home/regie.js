@@ -1,8 +1,8 @@
 /* Regie des Zwillings: Farbe, Platz und Bewegung je Motiv. Die Punkte liegen fest in motive.js, hier bewegen sich nur ihre Knochen.
    z.t Zeit · z.a Akt 0–1 (beim Scrollen durch das Projekt) · z.seit Zeit seit Aufbau · z.m Maus im Motiv {x,y,z,w} · z.k Sekunden seit Klick */
 import * as THREE from './three/three.module.min.js';
-import {Rig,ik} from './rig.js?v=ae152923';
-import {KARTON,BAND,PAL,BAHN,HIER,BU,STATION,WEG,STUFE,ORT,BETRIEB,KERZEN,KX,STELEN,BUCHUNG,ZELLE,TOR} from './motive.js?v=ae152923';
+import {Rig,ik} from './rig.js?v=bbe09642';
+import {KARTON,BAND,PAL,BAHN,HIER,BU,STATION,WEG,STUFE,ORT,BETRIEB,KERZEN,KX,STELEN,BUCHUNG,ZELLE,TOR} from './motive.js?v=bbe09642';
 const PI=Math.PI,rad=PI/180,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)},nah=(d,r)=>Math.exp(-d*d/(2*r*r));
 const E=new THREE.Euler(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),W=new THREE.Vector3(),M0=new THREE.Matrix4();
 export const NB=64;
@@ -59,7 +59,7 @@ export const griffpunkt=new THREE.Vector3();
 /* ---------- Bewegung ---------- */
 export const TICK={
   zwilling(B,z){const w=z.welt;glieder(w.rig).forEach((o,i)=>B.aus(1+i,o.matrixWorld));if(w.held>=0)B.aus(11,w.panels[w.held].matrixWorld,1,.25);else B.aus(11,M0.copy(w.rig.tcp.matrixWorld).scale(W.set(.001,.001,.001)),0);
-    w.bodies.forEach((o,i)=>B.aus(12+i,o.matrixWorld,o===w.greift?1:.4,o===w.greift?.8:0));w.panels.forEach((o,i)=>B.aus(15+i,o.matrixWorld,i===w.held?0:i===w.aim?1:.5,i===w.aim?.7:0,i===w.aim?1.3:1));
+    w.panels.forEach((o,i)=>B.aus(15+i,o.matrixWorld,i===w.held?0:i===w.aim?1:.5,i===w.aim?.7:0,i===w.aim?1.3:1));
     B.aus(29,w.rig.tcp.matrixWorld,1,.4);B.setze(30,0,.0,0,1,{ry:w.P[0],a:.9});w.rig.j.forEach((o,i)=>B.aus(31+i,o.matrixWorld,.9,clamp(Math.abs(w.vq[i])*.9)))},
 
   zelle(B,z){const T=5.2,n=8,L=n*T+3.2,t=z.t%L,c=Math.min(n-1,Math.floor(t/T)),aus=ss(n*T+.3,L-.7,t),u=t<n*T?t/T-c:1,[w,h]=KARTON,px=BAND.x1-.05,py=BAND.y,pz=BAND.z;

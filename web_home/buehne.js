@@ -1,6 +1,6 @@
 /* Studio: geschwungene Wand, runder Labortisch, Kartenrack, Licht */
 import * as THREE from './three/three.module.min.js';
-import {filmU,FILMKOPF,FILMBILD} from './kino.js?v=ae152923';
+import {filmU,FILMKOPF,FILMBILD} from './kino.js?v=bbe09642';
 /* weiche Schatten: nah scharf, fern weich (Halbschatten wächst mit dem Abstand) */
 THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragment.replace('#if defined( SHADOWMAP_TYPE_PCF )',`#if defined( SHADOWMAP_TYPE_PCF )
  float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853,zb=0.,nb=0.,sm=0.;
@@ -51,16 +51,6 @@ export function table(st,inkTex,aruco,M){
   M.mark.alphaMap=aruco;[...Array(12)].map((_,k)=>-12.5+30*k).forEach((a,k)=>{const q=new THREE.PlaneGeometry(.036,.036).rotateX(-Math.PI/2),uv=q.attributes.uv;for(let i=0;i<4;i++)uv.setX(i,(uv.getX(i)+k)/12);const o=new THREE.Mesh(q,M.mark),t=a*Math.PI/180;o.position.set(Math.cos(t)*.372,.0005,-Math.sin(t)*.372);o.rotation.y=t+Math.PI/2;o.renderOrder=2;g.add(o)});
   return g}
 /* Kartenrack: zwei geschwungene Schienen */
-export function rack(a0,a1,M){const g=new THREE.Group();for(const r of[.235,.435]){const s=new THREE.Shape(),w=.0055;s.absarc(0,0,r+w,a0,a1,false);s.absarc(Math.cos(a1)*r,Math.sin(a1)*r,w,a1,a1+Math.PI,false);s.absarc(0,0,r-w,a1,a0,true);s.absarc(Math.cos(a0)*r,Math.sin(a0)*r,w,a0+Math.PI,a0+2*Math.PI,false);
-  const o=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.014,bevelEnabled:true,bevelSize:.0012,bevelThickness:.0012,bevelSegments:2,curveSegments:80}),M);o.rotation.x=-Math.PI/2;o.position.y=.0012;o.castShadow=o.receiveShadow=true;g.add(o)}return g}
-const rbox=(w,h,d,r)=>{const s=new THREE.Shape(),x=w/2-r,y=d/2-r;s.absarc(x,y,r,0,Math.PI/2);s.absarc(-x,y,r,Math.PI/2,Math.PI);s.absarc(-x,-y,r,Math.PI,Math.PI*1.5);s.absarc(x,-y,r,Math.PI*1.5,Math.PI*2);const b=Math.min(.0012,r*.6),g=new THREE.ExtrudeGeometry(s,{depth:h-2*b,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelOffset:-b,bevelSegments:3,curveSegments:8});g.rotateX(-Math.PI/2);g.translate(0,b,0);return g};
-export function props(M){
-  const g=new THREE.Group(),add=(geo,m,a,r,y=0,ry=0)=>{const o=new THREE.Mesh(geo,m),t=a*Math.PI/180;o.position.set(Math.cos(t)*r,y,-Math.sin(t)*r);o.rotation.y=ry;o.castShadow=o.receiveShadow=true;g.add(o);return o},pl=(c,o)=>new THREE.MeshPhysicalMaterial({color:c,roughness:.42,clearcoat:.25,clearcoatRoughness:.3,...o});
-  const L=(...p)=>new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(q[0],q[1])),64);
-  // Körper: 30–35 mm breit, passen direkt zwischen die Greifbacken (Original öffnet 22,4–40,2 mm). w = halbe Griffbreite, sym = Drehung, nach der er wieder gleich liegt
-  const body=(geo,c,[x,h,z],w,sym,a,r,ry)=>{const o=add(geo,pl(c,{stencilWrite:true,stencilRef:2,stencilZPass:THREE.ReplaceStencilOp}),a,r,0,ry);o.renderOrder=.5;Object.assign(o.userData,{h,size:[x,h,z],g:w-.0112,sym});return o};
-  g.userData.bodies=[body(L([0,0],[.0165,0],[.0175,.001],[.0175,.034],[.0165,.035],[0,.035]),'#1b7b5a',[.035,.035,.035],.0175,0,-158,.262,0),body(rbox(.034,.034,.034,.0016),'#22348f',[.034,.034,.034],.017,Math.PI/2,-117,.3,.95),body(rbox(.062,.03,.031,.0016),'#d2433a',[.062,.03,.031],.0155,Math.PI,-55,.285,-.42)];
-  return g}
 /* Projekttafel: Alurahmen, Bild beidseitig, Glasglanz, Griffsteg für die Finger */
 export const PW=.3,PH=.1875,PT=.008;let G;
 /* Bild der Tafel: Standbild, darüber der Film, darauf der Glanzstreif */

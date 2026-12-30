@@ -2,9 +2,9 @@
    strömt ihr Inhalt daraus und baut sich im Raum als Motiv des Projekts auf (motive.js), beim Zurückstellen fließt er wieder hinein.
    Jeder Punkt ist ein Texel: Ort und Tempo rechnet die Grafikkarte, Ziele kommen aus zwei Datensätzen A → B. */
 import * as THREE from './three/three.module.min.js';
-import {tint} from './geist.js?v=ae152923';
-import {RW,CZ,FLOOR,PW,PH,TOP} from './buehne.js?v=ae152923';
-import {Knochen,TICK,NEIGE,PLATZ,FARBE,MOTIV,FOLGE,TAKT,LIEGT,NB,RUNDE,ANLAUF,torZeit,pendel} from './regie.js?v=ae152923';
+import {tint} from './geist.js?v=bbe09642';
+import {RW,CZ,FLOOR,PW,PH,TOP} from './buehne.js?v=bbe09642';
+import {Knochen,TICK,NEIGE,PLATZ,FARBE,MOTIV,FOLGE,TAKT,LIEGT,NB,RUNDE,ANLAUF,torZeit,pendel} from './regie.js?v=bbe09642';
 const PI=Math.PI,rad=PI/180,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 const BR=384;
 
@@ -77,13 +77,13 @@ const STAUBV=`precision highp float;in vec4 a,z;uniform mat4 projectionMatrix,vi
   vec3 p0=p;if(a.w>1.5)p0.y+=uZd*(.4+z.y);vec4 m0=uVor*vec4(p0,1.);vec2 sv=(m.xy/D-m0.xy/max(-m0.z,.05))*uPx*uSi.y;float L=min(length(sv)*1.15,110.);if(L<1.)L=0.;al*=gr/(gr+L*.55);
   gl_PointSize=gr+L;vS=vec4(L>0.?normalize(sv):vec2(1.,0.),L/(gr+L),gr/(gr+L));vC=vec4(mix(mix(uTa,uTb,uMp),uEa,.25),clamp(al*uA*ruhe(gl_Position.xy/gl_Position.w*.5+.5),0.,.9));}`;
 
-export function zwilling({scene,U,teile,rig,panels,bodies,view,schmal}){
+export function zwilling({scene,U,teile,rig,panels,view,schmal}){
   const NZ=schmal?192:256,N=BR*NZ;
   /* ---------- Datensätze aus dem Worker ---------- */
   const satz={},wartet=new Set();let werk=null;
   const nimm=({name,pos,inf,seg})=>{const t=(a,typ)=>{const x=new THREE.DataTexture(a,BR,NZ,THREE.RGBAFormat,typ);x.needsUpdate=true;return x};satz[name]={p:t(pos,THREE.FloatType),i:t(inf,THREE.UnsignedByteType),l:seg.map(s=>{const g=new THREE.BufferGeometry();g.setIndex(new THREE.BufferAttribute(s,1));return g})};wartet.delete(name);if(!wartet.size&&werk){werk.terminate();werk=null}wecker?.()};
-  const hol=name=>{if(satz[name]||wartet.has(name))return;wartet.add(name);if(werk)werk.postMessage({name,N});else import('./motive.js?v=ae152923').then(m=>{m.modellteile(teile);nimm({name,...m.baue(name,N)})})};
-  let wecker=null;try{werk=new Worker(new URL('./motive.js?v=ae152923',import.meta.url),{type:'module'});werk.onmessage=e=>nimm(e.data);werk.onerror=()=>{werk=null;const l=[...wartet];wartet.clear();l.forEach(hol)};werk.postMessage({teile})}catch(e){werk=null}
+  const hol=name=>{if(satz[name]||wartet.has(name))return;wartet.add(name);if(werk)werk.postMessage({name,N});else import('./motive.js?v=bbe09642').then(m=>{m.modellteile(teile);nimm({name,...m.baue(name,N)})})};
+  let wecker=null;try{werk=new Worker(new URL('./motive.js?v=bbe09642',import.meta.url),{type:'module'});werk.onmessage=e=>nimm(e.data);werk.onerror=()=>{werk=null;const l=[...wartet];wartet.clear();l.forEach(hol)};werk.postMessage({teile})}catch(e){werk=null}
   const SAETZE={kosmos:['kosmos1','kosmos2'],kohle:['kohle1','kohle2']},saetze=b=>SAETZE[b]||[b],da=b=>saetze(b).every(s=>satz[s]);
   for(const b of['zwilling','zelle','kosmos','kohle','buero','karte','blick','welle','haken','accredo','kreislauf','kalender','stele','hirn','kurse','radial','ablauf'])saetze(b).forEach(hol);
 
@@ -138,7 +138,7 @@ export function zwilling({scene,U,teile,rig,panels,bodies,view,schmal}){
     // Seitenende: ohne Zeiger läuft die Runde von selbst, über einem Schritt fährt das Licht zu dessen Tor (nach dem letzten Tor erst die Runde zu Ende)
     if(b==='ablauf'&&f.o==='e'){const ph=(f.t-ANLAUF)%RUNDE;f.tv=lerp(f.tv??1,x.tor<0?1:clamp((torZeit(x.tor)*RUNDE+(ph>torZeit(4)*RUNDE+.1?RUNDE:0)-ph)*3,-6,9),1-Math.exp(-x.dt*12));f.t+=f.tv*x.dt}else f.t+=x.dt*.6; // Figuren leben ruhiger als die Punkte fliegen (User 2026-12-25)
    
-    const z={o:f.o,t:x.t,dt:x.dt,a:f.a??.5,seit:f.t,m:{x:0,y:0,z:0,w:0},gier,nick,welt:{rig,panels,bodies,held:x.held,aim:x.aim,greift:x.greift,P:x.P,vq}};
+    const z={o:f.o,t:x.t,dt:x.dt,a:f.a??.5,seit:f.t,m:{x:0,y:0,z:0,w:0},gier,nick,welt:{rig,panels,held:x.held,aim:x.aim,P:x.P,vq}};
     if(b==='zwilling'){// steht hinter dem Roboter, von jeder Kamera aus gesehen; am Start rechts, unterwegs links im freien Bild
       const q=ss(.15,.95,1-x.start)*(1-x.ende);w=x.sicht;l={fx:hoch?.5:lerp(.8,.27,q),fy:hoch?.62:lerp(.86,.97,q),tief:1.05,s:hoch?.9:lerp(1.36,1.62,q),welt:1}}
     else{const p=PLATZ[b];l=hoch?p.h||p.s:p[f.o]||p.s;w=f.o==='e'||f.o==='s'&&!hoch?x.sicht:sichten[(f.j??0)+1]||x.sicht;[rx,ry]=NEIGE[b]({...z,m:f.m||z.m});rx+=x.orb[1]*.006-x.py*.05;ry+=x.orb[0]*.011+x.px*.07}

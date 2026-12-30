@@ -1,7 +1,7 @@
 /* Ghost-Ebene nach dem Vorbild des Digital Twin: Echtes bleibt neutral, Virtuelles ist transparentes Hellblau.
-   Vergangenheit = Schweif am Greifer · Zukunft = Vorschau-Arm und Ziel-Körper */
+   Vergangenheit = Schweif am Greifer · Zukunft = Vorschau-Arm */
 import * as THREE from './three/three.module.min.js';
-import {Rig} from './rig.js?v=ae152923';
+import {Rig} from './rig.js?v=bbe09642';
 const hex=c=>new THREE.Color().setStyle(c,THREE.LinearSRGBColorSpace); // Farben direkt im Anzeige-Farbraum
 /* Grundton gemessen an den Ghost-Boxen im Digital Twin (#22d3ee); Kante im Hellen kräftiger, im Dunkeln heller */
 const FILL=[hex('#1fc4ea'),hex('#22d3ee')],EDGE=[hex('#0aa3cf'),hex('#a5f3ff')];
@@ -10,7 +10,7 @@ export function tone(night){tint.uC.value.copy(FILL[0]).lerp(FILL[1],night);tint
 const mat=o=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,premultipliedAlpha:true,...o});
 
 /* Schweif: echte Spur der letzten Sekunden als durchscheinende Röhre im Raum, dazu ein schwacher Schein auf dem Tisch */
-/* Schablone der gehaltenen Karte und der Körper: Schweif, Bahnlinie und Lande-Ghost laufen dahinter, Echtes bleibt frei */
+/* Schablone der gehaltenen Karte: Schweif, Bahnlinie und Lande-Ghost laufen dahinter, Echtes bleibt frei */
 export const HINTER={stencilWrite:true,stencilRef:2,stencilFunc:THREE.NotEqualStencilFunc};
 export const kartenmaske=(w,h,d)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,stencilWrite:true,stencilRef:2,stencilZPass:THREE.ReplaceStencilOp}));m.renderOrder=.5;m.visible=false;return m};
 export function trail(rMax){
@@ -66,25 +66,6 @@ export function ghostRig(parts){
   const face=mat(o),deep=mat({...o,colorWrite:false,depthWrite:true}),rig=new Rig(parts.filter(p=>p.link!=='link_base'),{white:face,metal:face,grey:face,rubber:face}),ms=[];
   rig.root.traverse(m=>m.isMesh&&ms.push(m));for(const m of ms){m.castShadow=m.receiveShadow=false;m.renderOrder=12;const d=new THREE.Mesh(m.geometry,deep);d.renderOrder=11;m.parent.add(d)}
   rig.root.visible=false;return{rig,u}}
-
-/* Ziel-Körper: durchscheinende Fläche mit feinen hellen Kanten, wie die Ghost-Boxen im Digital Twin */
-export function ghostBody(b,o){
-  const [x,h,z]=b.userData.size,round=!b.userData.sym,u={...tint,uA:{value:0},uPx:{value:.001},uH:{value:new THREE.Vector3(x/2,h/2,z/2)}},geo=round?new THREE.CylinderGeometry(x/2,x/2,h,72):new THREE.BoxGeometry(x,h,z);
-  const m=new THREE.Mesh(geo,mat({uniforms:u,...o,side:THREE.DoubleSide,vertexShader:'varying vec3 vP;varying float vZ;void main(){vP=position;vec4 m=modelViewMatrix*vec4(position,1.);vZ=-m.z;gl_Position=projectionMatrix*m;}',
-    fragmentShader:`varying vec3 vP;varying float vZ;uniform vec3 uC,uE,uH;uniform float uA,uAdd,uPx;void main(){
-     ${round?'float e=max(uH.x-length(vP.xz),uH.y-abs(vP.y));':'vec3 d=uH-abs(vP);float e=max(min(d.x,d.y),min(max(d.x,d.y),d.z));'}
-     float p=uPx*vZ,k=1.-smoothstep(p*.7,p*1.7,e),a=uA*(gl_FrontFacing?.2+k*.7:.07+k*.32);gl_FragColor=vec4(mix(uC,uE,k)*a,a*(1.-uAdd));}`}));
-  m.position.y=h/2;m.renderOrder=9;const group=new THREE.Group();group.add(m);group.visible=false;return{group,u,on:false}}
-
-/* Licht unter einem hüpfenden Körper: weicher Schein in seiner Grundform, beim Landen löst sich daraus eine feine Welle */
-export function landelicht(b){
-  const [x,,z]=b.userData.size,u={...tint,uA:{value:0},uW:{value:1},uH:{value:new THREE.Vector3(x/2,z/2,b.userData.sym?0:1)}};
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(.26,.26).rotateX(-Math.PI/2),mat({uniforms:u,polygonOffset:true,polygonOffsetFactor:-3,vertexShader:'varying vec2 v;void main(){v=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`varying vec2 v;uniform vec3 uC,uE,uH;uniform float uA,uW,uAdd;void main(){vec2 q=abs(v)-uH.xy;float d=uH.z>.5?length(v)-uH.x:length(max(q,0.))+min(max(q.x,q.y),0.);
-     float g=exp(-pow(max(d,0.)/(.005+.017*uA),2.))*uA*mix(.5,.42,uAdd*2.),k=exp(-pow(d/.0012,2.))*uA*mix(.55,.38,uAdd*2.),p=1.-pow(1.-uW,2.6),f=pow(1.-uW,1.5);
-     float r=(exp(-pow((d-p*.066)/(.0015+.0045*p),2.))*.72+exp(-pow((d-p*.036)/(.0015+.004*p),2.))*.3+exp(-pow(max(d-p*.05,0.)/.012,2.))*step(0.,d)*.1)*f;
-     float a=min(1.,g+k+r);gl_FragColor=vec4(mix(uC,uE,clamp(k+r*.7,0.,1.))*a,a*(1.-uAdd));}`}));
-  m.position.y=.0012;m.renderOrder=3;m.visible=false;return{m,u}}
 
 /* Lot unter dem Greifer: zeigt beim Führen von Hand, über welcher Stelle des Tischs er steht */
 export function plumb(){

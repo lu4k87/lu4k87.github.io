@@ -1,5 +1,5 @@
 /* Kino: lebende Displays und der Flug in ein Projekt hinein.
-   Filme: kurze, stumme Schleifen auf der vorgezeigten Tafel, auf der berührten Tafel im Regal und in der Kachel. Geladen wird erst,
+   Filme: kurze, stumme Schleifen auf der vorgezeigten Tafel, auf der berührten Tafel im Schrank und in der Kachel. Geladen wird erst,
    wenn man sie gleich braucht; bei Datensparen, reduzierter Bewegung oder gesperrtem Abspielen bleibt das Standbild.
    Flug: das Bild löst sich von Kachel oder Tafel und wächst auf den ganzen Bildschirm, zurück geht es denselben Weg. */
 import * as THREE from './three/three.module.min.js';
