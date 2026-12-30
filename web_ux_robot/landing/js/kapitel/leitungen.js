@@ -5,8 +5,8 @@ import { farbe, uni } from '../buehne.js';
 import { Faden } from '../faden.js';
 import { RUHIG, nach } from '../hilfe.js';
 import { V } from './helfer.js';
-/** Rand des Sockels (m) */
-const INNEN = 0.135;
+/** Rand des Sockels und Ort des Schilds „UX Robot Software“ (m) */
+const INNEN = 0.135, KERN = 0.155;
 /** Bei einem Gerät steht das Schild auf seiner Lichtbahn. Halbmesser (m), Seite, Winkel neben der Bahn: Kapitel, in denen dort Gerät, Teile oder Greifer im Weg wären */
 const SCHILD = { touch: [0.50, 'r'], blick: [0.62, 'u'], vr: [0.20, 'l'], mr: [0.64, 'u'], geste: [0.45, 'u', 0.35] };
 /** Lichtschweif: Bahnlängen je Sekunde · Bahnlängen bis zum nächsten (danach ist der Schweif ausgelaufen) */
@@ -66,7 +66,7 @@ export function leitungen(A) {
       da = 0;
       g.visible = false;
     },
-    /** Schild „UX Robot Software“ auf der Lichtbahn von Gerät nr; in der Übersicht steht keins (User 2026-12-30) */
+    /** Schild „UX Robot Software“: am Sockel auf der Seite der Kamera, bei Gerät nr auf dessen Lichtbahn */
     schild(k, nr, fest) {
       A.schilder.neu({
         kap: k,
@@ -74,12 +74,16 @@ export function leitungen(A) {
         still: true,
         art: 'stark',
         rang: 4,
-        seite: SCHILD[k.id]?.[1] || 'u',
+        seite: (nr != null && SCHILD[k.id]?.[1]) || 'u',
         ort: () => {
           if (fest) return fest(v);
-          A.B.plaetze[nr].getWorldPosition(v);
-          const [r = 0.47, , neben = 0] = SCHILD[k.id] || [], w = Math.atan2(v.y, v.x) + neben;
-          return v.set(Math.cos(w) * r, Math.sin(w) * r, 0.004);
+          if (nr != null) {
+            A.B.plaetze[nr].getWorldPosition(v);
+            const [r = 0.47, , neben = 0] = SCHILD[k.id] || [], w = Math.atan2(v.y, v.x) + neben;
+            return v.set(Math.cos(w) * r, Math.sin(w) * r, 0.004);
+          }
+          const c = A.B.K.position, a = Math.atan2(c.y, c.x);
+          return v.set(Math.cos(a) * KERN, Math.sin(a) * KERN, 0.03);
         }
       });
     }
@@ -91,7 +95,7 @@ export const angeschlossen = (kapitel, nr) => ({
   ...kapitel,
   async bau(A, k) {
     const f = await kapitel.bau(A, k), L = leitungen(A), { bild, aus } = f, links = nr == null ? [...document.querySelectorAll('#uebersicht .wahl a')] : null;
-    if (nr != null) L.schild(k, nr, f.softwareOrt);
+    L.schild(k, nr, f.softwareOrt);
     f.bild = (x) => {
       bild.call(f, x);
       if (!x.aktiv) return;
