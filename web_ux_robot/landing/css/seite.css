@@ -763,6 +763,10 @@ input[type="range"]:active::-moz-range-thumb {
 .griff.leer:hover::before {
   border-color: var(--akzent);
 }
+/* Sternbild: das Zeichen selbst leuchtet auf (js/kapitel/sternbild.js) */
+.griff.still:hover::before {
+  border-color: transparent;
+}
 .griff.knopf:active::before {
   transform: scale(.94);
   background: color-mix(in srgb, var(--akzent) 36%, transparent);
