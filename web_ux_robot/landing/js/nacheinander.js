@@ -31,6 +31,8 @@ const fest = (E) => Object.assign(E, { fest: true });
 function* ring(inst) {
   const svg = inst.querySelector('.i-r > svg'), mitte = inst.querySelector('.i-m'), namen = [...inst.querySelectorAll(':scope > :is(ol, ul):not(.i-z) > li')].filter(da);
   const stuecke = svg.querySelector('.seg') ? [...svg.children].filter((x) => x.matches('.seg, .kn')) : [];
+  const satz = inst.querySelector(':scope > .fertig'); // „Sätze und VLA“: Satz an die KI über den Tasten (js/radpult.js)
+  if (satz) yield [satz];
   yield stuecke.length ? [...svg.children].filter((x) => !stuecke.includes(x)) : [svg];
   for (let i = 0, E; (E = [namen[i], ...stuecke.filter((x) => x.classList.contains(`s${i}`))].filter(Boolean)).length; i++) yield fest(E);
   if (mitte) yield [mitte];
