@@ -1,24 +1,21 @@
 // Leerer weißer Laborraum mit dem Logo des UX Lab im Lichtkreis (User 2026-12-30, Labor:C, Wand:C): Boden, Wand und Decke sind eine Haut, hinten statt der Ecke eine weite Rundung.
 // Ihr Licht wird je Bildpunkt gerechnet. Logo und Kreis hängen an einer Stelle der Wand und gehen ein Stück mit der Kamera mit, stehen aber immer gerade zum Betrachter: Der Kreis ist rund, nichts wird schief.
 import * as THREE from 'three';
-import { klemm, nach, rad, RUHIG } from './hilfe.js';
+import { klemm, rad, RUHIG } from './hilfe.js';
 import { WANDFORMAT as FORMAT, ladeLogo } from './lablogo.js';
+import { Logoplatz, sichtbar } from './logoplatz.js';
 import { weltStoff } from './welt.js';
 /** Raum · Radius der Ecken, WEIT = die sichtbare hinten · Kehlen am Boden und an der Decke (m) */
 const X0 = -2.3, X1 = 3.4, Y0 = -3.4, Y1 = 2.5, BODEN = -0.754, DECKE = 2.2, ECKE = 0.6, WEIT = 3, KEHLE = 0.3, OBEN = 0.16;
-/** Halbmesser des Kreises, gemessen an der Breite des Logos · so viel vom Weg der Kamera geht beides mit */
-const KREIS = 0.79, MIT = 0.5;
-/** Platz je Kapitel im freien Bild neben dem Text: Mitte (Anteil der Breite, der Höhe) und Halbmesser des Kreises (Anteil der Höhe). Was nicht passt, rückt ins Bild; null = ohne Logo (im Fenster der UX | Control Interface läge es angeschnitten hinter den Tasten) */
+/** Halbmesser des Kreises, gemessen an der Breite des Logos */
+const KREIS = 0.79;
+/** Lieblingsplatz je Kapitel im freien Bild neben dem Text: Mitte (Anteil der Breite) und Halbmesser des Kreises (Anteil der Höhe). Steht dort der Roboter, sucht logoplatz.js den nächsten freien Platz; null = ohne Logo (im Fenster der UX | Control Interface läge es angeschnitten hinter den Tasten) */
 const PLATZ = {
-  deckblatt: [0.2, 0.27, 0.21], teil_start: [0.76, 0.3, 0.257], warum: [0.93, 0.24, 0.175], umgebung: [0.19, 0.25, 0.158], held: [0.18, 0.26, 0.2], figur: [0.22, 0.2, 0.175],
-  guide: [0.1, 0.2, 0.14], sz_standard: [0.3, 0.27, 0.21], sz_labor: [0.53, 0.2, 0.146], evaluierung: [0.14, 0.25, 0.2], rcu: null, sonst: [0.75, 0.28, 0.21]
+  deckblatt: [0.2, 0.189], teil_start: [0.76, 0.231], warum: [0.93, 0.158], umgebung: [0.19, 0.142], held: [0.18, 0.18], figur: [0.22, 0.158],
+  guide: [0.1, 0.126], sz_standard: [0.3, 0.189], sz_labor: [0.84, 0.131], evaluierung: [0.14, 0.18], rcu: null, sonst: [0.75, 0.189]
 };
 /** In den Fenstern der Gesamtübersicht (eigene Kameras): Weg auf der Wand, Höhe, Breite (m) */
-const FEST = [2.6, 0.75, 0.67];
-/** So weit (m) bleibt das Logo höchstens zurück, wenn das Kapitel selbst schwenkt */
-const NACH = 0.3;
-/** Abstand zum Rand des Bildes (px) */
-const RAND = 64;
+const FEST = [2.6, 0.75, 0.6];
 
 /** Umriss der Wand, von links nach rechts gesehen: [x, y, Normale x, y, Weg s] */
 const UMRISS = [];
@@ -121,7 +118,7 @@ const KOPF = `
   vec3 form(vec2 q,vec2 dx,vec2 dy){ return any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.)))?vec3(0.):textureGrad(uLogoM,q,dx,dy).rgb; }
 `;
 const FARBE = `diffuseColor.rgb*=vA.rgb;
-  { vec3 n=normalize(vNw); float wand=smoothstep(.75,.98,length(n.xy))*uLogo.w;
+  { vec3 n=normalize(vNw); float wand=smoothstep(-.66,-.2,n.z)*uLogo.w; /* Wand und Boden: Von oben gesehen reicht der Kreis über die Kehle hinunter */
     diffuseColor.rgb*=1.+(rausch(vWe*38.)*.5+rausch(vWe*9.)*.5-.5)*.035;
     diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.20,.215,.23),vec3(.62,.64,.66),uHell),smoothstep(.15,.85,n.z));
     /* Kreis auf der Wand; der Lichtpunkt läuft in 15 s einmal herum */
@@ -158,7 +155,7 @@ export function wandort(cam, x, y) {
 }
 /** Stellt Haut und Logo in die Welt w. Vor dem ersten Zeichnen der Welt aufrufen */
 export function laborwand(w) {
-  const { A } = w, m = weltStoff(w, 'fest', { seite: 2 }), vorher = m.onBeforeCompile, name = m.customProgramCacheKey(), b = logobilder(A), logo = new THREE.Vector4(...FEST, 0), bild = new THREE.Vector4(), lauf = { value: 0 };
+  const { A } = w, m = weltStoff(w, 'fest', { seite: 2 }), vorher = m.onBeforeCompile, name = m.customProgramCacheKey(), b = logobilder(A), logo = new THREE.Vector4(...FEST, 0), haupt = logo.clone(), bild = new THREE.Vector4(), lauf = { value: 0 };
   m.onBeforeCompile = (s, r) => {
     vorher(s, r);
     Object.assign(s.uniforms, { uLogoF: b.farbe, uLogoM: b.form, uGehirn: b.gehirn, uLogo: { value: logo }, uBild: { value: bild }, uAkz: w.u.uGlut, uLauf: lauf });
@@ -168,49 +165,49 @@ export function laborwand(w) {
       .replace('sch=getShadowMask();', 'sch=mix(1.,getShadowMask(),platte(vWe));').replace('outgoingLight*=uFern;', 'outgoingLight+=gLeucht; outgoingLight*=uFern;');
   };
   m.customProgramCacheKey = () => name + '|laborwand';
-  const o = new THREE.Mesh(haut(), m), steht = { id: null, da: 0, s: 0, z: 0, b: 1, ds: 0, dz: 0, zeit: 0, vs: 0, vb: 1, seit: 0 };
+  const o = new THREE.Mesh(haut(), m), platz = new Logoplatz(A), steht = { id: null, da: 0, s: 0, z: 0, b: 1, zeit: 0, seit: 0, frei: 0, um: false, px: 0, py: 0, vs: 0, vz: 0, vb: 1 };
   o.name = 'laborwand';
-  Object.assign(o.userData, { logo, bild, KREIS, FORMAT });
+  Object.assign(o.userData, { logo, bild, KREIS, FORMAT, platz });
   o.receiveShadow = true;
   o.frustumCulled = false;
-  /** Mitte und Breite im Bild: der Platz des Kapitels, so verschoben, dass der ganze Kreis hineinpasst; von … bis: Grenzen dafür auf der Wand. Bildpunkte → -1…1 */
-  const ziel = (cam) => {
-    const R = A.regie, F = R.frei, H = R.Hv, platz = PLATZ[R.kap[A.akt]?.id];
-    if (platz === null) return null;
-    const [x, y, g] = platz || PLATZ.sonst, r = g * F.h, hoch = r + RAND, my = klemm(F.y + F.h * y, hoch, H - hoch),
-      an = (cx, cy = my) => wandort(cam, cx / innerWidth * 2 - 1, 1 - cy / H * 2), rein = (cx) => klemm(cx, F.x + hoch, Math.max(F.x + hoch, F.x + F.w - hoch)), mx = rein(F.x + F.w * x), o = an(mx), n = an(mx - 4);
-    if (!o || !n) return null;
-    /* Breite in Metern: gemessen an der Tiefe im Bild, nicht am Abstand zum Auge */
-    const b = r / KREIS / H * 2 * o.weit * D_.dot(cam.getWorldDirection(A_)) * Math.tan(cam.fov * rad / 2), links = Math.sign(n.s - o.s);
-    /* Weg vom Platz bis zum Rand, auch über die Naht der Wand hinweg, an der die Zählung neu beginnt */
-    const bis = (cx, q) => { const e = (an(cx) || o).s; return (e - o.s) * q < -1e-4 ? e + q * UM : e; }, enden = [bis(rein(0), links), bis(rein(1e5), -links)];
-    return { ...o, b, von: Math.min(...enden), bis: Math.max(...enden) };
+  /** Bildpunkt → Stelle auf der Wand samt Metern je Bildpunkt (gemessen an der Tiefe im Bild, nicht am Abstand zum Auge) */
+  const auf = (cam, x, y, H) => {
+    const p = wandort(cam, x / innerWidth * 2 - 1, 1 - y / H * 2);
+    return p && { ...p, m: 2 / H * p.weit * D_.dot(cam.getWorldDirection(A_)) * Math.tan(cam.fov * rad / 2) };
   };
-  /* Neues Kapitel: ausblenden, warten, bis die Kamera steht, am neuen Platz einblenden. Danach geht beides ein Stück mit der Kamera mit;
-     schwenkt das Kapitel selbst, bleibt der ganze Kreis im freien Teil des Bilds (nur wer selbst dreht, darf ihn hinausschieben) */
-  const setze = (cam) => {
-    const R = A.regie, S = steht, dt = klemm(A.zeit - S.zeit, 0, 0.1), id = R.kap[A.akt]?.id, p = ziel(cam);
+  /* Neues Kapitel oder besserer Platz auf der anderen Seite: ausblenden, dort einblenden (nach einem Kapitelwechsel erst, wenn die Kamera steht). Sonst gleitet das Logo im Bild, siehe logoplatz.js.
+     Läuft je Rechenschritt, nicht je gezeichnetem Bild: Nach „Bewegung anhalten“ wird nur noch eines gezeichnet, das Logo blieb darin fast unsichtbar */
+  const setze = () => {
+    if (!A.regie?.frei || !sichtbar(o)) return;
+    const cam = A.B.K, ruht = RUHIG || A.pause;
+    cam.updateMatrixWorld();
+    const R = A.regie, F = R.frei, H = R.Hv, S = steht, dt = klemm(A.zeit - S.zeit, 0, 0.1), k = R.kap[A.akt], id = k?.id, P = PLATZ[id] === undefined ? PLATZ.sonst : PLATZ[id];
     S.zeit = A.zeit;
     lauf.value = RUHIG ? 0.9 : A.zeit * 0.42;
-    const weg = S.id !== id || !p || Math.abs(p.s - S.s - S.ds) > 2.6;
-    S.da = klemm(S.da + (weg ? -3 : 1.1) * dt);
-    /* Kamera ruhig? Während des Flugs stimmen weder Platz noch Größe; länger als 4 s wird nicht gewartet */
-    const still = p && Math.abs(p.s - S.vs) + Math.abs(p.b - S.vb) * 2 < 0.35 * dt;
-    if (p) S.vs = p.s, S.vb = p.b;
+    let weg = S.id !== id || S.um || !P;
     S.seit = weg ? S.seit + dt : 0;
-    if (weg && !S.da && p && !R.start && (still || S.seit > 4)) Object.assign(S, { id, s: p.s, z: p.z, b: p.b, ds: 0, dz: 0 });
-    if (!weg) {
-      const eigen = Math.abs(R.dSoll) + Math.abs(R.zSoll) + Math.abs(R.dreh) + R.versatz.length() < 0.01, d = p.s - S.s;
-      const mit = eigen ? klemm(RUHIG ? d : d - klemm(d * (1 - MIT), -NACH, NACH), p.von - S.s, p.bis - S.s) : RUHIG ? S.ds : klemm(d * MIT, -1.2, 1.2);
-      S.ds = nach(S.ds, mit, eigen ? 6 : 2.2, dt);
-      if (eigen) S.b = nach(S.b, p.b, 1.2, dt);
+    if (weg && ruht) S.da = 0;
+    if (P) {
+      const heim = F.x + F.w * P[0], r = F.h * P[1], vor = auf(cam, S.px, S.py, H), jetzt = auf(cam, S.px = S.id === id ? platz.x : heim, S.py = H * 0.25, H);
+      /* so weit ist die Wand hinter dem Platz seit dem letzten Bild gewandert; die Zählung auf ihr läuft von rechts nach links und beginnt an einer Naht neu */
+      const ds = vor ? vor.s - S.vs - Math.round((vor.s - S.vs) / UM) * UM : 0, wand = vor ? [ds / vor.m, (vor.z - S.vz) / vor.m] : [0, 0];
+      /* Kamera ruhig? Während des Flugs stimmt der Platz noch nicht; länger als 4 s wird nicht gewartet */
+      const still = jetzt && Math.abs(ds) + Math.abs(jetzt.m * H - S.vb) < 0.35 * dt;
+      if (jetzt) S.vs = jetzt.s, S.vz = jetzt.z, S.vb = jetzt.m * H;
+      const decke = jetzt ? S.py - (DECKE - OBEN - jetzt.z) / jetzt.m : 0; // dort geht die Wand in die Decke über
+      if (!weg) S.um = weg = !platz.bild(cam, k, heim, r, decke, F, innerWidth, H, wand, dt, false, ruht);
+      else if (!S.da && (S.id === id || !R.start && (still || ruht || S.seit > 4))) {
+        const da = platz.bild(cam, k, heim, r, decke, F, innerWidth, H, wand, dt, true, ruht);
+        S.frei = da ? S.frei + dt : 0;
+        if (da && (ruht || S.id !== id || S.frei > 0.2)) S.id = id, S.um = weg = false; // auf der anderen Seite muss der Platz einen Moment frei bleiben
+      }
+      const p = S.id === id && auf(cam, platz.x, platz.y, H);
+      if (p) S.s = p.s, S.z = p.z, S.b = platz.r * p.m / KREIS;
     }
-    if (!weg && !RUHIG) {
-      const h = p.z - S.z;
-      S.dz = nach(S.dz, R.nSoll || R.zSoll || R.versatz.length() > 0.01 ? klemm(h * MIT, -0.25, 0.25) : h - klemm(h * (1 - MIT), -0.05, 0.05), 2.2, dt);
-    }
-    logo.set(S.s + S.ds, S.z + S.dz, S.b, S.da * S.da * (3 - 2 * S.da));
+    S.da = ruht ? +!weg : klemm(S.da + (weg ? S.um ? -4 : -3 : 1.1) * dt);
+    haupt.set(S.s, S.z, S.b, S.da * S.da * (3 - 2 * S.da));
   };
+  (A.wandlogo ||= []).push(setze); // je Raum eins: Die Gesamtübersicht hat eigene, unsichtbar bis auf ihre Fenster
   /** Mitte im Bild (-1…1) und Meter je Bildeinheit. Im großen Bild bleibt die Fläche des Kreises scharf (nach.js), sonst verschwimmt das Logo mit dem Hintergrund */
   const stelle = (cam) => {
     const s = (logo.x % UM + UM) % UM, i = Math.max(1, UMRISS.findIndex((u) => u[4] >= s)), a = UMRISS[i - 1], c = UMRISS[i], e = (s - a[4]) / Math.max(1e-6, c[4] - a[4]), P = cam.projectionMatrix.elements;
@@ -220,7 +217,7 @@ export function laborwand(w) {
     if (cam === A.B.K) A.B.nach.scharf(A_, logo.z * KREIS / bild.z, logo.z * KREIS / bild.w, tief > 0 ? logo.w : 0);
   };
   o.onBeforeRender = (_, __, cam) => {
-    if (cam === A.B.K && A.regie?.frei) setze(cam);
+    if (cam === A.B.K) logo.copy(haupt);
     else logo.set(...FEST, 1);
     stelle(cam);
     m.uniformsNeedUpdate = true;
