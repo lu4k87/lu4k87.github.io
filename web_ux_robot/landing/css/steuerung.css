@@ -238,12 +238,12 @@ html.nah .kap :is(.wegband, .textgrund) {
 }
 
 /* Deckblatt: eigener Bereich mit Hintergrund (User 2026-12-30, Variante B). „Auftrag:“ und Satz nebeneinander im grünen Kopfstreifen,
-   darunter auf Grau Bild, Erklärung und Restweg; der Balken schließt unten ab. Links ein Mini-Tisch aus
+   darunter auf Grau Bild, Erklärung und Restweg; der Balken schließt unten ab. Rechts (User 2026-12-31) ein Mini-Tisch aus
    Ebenen gleicher Größe: Ein gesetztes Teil sinkt in seinen Ausschnitt, --rand schneidet es an dessen vorderer Kante ab
    (Projektion der Umrisse aus schablone.js) */
 .aufgabe.auftrag {
   --innen: 1.4em;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 0 1.5em;
   overflow: hidden;
   padding: 0;
@@ -271,25 +271,25 @@ html.nah .kap :is(.wegband, .textgrund) {
   display: none;
 }
 .aufgabe.auftrag > .tisch {
-  grid-area: 2 / 1 / 4 / 2;
+  grid-area: 2 / 2 / 4 / 3;
   align-self: center;
   width: 9.6em;
-  margin: 1.1em 0 1.1em var(--innen);
+  margin: 1.1em var(--innen) 1.1em 0;
 }
 .aufgabe.auftrag > .tipp {
-  grid-area: 2 / 2;
+  grid-area: 2 / 1;
   align-self: end;
-  padding-right: var(--innen);
+  padding-left: var(--innen);
   font-size: 1em;
   line-height: 1.45;
 }
 .aufgabe.auftrag > .stand {
-  grid-area: 3 / 2;
+  grid-area: 3 / 1;
   display: flex;
   gap: .4em;
   align-self: start;
   justify-self: start;
-  margin-top: .45em;
+  margin: .45em 0 0 var(--innen);
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
 }
