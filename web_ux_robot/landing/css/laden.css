@@ -46,12 +46,29 @@
   font-weight: var(--g-titel);
   line-height: 1;
 }
-.laden-satz {
-  max-width: 34rem;
+/* Leitfrage, zwei Absätze, Logo als Absender (User 2026-12-31, Satz:B + Logo:A) */
+.laden-frage {
   margin: var(--a5) 0 0;
+  font-size: clamp(1.5rem, 1.05rem + .85vw, 2.25rem);
+  line-height: 1.22;
+  text-wrap: balance;
+}
+.laden-satz {
+  max-width: 44rem;
+  margin: var(--a4) 0 0;
   font-size: var(--t-satz);
   line-height: 1.45;
   text-wrap: balance;
+}
+.laden-satz + .laden-satz {
+  margin-top: .5em;
+}
+.laden-logo {
+  margin-top: calc(var(--a6) * 1.25);
+}
+/* in den Farben des Logos (User 2026-12-31): Sein Dunkelblau wäre auf der dunklen Szene nicht zu sehen, dort ist es weiß und das Blau heller */
+[data-theme="dark"] .laden-logo {
+  background-image: url("../m/lab/logo-dark-farbe.svg");
 }
 [data-theme="light"].live .laden {
   --schleier: rgb(240 244 245 / .8);
@@ -84,13 +101,11 @@
     grid-area: 1 / 1;
     align-self: start;
     justify-self: start;
-    width: min(24rem, 24vw);
+    width: min(44rem, 32vw);
   }
   .laden-name {
     width: max-content;
-  }
-  .laden-satz {
-    text-wrap: pretty;
+    margin-left: -.07em; /* das dünne U hat links Luft: So beginnen Name, Text, Logo und die Linie der Fragen auf einer Kante */
   }
   /* alles geladen: Ein Lichtstreif zieht einmal durch den Namen */
   .laden.voll .laden-name {
@@ -110,6 +125,29 @@
     transform: translate(var(--schub, 0px), 0) scale(1.09);
     transform-origin: 50% 80%;
     transition: transform 4.2s cubic-bezier(.4, 0, .3, 1);
+  }
+}
+/* Logo oben rechts, wo es unter dem Text nicht mehr passt: flache und schmalere Fenster */
+@media (min-width: 1101px) and (max-height: 929px), (min-width: 601px) and (max-width: 1100px) {
+  .laden-logo {
+    position: absolute;
+    top: min(9vh, 7.5rem);
+    right: var(--rand);
+    margin: 0;
+  }
+}
+@media (min-width: 1101px) and (max-height: 929px) {
+  .laden .laden-kopf {
+    width: min(44rem, 40vw);
+  }
+  /* weicher Grund: Dort sind die Säulen so hell wie der Slogan */
+  .laden-logo::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -70% -30%;
+    background: radial-gradient(closest-side, var(--schleier), color-mix(in srgb, var(--schleier) 62%, transparent) 45%, color-mix(in srgb, var(--schleier) 20%, transparent) 76%, transparent);
+    opacity: .72;
   }
 }
 @keyframes laden-streif {
@@ -133,6 +171,21 @@
 }
 .laden.voll .laden-stand {
   visibility: hidden;
+}
+/* breit steht sie unter den Fragen: Dort ist immer Platz, und beim Verschwinden bleibt keine Lücke */
+@media (min-width: 1101px) {
+  .laden-stand {
+    position: absolute;
+    bottom: calc(min(7vh, 5.5rem) - var(--a3));
+    left: var(--rand);
+    margin: 0;
+    translate: 0 100%;
+    b {
+      margin: 0;
+      font-size: inherit;
+      font-weight: inherit;
+    }
+  }
 }
 /* ---------- Taste: unten in der Mitte, der Greifer steht über ihr und drückt sie von oben (User 2026-12-29) ---------- */
 .laden-start {
@@ -464,7 +517,44 @@
     }
   }
 }
+/* Die Zahl steht, wo gleich die Taste kommt: So bleibt mehr Höhe für den Roboterarm */
+@media (max-width: 1100px) and (min-height: 560px) {
+  .laden-stand {
+    position: absolute;
+    margin-top: var(--a5);
+  }
+  .laden.startklar .laden-stand {
+    visibility: hidden;
+  }
+}
+@media (min-width: 601px) and (max-width: 1100px) {
+  .laden-logo {
+    top: var(--a6);
+  }
+  .laden-frage {
+    max-width: calc(100% - 23rem); /* neben dem Logo */
+  }
+}
+/* Handy und flache Fenster: Die Leitfrage genügt, sonst bleibt für den Roboterarm kein Platz */
+@media (max-width: 600px), (max-width: 1100px) and (max-height: 899px) {
+  .laden-satz {
+    display: none;
+  }
+}
+/* neben dem Roboterarm ist kein Platz für das Logo, kleiner wäre der Slogan nicht zu lesen */
+@media (min-width: 1101px) and (max-width: 1279px) and (max-height: 929px) {
+  .laden-logo {
+    display: none;
+  }
+}
 @media (max-width: 600px) {
+  .laden-frage {
+    font-size: 1.3125rem;
+  }
+  .laden-logo {
+    width: min(100%, 20.5rem);
+    margin-top: var(--a5);
+  }
   .laden-fragen {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--a3);
@@ -480,8 +570,12 @@
     grid-template-rows: minmax(0, 1fr) auto;
     padding-block: var(--a4);
   }
-  .laden-satz {
+  .laden-frage {
+    max-width: none;
     margin-top: var(--a3);
+  }
+  .laden-logo { /* auch hier */
+    display: none;
   }
   .laden-bahn video {
     width: 100%;
