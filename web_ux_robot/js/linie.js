@@ -54,6 +54,9 @@
   const speichere = (art, v) => { merke(`project_docs_${art}`, v); if (SCHLUESSEL) merke(`${SCHLUESSEL}_${art}`, v); };
   root.dataset.theme = gespeichert('theme', ['light', 'dark']) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
+  /* Logo im Browser-Tab auch für Seiten ohne eigene Zeile im <head> (Textseiten aus bin/text_pages.py, Poster) */
+  if (!$('link[rel="icon"]')) document.head.insertAdjacentHTML('beforeend', `<link rel="icon" type="image/svg+xml" href="${url(LOGO)}">`);
+
   /* ── Kopf, Abschnittsleiste, „Passt dazu“, Seitenende ── */
   /* data-audit-ignore: das offene Menü liegt absichtlich über der Seite */
   function kopf() {
