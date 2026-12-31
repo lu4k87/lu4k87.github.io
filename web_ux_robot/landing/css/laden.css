@@ -463,25 +463,10 @@
     visibility: visible;
     transition: opacity .5s .15s;
   }
-  /* derselbe Grund hinter den Kapiteln: Die zweite Spalte reicht bis neben die Taste, dort sind die Säulen so hell wie die Schrift. Ganz weich, dazu ein Schein um die Buchstaben: kein Kasten zu sehen */
-  .laden-gruppe ol::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 6% 0 3% 2.5rem;
-    border-radius: 50%;
-    background: var(--schleier);
-    filter: blur(2.25rem);
-    opacity: .95;
-    transition: opacity .8s var(--aus);
-  }
-  /* ohne Kapitel davor wäre er nur ein dunkler Fleck */
-  .laden-gruppe ol:not(:has(.da))::before {
-    opacity: 0;
-  }
   .laden-gruppe ol li {
     font-size: var(--t-daten);
-    text-shadow: 0 0 .3em var(--schleier), 0 0 .7em var(--schleier), 0 0 1.2em var(--schleier);
+    /* nur ein feiner Rand um die Buchstaben, kein dunkler Grund hinter der Spalte: Er wirkte wie ein Schatten (User 2026-12-31) */
+    text-shadow: 0 0 .12em var(--schleier), 0 0 .2em var(--schleier), 0 0 .3em var(--schleier), 0 0 .45em var(--schleier), 0 0 .7em var(--schleier);
     font-weight: var(--g-kern);
     line-height: 1.35;
     opacity: 0;
