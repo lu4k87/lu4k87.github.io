@@ -119,11 +119,11 @@ export class Nacheinander {
     }
     if (this.halt && this.kap === n && n.te > 0.02) this.ankunft(n);
   }
-  /** Start der Seite: beginnt, während der Ladebildschirm weicht (css/laden.css) */
-  anfang(k) {
+  /** Start der Seite: beginnt, während der Ladebildschirm weicht (js/uebergang.js, css/laden.css) */
+  anfang(k, spaeter = 350) {
     this.gezeigt = k;
     k.tw = 1;
-    this.los(k, 350);
+    this.los(k, spaeter);
   }
   /** nur = Auswahl innerhalb des Kapitels (Technik dahinter) */
   los(k, spaeter = 0, nur = null) {

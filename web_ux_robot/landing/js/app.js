@@ -28,6 +28,7 @@ import { RUHIG, T, setzeSprache, istEn, beiSprache, nach, stufe, winkelnah, klem
 import { ton } from './ton.js';
 import { Ladefilm } from './ladefilm.js';
 import { Ladeliste } from './ladeliste.js';
+import { Uebergang } from './uebergang.js';
 import { Twin } from './twin.js';
 import { KAPITEL } from './kapitel/alle.js';
 
@@ -591,7 +592,7 @@ const sperre = () => {
     for (const e of hinten) e.inert = false;
   };
 };
-const ladefilm = new Ladefilm($('.laden-bahn')), ladeliste = new Ladeliste($('.laden'));
+const ladefilm = new Ladefilm($('.laden-bahn')), ladeliste = new Ladeliste($('.laden')), uebergang = A.uebergang = new Uebergang(A, ladefilm);
 /** Je fertigem Kapitel wächst die Linie an seiner Frage, der Arm bekommt sein nächstes Teil */
 const geladen = (k) => {
   const li = $(`.laden li[data-k="${k.id}"]`);
@@ -638,8 +639,10 @@ async function start() {
   A.armBau.uBau.value = 0;
   A.arm = await ladeArm(A.basis, armStoffe({ bau: A.armBau }));
   A.S.add(A.arm);
+  uebergang.merke(A.arm);
   A.F = new Fuehrung(A.arm);
-  A.halter = await ladeHalter(A.basis, A.arm, A.armBau);
+  A.halterBau = { ...A.armBau, uBau: { value: 0 } }; // kommt beim Start erst nach dem Arm
+  A.halter = await ladeHalter(A.basis, A.arm, A.halterBau);
   A.teile = baueTeile(farbe('akzent'));
   for (const t of Object.values(A.teile)) A.S.add(t.m);
   A.schablone = new Schablone(A);
@@ -686,11 +689,12 @@ async function start() {
     if (A.laeuft || A.aus) return;
     A.laeuft = true;
     A.frei();
+    const schrift = uebergang.beginne();
     requestAnimationFrame(laufe);
     W.classList.add('bereit');
     ladefilm.aus();
     ladeliste.aus();
-    if (nacheinander.darf()) nacheinander.anfang(kap[A.regie.akt]);
+    if (nacheinander.darf()) nacheinander.anfang(kap[A.regie.akt], schrift);
   };
   const knopf = $('.laden-start'), startklar = () => {
     if (A.laeuft || A.aus || $('.laden').classList.contains('startklar')) return;
@@ -701,7 +705,10 @@ async function start() {
   };
   knopf.addEventListener('click', () => {
     const klingt = ton.wecke(), klick = () => klingt && ton.spiel('klick', { laut: 0.8 }), weg = ladefilm.druecke(knopf, klick);
-    if (weg) return weg.then(A.starte);
+    if (weg) {
+      uebergang.vorlauf(schritt);
+      return weg.then(A.starte);
+    }
     if (!knopf.classList.contains('getippt')) klick();
     A.starte();
   });
@@ -723,6 +730,7 @@ async function start() {
   $('.laden').classList.add('voll');
   ladefilm.zeige();
   ladeliste.voll();
+  await uebergang.waerme(schritt);
   startklar();
   A.alles = true;
 }
@@ -849,10 +857,11 @@ function schritt(dt, zeichne = true) {
     ordne(n.o.teile);
     n.o.an?.();
   }
-  A.armDa = RUHIG ? 1 : Math.min(1, A.armDa + dt / 1.7);
+  A.armDa = RUHIG || uebergang.steht ? 1 : Math.min(1, A.armDa + dt / 1.7);
   A.armBau.uBau.value = A.armDa * (A.armWeg ? 0 : 1);
   A.arm.visible = !A.armWeg;
-  R.kamera(dt); /* vor den Kapiteln: Was an der Kamera hängt (MR-Brille, Schallringe), stünde sonst ein Bild zurück und zitterte bei jeder Bewegung */
+  R.kamera(dt);
+  uebergang.kamera(); /* vor den Kapiteln: Was an der Kamera hängt (MR-Brille, Schallringe), stünde sonst ein Bild zurück und zitterte bei jeder Bewegung */
   for (const k of kap) {
     const sicht = k.e > 0.001 || k.sah;
     if (k.o?.bild && sicht) try {
@@ -871,6 +880,7 @@ function schritt(dt, zeichne = true) {
   B.lichtNach(RUHIG || schaltet ? 0 : dt);
   A.welle.bild();
   if (!n.o?.fuehrt) ruhelage(dt);
+  uebergang.arm(dt);
   F.schritt(dt);
   n.o?.nachArm?.(dt);
   try {
@@ -932,6 +942,7 @@ function schritt(dt, zeichne = true) {
   A.alarm = nach(A.alarm, F.stopp ? 1 : 0, 14, dt);
   setzeAlarm(A.alarm < 0.004 ? 0 : A.alarm);
   B.nach.rot = A.alarm;
+  A.halterBau.uBau.value = Math.min(A.armBau.uBau.value, uebergang.halter);
   A.halter.folge();
   A.fluss.bild(dt);
   B.ring.updateMatrixWorld();
@@ -974,6 +985,7 @@ function schritt(dt, zeichne = true) {
   if (!feld?.kapitel || !feld.welle(feld.kapitel)) {
     A.twin.rendere();
     A.B.zeichne(A.zeit);
+    uebergang.male();
   }
   feld?.zeichne();
 }

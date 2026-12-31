@@ -105,11 +105,13 @@ export class Ladefilm {
       platz = wartet ? Math.ceil((warte.currentTime + 0.15) / schritt) : 0, anfang = (platz % plaetze) * stueck;
     warte.loop = false; // der letzte Platz ist das Ende des Leerlaufs
     film.playbackRate = wartet ? 2 : 3;
+    this.platz = platz % plaetze;
     druck.currentTime = anfang;
     return new Promise((unten) => {
       const notfalls = setTimeout(unten, 5000); // Film bleibt hängen (Stromsparmodus, Fenster verdeckt): Die Seite beginnt trotzdem
       let laeuft = false;
       const bild = () => {
+        if (this.leer) return; // aus dem Speicher genommen, Länge und Zeit gelten nicht mehr
         const t = druck.currentTime - anfang;
         if (!laeuft) {
           this.schrift(wartet ? warte.currentTime : v.currentTime - v.duration, 0);
@@ -117,6 +119,7 @@ export class Ladefilm {
             film.pause();
             if (!druck.seeking && druck.readyState > 2) {
               laeuft = true;
+              this.anfang = anfang;
               druck.classList.add('da');
               druck.play().catch(() => { /* „notfalls“ beginnt */ });
             }
@@ -137,6 +140,8 @@ export class Ladefilm {
       bild();
     });
   }
+  /** [Platz, Sekunden im Stück], sobald der Film „druck“ läuft (js/uebergang.js) */
+  get imStueck() { return this.anfang == null ? null : [this.platz, this.druck.currentTime - this.anfang]; }
   /** Die Seite beginnt: Filme anhalten und nach dem Ausblenden aus dem Speicher nehmen */
   aus() {
     this.vorbei = true;
@@ -149,6 +154,6 @@ export class Ladefilm {
         v.removeAttribute('src');
         v.load();
       }
-    }, 2600); // so lange blendet er zum Deckblatt über (css/laden.css)
+    }, 2600); // so lange ist er noch zu sehen (js/uebergang.js, css/laden.css)
   }
 }
