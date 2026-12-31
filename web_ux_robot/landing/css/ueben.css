@@ -91,6 +91,11 @@
   background: color-mix(in srgb, var(--flaeche) 90%, transparent);
   pointer-events: auto;
 }
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1) { /* Das Regal steht hier neben der Szene. Bis ueben.js es dorthin stellt, zählt es nicht zur Texthöhe (regie.js: enger) */
+  html.live .bau > .bib {
+    display: none;
+  }
+}
 .halt > .bib.zu {
   visibility: hidden;
 }

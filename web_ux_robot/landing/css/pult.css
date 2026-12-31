@@ -444,6 +444,19 @@ br:is(.u, .v) { /* Umbruch am Ring: u immer, v nur in schmaler Spalte */
     justify-self: center;
   }
 }
+/* volles Fenster: Die Karten geben etwas Höhe an die Abstände zwischen den Blöcken ab (js/luft.js) */
+:where(.eng) .plaetze > .geraet {
+  padding-block: .6rem;
+  > .z {
+    width: 2rem;
+    height: 2rem;
+  }
+}
+/* ihre Überschrift gehört zu den Karten: näher dran als die Blöcke untereinander */
+html.live .eng .b-geraet:has(.plaetze) > .s-k.s-k {
+  min-height: 0;
+  margin-bottom: -.35rem;
+}
 @keyframes anklopfen {
   from {
     opacity: .35;

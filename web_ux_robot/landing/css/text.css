@@ -448,24 +448,68 @@
   background: var(--akzent);
   color: var(--bg);
 }
-.satzbau .fertig small { /* welches Rechts gemeint ist */
+/* „Wie weit?“: Die Zeichnung in der Taste zeigt Roboter, Strecke und Teil. Beim Stapeln steht an derselben Stelle nur, wann die Frage gilt: Nichts verrutscht */
+.weit > :is(.reihe, small) {
+  grid-area: 1 / 2;
+}
+@media (max-width: 600px) {
+  .weit > :is(.reihe, small) {
+    grid-area: 2 / 1;
+  }
+}
+.weit > small {
+  display: grid;
+  visibility: hidden;
+  place-items: center;
+  align-self: stretch;
+  border: 1px dashed var(--linie-stark);
+  border-radius: var(--radius);
+  font-size: inherit;
+}
+.weit.ohne > .reihe {
+  visibility: hidden;
+}
+.weit.ohne > small {
+  visibility: visible;
+}
+.strecke {
+  flex: none;
+  width: 2.3rem;
+  height: .7rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+.strecke path {
+  stroke-dasharray: 2.5 2.5;
+}
+.strecke circle {
+  fill: currentColor;
+}
+.fertig small { /* welches Rechts gemeint ist */
   display: inline-block;
   margin-left: 1em;
   font-size: .87em;
 }
 .satzbau .fertig {
+  min-height: calc(1lh + 1.6rem); /* so hoch wie mit Satz: js/luft.js misst, bevor vla.js ihn einsetzt */
   padding: .8rem 1rem;
   border-radius: var(--radius-karte);
   background: var(--hauch-stark);
   font-size: 1.15em;
 }
+/* volles Fenster mit „Technik dahinter“: Die Tasten geben Höhe an die Abstände zwischen den Blöcken ab */
+html.live[data-technik] .eng .b-geraet:has(> .satzbau) > :is(.satzbau, .radpult) .taste.taste {
+  min-height: max(44px, 2.15rem);
+  padding-block: 0;
+}
 .satzbau .taste[hidden] {
   display: none;
 }
-.satzbau b {
+:is(.satzbau, .fertig) b {
   font-weight: var(--g-kern);
 }
-.satzbau i {
+:is(.satzbau, .fertig) i {
   display: inline-block;
   width: .75em;
   height: .75em;
@@ -476,13 +520,13 @@
 .satzbau [aria-pressed="true"] i {
   box-shadow: 0 0 0 2px var(--bg);
 }
-.satzbau [data-n="blau"] {
+:is(.satzbau, .fertig) [data-n="blau"] {
   --teil: #2f6be0;
 }
-.satzbau [data-n="rot"] {
+:is(.satzbau, .fertig) [data-n="rot"] {
   --teil: #d8332e;
 }
-.satzbau [data-n="gruen"] {
+:is(.satzbau, .fertig) [data-n="gruen"] {
   --teil: #1c9a58;
 }
 .stapelfeld {

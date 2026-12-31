@@ -1,5 +1,6 @@
 // Freie Höhe der Textspalte (User 2026-12-25, Vorschau „Mensch und Roboter zuerst“, Luft:C): Erst wächst der Inhalt unter der Überschrift, dann die
-// Abstände, beides mit Obergrenze. Die Übersicht wird zur Wählscheibe (anordnung.css: .scheibe). Volle Kapitel (.eng) und Szenen bleiben, wie sie sind.
+// Abstände, beides mit Obergrenze. Die Übersicht wird zur Wählscheibe (anordnung.css: .scheibe). Volle Kapitel (.eng) behalten ihre Größen, nur ihre Abstände
+// wachsen (User 2026-12-31: Die Blöcke klebten aneinander, obwohl darunter Platz war). Szenen bleiben, wie sie sind.
 const zurueck = [];
 let stand = '';
 const setz = (e, name, wert) => {
@@ -60,10 +61,11 @@ export function entzerren(R) {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
   for (const k of R.kap) {
     const b = k.el.querySelector('.bau');
-    if (!b || k.el.dataset.form === 'szene' || k.el.matches('.eng') || frei(k) < 1.5 * rem) continue;
-    const wahl = b.querySelector('.rad-w'), ring = !wahl && b.querySelector('.inst > .i-r');
+    const voll = k.el.matches('.eng');
+    if (!b || k.el.dataset.form === 'szene' || frei(k) < (voll ? 0 : 1.5 * rem)) continue;
+    const wahl = !voll && b.querySelector('.rad-w'), ring = !voll && !wahl && b.querySelector('.inst > .i-r');
     if (wahl) scheibe(k, wahl, rem);
-    else if (frei(k) > 6 * rem) groesser(k, b, frei(k));
+    else if (!voll && frei(k) > 6 * rem && !b.querySelector('.satzbau')) groesser(k, b, frei(k));
     if (ring) {
       const I = ring.parentElement, w = ring.offsetWidth, stell = (z) => { for (const n of ['--ring', '--ring-t']) setz(I, n, z.toFixed(0) + 'px'); };
       stell(w * 0.8);
@@ -73,12 +75,15 @@ export function entzerren(R) {
       for (; stell(z), z > w * 0.8 && ragt(I, ring) > eng; z -= 12);
       if (Math.abs(z - w) <= 4) for (const n of ['--ring', '--ring-t']) I.style.removeProperty(n);
     }
-    for (const e of b.querySelectorAll('.tafeln, .ff, .psys, .zonenliste')) {
+    for (const e of b.querySelectorAll('.tafeln, .ff, .psys, .zonenliste, .plaetze')) {
       const f = frei(k), g = abstand(e);
-      if (f > 2 * rem) setz(e, 'row-gap', Math.min(g + f * 0.06, g + 1.4 * rem).toFixed(0) + 'px');
+      if (f <= 2 * rem) continue;
+      const neu = Math.min(g + f * 0.06, g + 1.4 * rem).toFixed(0) + 'px';
+      setz(e, 'row-gap', neu);
+      if (voll && e.matches('.ff')) setz(e, 'column-gap', neu); // Kacheln: waagerecht so viel wie senkrecht
     }
     const n = teile(b).length - 1, g = abstand(b), f = frei(k);
-    if (n > 0 && f > 0) setz(b, 'row-gap', Math.max(g, Math.min(g + f * 0.92 / n, 3.2 * rem)).toFixed(0) + 'px');
+    if (n > 0 && f > 0) for (const x of ['row-gap', '--luecke']) setz(b, x, Math.max(g, Math.min(g + f * 0.92 / n, 3.2 * rem)).toFixed(0) + 'px');
     const kopf = b.querySelector('.kk'), kg = abstand(kopf);
     if (kopf.firstElementChild.matches('h2')) setz(kopf, 'row-gap', Math.max(kg, Math.min(kg + Math.max(0, frei(k)) * 0.2, 1.1 * rem)).toFixed(0) + 'px');
   }

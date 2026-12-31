@@ -11,7 +11,7 @@ function pult(b) {
   const alle = [...unten.querySelectorAll('.bedienung button')].filter((x) => !x.closest('.frage'));
   if (alle.length < 2 || alle.length > 8) return null;
   const stopp = alle.filter((x) => x.matches('.rot')), tasten = alle.filter((x) => !x.matches('.rot')), haende = [...unten.querySelectorAll('.haende > b')],
-    zahlen = inst.querySelector('.i-z'), kopf = unten.querySelector('.s-k'), feld = unten.querySelector('.stapelfeld'),
+    zahlen = inst.querySelector('.i-z'), satz = b.querySelector('.satzbau > .fertig'), kopf = unten.querySelector('.s-k'), feld = unten.querySelector('.stapelfeld'),
     links = neu('rp l'), rechts = neu('rp r'), drunter = neu('rp u-reihe'), orte = [],
     /* zwei Controller: Im HTML wechseln sich linke und rechte Hand ab */
     istLinks = haende.length ? (i) => i % 2 === 0 : (i) => i < Math.floor(tasten.length / 2);
@@ -39,7 +39,8 @@ function pult(b) {
       rad.before(links);
       rad.after(rechts);
       if (stopp.length) rechts.after(drunter);
-      setze(zahlen, (x) => inst.after(x));
+      setze(satz, (x) => links.before(x)); // Satz an die KI: rechts neben den Fragen, über „Ja, ausführen“ (css/anordnung.css)
+      setze(zahlen, (x) => (satz ? b.querySelector('.ff').before(x) : inst.after(x)));
       setze(kopf, (x) => inst.before(x));
       setze(feld, (x) => unten.before(x));
     } else {

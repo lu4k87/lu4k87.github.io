@@ -1,4 +1,4 @@
-// Steuerungskomponente 9: VLA-M (User 2026-12-28, Vorschau Satz:C). Der Besucher setzt seinen Satz aus Bausteinen zusammen, liest den Plan und gibt ihn frei; ohne sein Ja fährt sein Auftrag nie
+// Steuerungskomponente 9: VLA-M (User 2026-12-28, Vorschau Satz:C; „Wie weit?“ und zwei Karten: User 2026-12-31, Vorschau Pult:B, Weite:B). Der Besucher setzt seinen Satz aus Bausteinen zusammen, liest den Plan und gibt ihn frei; ohne sein Ja fährt sein Auftrag nie
 import * as THREE from 'three';
 import { Auftritt } from '../auftritt.js';
 import { Ablauf } from '../ablauf.js';
@@ -12,11 +12,13 @@ import { geistStoff } from './grund.js';
 import { V } from './helfer.js';
 import { bogen, laptop } from './steuer4.js';
 
-const START = { blau: [0.300, -0.140, 0], rot: [0.330, 0.060, 0], gruen: [0.230, 0.150, 0] }, SEITE = { rechts: [0.135, -0.285, 0], links: [0.135, 0.285, 0] },
+const START = { blau: [0.300, -0.140, 0], rot: [0.330, 0.060, 0], gruen: [0.230, 0.150, 0] }, SEITE = { rechts: -1, links: 1 },
+  /** Ablage links oder rechts: so weit vor dem Roboter (m) und wählbarer Abstand zur Seite (cm), beides in Reichweite des Arms */
+  VORN = 0.135, WEIT = '28',
   /** Höhe und halbe Weite der Teile (m) */
   HOEHE = { blau: 0.04, rot: 0.04, gruen: 0.05 }, WEITE = { blau: 0.042, rot: 0.056, gruen: 0.038 },
   WER = { blau: ['den blauen Würfel', 'the blue cube'], rot: ['das rote Rechteck', 'the red rectangle'], gruen: ['den grünen Zylinder', 'the green cylinder'] },
-  HIN = { rechts: ['nach rechts', 'to the right'], links: ['nach links', 'to the left'] },
+  HIN = { rechts: ['rechts vom Roboter', 'to the right of the robot'], links: ['links vom Roboter', 'to the left of the robot'] },
   /** Auftrag der Vorführung: [Teil, Ziel] */
   VOR = ['blau', 'rot'],
   /** Pause des Besuchers (s), nach der sein Auftrag verfällt und die Vorführung von vorn beginnt */
@@ -49,7 +51,7 @@ export const vla = {
     }));
     const weg = faden(40, { breite: 2.6, strich: 0.013 }), ring = faden(64, { breite: 2 }), platz = faden(64, { breite: 1.8, strich: 0.012 });
     /* ph: a getippt · b Plan wartet auf das Ja · c läuft (schritt 1 bis 3) · f fertig · x abgebrochen; eigen = Auftrag des Besuchers */
-    let teil, ziel, ort, plan, ph = 'a', pt = 0, lauf = 0, schritt = 0, da = 0, eigen = false;
+    let teil, ziel, weit = WEIT, ort, plan, ph = 'a', pt = 0, lauf = 0, schritt = 0, da = 0, eigen = false;
     const nr = [0, 1, 2].map((i) => A.schilder.neu({
       kap: k,
       text: [String(i + 1)],
@@ -59,21 +61,23 @@ export const vla = {
       da: () => da,
       matt: () => (ph !== 'c' || schritt === i + 1 ? 1 : 0.5)
     }));
-    const kn = Object.fromEntries(['ausfuehren', 'abbruch'].map((n) => [n, k.el.querySelector(`[data-tu="${n}"]`)])), satz = k.el.querySelector('.satzbau .fertig'),
+    const kn = Object.fromEntries(['ausfuehren', 'abbruch'].map((n) => [n, k.el.querySelector(`[data-tu="${n}"]`)])), satz = k.el.querySelector('.fertig'), reihe = k.el.querySelector('.satzbau .weit'),
       wahl = [...k.el.querySelectorAll('.satzbau button')];
     const zeige = () => {
+      const seite = !!HIN[ziel];
+      reihe.classList.toggle('ohne', !seite); // beim Stapeln gibt es keine Strecke zu wählen
       for (const b of wahl) {
         const hin = b.dataset.tu === 'v_hin';
-        b.setAttribute('aria-pressed', String(b.dataset.n === (hin ? ziel : teil)));
+        b.setAttribute('aria-pressed', String(b.dataset.n === (hin ? ziel : b.dataset.tu === 'v_weit' ? seite && weit : teil)));
         b.hidden = hin && b.dataset.n === teil; // auf sich selbst kann kein Teil
       }
-      satz.innerHTML = `${T('„Lege', '“Put')} ${teilHtml(teil)} ${HIN[ziel] ? `<b>${T(...HIN[ziel])}</b>` : `${T('auf', 'onto')} ${teilHtml(ziel)}`}${T('“', '”')}${HIN[ziel] ? `<small>${T('vom Roboter aus gesehen', 'as seen from the robot')}</small>` : ''}`; // im Bild schaut der Roboter zum Besucher: sein Rechts liegt dort links
+      satz.innerHTML = `${T('„Lege', '“Put')} ${teilHtml(teil)} ${seite ? `<b>${weit}&nbsp;cm ${T(...HIN[ziel])}</b>` : `${T('auf', 'onto')} ${teilHtml(ziel)}`}${T('“', '”')}${seite ? `<small>${T('aus seiner Sicht', 'from its point of view')}</small>` : ''}`; // im Bild schaut der Roboter zum Besucher: sein Rechts liegt dort links
     };
     beiSprache(() => teil && zeige());
     const setzePh = (p, hart) => {
       ph = p;
       pt = 0;
-      fenster.zeige(teil, ziel, p + (p === 'c' ? schritt : ''), hart);
+      fenster.zeige(teil, HIN[ziel] ? ziel + weit : ziel, p + (p === 'c' ? schritt : ''), hart);
       kn.ausfuehren.setAttribute('aria-disabled', String(p !== 'b'));
       kn.abbruch.setAttribute('aria-disabled', String(p !== 'b' && p !== 'c'));
       kn.abbruch.classList.toggle('faehrt', p !== 'b');
@@ -85,7 +89,7 @@ export const vla = {
       A.ordne(START);
       teil = was;
       ziel = hin;
-      ort = HIN[ziel] ? [...SEITE[ziel], 0] : [...START[ziel], HOEHE[ziel]];
+      ort = HIN[ziel] ? [VORN, SEITE[ziel] * weit / 100, 0, 0] : [...START[ziel], HOEHE[ziel]];
       const a = START[teil], H = HOEHE[teil];
       plan = [[a[0], a[1], H + 0.015], [ort[0], ort[1], ort[3] + H + 0.02], HEIM.toArray ? HEIM.toArray() : HEIM];
       schritt = 0;
@@ -119,6 +123,7 @@ export const vla = {
     };
     const vorfuehrung = (hart) => {
       eigen = false;
+      weit = WEIT;
       waehle(...VOR, hart);
     }, eigener = (was, hin) => {
       eigen = true;
@@ -136,6 +141,10 @@ export const vla = {
       tu: {
         v_was: ({ dataset: { n } }) => eigener(n, n !== ziel ? ziel : n === 'rot' ? 'blau' : 'rot'),
         v_hin: ({ dataset: { n } }) => eigener(teil, n),
+        v_weit: ({ dataset: { n } }) => {
+          weit = n;
+          eigener(teil, ziel);
+        },
         ausfuehren: los,
         abbruch: ab
       },

@@ -1,10 +1,10 @@
-// Laptop im Kapitel VLA-M: Oberfläche mit dem Fenster VLA-M zu jedem Satz. Die Fenster sind echte Aufnahmen, je Satz eine Bildtafel (m/ui/vla/<teil>_<ziel>.webp),
+// Laptop im Kapitel VLA-M: Oberfläche mit dem Fenster VLA-M zu jedem Satz. Die Fenster sind echte Aufnahmen, je Satz eine Bildtafel (m/ui/vla/<teil>_<ziel>.webp, links und rechts mit Strecke: gruen_links28),
 // und werden über die Aufnahme der ganzen Oberfläche gelegt; geladen wird nur, was der Besucher wählt
 import * as THREE from 'three';
 /** Aufnahme der ganzen Oberfläche je Lage: Fenster in der Mitte (a, b) · am Rand, der Arm fährt (c) · am Rand, fertig oder abgebrochen (f, x) */
 const GRUND = { a: 'a', b: 'a', c: 'c', f: 'f', x: 'f' }, PX = [1820, 1200],
   /** Fenster in der Oberfläche [x, y, b, h] in px */
-  MITTE = [135, 114, 1550, 1066], RAND = [90, 104, 650, 1011], EINGABE = [986, 906, 440, 78],
+  MITTE = [135, 114, 1550, 1066], RAND = [90, 104, 650, 1011], EINGABE = [1112, 935, 570, 164],
   /** Platz in der Bildtafel [x, y]: oben die fünf Fenster am Rand, darunter das wartende und die Eingabezeile */
   TAFEL = { c1: [0, 0], c2: [650, 0], c3: [1300, 0], f: [1950, 0], x: [2600, 0], b: [0, 1011], a: [1550, 1011] }, ECKE = 14;
 export class Satzbild {
