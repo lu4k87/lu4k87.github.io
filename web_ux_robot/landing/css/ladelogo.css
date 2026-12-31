@@ -1,0 +1,170 @@
+/* Logo von UX Robot im Ladebildschirm statt des Namens (User 2026-12-31: Platz:A „etwas kleiner“, Licht:C, Start:C).
+   Zeichen: docs/brand/logo/mark-*.svg. Masken in m/logo/, gebaut mit quelle/masken.py der Vorschau „Logo von UX Robot mit Licht“ (Schatzkammer): linien = alle Linien, leiter = nur die Technik,
+   schein = alle Linien weich, 1,5-mal so groß. wort.svg = Schriftzug aus logo-*.svg. Maße im Logo: Höhe 264, Breite 761 Einheiten.
+   --p (js/app.js) = Anteil der geladenen Kapitel */
+.laden-name {
+  --lh: clamp(5.4rem, 2.9rem + 3.7vw, 10.8rem); /* Höhe des Logos */
+  position: relative;
+  width: calc(var(--lh) * 2.8825);
+  height: var(--lh);
+  margin: 0;
+}
+.laden-wort {
+  position: absolute;
+  inset: 0 0 0 calc(var(--lh) * .9659);
+  background: var(--fg);
+  mask: url("../m/logo/wort.svg") 0 0 / 100% 100% no-repeat;
+}
+.laden-zeichen {
+  --hl: #fff;
+  --ht: #b9fff2;
+  --sl: #2ee6c8;
+  --ruht: .74; /* ruht etwas dunkler, damit das Licht darin zu sehen ist (wie das Gehirn im Logo des UX Lab) */
+  --form: url("../../brand/logo/mark-dark.svg");
+  --x: 49.49%; /* Mitte des Fingerabdrucks */
+  --y: 43.53%;
+  position: absolute;
+  top: 0;
+  left: calc(var(--lh) * -.0834);
+  width: 1em;
+  height: 1em;
+  font-size: var(--lh);
+  isolation: isolate;
+  pointer-events: none;
+  span, i {
+    position: absolute;
+    display: block;
+  }
+  > span {
+    inset: 0;
+  }
+}
+[data-theme="light"] .laden-zeichen {
+  --hl: #0fae97;
+  --ht: #12c9ae;
+  --sl: #17c3a9;
+  --ruht: 1;
+  --form: url("../../brand/logo/mark-light.svg");
+}
+.laden-zeichen :is(.form, .hell) {
+  background: var(--form) center / contain no-repeat;
+  opacity: 0;
+  transition: opacity .8s var(--aus);
+}
+.laden-zeichen .form {
+  opacity: .24;
+}
+.laden.voll .laden-zeichen .form {
+  opacity: var(--ruht);
+}
+/* ---------- Laden (Start:C): Ein Kontakt der Leiterbahn nach dem anderen geht an, von unten nach oben, zuletzt leuchtet das ganze Zeichen ---------- */
+.laden-zeichen .hell {
+  opacity: clamp(0, (var(--p, 0) - .72) * 3.5, 1);
+}
+.laden-zeichen .leiter {
+  background: var(--ht);
+  mask: url("../m/logo/leiter.webp") center / 100% 100% no-repeat;
+  opacity: calc(var(--p, 0) * var(--p, 0) * .8);
+  transition: opacity .8s var(--aus);
+}
+.laden-zeichen .punkt {
+  --an: clamp(0, (var(--p, 0) * 12.5 - var(--n) - .5) * 1000, 1); /* zehn Kontakte, alle an bei 80 % */
+  inset: auto;
+  width: .3em;
+  height: .3em;
+  margin: -.15em;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--hl) 14%, color-mix(in srgb, var(--sl) 55%, transparent) 26%, color-mix(in srgb, var(--sl) 16%, transparent) 58%, transparent);
+  opacity: var(--an);
+  scale: calc(.4 + .6 * var(--an));
+  transition: opacity .7s, scale .9s cubic-bezier(.2, .7, .2, 1);
+}
+[data-theme="light"] .laden-zeichen {
+  .punkt {
+    width: .2em;
+    height: .2em;
+    margin: -.1em;
+  }
+  .leiter {
+    opacity: calc(var(--p, 0) * var(--p, 0) * .3);
+  }
+}
+.laden.voll .laden-zeichen :is(.hell, .leiter, .punkt) {
+  opacity: 0;
+}
+/* ---------- Alles geladen (Licht:C): einmal ganz aufleuchten, danach breitet sich immer wieder eine Welle von der Mitte aus, wie nach einer Berührung ---------- */
+.laden-zeichen :is(.linie, .schein) {
+  overflow: hidden;
+  mask: url("../m/logo/linien.webp") center / 100% 100% no-repeat;
+}
+.laden-zeichen .schein {
+  inset: -25%;
+  mask-image: url("../m/logo/schein.webp");
+  opacity: .62;
+}
+[data-theme="light"] .laden-zeichen .schein {
+  opacity: .34;
+}
+.laden-zeichen .schein.ganz {
+  background: var(--sl);
+  opacity: 0;
+}
+.laden-zeichen i {
+  top: var(--y);
+  left: var(--x);
+  width: 150%;
+  height: 150%;
+  margin: -75% 0 0 -75%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, transparent 22%, color-mix(in srgb, var(--hl) 40%, transparent) 52%, var(--hl) 74%, transparent 98%);
+  opacity: 0;
+}
+.laden-zeichen .schein i {
+  top: calc((25% + var(--y)) / 1.5);
+  left: calc((25% + var(--x)) / 1.5);
+  width: 110%;
+  height: 110%;
+  margin: -55% 0 0 -55%;
+  background: radial-gradient(closest-side, transparent 30%, var(--sl) 72%, transparent);
+}
+.laden.voll .laden-zeichen {
+  .ganz {
+    animation: zeichen-ganz 2.4s cubic-bezier(.3, 0, .3, 1);
+  }
+  i {
+    animation: zeichen-welle 6.5s cubic-bezier(.25, .5, .4, 1) 1.8s infinite;
+  }
+}
+/* Die Seite beginnt: Das Licht bleibt stehen, während der Ladebildschirm ausblendet, und kostet danach nichts mehr */
+.live.bereit .laden-zeichen :is(i, .ganz) {
+  animation-play-state: paused;
+}
+@keyframes zeichen-ganz {
+  30% {
+    opacity: .75;
+  }
+}
+@keyframes zeichen-welle {
+  0% {
+    transform: scale(.06);
+    opacity: 0;
+  }
+  9% {
+    opacity: 1;
+  }
+  50% {
+    opacity: .75;
+  }
+  74%, 100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .laden.voll .laden-zeichen :is(i, .ganz) {
+    animation: none;
+  }
+  .laden-zeichen span {
+    transition: none !important;
+  }
+}

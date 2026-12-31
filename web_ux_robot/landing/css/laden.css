@@ -1,6 +1,6 @@
 /* Ladebildschirm (User 2026-12-27: erst alle Kapitel laden, dann per Knopf starten; 2026-12-29, Vorschau „neuer Hintergrund und neue Gesamtansicht“, Welt:C + Ansicht:C):
    Die Szene füllt den ganzen Bildschirm: Der Roboterarm baut sich auf einem Feld aus Sechseck-Säulen zusammen und steht am Schluss über der Taste „Starten“, unten in der Mitte.
-   Links stehen Name, Satz und die sechs Fragen untereinander, neben der aktiven Frage ihre Kapitel.
+   Links stehen Logo (ladelogo.css), Satz und die sechs Fragen untereinander, neben der aktiven Frage ihre Kapitel.
    Steht nur, solange 3D geladen wird (.live ohne .bereit); js/app.js meldet jedes fertige Kapitel. Ohne WebGL oder ohne app.js entfällt er */
 .laden {
   display: none;
@@ -72,12 +72,6 @@
 .laden-kopf {
   align-self: center;
 }
-.laden-name {
-  margin: 0;
-  font-size: clamp(2.6rem, 1.6rem + 3.6vw, 8.5rem);
-  font-weight: var(--g-titel);
-  line-height: 1;
-}
 /* Leitfrage, zwei Absätze (User 2026-12-31, Satz:B); das Logo steht als Absender breit unten rechts in der Ecke, sonst beim Text */
 .laden-frage {
   margin: var(--a5) 0 0;
@@ -135,15 +129,6 @@
     justify-self: start;
     width: min(44rem, 32vw);
   }
-  .laden-name {
-    width: max-content;
-    margin-left: -.07em; /* das dünne U hat links Luft: So beginnen Name, Text, Logo und die Linie der Fragen auf einer Kante */
-  }
-  /* alles geladen: Ein Lichtstreif zieht einmal durch den Namen */
-  .laden.voll .laden-name {
-    mask: linear-gradient(105deg, #000 42%, rgb(0 0 0 / .35) 50%, #000 58%) 130% 0 / 300% 100%;
-    animation: laden-streif 1.8s var(--aus) .3s backwards;
-  }
   .laden > .laden-bahn {
     position: absolute;
     inset: 0;
@@ -159,13 +144,13 @@
     transition: transform 4.2s cubic-bezier(.4, 0, .3, 1);
   }
 }
-/* Logo klein unten rechts in der Ecke, auf einer Höhe mit dem Ende der Fragen (User 2026-12-31). Nicht schmaler: Darunter ist der Slogan kleiner als 11 px */
+/* Logo des UX Lab klein unten rechts in der Ecke, auf einer Höhe mit dem Ende der Fragen (User 2026-12-31, später am Tag: „noch kleiner“, 12 statt 16rem; auf 16:9 ist der Slogan dort rund 8 px hoch) */
 @media (min-width: 1101px) {
   .laden-logo {
     position: absolute;
     right: var(--rand);
     bottom: min(7vh, 5.5rem);
-    width: 16rem;
+    width: 12rem;
     margin: 0;
   }
   /* weicher Grund: Dort sind die Säulen so hell wie der Slogan */
@@ -189,11 +174,6 @@
     position: absolute;
     right: var(--rand);
     margin: 0;
-  }
-}
-@keyframes laden-streif {
-  from {
-    mask-position: 0 0;
   }
 }
 /* ---------- Zahl der Kapitel: bleibt als Platz stehen, damit nichts springt ---------- */
@@ -629,7 +609,7 @@
   .live .laden, .laden > *, .live.bereit .laden > .laden-bahn, .live.bereit .laden-start, .laden-teil :is(i, svg, span), .laden-gruppe ol, .laden-gruppe ol li {
     transition: none;
   }
-  .laden.voll .laden-name, .laden.startklar .laden-start {
+  .laden.startklar .laden-start {
     animation: none;
   }
 }

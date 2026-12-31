@@ -601,6 +601,7 @@ const geladen = (k) => {
   g?.style.setProperty('--da', g.querySelectorAll('.da').length / g.querySelectorAll('[data-k]').length);
   $('.laden-stand b').textContent = n;
   $('.laden-stand').setAttribute('aria-valuenow', n);
+  $('.laden').style.setProperty('--p', n / $('.laden-stand').ariaValueMax); // css/ladelogo.css: Kontakte im Logo
   ladefilm.stand(n);
   ladeliste.geladen(g);
 };
