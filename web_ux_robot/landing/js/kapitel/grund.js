@@ -1,16 +1,15 @@
-// Grundlage: sechs Gelenke · Digital Twin mit Vorschau · Übersicht aller Komponenten
+// Grundlage: sechs Gelenke · blauer Vorschau-Arm und Bahn für andere Kapitel · Übersicht aller Komponenten
 import * as THREE from 'three';
 import { Blickt } from '../blickt.js';
 import { platzkreis } from '../feier.js';
-import { ladeArm, ik, ikLage, fk } from '../arm.js';
-import { Faden, kreis } from '../faden.js';
+import { ladeArm, ikLage, fk } from '../arm.js';
+import { Faden } from '../faden.js';
 import { farbe, uni } from '../buehne.js';
 import { HEIM } from '../fuehrung.js';
-import { rund, bauU } from '../teile.js';
-import { Freigabe } from './freigabe.js';
+import { rund } from '../teile.js';
 import { Achsenkreuz } from './helfer.js';
-import { patch, tiefe } from '../stoffe.js';
-import { RUHIG, klemm, stufe, sanft, misch, nach, rad, T, winkelnah } from '../hilfe.js';
+import { tiefe } from '../stoffe.js';
+import { RUHIG, klemm, sanft, misch, nach, rad, winkelnah } from '../hilfe.js';
 const V = THREE.Vector3, v = new V(), n = new V(), e1 = new THREE.Plane();
 
 /** Zeiger auf die senkrechte Ebene durch den Punkt bei, die zur Kamera schaut */
@@ -352,186 +351,6 @@ export function strecke(a, b, hind) {
 export const anStrecke = (P, k, aus) => {
   const x = klemm(k) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(x));
   return aus.lerpVectors(P[i], P[i + 1], x - i);
-};
-
-export const zwilling = {
-  ohneKlein: true,
-  kamera: [
-    { c: [1.24, -0.52, 0.60], t: [0.10, 0.01, 0.19], f: 30, b: 0.004 }, // von hier steht der Zielring neben der Kiste, nicht dahinter
-    { c: [1.32, -0.22, 0.56], t: [0.10, 0.01, 0.19], f: 29.5, b: 0.004 }
-  ],
-  ring: -0.6,
-  async bau(A, k) {
-    const g = new THREE.Group();
-    A.B.dinge.add(g);
-    const blau = farbe('twin'), G = await geist(A, blau), F = A.F;
-    g.add(G);
-    const bahn = new Faden(61, { farbe: blau, breite: 3, schweif: 0.1, grundk: 0.42 }),
-      ringe = [new Faden(64, { farbe: blau, breite: 2.6 }), new Faden(64, { farbe: blau, breite: 1.3 })],
-      lot = new Faden(2, { farbe: blau, breite: 1.2, strich: 0.008 });
-    g.add(bahn, ...ringe, lot);
-    const bau = bauU(0, 0.16, farbe('akzent')),
-      kiste = new THREE.Mesh(
-        rund(0.075, 0.15, 0.15, 0.004),
-        patch(new THREE.MeshPhysicalMaterial({ color: '#8d9396', roughness: 0.6 }), { korn: 0.5, bau })
-      );
-    kiste.position.set(0.27, 0.02, 0);
-    kiste.rotation.z = 0.15;
-    kiste.castShadow = kiste.receiveShadow = true;
-    g.add(kiste);
-    const hind = [{ x: 0.27, y: 0.02, r: 0.075, h: 0.15 }];
-    const HOCH = 0.06, ziel = new V(0.22, 0.24, HOCH), start = new V(0.24, -0.22, HOCH), start2 = new V();
-    let P = strecke(start, ziel, hind), t0 = 0, zug = null, faehrt = false, da = false, hand = null;
-    const p = new V(),
-      ghostQ = { q: null },
-      weg = k.el.querySelector('[data-tu=verwerfen]'),
-      frei = new Freigabe(A, k.el.querySelector('[data-tu=bestaetigen]'));
-    const plane = () => {
-      P = strecke(F.p, ziel, hind);
-      bahn.setze(P);
-      t0 = A.zeit;
-      da = false;
-    }, sperre = () => {
-      frei.gesperrt = faehrt || da;
-      weg.disabled = faehrt;
-    };
-    const setze = (q) => {
-      if (faehrt) return;
-      const r = Math.hypot(q.x, q.y);
-      if (r < 0.17) return;
-      ziel.set(q.x, q.y, 0.2);
-      F.klemme(ziel);
-      ziel.z = HOCH;
-      for (const h of hind) {
-        const dx = ziel.x - h.x, dy = ziel.y - h.y, d = Math.hypot(dx, dy) || 1e-3, m = h.r + 0.04;
-        if (d < m) {
-          ziel.x = h.x + dx / d * m;
-          ziel.y = h.y + dy / d * m;
-        }
-      }
-      plane();
-      sperre();
-    };
-    const G1 = A.griffe.neu({
-      kap: k,
-      name: ['Ziel verschieben', 'Move the target'],
-      mass: 72,
-      ort: () => p.set(ziel.x, ziel.y, 0.004),
-      an: () => !faehrt,
-      zieh: (dx, dy, e) => {
-        const q = A.griffe.aufEbene(e, 0.004, v);
-        if (q) setze(q);
-      },
-      taste: (a, b) => {
-        hand = a || b ? [a, b] : null;
-      }
-    });
-    const s = A.schilder.neu({
-      kap: k,
-      text: ['Hindernis', 'Obstacle'],
-      ort: () => v.set(0.27, 0.02, 0.165),
-      seite: 'o',
-      still: true
-    });
-    void s;
-    void G1;
-    A.schilder.neu({
-      kap: k,
-      text: ['<b>Digital Twin</b> fährt vor', '<b>Digital twin</b> goes first'],
-      still: true,
-      art: 'stark',
-      rang: 3,
-      seite: 'r',
-      schmal: 'o',
-      ort: () => p,
-      da: () => (k.i === A.akt && !faehrt && !da && frei.k < 0.05 ? 1 : 0)
-    });
-    /** nach der Freigabe: Der echte Arm fährt die gezeigte Bahn */
-    const fahre = async () => {
-      if (faehrt || da) return;
-      faehrt = true;
-      sperre();
-      A.fluss.puls();
-      const Q = P.slice();
-      const ok = await F.fahre([{ warte: 0.35 }, { bahn: (x, aus) => anStrecke(Q, x, aus), T: 2.6 }]);
-      faehrt = false;
-      da = ok;
-      sperre();
-      if (ok) setTimeout(() => {
-        if (da) {
-          const a = Math.atan2(ziel.y, ziel.x);
-          ziel.set(Math.cos(-a) * 0.33, Math.sin(-a) * 0.33, HOCH);
-          plane();
-          sperre();
-          frei.zu();
-        }
-      }, 1500);
-    };
-    return {
-      gruppe: g,
-      fuehrt: true,
-      teile: {},
-      plane,
-      haelt: () => frei.k > 0 || faehrt, // Der Besucher gibt gerade frei: Die Kamera wartet
-      probt: () => ({ arm: G, F }), // Idle-Kamera: Der blaue Arm fährt vor, der echte steht
-      aus: () => frei.zu(true),
-      an() {
-        faehrt = da = false;
-        frei.zu(true);
-        F.fahre([{ p: start, w: 0 }]).then((ok) => {
-          if (ok) {
-            plane();
-            sperre();
-          }
-        });
-        P = strecke(start, ziel, hind);
-        bahn.setze(P);
-        sperre();
-      },
-      tu: {
-        bestaetigen: () => frei.klick(),
-        verwerfen() {
-          if (faehrt) return;
-          ziel.set(0.22, ziel.y > 0 ? -0.26 : 0.26, HOCH);
-          plane();
-          sperre();
-        }
-      },
-      bild({ e, t, dt, aktiv }) {
-        g.visible = e > 0.004;
-        bau.uBau.value = e;
-        if (!g.visible) return;
-        if (hand && !faehrt) {
-          const c = Math.cos(A.regie.pose.w + Math.PI), s = Math.sin(A.regie.pose.w + Math.PI);
-          setze(
-            v.set(
-              ziel.x + (s * hand[0] + c * hand[1]) * dt * 0.16,
-              ziel.y + (-c * hand[0] + s * hand[1]) * dt * 0.16,
-              0
-            )
-          );
-        }
-        /* Solange nichts freigegeben ist, gibt es nur den blauen Arm; das Halten baut ihn von unten her in den weißen um (freigabe.js) */
-        const kante = frei.bild(dt, aktiv, fahre), haelt = frei.k > 0 || faehrt || da,
-          l = (t - t0) % 4.2,
-          kk = haelt ? 0 : sanft(klemm((l - 0.4) / 2.6));
-        anStrecke(P, kk, p);
-        ghostQ.q = haelt ? F.q : ik(p, ghostQ.q || F.q, 0);
-        G.stelle(ghostQ.q);
-        G.stoff.uniforms.uAb.value = kante;
-        G.stoff.uniforms.uK.value = nach(G.stoff.uniforms.uK.value, e * (haelt ? 1 : misch(0.15, 1, stufe(l, 0, 0.3) * (1 - stufe(l, 3.7, 4.15)))), 14, dt);
-        G.visible = frei.weiss < 0.999;
-        bahn.U.uK.value = e * (da ? 0.25 : 1);
-        bahn.U.uKopf.value = kk * bahn.laenge;
-        const puls = 1 + 0.06 * Math.sin(t * 3);
-        ringe[0].setze(kreis(0.028 * puls, 0.003, 64, 0, Math.PI * 2, v.set(ziel.x, ziel.y, 0)));
-        ringe[1].setze(kreis(0.040, 0.003, 64, 0, Math.PI * 2, v));
-        lot.setze([new V(ziel.x, ziel.y, 0.004), new V(ziel.x, ziel.y, HOCH)]);
-        for (const r of [...ringe, lot]) r.U.uK.value = e;
-        void aktiv;
-      }
-    };
-  },
 };
 
 export const uebersicht = {

@@ -7,7 +7,7 @@ const neu = (klasse) => Object.assign(document.createElement('div'), { className
 function pult(b) {
   const inst = b.querySelector('.inst'), unten = b.querySelector('.unten'), rad = inst?.querySelector('.i-r');
   const platz = unten?.querySelector('.plaetze'); // Remote Control: Die zwei Geräte-Karten stehen anstelle des Rings
-  if (!rad || !unten || unten.querySelector('input, .halten')) return null; // die Freigabe braucht eine breite Taste
+  if (!rad || !unten || unten.querySelector('input')) return null;
   const alle = [...unten.querySelectorAll('.bedienung button')].filter((x) => !x.closest('.frage'));
   if (alle.length < 2 || alle.length > 8) return null;
   const stopp = alle.filter((x) => x.matches('.rot')), tasten = alle.filter((x) => !x.matches('.rot')), haende = [...unten.querySelectorAll('.haende > b')],

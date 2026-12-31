@@ -304,11 +304,6 @@
         }
       }
     }
-    #zwilling .b-geraet {
-      --ring: min(42cqw, 16.5rem);
-      gap: 1.5rem;
-      font-size: max(.95rem, 14.5px);
-    }
   }
 }
 /* knapp genug Höhe (Laptop): Bausteine der Software flacher */

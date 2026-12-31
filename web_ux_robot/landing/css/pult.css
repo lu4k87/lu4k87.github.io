@@ -134,7 +134,7 @@
 }
 
 /* ---------- Tasten daneben ---------- */
-.b-geraet :is(.rp, .plaetze, .unten .bedienung) .taste:not(.halten) {
+.b-geraet :is(.rp, .plaetze, .unten .bedienung) .taste {
   justify-content: flex-start;
   gap: .6em;
   flex: none;
@@ -220,7 +220,7 @@
 br:is(.u, .v) { /* Umbruch am Ring: u immer, v nur in schmaler Spalte */
   display: none;
 }
-.b-geraet .unten .bedienung:not(:has(> .haende)):has(> :is(.taste:not(.halten), .sag, .paar)) {
+.b-geraet .unten .bedienung:not(:has(> .haende)):has(> :is(.taste, .sag, .paar)) {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
