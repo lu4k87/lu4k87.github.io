@@ -11,7 +11,7 @@ import { Schirm, textur } from '../schirm.js';
 import { bauU, rund } from '../teile.js';
 import { person, BODEN } from '../figur/person.js';
 import { Strahl } from './mensch.js';
-const WARTET = 8, HOME = new V(0.29, 0, 0.27), PLATZ = [2.33, 0.34, -0.30], ABLAGE = [0.16, -0.25, 0.9];
+const WARTET = 8, HOME = new V(0.29, 0, 0.27), PLATZ = [2.33, 0.34, -0.30], SCHIRM = { x0: 0.49, x1: 2.05, y0: 0.38, y1: 0.80 }, ABLAGE = [0.16, -0.25, 0.9];
 const KAMERA = { c: [1.02, -1.56, 0.52], t: [1.02, 0.30, 0.255], f: 44 };
 /** 3D-Fenster in den Aufnahmen (px); in „Demo aufnehmen“ ist es schmal, weil der Assistent offen ist */
 const PX = [1456, 960], BLICK = [508.7, 99.3, 602.3, 775.8], SCHMAL = [926.3, 99.3, 184.7, 775.8], WEITER = [247.3, 833, 217.4, 44];
@@ -75,7 +75,8 @@ export const guide = {
     let nah = 0; // schmal: Der Bildschirm füllt das Bild, für Stellen am Tisch schwenkt die Kamera zum Arm
     const stelle = (d) => {
       nah = nach(nah, i >= 0 && !zu && schritt().ort ? 1 : 0, 3, d);
-      const p = lageVon(A.regie.quer ? KAMERA : { ...KAMERA, c: [misch(1.27, 0.36, nah), -1.56, 0.52], t: [misch(1.27, 0.36, nah), 0.30, misch(0.255, 0.12, nah)] });
+      const s = klemm((2.5 - innerWidth / innerHeight) / 0.48, 0, 1.3), x = 0.22 * s, [a, ...b] = KAMERA.c, [u, ...v] = KAMERA.t; // 16:9: weitwinkliger, damit neben dem Text Roboter und Person ganz ins Bild passen
+      const p = lageVon(A.regie.quer ? { c: [a + x, ...b], t: [u + x, ...v], f: KAMERA.f + 8 * s } : { ...KAMERA, c: [misch(1.27, 0.36, nah), -1.56, 0.52], t: [misch(1.27, 0.36, nah), 0.30, misch(0.255, 0.12, nah)] });
       k.poses = [p, p];
     };
     const b = bauU(BODEN - 0.02, 0.9, farbe('akzent'));
@@ -208,7 +209,8 @@ export const guide = {
       an() {
         an = true;
         P.zug = null;
-        P.geh(...PLATZ);
+        P.hindernis.schirm = SCHIRM;
+        P.geh(...PLATZ, 1.05);
         P.schau(() => A.regie.auge);
         waehle(1);
       },
@@ -225,6 +227,7 @@ export const guide = {
       bild({ e, dt, aktiv }) {
         const d = Math.min(dt || 0.016, 0.1);
         sz.visible = e > 0.03;
+        P.hindernis.schirm = sz.visible || (an && aktiv) ? SCHIRM : null; // sie geht hinten um den Bildschirm herum
         stelle(d);
         b.uBau.value = stufe(e, 0.05, 0.7);
         scr.bild(d, stufe(e, 0.6, 1));

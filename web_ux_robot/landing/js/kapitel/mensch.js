@@ -55,7 +55,7 @@ export const figur = {
     }, lauf = new Lauf(A, annaehern);
     /** Person an diese Stelle führen; der Körper bleibt vor der runden Tischkante und im Bild */
     const geh = (x, y) => {
-      if (P.weg) P.stelle(P.k.x, P.k.y, P.k.yaw);
+      P.halt();
       x = klemm(x, -0.75, 1.6);
       y = klemm(y, Math.max(0.62, Math.sqrt(Math.max(0, (TISCH + 0.16) ** 2 - x * x))), 1.65);
       P.zug = { x, y, yaw: 0.55 * Math.atan2(-x, y) }; // halb zum Arm gedreht

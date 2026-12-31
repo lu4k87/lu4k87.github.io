@@ -10,7 +10,7 @@
 // zwischen den Fuessen. Ruhepose = alle Knochen ohne Drehung, Arme haengen.
 //
 // Posen je Bild: reset() -> idle() -> stride() (Oberkoerper im Gang) -> lean() -> legs() (Fuesse fest auf
-// ihre Plaetze, hci_walk.js) -> look() -> arm() (Zwei-Knochen-IK) -> hand() -> curl(). Ziele in Koordinaten des
+// ihre Plaetze, gang.js) -> look() -> arm() (Zwei-Knochen-IK) -> hand() -> curl(). Ziele in Koordinaten des
 // Eltern-Objekts der Figur (Overlay-Wurzel des Twins).
 import * as THREE from 'three';
 
@@ -269,7 +269,7 @@ export function createHciHuman({ height = REF_H, joints = null, skin = true } = 
       bones.Spine1.rotation.y = -0.012 * sway;
       bones.Spine2.rotation.x = 0.012 * Math.sin(time * 1.7) * w;
     },
-    // Oberkoerper im Gang aus der Lage der Fuesse (hci_walk.js): Arme gegenlaeufig, Becken und Brust drehen
+    // Oberkoerper im Gang aus der Lage der Fuesse (gang.js): Arme gegenlaeufig, Becken und Brust drehen
     // gegeneinander, Gewicht ueber dem Standbein. g 0 = steht, 1 = geht; nach idle(), vor legs()
     stride(feet, g = 1) {
       if (g <= 0) return;
