@@ -1095,8 +1095,25 @@ window.__bei = (id, x) => {
   R.g = R.soll();
   A.schmutz = true;
 };
-window.__schritt = (n = 1, dt = 1 / 60) => {
-  for (let i = 0; i < n; i++) schritt(dt);
+/** Ein Schritt ohne Bild (2 statt 10 bis 20 ms). Was sonst beim Zeichnen mitläuft, rechnet er trotzdem: Lage aller Teile im Raum, onBeforeRender der Netze, Kameras der kleinen Fenster */
+const ohneBild = (dt) => {
+  schritt(dt, false);
+  const { S, K, R } = A.B, F = A.fenster, render = R.render, lage = (s, k) => { s.updateMatrixWorld(); k.updateMatrixWorld(); };
+  lage(S, K);
+  S.traverseVisible((o) => { if (Object.hasOwn(o, 'onBeforeRender')) o.onBeforeRender(R, S, K, o.geometry, o.material, null); });
+  if (!F) return;
+  R.render = lage;
+  try {
+    F.vorher(klemm(A.zeit - F.zeit, 0, 0.1));
+  } finally {
+    R.render = render;
+  }
+  F.zeit = A.zeit;
+  for (const f of F.liste) f.fertig = false;   // das nächste Bild zeichnet jedes Fenster neu
+};
+/** n Schritte rechnen, nur der letzte zeichnet. alle = true: jeder, false: keiner. Feld und Gesamtübersicht zeichnen immer: Sie rechnen dabei selbst weiter */
+window.__schritt = (n = 1, dt = 1 / 60, alle = null) => {
+  for (let i = 1; i <= n; i++) alle ?? (i === n || A.feld?.e > 0 || !!A.B.davor) ? schritt(dt) : ohneBild(dt);
 };
 /** Für Tests und Aufnahmen: fertig geladen; drückt dann auch „Starten“ */
 window.__fertig = () => {
