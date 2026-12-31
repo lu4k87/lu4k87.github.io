@@ -82,8 +82,11 @@ export function entzerren(R) {
       setz(e, 'row-gap', neu);
       if (voll && e.matches('.ff')) setz(e, 'column-gap', neu); // Kacheln: waagerecht so viel wie senkrecht
     }
-    const n = teile(b).length - 1, g = abstand(b), f = frei(k);
-    if (n > 0 && f > 0) for (const x of ['row-gap', '--luecke']) setz(b, x, Math.max(g, Math.min(g + f * 0.92 / n, 3.2 * rem)).toFixed(0) + 'px');
+    const n = teile(b).length - 1;
+    for (let i = b.querySelector('.satzbau') ? 3 : 1; i > 0; i--) { // Satz an die KI: Karten nebeneinander, Technik auf einer Fläche. Es gibt weniger Lücken als Blöcke, der Rest wird nachverteilt
+      const g = abstand(b), f = frei(k);
+      if (n > 0 && f > 0) for (const x of ['row-gap', '--luecke']) setz(b, x, Math.max(g, Math.min(g + f * 0.92 / n, 3.2 * rem)).toFixed(0) + 'px');
+    }
     const kopf = b.querySelector('.kk'), kg = abstand(kopf);
     if (kopf.firstElementChild.matches('h2')) setz(kopf, 'row-gap', Math.max(kg, Math.min(kg + Math.max(0, frei(k)) * 0.2, 1.1 * rem)).toFixed(0) + 'px');
   }
