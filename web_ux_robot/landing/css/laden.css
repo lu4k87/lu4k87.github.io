@@ -144,13 +144,13 @@
     transition: transform 4.2s cubic-bezier(.4, 0, .3, 1);
   }
 }
-/* Logo des UX Lab klein unten rechts in der Ecke, auf einer Höhe mit dem Ende der Fragen (User 2026-12-31, später am Tag: „noch kleiner“, 12 statt 16rem; auf 16:9 ist der Slogan dort rund 8 px hoch) */
+/* Logo des UX Lab klein ganz unten rechts in der Ecke, rechts und unten gleich viel Abstand (User 2026-12-31, zuletzt: „weiter nach rechts unten und noch etwas kleiner“, 10 statt 12rem) */
 @media (min-width: 1101px) {
   .laden-logo {
     position: absolute;
-    right: var(--rand);
-    bottom: min(7vh, 5.5rem);
-    width: 12rem;
+    right: 2rem;
+    bottom: 2rem;
+    width: 10rem;
     margin: 0;
   }
   /* weicher Grund: Dort sind die Säulen so hell wie der Slogan */
