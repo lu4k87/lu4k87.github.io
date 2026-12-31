@@ -25,6 +25,7 @@ import { sz_labor } from './labor.js';
 import { sz_feld } from './raeumen.js';
 import { figur } from './mensch.js';
 import { guide } from './guide.js';
+import { kinematik } from './kinematik.js';
 import { schichten } from './schichten.js';
 import { apps } from './technik1.js';
 import { nexus } from './nexus.js';
@@ -62,6 +63,7 @@ export const KAPITEL = {
   sz_bar,
   sz_labor,
   sz_feld,
+  kinematik,
   schichten,
   stapel,
   apps,

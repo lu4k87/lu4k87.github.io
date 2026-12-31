@@ -14,7 +14,7 @@ import { RUHIG, klemm, stufe, sanft, misch, nach, rad, T, winkelnah } from '../h
 const V = THREE.Vector3, v = new V(), n = new V(), e1 = new THREE.Plane();
 
 /** Zeiger auf die senkrechte Ebene durch den Punkt bei, die zur Kamera schaut */
-function zeigerAmArm(A, bei, aus) {
+export function zeigerAmArm(A, bei, aus) {
   const K = A.B.K, R = A.regie, g = A.griffe;
   g.strahl.setFromCamera({ x: A.maus.ex / innerWidth * 2 - 1, y: 1 - A.maus.ey / R.Hv * 2 }, K);
   n.subVectors(K.position, bei).setZ(0).normalize();

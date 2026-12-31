@@ -175,7 +175,13 @@ addEventListener('popstate', () => {
   const i = kap.findIndex((k) => '#' + k.id === location.hash);
   if (i >= 0) zuKapitel(i, false);
 });
+/* Kommt das Fenster zurück, meldet der Browser das Element von vorhin noch einmal: Niemand hat etwas gewählt, die Seite bleibt, wo sie ist */
+let vorhin = null;
+addEventListener('focus', () => { vorhin = document.activeElement; });
 document.addEventListener('focusin', (e) => {
+  const zurueck = e.target === vorhin;
+  vorhin = null;
+  if (zurueck) return;
   const i = kap.findIndex((k) => k.el.contains(e.target)),
     da = i >= 0 && A.regie?.quer && e.target.matches(':focus-visible');
   for (const k of kap) if (k.hol && k.hol !== k.frage) k.hol = null;
