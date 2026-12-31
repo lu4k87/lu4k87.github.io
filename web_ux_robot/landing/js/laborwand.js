@@ -63,7 +63,7 @@ function haut() {
 // ── Bilder des Logos ──
 const BR = 1400, LUFT = 400, HO = Math.round(BR / FORMAT), W = BR + 2 * LUFT, H = HO + 2 * LUFT;
 let bilder = null;
-/** farbe = Logo im hellen Modus · form = rot: Umriss, grün: weicher Schatten, blau: weiter Schein. Bis die Datei da ist, bleibt die Wand leer */
+/** farbe = Logo im hellen Modus · form = rot: Umriss, grün: weicher Schatten, blau: weiter Schein · gehirn = Weg des Lichts. Bis die Datei da ist, bleibt die Wand leer */
 function logobilder(A) {
   if (bilder) return bilder;
   const neu = () => {
@@ -72,6 +72,7 @@ function logobilder(A) {
   }, [c1, x1] = neu(), [c2, x2] = neu(), tex = (c) => Object.assign(new THREE.CanvasTexture(c), { anisotropy: 16 });
   x2.fillRect(0, 0, W, H);
   bilder = { farbe: { value: Object.assign(tex(c1), { colorSpace: THREE.SRGBColorSpace }) }, form: { value: tex(c2) } };
+  bilder.gehirn = { value: new THREE.TextureLoader().load(new URL('../m/lab/gehirn.webp', import.meta.url).href, () => (A.schmutz = true)) };
   ladeLogo('wand').then((b) => {
     x1.drawImage(b, LUFT, LUFT, BR, HO);
     x2.globalCompositeOperation = 'lighter';
@@ -87,7 +88,7 @@ function logobilder(A) {
       x.fillRect(0, 0, W, H);
       x2.drawImage(c, 0, 0);
     }
-    for (const t of Object.values(bilder)) t.value.needsUpdate = true;
+    for (const t of [bilder.farbe, bilder.form]) t.value.needsUpdate = true;
     A.schmutz = true;
   }).catch((e) => console.warn('Logo des UX Lab fehlt', e));
   return bilder;
@@ -97,7 +98,7 @@ function logobilder(A) {
 const f4 = (v) => v.toFixed(4);
 /* Maße der Platte und des Fußes wie in tools/landing/rundtisch.mjs */
 const KOPF = `
-  varying vec2 vWeg; varying vec3 vNw; varying vec4 vBild; uniform sampler2D uLogoF,uLogoM; uniform vec4 uLogo,uBild; uniform vec3 uAkz; uniform float uLauf; vec3 gLeucht=vec3(0.);
+  varying vec2 vWeg; varying vec3 vNw; varying vec4 vBild; uniform sampler2D uLogoF,uLogoM,uGehirn; uniform vec4 uLogo,uBild; uniform vec3 uAkz; uniform float uLauf; vec3 gLeucht=vec3(0.);
   const vec3 SO=vec3(.4076,-.4619,.7880);
   /* Anteil des Himmels, den die Tischplatte über einem Punkt des Bodens verdeckt · ihr weicher Schatten im Hauptlicht */
   float deckt(vec3 p){ float a=max(.001,length(p.xy)),h=max(.01,-.034-p.z),H=h/a,B=.54/a,Z=1.+H*H+B*B; return min(1.,.5*(1.-(1.+H*H-B*B)/sqrt(max(1e-9,Z*Z-4.*B*B)))); }
@@ -113,6 +114,10 @@ const KOPF = `
   float raumsonne(vec3 p,vec3 n){ return max(0.,dot(n,SO))*mix(.42,platte(p)*.9,smoothstep(.2,.9,n.z)); }
   /* Abstand von der Mitte (m) → Stelle im Bild des Logos, Ableitungen von außen */
   vec2 bildort(vec2 v){ return v*vec2(${f4(BR / W)},${f4(HO / H * FORMAT)})/uLogo.z+.5; }
+  /* Licht im Gehirn (User 2026-12-31, Hirn:C dezent) an der Stelle v (m ab Mitte): x = auf der Linie, y = Schein daneben, z = Linie des Gehirns.
+     Der Punkt läuft vom Netz über die Leitungen in Zahnrad und Schaltkreis, im Takt des Punkts auf dem Kreis: Steht der links, beginnt er im Netz.
+     m/lab/gehirn.webp: rot = Weg ab der Mitte des Netzes, grün = Schein, blau = Linie */
+  vec3 gehirn(vec2 v){ vec3 g=texture2D(uGehirn,v/uLogo.z*vec2(1.0725,1.4431)+vec2(.5,.143)).rgb; float k=fract(uLauf/6.2832+.25-g.r*.94), l=1.15*exp(-k*5.)+exp((k-1.)*60.); return vec3(g.b*l,g.g*l,g.b); }
   vec3 form(vec2 q,vec2 dx,vec2 dy){ return any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.)))?vec3(0.):textureGrad(uLogoM,q,dx,dy).rgb; }
 `;
 const FARBE = `diffuseColor.rgb*=vA.rgb;
@@ -129,8 +134,11 @@ const FARBE = `diffuseColor.rgb*=vA.rgb;
     vec2 q=bildort(v), dx=dFdx(q), dy=dFdy(q); vec3 m=form(q,dx,dy), w=form(q+vec2(-.008,.026),dx,dy); vec4 f=textureGrad(uLogoF,clamp(q,0.,1.),dx,dy);
     vec2 rd=min(q,1.-q); float saum=m.b*smoothstep(0.,.1,rd.x)*smoothstep(0.,.16,rd.y);
     diffuseColor.rgb*=1.-w.g*(1.-m.r)*wand*mix(.42,.30,uHell);
-    diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.97),f.rgb,uHell),m.r*wand);
-    gLeucht+=(1.-uHell)*wand*(vec3(1.)*m.r*.5+vec3(.93,.985,1.)*saum*(1.-m.r)*.13);
+    /* Das Gehirn ruht etwas dunkler, damit das Licht darin zu sehen ist; auf der hellen Wand färbt es die Linien */
+    vec3 g=gehirn(v); float ruht=g.z*(1.-min(1.,g.x));
+    diffuseColor.rgb=mix(diffuseColor.rgb,uAkz,uHell*wand*(1.-m.r)*min(1.,g.y*.55));
+    diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.97-.25*ruht),mix(f.rgb,uAkz,min(1.,g.x*.8)),uHell),m.r*wand);
+    gLeucht+=(1.-uHell)*wand*(mix(vec3(.93,.985,1.),uAkz,.62)*mix(g.y,g.x,m.r)*.62+vec3(1.)*m.r*(.5-.25*ruht)+vec3(.93,.985,1.)*saum*(1.-m.r)*.13);
   }`;
 
 /** Umfang der Wand (m) */
@@ -153,7 +161,7 @@ export function laborwand(w) {
   const { A } = w, m = weltStoff(w, 'fest', { seite: 2 }), vorher = m.onBeforeCompile, name = m.customProgramCacheKey(), b = logobilder(A), logo = new THREE.Vector4(...FEST, 0), bild = new THREE.Vector4(), lauf = { value: 0 };
   m.onBeforeCompile = (s, r) => {
     vorher(s, r);
-    Object.assign(s.uniforms, { uLogoF: b.farbe, uLogoM: b.form, uLogo: { value: logo }, uBild: { value: bild }, uAkz: w.u.uGlut, uLauf: lauf });
+    Object.assign(s.uniforms, { uLogoF: b.farbe, uLogoM: b.form, uGehirn: b.gehirn, uLogo: { value: logo }, uBild: { value: bild }, uAkz: w.u.uGlut, uLauf: lauf });
     s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec2 weg; varying vec2 vWeg; varying vec3 vNw; varying vec4 vBild;\nvoid main() { vWeg=weg; vNw=normal;').replace('#include <project_vertex>', '#include <project_vertex>\n vBild=gl_Position;');
     s.fragmentShader = s.fragmentShader.replace('void main() {', KOPF + 'void main() {').replace('diffuseColor.rgb*=vA.rgb;', FARBE)
       .replace('vec3 L=vB.rgb*vB.rgb*uRmax;', 'vec3 L=raumlicht(vWe,normalize(vNw));').replace('float key=vB.a*vB.a*1.2', 'float key=raumsonne(vWe,normalize(vNw))')

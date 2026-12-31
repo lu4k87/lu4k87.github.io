@@ -1,5 +1,5 @@
 // Logo des UX Lab der Hochschule Rhein-Waal (User 2026-12-30, Ort:C): an der Wand des Laborraums (laborwand.js, Köpfe über der Schrift) und graviert in der Platte des letzten Kapitels.
-// Quelle: m/lab/ (Köpfe aus dem Logo „Usability Lab“, Schriftzug „UX LAB“ in Montserrat; Logo:A und Wand:C, User 2026-12-30), immer mit Slogan
+// Quelle: m/lab/ (Köpfe aus dem Logo „Usability Lab“, Schriftzug „UX LAB“ in Montserrat Medium; Logo:A und Wand:C, User 2026-12-30, Schriftzug und Strich dünner 2026-12-31), immer mit Slogan
 import * as THREE from 'three';
 /** Breite durch Höhe des Logos · seiner gestapelten Fassung für die Wand */
 export const FORMAT = 1410 / 401, WANDFORMAT = 760 / 806;
