@@ -248,9 +248,9 @@
 .laden-start:not(.tasten):focus-visible {
   outline: 0;
 }
-/* breit: Die Taste gehört zum Film. Der Knopf liegt genau auf dem Glasfenster in ihrer Vorderseite, in derselben Schräge: transform kommt aus js/ladefilm.js (schrift), --kb, --kh = Maße des Fensters in m, --fm = 1 m als Anteil der Filmbreite (tools/landing/filmtakt.py).
-   Er erscheint erst, wenn sie aus den Säulen gestiegen ist (.zeigt), vorher lag er als zweiter, flacher Knopf schief auf ihr (User 2026-12-30). Zu sehen ist von ihm nur die Leuchtschrift, das Fenster gehört zum Film (Vorschau „Starttaste: drei hochwertigere Bauarten“, Taste:B).
-   .flach: Der Film läuft nicht, dann ist er selbst der Knopf */
+/* breit: Die Taste gehört zum Film, samt Play-Symbol (User 2026-12-31, Play:D: „ohne ‚Starten‘ text, sondern nur play button symbol“). Der Knopf liegt unsichtbar auf ihrer Oberseite, in derselben Schräge: transform kommt aus js/ladefilm.js (schrift),
+   --kb, --kh = Maße der Kappe in m, --fm = 1 m als Anteil der Filmbreite (tools/landing/filmtakt.py). Seine Schrift bleibt für Vorleseprogramme stehen. Er ist erst da, wenn die Taste aus den Säulen gestiegen ist (.zeigt).
+   .flach: Der Film läuft nicht, dann ist er selbst der Knopf, mit Schrift */
 @media (min-width: 1101px) {
   .laden.startklar .laden-start {
     --m: calc(var(--fb) * var(--fm));
@@ -265,10 +265,9 @@
     min-height: 0;
     padding: 0;
     border: 0;
-    font-size: calc(var(--m) * .0255);
+    font-size: calc(var(--m) * .024);
     font-weight: var(--g-taste);
     line-height: 1;
-    letter-spacing: .012em;
     transform-origin: 0 0;
     transition: opacity .35s var(--aus);
     animation: none;
@@ -277,32 +276,27 @@
       height: 1.2em;
       margin-left: -.35em;
     }
-    /* die ganze Taste lässt sich anklicken, auch ihre Oberseite */
+    /* die ganze Taste lässt sich anklicken, auch ihre Vorderseite und die Platte */
     &::before {
       content: "";
       position: absolute;
-      inset: -120% -17% -60%;
+      inset: -12% -22% -75%;
     }
   }
   .laden.startklar .laden-bahn:not(.zeigt, .flach) .laden-start {
     opacity: 0;
     pointer-events: none;
   }
-  /* ohne Film gibt es kein Fenster: Der Knopf bringt seine Fläche selbst mit, höher als die Schrift */
   .laden.startklar .flach .laden-start {
     border-radius: .5em;
     background: var(--akzent);
     box-shadow: 0 0 0 .4em var(--akzent);
   }
   .laden.startklar .zeigt .laden-start {
-    --schein: rgb(46 230 200 / .45);
+    border-radius: 12%;
     background: none;
     box-shadow: none;
-    color: #c9fff5;
-    text-shadow: 0 0 .35em var(--schein);
-    svg {
-      filter: drop-shadow(0 0 .25em var(--schein));
-    }
+    color: transparent;
   }
 }
 @media (max-width: 1100px) {
@@ -312,7 +306,7 @@
 }
 /* ---------- Roboterarm: drei Filme übereinander, die Taste rechnet mit ihrem Ausschnitt ---------- */
 .laden-bahn {
-  --fb: max(100cqw, min(100cqw * 1.28, 100cqh * 3360 / 1150)); /* Breite des Films (tools/landing/filmtakt.py, BILD und SICHTBAR): füllt das Fenster, darf an den Seiten überstehen, aber nur so weit, dass die Taste noch passt; unten läuft das Säulenfeld über den Rand hinaus */
+  --fb: max(100cqw, min(100cqw * 1.28, 100cqh * 3360 / 1190)); /* Breite des Films (tools/landing/filmtakt.py, BILD und SICHTBAR): füllt das Fenster, darf an den Seiten überstehen, aber nur so weit, dass die Taste noch passt; unten läuft das Säulenfeld über den Rand hinaus */
   display: grid;
   grid-template-columns: minmax(0, 1fr); /* sonst wächst die Spalte mit dem Film, und er steht links statt mittig */
   position: relative;
