@@ -1,17 +1,20 @@
 /* Logo von UX Robot im Ladebildschirm statt des Namens (User 2026-12-31: Platz:A „etwas kleiner“, Licht:C, Start:C).
    Zeichen: docs/brand/logo/mark-*.svg. Masken in m/logo/, gebaut mit quelle/masken.py der Vorschau „Logo von UX Robot mit Licht“ (Schatzkammer): linien = alle Linien, leiter = nur die Technik,
    schein = alle Linien weich, 1,5-mal so groß. wort.svg = Schriftzug aus logo-*.svg. Maße im Logo: Höhe 264, Breite 761 Einheiten.
+   Das Zeichen steht kleiner neben dem Schriftzug als im Logo, der Schriftzug behält seine Größe (User 2026-12-31: „das logo etwas kleiner links neben dem text“).
    --p (js/app.js) = Anteil der geladenen Kapitel */
 .laden-name {
-  --lh: clamp(5.4rem, 2.9rem + 3.7vw, 10.8rem); /* Höhe des Logos */
+  --lh: clamp(5.4rem, 2.9rem + 3.7vw, 10.8rem); /* Höhe des Logos, Maß für den Schriftzug */
+  --zh: calc(var(--lh) * .72); /* Höhe des Zeichens */
   position: relative;
-  width: calc(var(--lh) * 2.8825);
-  height: var(--lh);
+  width: calc(var(--lh) * 2.627);
+  height: var(--zh);
   margin: 0;
 }
 .laden-wort {
   position: absolute;
-  inset: 0 0 0 calc(var(--lh) * .9659);
+  inset: calc((var(--zh) - var(--lh)) / 2) 0 auto calc(var(--lh) * .7104);
+  height: var(--lh);
   background: var(--fg);
   mask: url("../m/logo/wort.svg") 0 0 / 100% 100% no-repeat;
 }
@@ -25,10 +28,10 @@
   --y: 43.53%;
   position: absolute;
   top: 0;
-  left: calc(var(--lh) * -.0834);
+  left: calc(var(--zh) * -.0834);
   width: 1em;
   height: 1em;
-  font-size: var(--lh);
+  font-size: var(--zh);
   isolation: isolate;
   pointer-events: none;
   span, i {
