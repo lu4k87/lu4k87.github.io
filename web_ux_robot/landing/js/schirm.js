@@ -1,6 +1,7 @@
 // Bildschirm mit echter Oberfläche: Aufnahme mit durchsichtigem 3D-Fenster (dahinter der Twin live), gedrückte Tasten, laufende Zahlen
 import * as THREE from 'three';
 import { klemm, misch, nach, stufe, KNOPF } from './hilfe.js';
+import { hochladen } from './haeppchen.js';
 const V = THREE.Vector3,
   lader = new THREE.TextureLoader(),
   speicher = new Map(),
@@ -11,13 +12,13 @@ const strahl = new THREE.Raycaster(), h2 = new THREE.Vector2(), h3 = new V();
 /** Fensterbild laden; Smartphones nehmen die halbe Auflösung (ui/klein), das spart drei Viertel des Grafikspeichers */
 export const textur = (A, url) => {
   if (A.handy) url = url.replace(A.basis + 'ui/', A.basis + 'ui/klein/');
-  if (!speicher.has(url)) speicher.set(url, lader.loadAsync(url).then((t) => {
+  if (!speicher.has(url)) speicher.set(url, lader.loadAsync(url).then(async (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 16;
     t.generateMipmaps = true;
     t.premultiplyAlpha = true; // unter durchsichtigen Stellen liegt Grau bis Weiß: Ungewichtet verkleinert ergab das einen hellen Rand am 3D-Fenster
     t.minFilter = THREE.LinearMipmapLinearFilter;
-    A.B.R.initTexture(t);
+    await hochladen(A.B.R, t);
     return t;
   }));
   return speicher.get(url);

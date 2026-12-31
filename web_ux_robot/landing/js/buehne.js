@@ -1,5 +1,6 @@
 // Bühne: Innenscheibe (Arbeitsfläche) · Prüfring aus sieben Segmenten · drehbarer Außenring mit zehn Plätzen · Spiegelboden · Licht hell/dunkel
 import * as THREE from 'three';
+import { haeppchen, atem } from './haeppchen.js';
 import { Nach } from './nach.js';
 import { lichtkarte } from './studio.js';
 export const MASS = {
@@ -579,14 +580,32 @@ export class Buehne {
     R.setClearAlpha(cc);
     for (const o of weg) o.visible = true;
   }
-  /** Programme, Netze und Texturen neuer Körper vorab auf die Grafikkarte bringen, ohne sie zu zeigen */
+  /** Programme, Netze und Texturen neuer Körper vorab auf die Grafikkarte bringen, ohne sie zu zeigen: in Häppchen, damit das Bild weiterläuft (js/haeppchen.js) */
   async waerme(L) {
-    const { R, S } = this;
+    const { R, S } = this, dinge = [], W = [], gesehen = new Set();
     if (!L.length) return;
-    const z = R.getRenderTarget();
-    R.setRenderTarget(this.nach.szene);
-    const W = L.map((g) => R.compileAsync(g, this.K, S));
-    R.setRenderTarget(z);
+    const uebersetze = (g) => haeppchen(R, () => {
+      const z = R.getRenderTarget();
+      R.setRenderTarget(this.nach.szene);
+      W.push(R.compileAsync(g, this.K, S));
+      R.setRenderTarget(z);
+    }, 0.3);
+    for (const g of L) {
+      let licht = false;
+      const neu = [];
+      g.traverse((o) => {
+        licht ||= o.isLight;
+        if (o.geometry) neu.push(o);
+      });
+      dinge.push(...neu);
+      if (licht) await uebersetze(g); // eigene Lichter gehören zum Programm: nur als Ganzes richtig
+      else for (const o of neu) {
+        const art = [[].concat(o.material).map((m) => m?.id), o.type, o.receiveShadow, Object.keys(o.geometry.attributes), Object.keys(o.geometry.morphAttributes)].join('|');
+        if (gesehen.has(art)) continue;
+        gesehen.add(art);
+        await uebersetze(o);
+      }
+    }
     await Promise.all(W);
     if (!this.wk) {
       this.wk = new THREE.OrthographicCamera(-30, 30, 30, -30, -40, 40);
@@ -594,29 +613,57 @@ export class Buehne {
       this.wz = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
       for (const l of [this.sonne, this.gegen]) l.layers.enable(6);
     }
-    const M = [], merk = (o) => {
-      M.push([o, o.visible, o.layers.mask, o.frustumCulled]);
-      o.visible = true;
-    };
-    for (const g of L) {
-      for (let p = g.parent; p && p !== S; p = p.parent) merk(p);
-      g.traverse((o) => {
-        merk(o);
-        if (!o.isLight) o.layers.enable(6);
-        o.frustumCulled = false;
-      });
+    for (let i = 0; i < dinge.length;) {
+      const T = [];
+      let punkte = 0;
+      while (i < dinge.length && T.length < 24 && (!T.length || punkte < 6e4)) {
+        punkte += dinge[i].geometry.attributes.position?.count || 0;
+        T.push(dinge[i++]);
+      }
+      await haeppchen(R, () => this.probe(T, this.wz), Math.min(1, 0.3 + punkte / 1e5));
     }
-    const au = R.shadowMap.autoUpdate;
+    await atem(R);
+  }
+  /** erste Zeichnung in ein winziges Bild; danach ist alles wieder, wie es war */
+  probe(T, ziel) {
+    const { R, S } = this, M = new Map(), z = R.getRenderTarget(), au = R.shadowMap.autoUpdate;
+    for (const o of T) {
+      for (let p = o; p && p !== S; p = p.parent) if (!M.has(p)) {
+        M.set(p, [p.visible, p.layers.mask, p.frustumCulled]);
+        p.visible = true;
+      }
+      o.layers.enable(6);
+      o.frustumCulled = false;
+    }
     R.shadowMap.autoUpdate = false;
-    R.setRenderTarget(this.wz);
+    R.setRenderTarget(ziel);
     R.render(S, this.wk);
     R.setRenderTarget(z);
     R.shadowMap.autoUpdate = au;
-    for (const [o, v, m, f] of M.reverse()) {
+    for (const [o, [v, m, f]] of M) {
       o.visible = v;
       o.layers.mask = m;
       o.frustumCulled = f;
     }
+  }
+  /** Das erste echte Bild vorbereiten: Der Treiber stellt jedes Programm auf Kantenglättung und Schattenkarte um, sobald es zum ersten Mal damit zeichnet. Alle zusammen hielten den Film im Ladebildschirm 0,8 s an,
+      deshalb einzeln, je Stoff ein sichtbarer Körper. halt() = nicht mehr nötig, die Seite läuft schon */
+  async probebild(halt) {
+    const { R, S } = this, ziel = this.nach.szene.clone(), je = new Map(), soll = R.shadowMap.needsUpdate, z = R.getRenderTarget();
+    ziel.setSize(4, 4);
+    S.traverseVisible((o) => {
+      if (o.geometry && o.material && !je.has(o.material)) je.set(o.material, o);
+    });
+    R.shadowMap.needsUpdate = true; // legt die Schattenkarte an, noch leer
+    R.setRenderTarget(ziel);
+    R.render(S, this.wk);
+    R.setRenderTarget(z);
+    R.shadowMap.needsUpdate = soll;
+    for (const o of je.values()) {
+      if (halt()) break;
+      await haeppchen(R, () => this.probe([o], ziel));
+    }
+    ziel.dispose();
   }
   zeichne(zeit) {
     const { R, K, S, davor } = this; // davor: Bilder vor der Bühne (kapitel/gesamt.js); decken sie alles, ruht sie

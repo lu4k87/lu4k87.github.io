@@ -45,6 +45,7 @@ export class Uebergang {
   /** Alles geladen: einige Bilder unsichtbar zeichnen. Ohne das stand der Übergang beim ersten Bild der Bühne bis zu 0,2 s still */
   async waerme(schritt) {
     if (RUHIG || !this.A.regie.quer) return;
+    await this.A.B.probebild(() => this.A.laeuft);
     for (let i = 0; i < 6 && !this.A.laeuft; i++) {
       await new Promise((r) => setTimeout(r, 50));
       if (!this.A.laeuft) schritt(1e-3);

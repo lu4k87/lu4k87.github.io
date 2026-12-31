@@ -24,11 +24,13 @@ import { Mehr } from './mehr.js';
 import { Nacheinander } from './nacheinander.js';
 import { bild as fadenBild } from './faden.js';
 import { uni as stoffUni } from './stoffe.js';
+import { atem } from './haeppchen.js';
 import { RUHIG, T, setzeSprache, istEn, beiSprache, nach, stufe, winkelnah, klemm, nochmal, pausiere } from './hilfe.js';
 import { ton } from './ton.js';
 import { Ladefilm } from './ladefilm.js';
 import { Ladeliste } from './ladeliste.js';
 import { Uebergang } from './uebergang.js';
+import { Vorrat } from './vorrat.js';
 import { Twin } from './twin.js';
 import { KAPITEL } from './kapitel/alle.js';
 
@@ -582,7 +584,7 @@ async function nachVerlust() {
   await A.welten?.lichtkarten();
   await A.feld?.nachVerlust();
 }
-const LADEZEIT = 30000;
+const LADEZEIT = 30000; // ms ab dem Beginn des Films, er selbst braucht rund 15 s
 /** Ladebildschirm (css/laden.css): Solange er steht, gehen Rad, Tasten und Finger nicht an die Seite darunter */
 const sperre = () => {
   const zu = new AbortController(), hinten = [...document.body.children].filter((e) => !e.matches('.laden, script'));
@@ -598,25 +600,15 @@ const sperre = () => {
     for (const e of hinten) e.inert = false;
   };
 };
-const ladefilm = new Ladefilm($('.laden-bahn')), ladeliste = new Ladeliste($('.laden')), uebergang = A.uebergang = new Uebergang(A, ladefilm);
-/** Je fertigem Kapitel wächst die Linie an seiner Frage, der Arm bekommt sein nächstes Teil */
-const geladen = (k) => {
-  const li = $(`.laden li[data-k="${k.id}"]`);
-  li?.classList.add('da');
-  const g = li?.closest('.laden-gruppe'), n = $$('.laden li.da').length;
-  g?.style.setProperty('--da', g.querySelectorAll('.da').length / g.querySelectorAll('[data-k]').length);
-  $('.laden-stand b').textContent = n;
-  $('.laden-stand').setAttribute('aria-valuenow', n);
-  $('.laden').style.setProperty('--p', n / $('.laden-stand').ariaValueMax); // css/ladelogo.css: Kontakte im Logo
-  ladefilm.stand(n);
-  ladeliste.geladen(g);
-};
+const ladefilm = new Ladefilm($('.laden-bahn')), ladeliste = new Ladeliste($('.laden'), ladefilm), uebergang = A.uebergang = new Uebergang(A, ladefilm), geladen = (k) => ladeliste.geladen(k), GROB = matchMedia('(pointer: coarse)').matches;
 async function start() {
+  /* Erst der ruhige Auftakt: Texte, Film und Shader-Vorrat. Danach bewegt sich der Roboterarm, und nichts hält ihn mehr auf */
+  if (window.WebGL2RenderingContext) await ladeliste.auftakt(new Vorrat(W.dataset.vorrat, GROB ? '1' : '3'), () => A.eilig);
   const flaeche = $('#buehne');
   let B;
   try {
     if (!window.WebGL2RenderingContext) throw new Error('WebGL 2 fehlt');
-    B = A.B = new Buehne(flaeche, matchMedia('(pointer: coarse)').matches ? 1 : 3);
+    B = A.B = new Buehne(flaeche, GROB ? 1 : 3);
   } catch (e) {
     console.warn(e);
     ohne3d();
@@ -676,6 +668,10 @@ async function start() {
     A.regie.g = A.regie.soll();
   }
   A.regie.schritt(0);
+  await atem(B.R);
+  if (!A.eilig) await Promise.race([ladefilm.bereit, pausiere(12000)]); // langsames Netz: Die Kapitel warten nicht ewig auf den Film
+  ladefilm.los();
+  ladeliste.zaehle();
   await baue(kap[A.regie.akt]);
   geladen(kap[A.regie.akt]);
   addEventListener('resize', neuMessen);
@@ -719,7 +715,7 @@ async function start() {
     if (!knopf.classList.contains('getippt')) klick();
     A.starte();
   });
-  setTimeout(startklar, Math.max(0, LADEZEIT - performance.now()));
+  setTimeout(startklar, LADEZEIT);
   // vom aktuellen Kapitel aus vorwärts
   const ruhe = () => new Promise(
     (r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 700 }) : setTimeout(r, 60))
@@ -734,12 +730,13 @@ async function start() {
     geladen(offen[0]);
     A.schmutz = true;
   }
-  $('.laden').classList.add('voll');
+  A.alles = true;
   ladefilm.zeige();
+  await ladeliste.gezeigt;
+  $('.laden').classList.add('voll');
   ladeliste.voll();
   await uebergang.waerme(schritt);
   startklar();
-  A.alles = true;
 }
 
 /** Kein 3D möglich: Text und Standbilder bleiben, Bedienelemente ohne Wirkung werden abgeschaltet */
@@ -1117,6 +1114,7 @@ window.__schritt = (n = 1, dt = 1 / 60, alle = null) => {
 };
 /** Für Tests und Aufnahmen: fertig geladen; drückt dann auch „Starten“ */
 window.__fertig = () => {
+  A.eilig = true;
   if (A.alles && !A.laeuft) {
     A.direkt = true;
     A.starte();

@@ -57,7 +57,7 @@ float hoehe(vec3 q){ vec3 n=abs(vObN); vec2 a=n.z>n.x&&n.z>n.y?q.xy:(n.x>n.y?q.y
 #elif MUSTER==3
  float w=atan(q.y,q.x)*22.; vec2 b=vec2(w,q.z*1.25)*.5; vec2 u=vec2(b.x+b.y,b.x-b.y); vec2 g=abs(fract(u)-.5); return smoothstep(.36,.22,max(g.x,g.y))*.35;
 #else
- return rausch(q*9.)*KORN*.02+rausch(q*23.)*KORN*.012;
+ return rausch(q*9.)*uKorn*.02+rausch(q*23.)*uKorn*.012;
 #endif
 }`;
 export function machStoff(name, o = {}) {
@@ -130,15 +130,17 @@ export function tiefe(deck = { value: 1 }, ab = null) { // ab = Uniform: unterha
 /** ao = Attribut „ao“ nutzen · matt = entspiegeltes Displayglas · grenze = Spiegelung läuft weich gegen diese Helligkeit (große ebene Metallflächen überstrahlen sonst grell weiß) · bau = {uBau, uVon, uBis, uAchse}: Teil baut sich entlang der Achse auf; fertig aufgebaut (uBau = 1) wird nichts mehr weggeschnitten, das Teil darf sich dann frei bewegen · welle = {uRadius, uInnen}: Welt wächst als Kugelwelle */
 export function patch(m, { muster = 0, korn = 0, ao = false, bau = null, welle = null, matt = false, grenze = 0 } = {}) {
   const fein = muster || korn;
-  m.defines = { ...(m.defines || {}), MUSTER: muster, KORN: (korn || 0).toFixed(3) };
+  m.defines = { ...(m.defines || {}), MUSTER: muster };
   if (bau) m.defines.BAU = 1;
   if (welle) m.defines.WELLE = 1;
   if (ao) m.defines.AOV = 1;
   if (matt) m.defines.MATT = 1;
-  if (grenze) m.defines.GRENZE = grenze.toFixed(3);
+  if (grenze) m.defines.GRENZE = 1;
   if (fein) m.defines.FEIN = 1;
+  /* Körnung und Grenze als Werte, nicht als #define: sonst bekommt jeder Werkstoff sein eigenes Programm (js/vorrat.js) */
+  const eigen = { uKorn: { value: korn || 0 }, uGrenze: { value: grenze || 0 } };
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, uni, bau || {}, welle || {});
+    Object.assign(s.uniforms, uni, eigen, bau || {}, welle || {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       #ifdef AOV\n attribute float ao; varying float vAo;\n #endif
       varying vec3 vOb; varying vec3 vObN; varying vec3 vWe;`).replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -151,7 +153,8 @@ export function patch(m, { muster = 0, korn = 0, ao = false, bau = null, welle =
       #ifdef AOV\n varying float vAo;\n #endif
       varying vec3 vOb; varying vec3 vObN; varying vec3 vWe; uniform float uZeit;
       ${RAUSCH}
-      #ifdef FEIN\n ${HOEHE}\n #endif
+      #ifdef FEIN\n uniform float uKorn;\n ${HOEHE}\n #endif
+      #ifdef GRENZE\n uniform float uGrenze;\n #endif
       #ifdef BAU\n uniform float uBau,uVon,uBis; uniform vec3 uAchse; uniform vec3 uGlut; uniform vec2 uForm;\n #endif
       #ifdef WELLE\n uniform float uRadius,uInnen; uniform vec3 uMitte,uGlut;\n #endif
       float gGlut=0.;`)
@@ -181,7 +184,7 @@ export function patch(m, { muster = 0, korn = 0, ao = false, bau = null, welle =
       reflectedLight.indirectSpecular/=1.+reflectedLight.indirectSpecular/.010; clearcoatSpecularIndirect/=1.+clearcoatSpecularIndirect/.018; clearcoatSpecularDirect/=1.+clearcoatSpecularDirect/.12;
       #endif
       #ifdef GRENZE
-      { vec3 sp=reflectedLight.directSpecular+reflectedLight.indirectSpecular; float hell=max(sp.r,max(sp.g,sp.b)),k=1./(1.+max(0.,hell-GRENZE*.5)/(GRENZE*.5)); k=hell>GRENZE*.5?(GRENZE*.5+(hell-GRENZE*.5)*k)/hell:1.; reflectedLight.directSpecular*=k; reflectedLight.indirectSpecular*=k; }
+      { vec3 sp=reflectedLight.directSpecular+reflectedLight.indirectSpecular; float hell=max(sp.r,max(sp.g,sp.b)),k=1./(1.+max(0.,hell-uGrenze*.5)/(uGrenze*.5)); k=hell>uGrenze*.5?(uGrenze*.5+(hell-uGrenze*.5)*k)/hell:1.; reflectedLight.directSpecular*=k; reflectedLight.indirectSpecular*=k; }
       #endif`)
       .replace('#include <opaque_fragment>', `
       #if defined(BAU)||defined(WELLE)
@@ -189,6 +192,6 @@ export function patch(m, { muster = 0, korn = 0, ao = false, bau = null, welle =
       #endif
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => [muster, korn, !!ao, !!bau, !!welle, !!matt, grenze].join('|');
+  m.customProgramCacheKey = () => [muster, !!fein, !!ao, !!bau, !!welle, !!matt, !!grenze].join('|');
   return m;
 }

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { uni, farbe, HIMMEL } from './buehne.js';
 import { RAUSCH, machStoff } from './stoffe.js';
 import { auftrag } from './modell.js';
+import { hochladen, atem } from './haeppchen.js';
 const A8 = (a, n) => new THREE.BufferAttribute(a, n, true), TL = new THREE.TextureLoader();
 /** Sichtbarer Teil einer Szene: Kugel mit unruhigem Rand */
 const WELLE = `{ float r=length(vWe-uMitte)+(rausch(vWe*7.)-.5)*.16+(rausch(vWe*31.)-.5)*.05; if(r>uRadius||r<uInnen) discard; float b=.02+min(uRadius,4.)*.035, c=.02+min(uInnen,4.)*.035; gGlut=max(smoothstep(b,0.,uRadius-r),smoothstep(c,0.,r-uInnen)*step(.001,uInnen)); }`;
@@ -144,7 +145,7 @@ async function hole(A, name) {
     t.anisotropy = 8;
     if (falz[i]) [t.wrapS, t.wrapT] = falz[i];
     bilder[i] = t;
-    A.B.R.initTexture(t);
+    await hochladen(A.B.R, t);
   }));
   for (const t of K.teile) {
     const f = t.feld, g = t.netz = new THREE.BufferGeometry();
@@ -303,7 +304,10 @@ export class Welt {
     const p = R.compileAsync(this.g, B.K, S);
     R.setRenderTarget(z);
     await p;
-    if (!this.karte) this.backeKarte();
+    if (this.karte) return;
+    await atem(R);
+    this.backeKarte();
+    await atem(R);
   }
   licht() {
     const h = this.A.hell;

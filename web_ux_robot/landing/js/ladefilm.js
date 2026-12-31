@@ -1,10 +1,11 @@
-// Filme im Ladebildschirm (tools/landing/ladefilm.py): Die Teile des Roboterarms docken so weit an, wie Kapitel geladen sind, danach wartet er mit ruhiger Kamera, nach dem Klick drückt er die Taste.
-// Filme statt 3D: Sie laufen weiter, während die Kapitel den Rechner belegen; gesteuert wird nur das Tempo
+// Filme im Ladebildschirm (tools/landing/ladefilm.py): Die Teile des Roboterarms docken an, danach wartet er mit ruhiger Kamera, nach dem Klick drückt er die Taste.
+// Filme statt 3D: Sie laufen weiter, während die Kapitel den Rechner belegen. Jeder liegt ganz im Speicher, bevor er beginnt, und läuft mit festem Tempo ohne Halt durch; nach ihm richten sich die Kapitel (js/ladeliste.js),
+// nicht umgekehrt (User 2026-12-31: „die Animation immer sauber läuft und flüssig, ohne abgehakt zu sein“)
 import { RUHIG, klemm, misch } from './hilfe.js';
 import { tastenweg, aufs } from './tastenweg.js';
 import { AB, SCHRITT, HUB, LAGEN } from './schriftlage.js';
-/** So lange (s) nimmt sich der Arm für den Weg zum nächsten Stand, höchstens so schnell (fach) holt er auf, um höchstens so viel zieht das Tempo je Schritt an: Die Kamerafahrt bleibt weich (User 2026-12-28) */
-const TAKT = 0.8, SCHNELL = 1.6, ANZUG = 0.3;
+/** Film als Ganzes holen: Danach wartet er nie auf das Netz. Klappt es nicht, holt ihn der Browser selbst nach und nach */
+const ganz = (url, vorrang = 'auto') => fetch(url, { priority: vorrang }).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(r.status)))).then((b) => URL.createObjectURL(b));
 export class Ladefilm {
   constructor(kasten) {
     this.kasten = kasten;
@@ -14,39 +15,44 @@ export class Ladefilm {
     this.taste = kasten.querySelector('.laden-start');
     this.sekunde = [0, 0];
     addEventListener('resize', () => this.schrift(...this.sekunde));
-    this.ziel = 0;
     this.v.addEventListener('timeupdate', () => {
       kasten.classList.remove('flach');
-      this.lenke();
+      this.pruefe();
     });
+    /* Der Anfang der Seite wählt den Film und holt ihn (tools/landing/seite.py: laden) */
+    this.bereit = (window.LADEFILM || Promise.reject()).then((x) => { if (!this.vorbei) this.v.src = x; }, () => { if (!this.vorbei) this.v.src = this.v.dataset.src || ''; });
     if (RUHIG) this.v.addEventListener('loadeddata', () => { this.v.currentTime = this.v.duration - 0.05; }, { once: true }); // nur das Schlussbild
     else this.v.addEventListener('ended', () => this.leerlauf(), { once: true });
   }
-  /** n Kapitel geladen */
-  stand(n) {
-    if (!this.fertigbauen) this.ziel = this.zeiten[n - 1] || 0;
-    this.lenke();
-  }
-  /** alles geladen: zu Ende bauen, auf „Starten“ zeigen; den Leerlauf erst jetzt holen, vorher zählt jede Leitung für die Kapitel */
-  zeige() {
-    this.ziel = Infinity;
-    if (!RUHIG && !this.vorbei) {
+  /** Der Arm baut sich auf: ein Zug bis zum Schluss */
+  async los() {
+    await this.bereit;
+    if (RUHIG || this.vorbei) return;
+    this.gestartet = true;
+    this.v.play().catch(() => { this.steht = true; }); // Stromsparmodus: Der Arm bleibt stehen, die Kapitel zählen trotzdem
+    this.v.addEventListener('error', () => { this.steht = true; }, { once: true });
+    /* Den Leerlauf jetzt schon holen: Er schließt ohne Lücke an */
+    ganz(this.warte.dataset.src).catch(() => this.warte.dataset.src).then((x) => {
+      if (this.vorbei) return URL.revokeObjectURL(x);
       this.warte.preload = 'auto';
-      this.warte.src = this.warte.dataset.src;
-      /* als Ganzes holen: Der Sprung zum passenden Stück wartet dann nie auf das Netz */
-      fetch(this.druck.dataset.src).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(r.status)))).then((b) => {
-        if (!this.vorbei) this.druck.src = URL.createObjectURL(b);
-      }).catch(() => { /* ohne diesen Film beginnt die Seite gleich nach dem Klick */ });
-    }
-    this.lenke();
+      this.warte.src = x;
+    });
   }
-  /** Der Knopf darf kommen: Er ist die Taste im Film, also baut der Film jetzt zu Ende, auch wenn noch Kapitel fehlen (langsames Netz).
-      Läuft er nicht (Stromsparmodus, Datei fehlt), erscheint statt ihrer ein flacher Knopf (.flach), nie beide zugleich (User 2026-12-30, Vorschau „Starttaste ohne doppelten Knopf“, Auftritt:A) */
+  /** Sekunde, bis zu der Kapitel erscheinen dürfen: Mit dem letzten Kapitel einer Frage dockt ihr Gelenk an */
+  get zeit() { return RUHIG || this.steht || this.v.error || this.v.ended ? Infinity : this.gestartet ? this.v.currentTime : 0; }
+  /** alles geladen: den Film zum Drücken holen, vorher zählt jede Leitung für die Kapitel */
+  zeige() {
+    if (RUHIG || this.vorbei) return;
+    ganz(this.druck.dataset.src).then((x) => {
+      if (this.vorbei) URL.revokeObjectURL(x);
+      else this.druck.src = x;
+    }).catch(() => { /* ohne diesen Film beginnt die Seite gleich nach dem Klick */ });
+  }
+  /** Der Knopf darf kommen: Er ist die Taste im Film und leuchtet auf ihr auf, sobald sie aus den Säulen gestiegen ist.
+      Läuft der Film nicht (Stromsparmodus, Datei fehlt), erscheint statt ihrer ein flacher Knopf (.flach), nie beide zugleich (User 2026-12-30, Vorschau „Starttaste ohne doppelten Knopf“, Auftritt:A) */
   startklar() {
-    this.fertigbauen = true;
-    this.ziel = Infinity;
     this.schrift(...this.sekunde);
-    this.lenke();
+    this.pruefe();
     const wache = (vorher) => setTimeout(() => {
       if (this.vorbei || this.kasten.classList.contains('zeigt')) return;
       const jetzt = this.v.currentTime;
@@ -55,26 +61,18 @@ export class Ladefilm {
     }, 2500);
     wache(this.v.currentTime);
   }
-  lenke() {
-    clearTimeout(this.wecker);
-    if (this.drueckt) return;
-    const v = this.v, rest = this.ziel - v.currentTime;
-    if (v.currentTime >= +v.dataset.zeigt && !this.kasten.classList.contains('zeigt')) {
-      this.kasten.classList.add('zeigt');
-      this.mit();
-    }
-    if (RUHIG || this.vorbei || v.ended) return;
-    if (rest < 0.03) return v.pause();
-    const bau = Math.min(this.ziel, this.zeiten.at(-1)) - v.currentTime; // das Zeigen am Schluss läuft im Tempo des Films
-    v.playbackRate = Math.min(bau > 0 ? klemm(bau / TAKT, this.ziel === Infinity ? 1 : 0.25, SCHNELL) : 1, (v.paused ? 0.1 : v.playbackRate) + ANZUG);
-    if (v.paused) v.play().catch(() => { /* Stromsparmodus: Der Arm bleibt stehen, die Zahl der Kapitel zählt trotzdem */ });
-    if (rest < 9) this.wecker = setTimeout(() => this.lenke(), rest / v.playbackRate * 1000);
+  pruefe() {
+    if (this.drueckt || this.v.currentTime < +this.v.dataset.zeigt || this.kasten.classList.contains('zeigt')) return;
+    this.kasten.classList.add('zeigt');
+    this.mit();
   }
   /** Der zweite Film beginnt mit dem Bild, mit dem der erste endet: erst zeigen, wenn es gezeichnet ist */
   leerlauf() {
     if (this.vorbei || this.drueckt) return;
-    this.warte.addEventListener('timeupdate', () => this.warte.classList.add('da'), { once: true });
-    this.warte.play().catch(() => { /* Stromsparmodus: Das Schlussbild bleibt stehen */ });
+    const { warte } = this, da = () => warte.classList.add('da');
+    if (warte.requestVideoFrameCallback) warte.requestVideoFrameCallback(da);
+    else warte.addEventListener('timeupdate', da, { once: true });
+    warte.play().catch(() => { /* Stromsparmodus: Das Schlussbild bleibt stehen */ });
   }
   /** Die Schrift geht Bild für Bild mit: Kamera und wartende Taste bewegen sich ein wenig */
   mit() {
@@ -99,7 +97,6 @@ export class Ladefilm {
     const { v, warte, druck } = this;
     if (RUHIG || this.vorbei || this.drueckt || !druck.readyState || v.currentTime < +druck.dataset.ab || !matchMedia('(min-width: 1101px)').matches) return null;
     this.drueckt = true;
-    clearTimeout(this.wecker);
     this.kasten.classList.add('drueckt');
     const [plaetze, stueck, runde, , , aus, senken, halt] = this.takt, schritt = runde / plaetze, wartet = v.ended, film = wartet ? warte : v,
       platz = wartet ? Math.ceil((warte.currentTime + 0.15) / schritt) : 0, anfang = (platz % plaetze) * stueck;
@@ -145,12 +142,11 @@ export class Ladefilm {
   /** Die Seite beginnt: Filme anhalten und nach dem Ausblenden aus dem Speicher nehmen */
   aus() {
     this.vorbei = true;
-    clearTimeout(this.wecker);
     for (const v of [this.v, this.warte]) v.pause();
     setTimeout(() => {
       this.leer = true;
-      URL.revokeObjectURL(this.druck.src);
       for (const v of [this.v, this.warte, this.druck]) {
+        URL.revokeObjectURL(v.src);
         v.removeAttribute('src');
         v.load();
       }
