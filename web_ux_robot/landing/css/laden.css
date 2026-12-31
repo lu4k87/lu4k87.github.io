@@ -447,7 +447,7 @@
     content: "";
     position: absolute;
     z-index: -1;
-    inset: 6% .75rem 3% 2.5rem;
+    inset: 6% 0 3% 2.5rem;
     border-radius: 50%;
     background: var(--schleier);
     filter: blur(2.25rem);
