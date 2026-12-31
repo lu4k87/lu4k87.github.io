@@ -407,16 +407,49 @@ html.js:not(.ohne3d) .nur2d {
 }
 
 /* „Ein Klick startet alles“: Nexus oben, darunter eingerückt, was es startet, unten ROS 2 als Basis */
-.ap-basis { display: grid; grid-template-columns: 2rem auto minmax(0, 1fr); align-items: center; gap: .3rem .9rem; padding: .8rem .9rem; border-radius: var(--radius-karte); background: var(--hauch); line-height: 1.35; }
+.ap-basis { display: grid; grid-template-columns: 1.6rem auto minmax(0, 1fr); align-items: center; gap: .3rem 1rem; padding: .7rem .5rem; border-radius: var(--radius-karte); background: var(--hauch); line-height: 1.35; }
+.ap-basis .z { width: 1.6rem; height: 1.6rem; color: var(--akzent); }
+.ap-basis b { font-size: 1.12em; font-weight: var(--g-kern); white-space: nowrap; }
 @media (min-width: 900px) and (max-height: 1000px) {
   .ap-basis { padding-block: .4rem; }
 }
-.ap-basis .z { width: 2rem; height: 2rem; color: var(--akzent); }
-.ap-basis b { font-size: 1.12em; font-weight: var(--g-kern); white-space: nowrap; }
-@container (min-width: 34rem) {
-  .apps li:first-child button { padding-block: .9rem; font-size: 1.14em; }
-  .apps li:nth-child(n+2) { position: relative; margin-left: 2.4rem; }
-  .apps li:nth-child(n+2)::before { content: ''; position: absolute; left: -1.35rem; top: -50%; width: 1.1rem; height: 100%; border: solid var(--akzent); border-width: 0 0 2px 2px; }
+@media (min-width: 900px) {
+  /* Bildschirm der App immer ganz (User 2026-12-31), auch wenn der Rahmen flacher ist als die Aufnahme */
+  .schau img { inset: .6rem 0; width: auto; height: calc(100% - 1.2rem); margin-inline: auto; aspect-ratio: 1.6; border-radius: calc(var(--radius-tafel) * .6); }
+}
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
+  @container (min-width: 34rem) {
+    /* Eine Kante für alle Beschreibungen, auch in der Zeile von ROS 2: Einzug (--ein) und Namensspalte ergeben überall dieselbe Breite */
+    html.live .b-apps.b-apps {
+      gap: 1.1rem;
+      --ein: 2.4rem;
+      --name: 11.6rem;
+      --mitte: calc(1.25rem - 1px); /* Mitte der Zeichen in der ersten Zeile */
+      .apps button { grid-template-columns: 1.6rem var(--name) minmax(0, 1fr); padding-block: .4rem; }
+      .apps li:first-child button, .ap-basis { grid-template-columns: 1.6rem calc(var(--name) + var(--ein)) minmax(0, 1fr); }
+      .apps li { position: relative; }
+      .apps li:first-child button { padding-block: .7rem; }
+      .apps li:first-child b { font-size: 1.14em; }
+      .apps li:nth-child(n+2) { margin-left: var(--ein); }
+      /* Baum: beginnt unter dem Zeichen von Nexus, endet vor den Zeilen */
+      .apps li::before { content: ''; position: absolute; border: 0 solid var(--akzent); pointer-events: none; }
+      .apps li:first-child::before { left: var(--mitte); top: calc(50% + 1.05rem); bottom: 0; border-left-width: 2px; }
+      .apps li:nth-child(n+2)::before { left: calc(var(--mitte) - var(--ein)); top: -50%; width: .9rem; height: 100%; border-width: 0 0 2px 2px; }
+      .apps li:nth-child(2)::before { top: 0; height: 50%; }
+      /* Der Rahmen bleibt so breit wie die Liste und nimmt die freie Höhe */
+      .schau { aspect-ratio: auto; height: clamp(11rem, 100svh - var(--rest), 62.5cqw); --rest: 39.9rem; }
+    }
+  }
+}
+@media (min-width: 900px) and (min-height: 560px) and (max-height: 1000px) and (min-aspect-ratio: 1/1) {
+  @container (min-width: 34rem) {
+    html.live .b-apps.b-apps {
+      gap: 1rem;
+      .apps button { padding-block: .35rem; }
+      .apps li:first-child button { padding-block: .5rem; }
+      .schau { --rest: 36.8rem; }
+    }
+  }
 }
 
 .b-ende .schreiben h3 { text-wrap: balance; }
