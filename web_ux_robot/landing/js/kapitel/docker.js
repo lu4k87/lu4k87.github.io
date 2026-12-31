@@ -138,7 +138,7 @@ export const docker = {
   dauer: 30,
   kamera: [{ ...K, b: 0.002, hub: 0.03 }, { ...K, c: [K.c[0] + 0.05, K.c[1] + 0.05, K.c[2] - 0.03], b: 0.002 }],
   async bau(A, k) {
-    await document.fonts.load('500 40px "Hanken Grotesk"').catch(() => {});
+    await document.fonts.load('500 40px "Geist"').catch(() => {});
     const X = await packen(A, k);
     let nr = 0;
     X.G.stoff.uniforms.uK.value = 0;

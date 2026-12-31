@@ -23,9 +23,9 @@ export function druckbild(b, h, { z, name = '', dazu = '', quer = false, grund =
     x.fillStyle = schrift;
     x.textAlign = links ? 'left' : 'center';
     x.textBaseline = 'middle';
-    x.font = `${dick} ${g}px "Hanken Grotesk"`;
+    x.font = `${dick} ${g}px "Geist"`;
     const w = x.measureText(t).width;
-    if (w > breit) x.font = `${dick} ${g * breit / w}px "Hanken Grotesk"`;
+    if (w > breit) x.font = `${dick} ${g * breit / w}px "Geist"`;
     x.fillText(t, mx, my);
   };
   if (quer) {

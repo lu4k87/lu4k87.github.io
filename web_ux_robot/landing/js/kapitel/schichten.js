@@ -155,7 +155,7 @@ const inhalt = {
   },
   /** Software: vorn der Weg eines Befehls durch ROS 2, dahinter Kamera, KI und Betriebssystem */
   async software() {
-    await document.fonts.load('500 40px "Hanken Grotesk"').catch(() => {});
+    await document.fonts.load('500 40px "Geist"').catch(() => {});
     const g = new THREE.Group(), ak = farbe('akzent'), stein = (z, name, b, h, x) => platte(b, h, { z, name, ...x });
     g.faeden = [];
     const linie = (P, x = {}) => {

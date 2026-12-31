@@ -42,7 +42,7 @@ export class Glas {
       male(x, c.width, c.height);
       t.needsUpdate = true;
     };
-    document.fonts.load('500 40px "Hanken Grotesk"').catch(() => {}).then(() => beiSprache(neu)); // ohne Schriftdatei zeichnet der Browser mit der Ersatzschrift
+    document.fonts.load('500 40px "Geist"').catch(() => {}).then(() => beiSprache(neu)); // ohne Schriftdatei zeichnet der Browser mit der Ersatzschrift
   }
 }
 /** Zeichen aus Linien (Raster ±10) mittig auf mx, my zeichnen */

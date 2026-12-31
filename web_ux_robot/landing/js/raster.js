@@ -21,7 +21,7 @@ function zeichne(x) {
     else x.setTransform(sx, 0, 0, sy, (rechts + R) * sx, HOCH / 2 + (vorn + HALB) * sy);
     if (laengsX) x.rotate(-Math.PI / 2);
     x.scale(1e-3, 1e-3); // Schriftgröße in mm
-    x.font = `600 ${h * 1e3}px "Hanken Grotesk", sans-serif`;
+    x.font = `600 ${h * 1e3}px "Geist", sans-serif`;
     x.fillText(text, 0, h * 360);
   };
   x.setTransform(1, 0, 0, 1, 0, 0);
@@ -46,7 +46,7 @@ function schrift() {
   const T = new THREE.CanvasTexture(c);
   Object.assign(T, { format: THREE.RedFormat, flipY: false, anisotropy: 16 });
   zeichne(x);
-  document.fonts.load('600 40px "Hanken Grotesk"').catch(() => {}).then(() => {
+  document.fonts.load('600 40px "Geist"').catch(() => {}).then(() => {
     zeichne(x);
     T.needsUpdate = true;
   });

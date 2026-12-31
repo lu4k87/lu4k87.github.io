@@ -178,9 +178,9 @@ export const kette = {
     const tafeln = S7.map((zeichen, i) => {
       const G = new Glas(WAND.b, WAND.h, (x, b, h) => {
         linien(x, zeichen, b / 2, h * 0.135, b * 0.30, b * 0.017);
-        x.font = `500 ${b * 0.146}px "Hanken Grotesk"`;
+        x.font = `500 ${b * 0.146}px "Geist"`;
         satz(x, name(i), b / 2, h * 0.29, b * 0.94, b * 0.17);
-        x.font = `300 ${b * 0.30}px "Hanken Grotesk"`;
+        x.font = `300 ${b * 0.30}px "Geist"`;
         x.fillText(String(i + 1), b / 2, h * 0.94);
       }, 560), w = WAND.w[i], x = Math.cos(w) * WAND.r, y = Math.sin(w) * WAND.r, zumArm = w + Math.PI, zurKam = Math.atan2(WAND.kam[1] - y, WAND.kam[0] - x);
       G.ort = [x, y];

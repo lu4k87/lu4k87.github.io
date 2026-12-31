@@ -5,7 +5,7 @@ three.js r186 (lib/)                            MIT                  lib/LICENSE
   https://github.com/mrdoob/three.js
 Rapier 3D 0.21.0 (lib/rapier.mjs)               Apache 2.0           lib/LICENSE-rapier
   https://github.com/dimforge/rapier.js
-Hanken Grotesk (fonts/hanken-grotesk-*)         SIL OFL 1.1          fonts/OFL-hanken-grotesk.txt
+Geist (fonts/geist-*)                            SIL OFL 1.1          fonts/OFL-geist.txt
 Plus Jakarta Sans (fonts/plus-jakarta-sans-*)   SIL OFL 1.1          fonts/OFL-plus-jakarta-sans.txt
 JetBrains Mono (fonts/jetbrains-mono-*)         SIL OFL 1.1          fonts/OFL-jetbrains-mono.txt
 Microsoft Rocketbox, Female_Adult_01            MIT                  m/figur/LICENSE

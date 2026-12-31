@@ -142,7 +142,7 @@ export const apps = {
       N.add(f);
       leit.push({ f, i });
     };
-    await document.fonts.load('500 40px "Hanken Grotesk"').catch(() => {});
+    await document.fonts.load('500 40px "Geist"').catch(() => {});
     A.B.S.add(N);
     const sockel = netz(walze(0.235, 0.028, 0.004, 96), 'alu_dunkel', null), kante = new Faden(120, { farbe: ak, breite: 3.4 }).setze(kreis(0.228, 0.029, 120)),
       ros = platte(0.32, 0.076, { z: 'ros', name: 'ROS 2 Jazzy', dazu: 'Robot Operating System', quer: true, grund: '#0a6b5c', farbe: '#fff', tief: 0.018, px: 1024 });

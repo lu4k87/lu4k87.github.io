@@ -1,7 +1,7 @@
 // Zeichen und Namen als Bild auf einer Fläche in der Szene: weiß auf durchsichtig, die Farbe kommt aus dem Werkstoff (js/kapitel/sternbild.js, js/kapitel/hardware.js)
 import * as THREE from 'three';
 
-export const schrift = () => document.fonts.load('600 40px "Hanken Grotesk"').catch(() => {});
+export const schrift = () => document.fonts.load('600 40px "Geist"').catch(() => {});
 /** z = Name des Zeichens (<symbol id="z-…">) oder leer · text · px = Höhe des Bilds, breit = Seitenverhältnis · kreis = Rand als dünner Kreis · gross = Schriftgröße, mass = Zeichengröße (Anteil der Höhe) */
 export function aufdruck({ z = '', text = '', px = 256, breit = 1, kreis = false, gross = 0.62, mass = 0.52 }) {
   const c = document.createElement('canvas'), b = c.width = Math.round(px * breit), s = px * mass / 24;
@@ -28,9 +28,9 @@ export function aufdruck({ z = '', text = '', px = 256, breit = 1, kreis = false
   if (text) {
     x.textAlign = 'center';
     x.textBaseline = 'middle';
-    x.font = `600 ${px * gross}px "Hanken Grotesk"`;
+    x.font = `600 ${px * gross}px "Geist"`;
     const w = x.measureText(text).width;
-    if (w > b * 0.98) x.font = `600 ${px * gross * b * 0.98 / w}px "Hanken Grotesk"`;
+    if (w > b * 0.98) x.font = `600 ${px * gross * b * 0.98 / w}px "Geist"`;
     x.fillText(text, b / 2, px / 2);
   }
   const t = new THREE.CanvasTexture(c);

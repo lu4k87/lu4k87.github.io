@@ -21,7 +21,7 @@ export function monitor(A, w) {
     const s = [i, greift, document.documentElement.lang].join();
     if (s === alt) return;
     alt = s;
-    const W = c.width, H = c.height, S = (px, d = 500) => { g.font = `${d} ${px}px "Hanken Grotesk", sans-serif`; };
+    const W = c.width, H = c.height, S = (px, d = 500) => { g.font = `${d} ${px}px "Geist", sans-serif`; };
     g.fillStyle = '#0b1220';
     g.fillRect(0, 0, W, H);
     g.fillStyle = i < 8 ? '#19b36b' : '#2b7de0';

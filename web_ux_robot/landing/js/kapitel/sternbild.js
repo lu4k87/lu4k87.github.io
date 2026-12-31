@@ -62,7 +62,7 @@ export async function sternbild(A, k, N, klick) {
   const T = [...k.el.querySelectorAll('.stapel > li')].flatMap((l, r) => [...l.querySelectorAll('.marke-t')].map((e) => ({ nr: nr++, r, e, name: e.querySelector('.name').textContent }))),
     rollen = [...k.el.querySelectorAll('.rolle')].map((e) => [e.dataset.de || e.innerHTML, e.dataset.en || e.innerHTML]), orte = plaetze(T.length), rund = new THREE.CircleGeometry(1, 48), quad = new THREE.PlaneGeometry(2, 2), band = new THREE.PlaneGeometry(4.2, 1.05);
   const mess = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  mess.font = '600 100px "Hanken Grotesk"';
+  mess.font = '600 100px "Geist"';
   P.position.z = MITTE;
   P.visible = false;
   A.B.S.add(P);
