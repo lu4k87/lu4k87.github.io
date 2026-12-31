@@ -30,15 +30,14 @@
     { i: 'handbuch', g: 3, u: ['../operate_manual.html'], n: ['Handbuch', 'Manual'],
       a: ['Nachschlagen im Betrieb: Architektur, Sicherheitskette, Ports, Fehlerbilder', 'Reference for operation: architecture, safety chain, ports, error patterns'] },
   ];
-  const START = '../project_docs.html', LISTE = '../project_docs_hub.html#unterlagen';
+  const START = '../project_docs.html', LISTE = '../project_docs_hub.html#unterlagen', LOGO = '../brand/logo/tab-icon.svg';
 
   const url = u => new URL(u, skript.src).href;
   const en = () => root.lang === 'en', T = (de, eng) => (en() ? eng : de), je = p => p[en() && p.length > 1 ? 1 : 0];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const lies = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const merke = (k, v) => { try { localStorage.setItem(k, v); } catch { /* Speicher gesperrt */ } };
-  const ICO = { arm: '<path d="M4 21h16M7 21v-3h10v3M12 18v-5M12 13l5-5M17 8l3 1.5M17 8l1.2-3.2"/><circle cx="12" cy="13" r="2"/><circle cx="17" cy="8" r="1.6"/>',
-    ab: '<path d="M4 9l8 7 8-7"/>', haken: '<path d="M4 12.5l5 5L20 6.5"/>',
+  const ICO = { ab: '<path d="M4 9l8 7 8-7"/>', haken: '<path d="M4 12.5l5 5L20 6.5"/>',
     kopie: '<rect x="8.5" y="8.5" width="12" height="12" rx="1.5"/><path d="M15.5 8.5V5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h3.5"/>' };
   const ico = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
   const link = (s, innen) => `<a href="${esc(url(je(s.u)))}"${s.i === HIER ? ' aria-current="page"' : ''}>${innen}</a>`;
@@ -58,7 +57,7 @@
   /* ── Kopf, Abschnittsleiste, „Passt dazu“, Seitenende ── */
   /* data-audit-ignore: das offene Menü liegt absichtlich über der Seite */
   function kopf() {
-    $('#kopf').innerHTML = `<div class="wrap"><div class="kz"><a class="marke" href="${url(START)}">${ico('arm')}UX&nbsp;Robot</a>
+    $('#kopf').innerHTML = `<div class="wrap"><div class="kz"><a class="marke" href="${url(START)}"><img src="${url(LOGO)}" alt="" width="34" height="34">UX&nbsp;Robot</a>
       <button type="button" class="menu-k" aria-expanded="false" aria-controls="menue"><b>${esc(je(ich.n))}</b>${ico('ab')}</button>
       <div class="wz"><button type="button" data-tu="suche">${T('Suche', 'Search')}</button><button type="button" data-tu="sprache" lang="${T('en', 'de')}" aria-label="${T('English', 'Deutsch')}">${T('EN', 'DE')}</button><button type="button" data-tu="thema"></button></div></div></div>
       <nav class="menue" id="menue" aria-label="${T('Unterlagen', 'Documents')}" data-audit-ignore hidden><div class="wrap">${GRUPPEN.map((g, n) =>

@@ -2,6 +2,7 @@
 import {$, $$, ico, horcher} from './teile.js';
 import {D, sprache, t} from './sprache.js';
 const NEU = new URL('../../project_docs.html', import.meta.url).href;
+const LOGO = new URL('../../brand/logo/tab-icon.svg', import.meta.url).href;
 const ALT = new URL('../../project_docs_alt.html', import.meta.url).href;
 const version = (href, lang, kurz) =>
   `<a class="n-alt" href="${href}"><span class="n-lang">${lang}</span><span class="n-kurz" aria-hidden="true">${kurz}</span></a>`;
@@ -11,7 +12,7 @@ const werk = () =>
 export default function leiste(z) {
   const H = horcher(),
     T = [['start', 'Start'], ...D.KAP.map(k => [k.i, k.n])];
-  z.innerHTML = `<header class="nc-k"><div class="wrap"><a class="n-m" href="#start">${ico('arm')}UX Robot</a>${werk()}</div></header><nav class="nc" aria-label="${t('Kapitel', 'Chapters')}"><div class="nc-s"><i class="nc-g"></i><i class="nc-w" aria-hidden="true"><svg viewBox="0 0 44 40"><path class="s" d="M4 31h36v7H4z"/><path d="M22 31v-7M22 24l-6-11 9-7 7 6v6"/><path d="M28.5 18.5h7M29.5 18.5v4M34.5 18.5v4"/><circle cx="22" cy="24" r="2.3"/><circle cx="16" cy="13" r="2.3"/><circle cx="25" cy="6" r="2.3"/></svg></i>${T.map(([i, n], k) => `<a href="#${i}" style="--k:${k}">${n}</a>`).join('')}</div></nav><i class="nc-f" aria-hidden="true"></i>`;
+  z.innerHTML = `<header class="nc-k"><div class="wrap"><a class="n-m" href="#start"><img class="i" src="${LOGO}" alt="" width="32" height="32">UX Robot</a>${werk()}</div></header><nav class="nc" aria-label="${t('Kapitel', 'Chapters')}"><div class="nc-s"><i class="nc-g"></i><i class="nc-w" aria-hidden="true"><svg viewBox="0 0 44 40"><path class="s" d="M4 31h36v7H4z"/><path d="M22 31v-7M22 24l-6-11 9-7 7 6v6"/><path d="M28.5 18.5h7M29.5 18.5v4M34.5 18.5v4"/><circle cx="22" cy="24" r="2.3"/><circle cx="16" cy="13" r="2.3"/><circle cx="25" cy="6" r="2.3"/></svg></i>${T.map(([i, n], k) => `<a href="#${i}" style="--k:${k}">${n}</a>`).join('')}</div></nav><i class="nc-f" aria-hidden="true"></i>`;
   const w = $('.nc-w', z),
     a = $$('.nc a', z),
     achse = $('.nc', z),
