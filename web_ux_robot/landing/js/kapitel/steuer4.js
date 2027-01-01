@@ -351,7 +351,6 @@ export const remote = {
       tu,
       recht, // für tools/test_project_docs.py
       dran: () => [], // die Lichtlinie über das Schloss zeigt, wer steuert (recht.js)
-      softwareOrt: (v) => recht.software(v),
       mit: () => eigen,
       bild({ e, aktiv, dt, t }) {
         P.zeige(stufe(e, 0.1, 0.7));

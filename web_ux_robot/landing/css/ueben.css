@@ -82,7 +82,7 @@
 .halt > .bib {
   position: absolute;
   z-index: 3;
-  right: 3.25rem;
+  right: 44px; /* bündig mit den Live-Fenstern (js/fenster.js) */
   top: 5.5rem;
   width: 17rem;
   padding: 1rem;
@@ -126,11 +126,16 @@
   border-color: var(--twin);
   background: color-mix(in srgb, var(--twin) 34%, transparent);
 }
-.probe > .taste {
-  width: 100%;
+.probe > .taste { /* so breit wie der längere der beiden Texte (User 2026-12-30) */
+  padding-inline: 1.5rem;
 }
 .probe .beides {
   display: grid;
+  > span {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+  }
 }
 .runden {
   display: grid;

@@ -265,7 +265,7 @@ export const sz_labor = {
     if (k.el) {
       const karte = document.createElement('div');
       karte.className = 'szkarte pruefkarte';
-      karte.innerHTML = `<p class="t">${TT('Ist das Glas in Ordnung?', 'Is this tube good?')}</p><p>${TT('Dreh es und such den Riss. Danach prüft das Lichttor.', 'Turn it and look for the crack. Then the light gate checks it.')}</p><div class="urteil"><button type="button" data-u="0">${TT('In Ordnung', 'Good')}</button><button type="button" data-u="1">${TT('Defekt', 'Defective')}</button></div><p class="stand" role="status"></p>`;
+      karte.innerHTML = `<p class="t">${TT('Ist das Glas in Ordnung?', 'Is this tube good?')}</p><p>${TT('Dreh es und such den Riss. Danach prüft das Lichttor.', 'Turn it and look for the crack. Then the light gate checks it.')}</p><div class="pruefwahl"><button type="button" data-u="0">${TT('In Ordnung', 'Good')}</button><button type="button" data-u="1">${TT('Defekt', 'Defective')}</button></div><p class="stand" role="status"></p>`;
       beide(karte);
       lege = legeKarte(A, k, karte);
       const st = karte.querySelector('.stand');
@@ -274,7 +274,7 @@ export const sz_labor = {
           b.disabled = !(frage > 0 && meinung == null);
           b.toggleAttribute('data-ziel', meinung != null && +b.dataset.u === +meinung);
         }
-        st.textContent = tor ? T(`Du: ${du} von ${tor} richtig`, `You: ${du} of ${tor} correct`) : '';
+        st.textContent = tor ? T(`Du: ${du} von ${tor} richtig`, `You: ${du} of ${tor} correct`) : T('Noch kein Glas beurteilt', 'No tube judged yet');
       };
       karte.addEventListener('click', (e) => {
         const b = e.target.closest('button');

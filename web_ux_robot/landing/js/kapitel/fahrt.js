@@ -98,8 +98,7 @@ export const sz_amr = {
         A.beruehrt();
         B.hand = true;
       }
-      if (!ST[id] || (B.bei === id && !B.ziel)) return;
-      B.naechst = id;
+      if (ST[id]) B.naechst = id === (B.ziel || B.bei) ? null : id; // dasselbe Ziel noch einmal: Zu sich selbst gibt es keinen Weg
     };
     const drehT = (von, zu) => {
       B.w0 = von;
@@ -260,8 +259,8 @@ export const sz_amr = {
     {
       const el = document.createElement('div'), y = (v) => 6 - v;
       el.className = 'szkarte hallenplan';
-      el.innerHTML = `<p class="t">${TT('Wohin soll der Karton?', 'Where should the carton go?')}</p><div class="plan"><svg viewBox="-.15 -.15 8.3 6.3" aria-hidden="true"><rect class="w" x="0" y="0" width="8" height="6" rx=".12"/>${SPUREN.map(([a, b, c, d]) => `<path class="s" d="M${a} ${y(b)}L${c} ${y(d)}"/>`).join('')}${QUADER.map(([a, b, c, d]) => `<rect class="q" x="${a - c / 2}" y="${y(b + d / 2)}" width="${c}" height="${d}" rx=".06"/>`).join('')}<path class="r"/><g class="b"><rect x="-.29" y="-.21" width=".58" height=".42" rx=".09"/><path d="M.02 -.11L.19 0L.02 .11Z"/></g></svg>${Object.entries(ST).map(([id, s]) => {
-        const [px, py] = { regal: [1.5, 5.5], maschine: [6.4, 5.3], palette: [6.75, 0.5], laden: [1.12, 0.5] }[id];
+      el.innerHTML = `<p class="t">${TT('Wohin soll der Karton?', 'Where should the carton go?')}</p><div class="plan"><svg viewBox="-.15 -.15 8.3 6.3" aria-hidden="true"><rect class="w" x="0" y="0" width="8" height="6" rx=".12"/>${SPUREN.map(([a, b, c, d]) => `<path class="s" d="M${a} ${y(b)}L${c} ${y(d)}"/>`).join('')}<path class="r"/><g class="b"><rect x="-.29" y="-.21" width=".58" height=".42" rx=".09"/><path d="M.02 -.11L.19 0L.02 .11Z"/></g></svg>${Object.entries(ST).map(([id, s]) => {
+        const [px, py] = { regal: [1.5, 5.45], maschine: [6.4, 5.45], palette: [6.7, 0.55], laden: [1.24, 0.55] }[id]; // die Taste ist die Station: Mitte über dem Andockpunkt, gleicher Abstand zum Rand
         return `<button type="button" data-id="${id}" style="left:${(px + 0.15) / 8.3 * 100}%;top:${(y(py) + 0.15) / 6.3 * 100}%">${TT(...s.n)}</button>`;
       }).join('')}</div>`;
       beide(el);

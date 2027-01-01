@@ -71,7 +71,7 @@ export const nexus = {
   ],
   async bau(A, k) {
     const x = await monitor(A, k), B = new Ablauf(A, { orte: [[0.27, -0.15, 0.2], [0.13, -0.28, 0.9]], tempo: 0.3 }), G = new THREE.Group(), v = new V(),
-      schrift = farbe('text'), tasten = [...k.el.querySelectorAll('[data-tu="teil"]')], los = k.el.querySelector('[data-tu="start"]'), lage = k.el.querySelector('.nx-lage'),
+      schrift = farbe('text'), tasten = [...k.el.querySelectorAll('[data-tu="teil"]')], los = k.el.querySelector('[data-tu="start"]'), lage = k.el.querySelector('.nx-lage'), fort = k.el.querySelector('.fort'),
       an = tasten.map((b) => b.getAttribute('aria-checked') === 'true');
     A.B.S.add(G);
     const S = tasten.map((b, i) => {
@@ -123,7 +123,11 @@ export const nexus = {
         }
         const wort = akt >= 0 ? T(`${n} von ${F.length} gestartet`, `${n} of ${F.length} started`) : fertig ? T(`${F.length} von ${F.length} laufen`, `${F.length} of ${F.length} running`)
           : t > PRUEFT ? T('Prüfung: alles in Ordnung', 'Check: everything is fine') : T(`${F.length} von ${N} gewählt`, `${F.length} of ${N} selected`);
-        if (lage.textContent !== wort) lage.textContent = wort;
+        if (lage.textContent !== wort) {
+          lage.textContent = wort;
+          fort.style.setProperty('--n', fertig ? F.length : akt >= 0 ? n : F.length);
+          fort.style.setProperty('--m', fertig || akt >= 0 ? F.length : N);
+        }
         S.forEach((s, i) => {
           const r = F.indexOf(i), lief = r >= 0 && t >= STARTET && (fertig || r < n), welle = t > PRUEFT && t < STARTET ? Math.max(0, 1 - Math.abs((t - PRUEFT) / (STARTET - PRUEFT) * N - i) / 2) : 0;
           s.an = nach(s.an, an[i] ? 1 : 0, 7, d);

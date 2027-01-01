@@ -580,9 +580,11 @@ const baue = (k) => (k.bauen ||= (async () => {
 /** Grafikspeicher ging verloren (Treiber, Ruhezustand): Lichtkarten und Programme neu anlegen, bevor sie gebraucht werden */
 async function nachVerlust() {
   for (const w of A.welten?.liste?.values() || []) w.karte = null;
+  const dort = A.feld?.e > 0; // Steht der Besucher gerade im Feld, kommt sein Boden zuerst, sonst bliebe er über zehn Sekunden dunkel
+  if (dort) await A.feld.nachVerlust();
   for (const k of kap) if (k.neu) await A.B.waerme(k.neu);
   await A.welten?.lichtkarten();
-  await A.feld?.nachVerlust();
+  if (!dort) await A.feld?.nachVerlust();
 }
 const LADEZEIT = 30000; // ms ab dem Beginn des Films, er selbst braucht rund 15 s
 /** Ladebildschirm (css/laden.css): Solange er steht, gehen Rad, Tasten und Finger nicht an die Seite darunter */
@@ -601,13 +603,20 @@ const sperre = () => {
   };
 };
 const ladefilm = new Ladefilm($('.laden-bahn')), ladeliste = new Ladeliste($('.laden'), ladefilm), uebergang = A.uebergang = new Uebergang(A, ladefilm), geladen = (k) => ladeliste.geladen(k), GROB = matchMedia('(pointer: coarse)').matches;
+/** Nach Abstürzen schaltet Chrome die Grafik ab, dann gibt es keinen Kontext: gleich die Standbilder zeigen statt erst den Ladebildschirm */
+const kann3d = () => {
+  const gl = window.WebGL2RenderingContext && document.createElement('canvas').getContext('webgl2');
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return !!gl;
+};
 async function start() {
+  const geht = kann3d();
   /* Erst der ruhige Auftakt: Texte, Film und Shader-Vorrat. Danach bewegt sich der Roboterarm, und nichts hält ihn mehr auf */
-  if (window.WebGL2RenderingContext) await ladeliste.auftakt(new Vorrat(W.dataset.vorrat, GROB ? '1' : '3'), () => A.eilig);
+  if (geht) await ladeliste.auftakt(new Vorrat(W.dataset.vorrat, GROB ? '1' : '3'), () => A.eilig);
   const flaeche = $('#buehne');
   let B;
   try {
-    if (!window.WebGL2RenderingContext) throw new Error('WebGL 2 fehlt');
+    if (!geht) throw new Error('WebGL 2 fehlt');
     B = A.B = new Buehne(flaeche, GROB ? 1 : 3);
   } catch (e) {
     console.warn(e);

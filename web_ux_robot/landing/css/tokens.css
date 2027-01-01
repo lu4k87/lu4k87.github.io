@@ -12,6 +12,7 @@
   --linie-stark: rgb(238 242 243 / .34);
   --hauch: rgb(238 242 243 / .07);
   --hauch-stark: rgb(238 242 243 / .15);
+  --gewaehlt: color-mix(in srgb, var(--akzent) 18%, transparent); /* Fläche der gewählten Taste oder Zeile */
   --sans: "Geist", system-ui, sans-serif;
   --mono: var(--sans); /* Messwerte: Schrift wie der Text, ihre Ziffern sind von Haus aus gleich breit */
   /* Strichstärken: nur diese, nirgends feste Zahlen */
@@ -72,6 +73,7 @@
   --hauch: rgb(20 24 26 / .06);
   --warn-schrift: #8a5000;
   --hauch-stark: rgb(20 24 26 / .13);
+  --gewaehlt: color-mix(in srgb, var(--akzent) 18%, transparent);
   --achse-x: #c21f14;
   --achse-y: #047857;
   --achse-z: #0369a1;

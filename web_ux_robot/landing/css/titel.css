@@ -31,11 +31,27 @@
   text-wrap: pretty;
 }
 .teil {
+  display: flex;
+  align-items: center;
+  gap: .7em;
   margin-bottom: 1rem;
   color: var(--akzent); /* wie .stichwort (User 2026-12-29) */
   font-size: max(1rem, var(--t-satz));
   font-weight: var(--g-kern);
   line-height: 1.3;
+}
+.teil .striche {
+  flex: none;
+  gap: .22em;
+  height: .95em;
+  i {
+    width: .1em;
+    height: .5em;
+  }
+  i.an {
+    width: .15em;
+    height: .95em;
+  }
 }
 .los {
   display: flex;
@@ -111,7 +127,7 @@
   border-radius: var(--radius-karte);
   background: var(--hauch);
   > b {
-    color: var(--akzent);
+    color: color-mix(in srgb, var(--akzent) 74%, var(--fg)); /* wie „Auftrag:“ (steuerung.css): auf der getönten Fläche sonst nur 4,0 : 1 */
   }
   > p {
     font-size: 1.16em;
@@ -321,6 +337,7 @@
       font-size: min(7.25vw, 19svh, 12rem);
     }
     h2 {
+      margin-left: -.045em; /* der erste Buchstabe beginnt optisch an der Textkante */
       font-size: min(4.5vw, 12svh, 7.4rem);
     }
   }
@@ -566,8 +583,8 @@ html.js:not(.ohne3d) .punkte.flach {
     background: var(--hauch);
   }
   &[aria-pressed="true"] {
-    background: var(--akzent);
-    color: var(--auf-akzent);
+    background: var(--gewaehlt);
+    box-shadow: inset 0 0 0 1px var(--akzent);
   }
   &:focus-visible {
     outline: 2px solid var(--akzent);

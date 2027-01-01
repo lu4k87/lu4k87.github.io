@@ -96,8 +96,7 @@ export function steuerrecht(A, laptop) {
   const richt = (o) => Math.atan2(o.y - C.y, o.x - C.x), davor = (v, d) => v.copy(C).multiplyScalar(1 + (RAND + d) / MITTE).setZ(0.004);
   return {
     g, schloss: q, zeiger, wege, hof: { laptop: hofL, platz: hofW },
-    /** Orte der Schilder vor dem Sockel */
-    software: (v) => davor(v, 0.030),
+    /** Ort des Schilds vor dem Sockel */
     satz: (v) => davor(v, 0.105),
     aus() {
       g.visible = false;

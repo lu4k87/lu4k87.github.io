@@ -443,11 +443,6 @@
   flex-wrap: wrap;
   gap: .4rem;
 }
-.satzbau .taste[aria-pressed="true"] {
-  border-color: var(--akzent);
-  background: var(--akzent);
-  color: var(--bg);
-}
 /* „Wie weit?“: Die Zeichnung in der Taste zeigt Roboter, Strecke und Teil. Beim Stapeln steht an derselben Stelle nur, wann die Frage gilt: Nichts verrutscht */
 .weit > :is(.reihe, small) {
   grid-area: 1 / 2;
@@ -516,9 +511,6 @@ html.live[data-technik] .eng .b-geraet:has(> .satzbau) > :is(.satzbau, .radpult)
   margin-right: .4em;
   border-radius: 3px;
   background: var(--teil);
-}
-.satzbau [aria-pressed="true"] i {
-  box-shadow: 0 0 0 2px var(--bg);
 }
 :is(.satzbau, .fertig) [data-n="blau"] {
   --teil: #2f6be0;
@@ -680,9 +672,6 @@ html.live[data-technik] .eng .b-geraet:has(> .satzbau) > :is(.satzbau, .radpult)
   height: 1.6rem;
   color: var(--akzent);
 }
-.befehl[aria-pressed="true"] .z {
-  color: inherit;
-}
 .urteil {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -697,6 +686,7 @@ html.live[data-technik] .eng .b-geraet:has(> .satzbau) > :is(.satzbau, .radpult)
 }
 .urteil p {
   line-height: 1.35;
+  text-wrap: balance;
 }
 .urteil p > * {
   display: block;
@@ -712,6 +702,12 @@ html.live[data-technik] .eng .b-geraet:has(> .satzbau) > :is(.satzbau, .radpult)
 }
 .urteil[data-art="nein"] b {
   color: var(--rot);
+}
+.urteil[data-art="nein"] .fort {
+  --farbe: var(--rot);
+}
+.urteil .fort {
+  grid-column: 1 / -1;
 }
 .urteil[data-art="fertig"] {
   border-color: var(--akzent);
@@ -743,6 +739,7 @@ html.live[data-technik] .eng .b-geraet:has(> .satzbau) > :is(.satzbau, .radpult)
   display: grid;
   gap: .6rem;
   justify-items: start;
+  text-wrap: balance;
 }
 .notaus [data-tu="estop"] {
   width: 8.2rem;
@@ -896,10 +893,19 @@ html.ruht .bau * {
 }
 .themen .taste {
   justify-content: space-between;
+  gap: .6em;
   width: 100%;
   font-size: 1em;
   line-height: 1.2;
   text-align: left;
+}
+
+/* nie über den Rand der Taste: js/luft.js misst den Namen und lässt den Ring dafür kleiner */
+.themen .taste > :first-child {
+  min-width: 0;
+}
+.themen .zahl {
+  flex: none;
 }
 
 /* Szenen: Bildleiste zum Wechseln, große Kennzahlen */
@@ -1030,7 +1036,10 @@ html.ruht .bau * {
   background: var(--hauch);
 }
 .schichten button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--akzent) 15%, transparent);
+  background: var(--gewaehlt);
+}
+.schichten button[aria-pressed="true"] .zahl { /* wie „Auftrag:“ (steuerung.css): auf der grünen Fläche sonst nur 3,6 : 1 */
+  color: color-mix(in srgb, var(--akzent) 74%, var(--fg));
 }
 
 /* Software und Hardware: Felder wie im Periodensystem */
@@ -1090,8 +1099,7 @@ html.ruht .bau * {
 }
 .marke-t[aria-pressed="true"] {
   border-color: var(--akzent);
-  background: var(--akzent);
-  color: var(--auf-akzent);
+  background: var(--gewaehlt);
 }
 .marke-t:active {
   background: color-mix(in srgb, var(--akzent) 30%, transparent);
@@ -1198,7 +1206,7 @@ html.ruht .bau * {
 }
 .apps button[aria-pressed="true"] {
   border-color: var(--akzent);
-  background: color-mix(in srgb, var(--akzent) 14%, var(--bg));
+  background: var(--gewaehlt);
 }
 
 /* UX | Evaluierung: Fragebögen als Zeilen mit einem Strich je Frage (Breiten: auswertung.css) */
@@ -1221,12 +1229,12 @@ html.ruht .bau * {
   padding-block: .45rem;
   border-top: 1px solid var(--linie);
 }
-.tafeln i {
-  display: flex;
+.tafeln i { /* ein Strich je Frage, in allen Zeilen gleich lang: So lassen sich die Bögen vergleichen */
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 3px;
 }
 .tafeln u {
-  flex: 0 1 1.6rem;
   height: .55rem;
   background: var(--akzent);
 }
@@ -1302,6 +1310,13 @@ html.ruht .bau * {
   font-weight: var(--g-kern);
   line-height: 1.25;
   text-decoration: none;
+}
+.seiten .z {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  margin-right: .45em;
+  color: var(--akzent);
 }
 .seiten a:hover {
   color: var(--akzent);
@@ -1385,10 +1400,13 @@ html.ruht .bau * {
   }
   .urteil {
     min-height: 4.7rem;
-    padding: .4rem .9rem;
+    padding: .3rem .9rem; /* auch der längste Satz lässt die Karte so hoch, wie sie ist */
   }
   .urteil p {
     line-height: 1.25;
+  }
+  .urteil > .fort {
+    display: none; /* „Prüfung 3 von 7“ steht im Text; die Höhe braucht der E-STOP */
   }
   .notaus [data-tu="estop"] {
     width: 5.6rem;

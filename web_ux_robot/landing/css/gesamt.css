@@ -118,8 +118,15 @@
       display: none;
     }
     .g-satz {
-      display: block;
+      display: flex;
+      align-items: center;
+      gap: .55em;
       font-size: 1.16em;
+    }
+    .g-satz .z {
+      width: 1.35em;
+      height: 1.35em;
+      color: var(--akzent);
     }
     &[data-kapitel="gesamt"] {
       .textgrund {
@@ -129,7 +136,7 @@
         visibility: hidden;
       }
       &:not(.eingeklappt) .klappe { /* neben der Überschrift, nicht unter dem ersten Namen */
-        bottom: calc(var(--band) + 2.2rem + var(--hoch, 12rem));
+        bottom: calc(var(--band) + var(--hoch, 12rem) / 2);
       }
     }
     &.eingeklappt .g-fenster a {

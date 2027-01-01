@@ -7,8 +7,6 @@ import { RUHIG, nach } from '../hilfe.js';
 import { V } from './helfer.js';
 /** Rand des Sockels (m) */
 const INNEN = 0.135;
-/** Bei einem Gerät steht das Schild auf seiner Lichtbahn. Halbmesser (m), Seite, Winkel neben der Bahn: Kapitel, in denen dort Gerät, Teile oder Greifer im Weg wären */
-const SCHILD = { touch: [0.50, 'r'], blick: [0.62, 'u'], vr: [0.20, 'l'], mr: [0.64, 'u'], geste: [0.45, 'u', 0.35] };
 /** Lichtschweif: Bahnlängen je Sekunde · Bahnlängen bis zum nächsten (danach ist der Schweif ausgelaufen) */
 const TEMPO = 0.45, PAUSE = 2;
 
@@ -35,7 +33,7 @@ function lichtbahn(innen, aussen, f) {
 
 export function leitungen(A) {
   if (A.leitungen) return A.leitungen;
-  const g = new THREE.Group(), ak = farbe('akzent'), v = new V();
+  const g = new THREE.Group(), ak = farbe('akzent');
   g.visible = false;
   A.B.ring.add(g);
   const L = A.B.plaetze.map(({ position: { x, y } }) => {
@@ -65,33 +63,15 @@ export function leitungen(A) {
     weg() {
       da = 0;
       g.visible = false;
-    },
-    /** Schild „UX Robot Software“ auf der Lichtbahn von Gerät nr; in der Übersicht steht keins (User 2026-12-30) */
-    schild(k, nr, fest) {
-      A.schilder.neu({
-        kap: k,
-        text: ['<b>UX Robot Software</b>'],
-        still: true,
-        art: 'stark',
-        rang: 4,
-        seite: SCHILD[k.id]?.[1] || 'u',
-        ort: () => {
-          if (fest) return fest(v);
-          A.B.plaetze[nr].getWorldPosition(v);
-          const [r = 0.47, , neben = 0] = SCHILD[k.id] || [], w = Math.atan2(v.y, v.x) + neben;
-          return v.set(Math.cos(w) * r, Math.sin(w) * r, 0.004);
-        }
-      });
     }
   });
 }
 /** Kapitel anschließen; nr = Platz der Komponente (0 … 10), ohne = Übersicht: Dort leuchtet die Bahn des Geräts, das gerade dran ist.
- *  Wechselt im Kapitel, wer steuert (Remote Control), liefert es dran() = Plätze, die gerade steuern, und softwareOrt() = fester Ort für das Schild */
+ *  Wechselt im Kapitel, wer steuert (Remote Control), liefert es dran() = Plätze, die gerade steuern */
 export const angeschlossen = (kapitel, nr) => ({
   ...kapitel,
   async bau(A, k) {
     const f = await kapitel.bau(A, k), L = leitungen(A), { bild, aus } = f, links = nr == null ? [...document.querySelectorAll('#uebersicht .wahl a')] : null;
-    if (nr != null) L.schild(k, nr, f.softwareOrt);
     f.bild = (x) => {
       bild.call(f, x);
       if (!x.aktiv) return;

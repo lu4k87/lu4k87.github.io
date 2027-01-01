@@ -100,9 +100,6 @@ html[data-kapitel="sz_labor"] #sz_labor .szkarte {
   stroke: #d9a300;
   stroke-width: .07;
 }
-.hallenplan .q {
-  fill: color-mix(in srgb, var(--fg) 34%, var(--bg));
-}
 .hallenplan .r {
   fill: none;
   stroke: var(--akzent);
@@ -242,17 +239,16 @@ html[data-kapitel="sz_labor"] #sz_labor .szkarte {
 .pruefkarte {
   width: min(24rem, 44vw);
 }
-.pruefkarte .urteil {
+.pruefwahl {
   display: flex;
   gap: .7rem;
   margin-top: 1.1rem;
 }
-.pruefkarte .urteil button {
+.pruefwahl button {
   flex: 1;
   min-height: 3.4rem;
 }
 .pruefkarte .stand {
-  min-height: 1.5em;
   margin-top: 1rem;
   font-weight: var(--g-kern);
   font-variant-numeric: tabular-nums;

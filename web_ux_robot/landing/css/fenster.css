@@ -159,8 +159,8 @@
   white-space: nowrap;
 }
 .fenster .bildart button[aria-pressed="true"] {
-  background: var(--akzent);
-  color: var(--auf-akzent);
+  background: var(--gewaehlt);
+  box-shadow: inset 0 0 0 1px var(--akzent);
 }
 /* kleines Fenster: erst fallen die Namen weg, dann die Tasten; vergrößert ist alles da */
 .fenster {

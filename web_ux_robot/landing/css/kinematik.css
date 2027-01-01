@@ -120,7 +120,7 @@ html.js:not(.ohne3d) :is([data-art="0"] .kin-jetzt li:nth-child(1), [data-art="1
   border-color: var(--akzent);
 }
 .kin-arten [aria-pressed="true"] {
-  background: color-mix(in srgb, var(--akzent) 13%, var(--flaeche));
+  background: linear-gradient(var(--gewaehlt), var(--gewaehlt)), var(--flaeche);
 }
 .kin-arten button:focus-visible {
   outline: 3px solid var(--akzent);

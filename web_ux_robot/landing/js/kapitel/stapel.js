@@ -11,7 +11,7 @@ export const stapel = {
   ohneKlein: true, quer: 1.24, ring: -0.6, dreh: 'rund', dauer: 60,
   kamera: KAMERA,
   async bau(A, k) {
-    const F = A.F, feld = k.el.querySelector('.sb-feld'), chips = k.el.querySelector('.sb-nachbarn'), pfad = k.el.querySelector('.sb-pfad'), zaehl = k.el.querySelector('.sb-zahl'), N = [];
+    const F = A.F, feld = k.el.querySelector('.sb-feld'), chips = k.el.querySelector('.sb-nachbarn'), pfad = k.el.querySelector('.sb-pfad'), zaehl = k.el.querySelector('.sb-zahl'), fort = k.el.querySelector('.fort'), N = [];
     for (const p of feld.dataset.nachbarn.split(' ')) { const [a, b] = p.split('-').map(Number); (N[a] ||= []).push(b); (N[b] ||= []).push(a); }
     for (const l of N) l.sort((a, b) => a - b);
     const O = await sternbild(A, k, N, (n) => geh(n)), arme = Array.from({ length: Math.max(...N.map((l) => l.length)) }, () => new Faden(2, { farbe: farbe('akzent'), breite: 1.5, schweif: 0.06, grundk: 0.7 }));
@@ -38,6 +38,7 @@ export const stapel = {
       pfad.innerHTML = weg.slice(-6).map((n, j, L) => `<li><button type="button" data-tu="stein" data-n="${n}" ${j === L.length - 1 ? 'aria-current="true"' : ''}><span>${text(O.T[n].e, 'de')}</span></button></li>`).join('');
       while (pfad.clientWidth && pfad.scrollWidth > pfad.clientWidth + 1 && pfad.children.length > 1) pfad.firstChild.remove(); // eine Zeile: Der Anfang des Wegs entfällt zuerst
       zaehl.textContent = TX(`${gesehen.size} von ${O.T.length} Bausteinen gesehen`, `${gesehen.size} of ${O.T.length} building blocks seen`);
+      fort.style.setProperty('--n', gesehen.size);
       s.t.textContent = t.name;
       O.waehle(i);
       arme.forEach((f, j) => { const n = N[i][j]; f.da = n != null; if (f.da) f.setze([O.platz(i), O.platz(n)]); });

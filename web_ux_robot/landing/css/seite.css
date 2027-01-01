@@ -176,7 +176,12 @@ h1:focus, h2:focus {
 .taste:active, .taste.gedrueckt {
   transform: translateY(1px) scale(.985);
 }
-.taste.gedrueckt, .taste[aria-pressed="true"]:not(.nur) {
+/* gewählt = getönt mit Rand · voll gefüllt sind nur Tasten, die etwas auslösen, und jede im Moment des Drückens */
+.taste[aria-pressed="true"]:not(.nur) {
+  background: var(--gewaehlt);
+  border-color: var(--akzent);
+}
+.taste.gedrueckt.gedrueckt.gedrueckt {
   background: var(--akzent);
   border-color: var(--akzent);
   color: var(--auf-akzent);
@@ -558,6 +563,15 @@ html:not(.ohne3d) .ersatz[data-src] {
   width: 3px;
   background: var(--akzent);
 }
+/* „n von m“ als Reihe feiner Striche: --m = alle, --n = geschafft */
+.fort {
+  --s: calc((100% + 3px) / var(--m));
+  display: block;
+  width: 100%;
+  height: .25rem;
+  background: linear-gradient(90deg, var(--farbe, var(--akzent)) calc(var(--n, 0) * var(--s) - 1px), color-mix(in srgb, var(--fg) 26%, transparent) 0);
+  mask-image: repeating-linear-gradient(90deg, #000 0 calc(var(--s) - 3px), transparent 0 var(--s));
+}
 .bedienung {
   display: flex;
   flex-wrap: wrap;
@@ -860,6 +874,13 @@ input[type="range"]:active::-moz-range-thumb {
   /* dicht genug, dass auch Rot und Grün auf der hellen Laborwand lesbar bleiben */
   text-shadow: 0 0 1px var(--bg), 0 0 2px var(--bg), 0 0 2px var(--bg), 0 0 3px var(--bg), 0 0 4px var(--bg), 0 0 6px var(--bg), 0 0 9px var(--bg);
 }
+/* Messwerte (Kinematik) stehen vor einem Gitter: etwas größer, dazu eine feine Kante unter dem weichen Saum */
+.schild.kurz.wert > span {
+  font-size: 1.25em;
+  paint-order: stroke fill;
+  -webkit-text-stroke: .16em color-mix(in srgb, var(--bg) 70%, transparent);
+  stroke-linejoin: round;
+}
 .schild.kurz > i {
   opacity: .35;
 }
@@ -888,7 +909,7 @@ input[type="range"]:active::-moz-range-thumb {
   min-width: 7ch;
 }
 .werte .zahl.z {
-  min-width: 10ch;
+  min-width: 8.2ch; /* „Z: −199 mm“ */
 }
 .werte .zahl :is(i, b) {
   font-style: normal;
@@ -1302,7 +1323,8 @@ html.dreht, html.dreht * {
   html.live[data-form] .schleier {
     opacity: 0;
   }
-  html.live[data-form] .kopf {
+  /* kein Streifen über dem 3D-Bild: Links trägt der Schleier das Zeichen, die Tasten rechts haben ihre eigene Fläche */
+  html.live .kopf {
     background: none;
   }
   /* nur Schrift, kein Kasten (User 2026-12-28, Marke:B). Vor den Szenen dieselbe Fläche wie die Tasten rechts: Sie sind teils weiß, teils fast schwarz */
@@ -1315,7 +1337,7 @@ html.dreht, html.dreht * {
     border-radius: var(--radius-karte);
     background: color-mix(in srgb, var(--bg) 86%, transparent);
   }
-  html.live[data-form] .kopf .taste {
+  html.live .kopf .taste {
     background: color-mix(in srgb, var(--bg) 86%, transparent);
   }
 }
@@ -1565,9 +1587,8 @@ html.ruht .uhr-k circle + circle {
   border-color: var(--fg);
 }
 .paarwahl a[aria-current] {
-  background: var(--akzent);
+  background: var(--gewaehlt);
   border-color: var(--akzent);
-  color: var(--auf-akzent);
 }
 @media (max-width: 599px) {
   .paarwahl a {
@@ -1628,6 +1649,7 @@ html.ruht .uhr-k circle + circle {
 .taste.ding svg {
   width: 1.875rem;
   height: 1.875rem;
+  color: var(--akzent);
 }
 /* digitale Dinge tragen die Farbe des Digital Twin */
 .schild.digi > span {

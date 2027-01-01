@@ -58,7 +58,7 @@ html.js:not(.ohne3d) .nur2d {
   background: color-mix(in srgb, var(--fg) 6%, transparent);
 }
 .mz button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--akzent) 12%, transparent);
+  background: var(--gewaehlt);
 }
 .mz .z {
   grid-row: 1 / 3;
@@ -156,6 +156,9 @@ html.js:not(.ohne3d) .nur2d {
   font: inherit;
   cursor: pointer;
 }
+.sb-pfad li:first-child button { /* der erste Name beginnt an der Textkante */
+  margin-left: -.35rem;
+}
 .sb-pfad button:hover {
   text-decoration: underline;
   text-underline-offset: .25em;
@@ -196,11 +199,6 @@ html.js:not(.ohne3d) .nur2d {
 /* ---------- Hardware-Stack: Weg vom Gerät zum Arm, der Anschluss steht auf der Linie dazwischen ---------- */
 .ha-geraete {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.ha-geraete .taste[aria-pressed="true"] {
-  border-color: var(--akzent);
-  background: var(--akzent);
-  color: var(--auf-akzent);
 }
 .ha-feld {
   padding: 1.1rem 1.25rem;
@@ -270,7 +268,8 @@ html.js:not(.ohne3d) .nur2d {
   white-space: nowrap;
 }
 .ha-saetze {
-  min-height: 3em;
+  box-sizing: border-box;
+  min-height: calc(2.9em + .8rem + 1px); /* zwei Zeilen: Die Tasten darunter bleiben stehen, welches Gerät man auch wählt */
   margin-top: .8rem;
   padding-top: .8rem;
   border-top: 1px solid var(--linie);
@@ -329,6 +328,11 @@ html.js:not(.ohne3d) .nur2d {
   line-height: 1.45;
   text-wrap: pretty;
 }
+@container (max-width: 40rem) {
+  .ha-art {
+    padding-inline: .3rem;
+  }
+}
 @container (max-width: 30rem) {
   :is(.sb-nachbarn, .ha-geraete) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -361,8 +365,19 @@ html.js:not(.ohne3d) .nur2d {
     height: 2.4rem;
     padding: .5rem;
   }
+  .ha-kette {
+    min-height: 7.8em; /* Namen in zwei Zeilen: Auch hier bleiben die Tasten darunter stehen */
+    font-size: .88em; /* vier Geräte nebeneinander am Handy */
+  }
   .ha-kette li {
     grid-template-rows: 2.4rem auto auto;
+    align-content: start;
+  }
+  .ha-kette b {
+    padding-right: .3rem;
+  }
+  .ha-saetze {
+    min-height: calc(4.35em + .8rem + 1px); /* am Handy drei Zeilen */
   }
   .ha-kette li:not(:last-child)::after {
     top: 1.2rem;
@@ -383,9 +398,12 @@ html.js:not(.ohne3d) .nur2d {
   html.live:not(.ohne3d) .platten > svg {
     display: none;
   }
-  /* Kontakt: Spalten so breit wie ihr längstes Wort */
+  /* Kontakt: Spalten so breit wie ihr längstes Wort, zusammen genau so breit wie der Text darüber */
   html.live .seiten {
-    grid-template-columns: repeat(4, minmax(max-content, 1fr));
+    grid-template-columns: repeat(4, auto);
+    justify-content: space-between;
+    column-gap: .6rem;
+    font-size: .95em;
   }
 }
 

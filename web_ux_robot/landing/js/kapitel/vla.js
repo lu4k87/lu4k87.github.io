@@ -132,6 +132,7 @@ export const vla = {
     return {
       gruppe: P.g,
       fuehrt: true,
+      vorfuehrung: () => !eigen, // Auftragskarte (js/auftrag.js)
       teile: START,
       an: () => {
         B.an();

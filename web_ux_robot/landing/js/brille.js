@@ -12,9 +12,13 @@ export class Brille {
     const el = this.el = document.createElement('div');
     el.className = 'mr-blick';
     el.setAttribute('aria-hidden', 'true');
-    el.style.cssText = 'position:fixed;inset:0;pointer-events:none;will-change:transform;display:none';
+    el.style.cssText = 'position:absolute;inset:0;will-change:transform;display:none';
     el.innerHTML = `<svg viewBox="0 0 3440 1310" preserveAspectRatio="none" width="100%" height="100%" style="display:block;overflow:visible"><filter id="mr-weich" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="9"/></filter><path filter="url(#mr-weich)" fill="#11161b" fill-rule="evenodd" d="M-300 -300H3740V1610H-300Z ${GLAESER}"/><path fill="none" stroke="#4b5a63" stroke-opacity=".55" stroke-width="5" d="${GLAESER}"/></svg>`;
-    A.B.R.domElement.after(el);
+    /* Der Rahmen gehört zum 3D-Bild: Im Hochformat füllt es nur den oberen Teil des Fensters, darunter stehen die Texte */
+    const rand = document.createElement('div');
+    rand.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none';
+    rand.append(el);
+    A.B.R.domElement.after(rand);
     this.mitte = A.F.p.clone();
     /* Finger und Tastatur greifen am Arm; mit der Maus reicht Zeigen */
     A.griffe.neu({

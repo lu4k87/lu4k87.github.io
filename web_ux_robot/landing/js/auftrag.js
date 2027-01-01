@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Feier } from './feier.js';
 import { farbe } from './buehne.js';
 import { Faden } from './faden.js';
-import { T, beiSprache, klemm, nach } from './hilfe.js';
+import { RUHIG, T, beiSprache, klemm, nach } from './hilfe.js';
 import { FORM, TIEF } from './schablone.js';
 const V = THREE.Vector3, NAME = { blau: ['Würfel', 'Cube'], rot: ['Rechteck', 'Rectangle'], gruen: ['Zylinder', 'Cylinder'] };
 /** Drei Teile einsetzen: Dieser Auftrag zählt erst, wenn alle drei sitzen */
@@ -89,7 +89,7 @@ export class Auftrag {
     const ist = this.fertig.has(k.id), n = this.kap.filter((x) => this.fertig.has(x.id)).length, x = S.falsch, name = (t) => T(...NAME[t]),
       text = x ? (x.frei ? T(`Hier passt nur: ${name(x.n)}`, `Only fits here: ${name(x.n)}`) : T('Hier liegt schon ein Teil', 'There is already a part here'))
         : Z ? T(`${name(Z.n)}: noch ${Math.round(weit * 1000)} mm`, `${name(Z.n)}: ${Math.round(weit * 1000)} mm to go`)
-          : ist ? (k.i ? T(`Geschafft, ${n} von ${this.kap.length}`, `Done, ${n} of ${this.kap.length}`) : T('Geschafft', 'Done')) : T('noch offen', 'still open');
+          : ist ? (k.i ? T(`Geschafft, ${n} von ${this.kap.length}`, `Done, ${n} of ${this.kap.length}`) : T('Geschafft', 'Done')) : (k.o?.vorfuehrung?.() ?? (S.offen && S.vor)) && !RUHIG && !A.pause ? T('Vorführung läuft', 'Demo running') : T('noch offen', 'still open');
     if (K.text !== text) {
       K.text = text;
       /* Teil und Restweg getrennt: am Deckblatt stehen sie links und rechts über dem Balken */

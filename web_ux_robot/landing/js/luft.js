@@ -83,7 +83,7 @@ export function entzerren(R) {
       if (voll && e.matches('.ff')) setz(e, 'column-gap', neu); // Kacheln: waagerecht so viel wie senkrecht
     }
     const n = teile(b).length - 1;
-    for (let i = b.querySelector('.satzbau') ? 3 : 1; i > 0; i--) { // Satz an die KI: Karten nebeneinander, Technik auf einer Fläche. Es gibt weniger Lücken als Blöcke, der Rest wird nachverteilt
+    for (let i = b.querySelector('.satzbau, :scope > :is(h4, .s-k)') ? 3 : 1; i > 0; i--) { // Satz an die KI: Karten nebeneinander, Technik auf einer Fläche. Es gibt weniger Lücken als Blöcke, unter Gruppenüberschriften sind sie kleiner: Der Rest wird nachverteilt
       const g = abstand(b), f = frei(k);
       if (n > 0 && f > 0) for (const x of ['row-gap', '--luecke']) setz(b, x, Math.max(g, Math.min(g + f * 0.92 / n, 3.2 * rem)).toFixed(0) + 'px');
     }

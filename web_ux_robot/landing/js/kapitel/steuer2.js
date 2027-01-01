@@ -430,6 +430,7 @@ export const mr = {
         } else E.rahmen(a, b);
         const f = R.frei;
         E.v.frei.rahmen = [f.x / innerWidth * 2 - 0.98, 1.1 - (f.y + f.h) / R.Hv * 2, (f.x + f.w) / innerWidth * 2 - 1.02, 0.98 - f.y / R.Hv * 2]; // bleibt über der Überschrift
+        E.v.frei.sprite.visible = R.quer; // im Hochformat ist ein Glas schmaler als der Satz, der Rahmen schnitte ihn an
         QU.p = A.arm.spitze;
         QU.lage = F.stopp ? 'estop' : F.v > 0.01 || F.plan ? 'moving' : 'idle';
         QU.gegriffen = !!F.teil;

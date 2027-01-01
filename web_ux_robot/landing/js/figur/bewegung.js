@@ -1,14 +1,17 @@
 // Haltung aus echten Bewegungsaufnahmen (Microsoft Rocketbox, MIT; Datei m/figur/bewegung.bin aus tools/landing/gang.py): Gang und ruhiges Stehen.
 // Die Aufnahmen gehören zum selben Skelett wie die Figur; hier werden sie einmal auf ihr Führ-Skelett (hci_human.js) umgerechnet
 import * as THREE from 'three';
+import { nochmal } from '../hilfe.js';
 const Q = THREE.Quaternion, FPS = 10;
 /** Knochen der Datei → [Führ-Knochen, sein Elternteil] in dieser Reihenfolge */
 const KETTE = [['Hips', null, 'Pelvis'], ['Spine1', 0, 'Spine1'], ['Spine2', 1, 'Spine2'], ['Neck', 2, 'Neck'], ['Head', 3, 'Head'],
   ...[['Left', 'L', 5], ['Right', 'R', 9]].flatMap(([s, k, i]) => [[s + 'Shoulder', 2, k + 'Clavicle'], [s + 'Arm', i, k + 'UpperArm'], [s + 'ForeArm', i + 1, k + 'Forearm'], [s + 'Hand', i + 2, k + 'Hand']])];
 export async function bewegung(fig, url = new URL('../../m/figur/bewegung.bin', import.meta.url).href) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  const D = await r.arrayBuffer(), [K, nG, nS, nF] = new Uint16Array(D, 0, 4), roh = new Int16Array(D, 8, (nG + nS) * K * 4), zahl = new Float32Array(D.slice(8 + roh.byteLength));
+  const D = await nochmal(async () => {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`${url}: ${r.status}`);
+    return r.arrayBuffer();
+  }), [K, nG, nS, nF] = new Uint16Array(D, 0, 4), roh = new Int16Array(D, 8, (nG + nS) * K * 4), zahl = new Float32Array(D.slice(8 + roh.byteLength));
   if (K !== KETTE.length) throw new Error(`bewegung.bin: ${K} Knochen statt ${KETTE.length}`);
   /* Ruhelage der Figur-Knochen (Führ-Skelett ohne Drehung) */
   const ruhe = {}, gross = new THREE.Vector3(), ort = new THREE.Vector3();

@@ -136,7 +136,7 @@ export const kinematik = {
           pfeil: new Faden(2, { farbe: f, breite: 3.4, scharf: true }),
           spur: new Spur(g, { farbe: f, breite: 2, matt: true }),
           schild: A.schilder.neu({
-            kap: k, text: [`<b class="ax-${n.toLowerCase()} zahl"></b>`], art: 'kurz', still: true, seite: ['o', 'o', 'u'][i],
+            kap: k, text: [`<b class="ax-${n.toLowerCase()} zahl"></b>`], art: 'kurz wert', still: true, seite: ['o', 'o', 'u'][i],
             ort: () => ort.lerpVectors(A.arm.spitze, punkt.position, 0.62),
             da: () => +(A.regie.quer || A.schilder.passt(D.schild)) // Handy: Ragt das Schild aus dem Bild, läge es sonst auf dem Text
           })
@@ -144,12 +144,12 @@ export const kinematik = {
         g.add(punkt, D.lot, D.pfeil);
         return D;
       });
-    const winkelSchild = A.schilder.neu({ kap: k, text: ['<b class="zahl"></b>'], art: 'kurz', still: true, seite: 'r', ort: () => ringe[gelenk].griff, da: () => +(art === VOR) });
+    const winkelSchild = A.schilder.neu({ kap: k, text: ['<b class="zahl"></b>'], art: 'kurz wert', still: true, seite: 'r', ort: () => ringe[gelenk].griff, da: () => +(art === VOR) });
     for (const s of [winkelSchild, ...achsen.map((D) => D.schild)]) s.t.removeAttribute('data-en');
 
     /* art = was gerade gerechnet wird · griff = was die Hand hält · frisch = Greifer steht am Ziel, ab hier zeichnet die Spur · nah = der Arm steht in der Haltung der inversen Kinematik */
     let art = VOR, griff = null, frisch = true, nah = false, gelenk = 0, achse = 0, uhr = 0, seit = -99, bis = -99, soll = [...GRUND], versatz = 0;
-    const ziel = MITTEL.clone(), ort = MITTEL.clone(), start = new V(), tv = new V(), tasten = [0, 0], ebene = new THREE.Plane();
+    const ziel = MITTEL.clone(), ort = MITTEL.clone(), start = new V(), tv = new V(), halb = new V(), tasten = [0, 0], ebene = new THREE.Plane();
     const leere = () => [bahn, ...achsen.map((D) => D.spur)].forEach((s) => { s.P.length = 0; });
     const waehle = (n) => {
       if (art === n) return;
@@ -374,6 +374,12 @@ export const kinematik = {
           x.parentElement.classList.toggle('an', art === GERADE && i === achse);
         });
         setze(winkelSchild.t.firstElementChild, `J${gelenk + 1} ${grad(q[gelenk])}`);
+        /* Kommt eine Pfeilspitze dem Winkel neben seinem Griff zu nah, rückt er unter den Griff */
+        const px = (p) => tv.copy(p).project(A.B.K).multiply(halb.set(innerWidth / 2, innerHeight / 2, 0)).clone(), am = px(ringe[gelenk].griff), eng = winkelSchild.seite === 'u' ? 1.5 : 1;
+        winkelSchild.seite = achsen.some((D) => {
+          const d = px(D.spitze).sub(am);
+          return d.x > 0 && d.x < 150 * eng && Math.abs(d.y) < 34 * eng;
+        }) ? 'u' : 'r';
       }
     };
   }

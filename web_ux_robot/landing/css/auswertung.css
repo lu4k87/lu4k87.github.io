@@ -23,8 +23,7 @@
 :is(.ansichten, .testweg) button {
   display: grid;
   align-items: center;
-  width: calc(100% + .6rem);
-  margin-left: -.6rem; /* nur links: Rechts endet die Zeile mit der Textspalte */
+  width: 100%; /* die gewählte Zeile endet links und rechts mit den Linien */
   padding-inline: .6rem;
   border: 0;
   border-radius: var(--radius);
@@ -39,7 +38,7 @@
   background: var(--hauch);
 }
 :is(.ansichten, .testweg) button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--akzent) 16%, transparent);
+  background: var(--gewaehlt);
 }
 :is(.ansichten, .testweg) .z {
   color: var(--akzent);
@@ -85,8 +84,13 @@
   font-weight: var(--g-kern);
   line-height: 1.3;
 }
+.b-evaluierung .boegen { /* Spalten über alle Zeilen gleich, so breit wie ihr längster Text */
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  column-gap: 1.25rem;
+}
 .b-evaluierung .boegen li {
-  grid-template-columns: 12.5rem minmax(0, 1fr) 9rem;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
 }
 .b-evaluierung .boegen b {
   font-weight: var(--g-text);
@@ -108,7 +112,7 @@
   .ansichten span {
     grid-column: 2;
   }
-  .b-evaluierung .boegen li {
+  .b-evaluierung .boegen {
     grid-template-columns: minmax(0, 1fr) auto;
   }
   .b-evaluierung .boegen i {
@@ -139,8 +143,8 @@
 }
 /* Passt es trotzdem nicht (js/regie.js, enger), rücken Liste und Blöcke zusammen; alle 13 Erklärsätze bleiben */
 @media (min-width: 900px) {
-  .live .eng2 .b-monitoring {
-    gap: .7rem;
+  html.live .eng2 .bau.b-monitoring { /* stärker als der Blockabstand hoher Fenster (anordnung.css) */
+    gap: .6rem;
   }
   .live .eng2 .ansichten {
     gap: .3rem;
@@ -236,6 +240,11 @@
   gap: .6rem 1rem;
   margin-top: 1rem;
 }
+.nx-stand { /* Zahl und darunter der Fortschritt in Strichen */
+  display: grid;
+  gap: .5rem;
+  flex: 0 1 14rem;
+}
 .nx-lage {
   margin: 0;
   font-size: 1.2em;
@@ -298,4 +307,9 @@
 .dk-weg i { grid-area: 1 / 1; font-style: normal; transition: opacity .5s, visibility .5s; }
 .dk-weg i:last-child { color: var(--akzent); font-weight: var(--g-kern); }
 :is(html.js:not(.ohne3d) .dk-fuenf li:not(.drin) i:last-child, .dk-fuenf .drin i:first-child, html:is(:not(.js), .ohne3d) .dk-weg i:first-child) { visibility: hidden; opacity: 0; } /* ohne 3D steht alles schon im Container */
-.dk-los { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: center; gap: 1rem; padding-top: .9rem; border-top: 1px solid var(--linie-stark); }
+.dk-los { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: .9rem; border-top: 1px solid var(--linie-stark); }
+@media (max-width: 479px) { /* Handy: Platz für „Bewegungsplanung“, die Taste steht unter dem Stand statt dreizeilig daneben */
+  .dk-fuenf li { grid-template-columns: 1.5rem minmax(0, 1.06fr) minmax(0, .94fr); }
+  .dk-fuenf b { hyphens: auto; }
+  .dk-los { flex-wrap: wrap; }
+}

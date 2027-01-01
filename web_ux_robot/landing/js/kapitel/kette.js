@@ -217,7 +217,7 @@ export const kette = {
     });
 
     // ---------- Bedienung ----------
-    const U = $('.urteil'), satzfeld = U.querySelector('p'), [kurz, lang] = satzfeld.children, tasten = [...k.el.querySelectorAll('[data-tu=befehl]')], ja = $('[data-tu=ja]'), nein = $('[data-tu=nein]'), lo = $('[data-tu=entriegeln]');
+    const U = $('.urteil'), fort = $('.fort'), satzfeld = U.querySelector('p'), [kurz, lang] = satzfeld.children, tasten = [...k.el.querySelectorAll('[data-tu=befehl]')], ja = $('[data-tu=ja]'), nein = $('[data-tu=nein]'), lo = $('[data-tu=entriegeln]');
     let gq = null, gk = 0, gsoll = 0, ziel = 0, warte = 1.2, reihe = 0, nutzer = false, druck = 0, dSoll = 0, dreh = 0, drehSoll = 0, wort = '', oberhalb = '', an = 0, welle = 9, halt = 0;
     const warum = () => (P.selbst ? T('Du hast Nein gesagt.', 'You said no.') : T(...P.b.satz)), sage = () => {
       const i = P.dran, [a, b] = F.stopp
@@ -237,6 +237,7 @@ export const kette = {
       kurz.textContent = a;
       lang.textContent = b;
       U.dataset.art = F.stopp ? 'nein' : P.art;
+      fort.style.setProperty('--n', F.stopp ? 0 : { laeuft: i + 1, wartet: 6, nein: i + 1, fertig: 7 }[P.art] || 0);
       ja.disabled = nein.disabled = P.art !== 'wartet' || F.stopp;
       tasten.forEach((t, n) => t.setAttribute('aria-pressed', String(!!P.b && P.n === n && !F.stopp)));
       const s = P.art === 'nein' ? warum() : P.art === 'wartet' ? T('Deine Entscheidung', 'Your decision') : oberhalb;

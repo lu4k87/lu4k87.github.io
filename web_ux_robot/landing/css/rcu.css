@@ -273,7 +273,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(9.8rem, 1fr));
   gap: .1rem .4rem;
-  margin-inline: -.5rem 0;
 }
 .b-rcu ul button {
   display: flex;
@@ -281,7 +280,7 @@
   gap: .6rem;
   width: 100%;
   min-height: 2.1rem;
-  padding: .15rem .5rem;
+  padding: .15rem .25rem .15rem .5rem;
   border: 0;
   border-radius: var(--radius);
   background: none;
@@ -298,7 +297,7 @@
   cursor: default;
 }
 .b-rcu ul button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--akzent) 18%, transparent);
+  background: var(--gewaehlt);
 }
 .b-rcu ul .z {
   flex: none;

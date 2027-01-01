@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { farbe } from '../buehne.js';
 import { Faden } from '../faden.js';
-import { RUHIG, T, klemm, nach, rad, sanft, stufe } from '../hilfe.js';
+import { RUHIG, T, beiSprache, klemm, nach, rad, sanft, stufe } from '../hilfe.js';
 import { bauU, rund, walze } from '../teile.js';
 import { geist } from './grund.js';
 import { V } from './helfer.js';
@@ -12,7 +12,7 @@ import { netz } from './sicher.js';
 const S2 = Math.SQRT1_2, BLECH = { c: [0.030, 0.120, 0.420], r: 0.46, sp: 0.6 }, RAHMEN = { c: [0.018, 0.070, 0.260], r: 0.42 };
 /** Ort auf dem Tisch: d zur Kamera hin, q nach rechts, in m */
 const vorn = (d, q, z = 0) => new V(S2 * (d + q), S2 * (q - d), z);
-const TEILE = [['ubuntu', 'Ubuntu'], ['ros', 'ROS 2'], ['bahn', 'MoveIt 2'], ['python', 'Python'], ['bausteine', 'ROS-Pakete']];
+const TEILE = [['ubuntu', 'Ubuntu'], ['ros', 'ROS 2'], ['bahn', 'MoveIt 2'], ['python', 'Python'], ['bausteine', 'ROS-Pakete', 'ROS packages']]; // Zeichen, Name, englischer Name (sonst Eigenname)
 
 function wellblech(b, h, welle, tief) {
   const n = Math.max(2, Math.round(b / welle)), w = b / n, s = new THREE.Shape(), O = [], d = tief * 0.35;
@@ -54,9 +54,11 @@ function container(l, t, h) {
   return { g, auf: (k) => { deckel.rotation.x = -sanft(klemm(k)) * 262 * rad; }, licht: (k) => d.material.color.setScalar(k) };
 }
 /** Baustein: heller Block mit Zeichen und Name auf der Vorderseite */
-function baustein([z, name], b = 0.150, h = 0.128, t = 0.115) {
+function baustein([z, de, en = de], b = 0.150, h = 0.128, t = 0.115) {
   const g = new THREE.Group(), u = bauU(-9, 9, farbe('akzent')), k = netz(rund(b, t, h, 0.009, 4), 'alu', u, { c: [0.62, 0.65, 0.67], r: 0.5 }),
-    m = new THREE.Mesh(new THREE.PlaneGeometry(b * 0.88, h * 0.86).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ map: druckbild(b * 0.88, h * 0.86, { z, name, grund: '#11191d', farbe: '#2ee6c8', schrift: '#fff', px: 512, luft: 0.08 }), toneMapped: false }));
+    m = new THREE.Mesh(new THREE.PlaneGeometry(b * 0.88, h * 0.86).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ toneMapped: false })),
+    drucke = () => { m.material.map?.dispose(); m.material.map = druckbild(b * 0.88, h * 0.86, { z, name: T(de, en), grund: '#11191d', farbe: '#2ee6c8', schrift: '#fff', px: 512, luft: 0.08 }); };
+  if (en === de) drucke(); else beiSprache(drucke);
   u.uBau.value = 1.2;
   m.position.set(0, -t / 2 - 0.0008, h / 2);
   m.userData.ohneBau = true;
@@ -84,7 +86,7 @@ async function packen(A, k) {
     g.add(b.g);
     return { ...b, w: g, o, r, k: 0 };
   });
-  const taste = k.el.querySelector('[data-tu="packe"]'), zeilen = [...k.el.querySelectorAll('.dk-fuenf li')], stand = k.el.querySelector('.dk-stand');
+  const taste = k.el.querySelector('[data-tu="packe"]'), zeilen = [...k.el.querySelectorAll('.dk-fuenf li')], stand = k.el.querySelector('.dk-stand'), fort = k.el.querySelector('.fort');
   let uhr = 0, drin = false, hand = false, zeit = 9, auf = 0, hoch = 0, n = -1;
   schild(A, k, ['Ein Container für alles', 'One container for everything'], () => ORT.clone().add(vorn(0.25, 0)), 'u', () => (drin && hoch > 0.8 ? 1 : 0), 'stark');
   schild(A, k, ['Fünf einzelne Installationen', 'Five separate installations'], () => vorn(0.36, -0.43, 0), 'u', () => (drin ? 0 : 1), 'stark');
@@ -113,6 +115,7 @@ async function packen(A, k) {
       });
       if (alleDrin !== n || stand.dataset.l !== document.documentElement.lang) {
         n = alleDrin;
+        fort.style.setProperty('--n', n);
         stand.dataset.l = document.documentElement.lang;
         stand.textContent = T(`${n} von 5 im Container`, `${n} of 5 in the container`);
       }

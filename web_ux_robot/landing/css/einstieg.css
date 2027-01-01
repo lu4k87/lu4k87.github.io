@@ -174,25 +174,11 @@
   .live #held .text .staffel {
     display: none; /* steht als Zeile unter dem Bild */
   }
-  :is(#held, #umgebung) .untertitel::before { /* vier Schritte sind breiter als drei: Der Schatten reicht bis unter die äußeren */
-    inset-inline: -2.5rem;
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 92%, transparent) 56%, color-mix(in srgb, var(--bg) 74%, transparent) 78%, color-mix(in srgb, var(--bg) 30%, transparent) 91%, transparent);
-  }
   :is(#held, #umgebung) .spur {
     width: min(91%, 84rem);
     > .jetzt {
       font-weight: var(--g-kern);
     }
-  }
-  /* Der Boden des Labors ist auch im hellen Look dunkel: Die Zeile steht dort hell auf dunkel wie im Kapitel „Bar“ (szenen.css) */
-  [data-theme="light"] :is(#held, #umgebung) .wegband {
-    --bg: #0d0f11;
-    --fg: #eef2f3;
-    --akzent: #2ee6c8;
-    --auf-akzent: #04211c;
-    --linie: rgb(238 242 243 / .2);
-    --linie-stark: rgb(238 242 243 / .42);
-    color: var(--fg);
   }
   /* Lage des Arms: Der Platz gehört der Zeile */
   .live:is([data-kapitel="held"], [data-kapitel="umgebung"]) .werte {
@@ -277,6 +263,17 @@
   padding: 0 1rem 0 3.4rem;
   font-size: var(--t-satz);
   font-weight: var(--g-kern);
+  > span {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+  }
+  .z {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    color: var(--akzent);
+  }
   > :last-child {
     color: var(--akzent);
   }

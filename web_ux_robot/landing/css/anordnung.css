@@ -11,8 +11,33 @@
     .kern, .rest {
       line-height: 1.5;
     }
-    .bau:not(.b-geraet, .b-szene) > .kk > .kern {
-      font-size: 1.06em;
+    .bau:not(.b-szene) > .kk > .kern { /* Leitsatz auf jeder Seite gleich groß, klar über dem Fließtext */
+      font-size: 1.2rem;
+      @media (max-height: 1000px) { /* Laptop: sonst brechen die längsten Leitsätze in eine zweite Zeile um */
+        font-size: 1.1rem;
+      }
+    }
+    .eng2 .b-geraet > .kk > .kern { /* volle Kapitel brauchen die Zeile für Kennzahlen und Gerätedaten */
+      font-size: 1.05rem;
+    }
+    @media (max-height: 900px) { /* kleiner Laptop: Jede Zeile zählt, sonst ragt der Text über das Fenster */
+      .bau:not(.b-szene) > .kk > .kern, .eng2 .b-geraet > .kk > .kern {
+        font-size: 1rem;
+      }
+      .eng2 .b-warum :is(.kernfrage, .p-kopf) {
+        padding-block: .7rem;
+      }
+      &[data-technik] .eng2 .b-geraet.b-geraet > :is(.radpult, .ersetzt) ~ .i-z div > span {
+        max-width: 22ch; /* zwei Zeilen statt drei */
+      }
+    }
+    @media (min-height: 801px) and (max-height: 900px) { /* darunter ist beides schon kleiner (text.css) */
+      .eng2 .bau:not(.b-geraet, .b-szene) {
+        gap: 1.1rem;
+      }
+      .eng2 .notaus [data-tu="estop"] {
+        width: 7.5rem;
+      }
     }
     #uebersicht .grund span {
       max-width: calc(var(--ring) * .42); /* „Steuerungs-komponenten“ bleibt vom Ring weg */
@@ -69,13 +94,7 @@
       }
     }
 
-    /* ---------- Mittige Kacheln und Hinweise ---------- */
-    :is(.bau > .tipp, .unten > .tipp, .stapelfeld > .tipp) {
-      justify-content: center;
-      > span {
-        flex: 0 1 auto;
-      }
-    }
+    /* ---------- Mittige Kacheln ---------- */
     .zreihe {
       gap: .5rem;
       padding: 0;
@@ -101,10 +120,6 @@
     }
     .seiten {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      a {
-        justify-content: center;
-        text-align: center;
-      }
     }
 
     /* ---------- Szenen: Kennzahlen als Kacheln ---------- */
@@ -300,7 +315,7 @@
           background: var(--hauch);
         }
         button[aria-pressed="true"] {
-          background: color-mix(in srgb, var(--akzent) 15%, transparent);
+          background: var(--gewaehlt);
         }
       }
     }
@@ -328,6 +343,10 @@
 }
 
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  /* Eine Gruppenüberschrift gehört zu ihrem Block: darunter weniger als halb so viel Abstand wie darüber (--luecke: js/luft.js) */
+  html.live .bau > :is(h4, .s-k):has(+ *) {
+    margin-bottom: calc(var(--luecke, .8rem) * -.55);
+  }
   /* ---------- Geräte: ein Block Text, Befehle links und rechts am Ring (js/radpult.js) ---------- */
   html.live .kap:not(.eng) .b-geraet.b-geraet {
     --ring: min(42cqw, 16.5rem);
@@ -342,10 +361,6 @@
   }
   html.live .b-geraet .kk > * {
     grid-column: 1 / -1;
-  }
-  html.live .kap:not(.eng2) .b-geraet .kern {
-    font-size: 1.3rem;
-    line-height: 1.5;
   }
   html.live .kap:not(.eng) .b-geraet .unten.unten .taste {
     min-height: 2.75rem;

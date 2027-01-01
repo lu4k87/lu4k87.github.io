@@ -474,7 +474,7 @@ export const blick = {
       tipp();
       wunsch = n;
       lenk = A.zeit;
-      if (fr && fr !== n) stell(null);
+      if (fr && (fr !== n || A.regie.zu)) stell(null); // eingeklappt: neu fragen, dann klappt der Inhalt mit „Ja“ und „Nein“ auf
     };
     for (const n of TEILE) A.griffe.neu({
       kap: k,
