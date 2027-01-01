@@ -26,7 +26,6 @@ const bildschirm = async (A, k, bild, b, px = GANZ, vor = 'mon_') => {
   rahmen.position.z = -(h + RAND) / 2;
   s.m.position.y = -0.0037;
   g.add(rahmen, s.m);
-  g.userData.deckt = true; // das Logo an der Wand weicht aus (logoplatz.js)
   A.B.S.add(g);
   return { g, s, k: 0, ...s.lupe(k, [b + RAND, h + RAND]) };
 };
