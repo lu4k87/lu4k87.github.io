@@ -142,9 +142,9 @@ export class Ablauf {
   }
   /** Der Besucher führt die Spitze zum Ziel p mit Drehung w, die Schablone hilft beim Fügen. u = Geschwindigkeit der Eingabe, ohne u ist p ein Ort */
   folge(p, w, dt, u = null, quer = null, vor = false) {
-    const { F, regie, schablone: S } = this.A;
+    const { F, schablone: S } = this.A;
     if (!vor) {
-      this.half = regie.eilt = true;
+      this.half = true;
       S.vor = false;
     }
     F.folge(p, S.fuehre(p, w, { u, dt, quer }));

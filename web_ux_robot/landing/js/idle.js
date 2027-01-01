@@ -1,14 +1,14 @@
-// Idle-Kamera: Ist ein Kapitel erzählt, filmt die Kamera weiter. Sie rückt an das heran, was gerade geschieht, geht mit dem Greifer mit und tritt wieder zurück in die Übersicht.
+// Idle-Kamera: Schaut der Besucher nur zu, filmt die Kamera von Anfang an mit. Sie rückt an das heran, was gerade geschieht, geht mit dem Greifer mit und tritt wieder zurück in die Übersicht.
 // Jede Einstellung ist ein Unterschied zur Ansicht des Kapitels und wird weich ein- und ausgeblendet. Dabei überlappen sich zwei Einstellungen: kein Schnitt, kein Halt, kein Ruck, egal wann gewechselt wird.
 import { feder, kette, klemm, misch, rad } from './hilfe.js';
-/** So schnell wird ein Wechsel höchstens: [Grad je Sekunde, Anteil des Abstands je Sekunde, kürzester Nachlauf (s)]. film = Drehbuch, heim = zurück in die Übersicht, sobald jemand bedient */
+/** So schnell wird ein Wechsel höchstens: [Grad je Sekunde, Anteil des Abstands je Sekunde, kürzester Nachlauf (s)]. film = Drehbuch, heim = zurück in die Übersicht beim Anhalten für Aufnahmen und im Hochformat */
 const TEMPO = { film: [4.6, 0.085, 4.6], heim: [9, 0.2, 2.4] };
 /** Sekunden: FOLGT = Nachlauf hinter einem bewegten Ziel, ANLAUF = Übersicht am Anfang, PAUSE = Übersicht zwischen zwei Durchläufen */
 const FOLGT = 3.2, ANLAUF = 1.6, PAUSE = 4;
 /** Schweben: Das Bild steht nie ganz still. [Stärke, Sekunden je Schwingung]: seitlich (°), hoch (°), Abstand (Anteil) */
 const SCHWEBT = [[1.3, 19], [0.6, 27], [0.015, 23]];
-/** Mitten in der Erzählung (Klick auf einen Schritt): nur ein ruhiges Atmen um die Ansicht herum */
-const MITTEN = [[null, 0.92, 6, 0, 12], [null, 0.97, -5, 1, 12]];
+/** Mitten in der Erzählung: Das Kapitel führt seine Kamera selbst, dazu nur ein ruhiges Atmen um die Ansicht herum */
+const MITTEN = [[null, 0.92, 7, 0, 9], [null, 0.97, -6, 1, 9]];
 /** Drehbuch: je Kapitel die Einstellungen nach der Übersicht. [auf, nah, um, hoch, Sekunden, Versatz]
  *  auf = worauf die Kamera schaut: 'greifer' (dort arbeitet der Arm gerade), 'arm' (zwischen Fuß und Greifer: der ganze Arm bleibt im Bild), 'geraet' (das vorgestellte), 'geschehen' (nennt das Kapitel selbst), ein fester Punkt (m) oder null = Blickpunkt des Kapitels
  *  nah = Abstand im Verhältnis zur Ansicht des Kapitels · um, hoch = Grad seitlich herum und höher · Versatz = Lage im Bild (Anteil der freien Fläche)
@@ -17,38 +17,38 @@ const MITTEN = [[null, 0.92, 6, 0, 12], [null, 0.97, -5, 1, 12]];
  *  Kapitel mit einem Gerät: Hand am Gerät und daneben der Arm, zurück und hinüber zum Arm, dann heran. Er fährt quer über den ganzen Tisch: Die Kamera hält auf den Fuß, sonst liefe sie ihm nach. Bildschirme am Tisch verdecken von links gesehen den Greifer: weniger herum
  *  null statt einer Liste: Das Kapitel führt seine Kamera selbst. Kapitel mit szene() wählen die Einstellung nach dem, was gerade geschieht, statt nach der Uhr */
 export const DREHBUCH = {
-  deckblatt: [[[0.16, 0, 0.16], 0.75, -22, -3, 12, [0, 0.16]], ['arm', 0.76, -4, -4, 13, [0, 0.12]], [null, 0.92, 10, 3, 9]],
-  teil_start: [[[0.24, 0.24, 0.42], 0.76, -20, -2, 12, [0, -0.03]], [[0.24, 0.40, 0.46], 0.74, 8, 0, 11, [0, -0.09]], [null, 0.94, 2, 2, 8]],
-  warum: [['arm', 0.86, -20, 0, 12, [-0.07, 0.13]], [null, 0.86, 16, 4, 12, [0, 0.07]], [[0.10, -0.06, 0.28], 0.85, 4, 3, 11, [-0.03, 0.06]]],
+  deckblatt: [[[0.16, -0.03, 0.14], 0.88, -11, -2, 13, [0, 0.03]], [[0.17, 0.05, 0.13], 0.90, 13, 1, 13, [0, 0.03]], [null, 0.95, 2, 5, 9]], // Teile und Ausschnitte bleiben in jeder Einstellung zu sehen
+  teil_start: [[[0.24, 0.24, 0.42], 0.80, -20, 0, 12, [0, -0.12]], [[0.24, 0.40, 0.46], 0.78, 8, 2, 11, [0, -0.19]], [null, 0.94, 2, 2, 8]],
+  warum: [['arm', 0.94, -20, 2, 12, [-0.07, 0.03]], [null, 0.93, 16, 4, 12, [0, 0.01]], [[0.10, -0.06, 0.28], 0.94, 4, 3, 11, [-0.03, 0.01]]],
   was: [[null, 0.90, 9, -1, 12, [0, 0.03]], [null, 0.95, -9, 1, 12, [0, 0.04]]],
   umgebung: [[null, 0.94, -5, 0, 13], [null, 0.96, 5, 1, 13]],
-  held: [[[0.20, 0.42, 0.45], 0.74, -13, -1], [[0.15, 0.20, 0.38], 0.77, 5, 0], [[0.19, 0.36, 0.44], 0.76, -9, 0], [[0.18, 0.30, 0.42], 0.74, -2, -1], [[0.20, 0.36, 0.50], 0.74, -14, 0]],
+  held: [[[0.10, 0.33, 0.37], 0.92, -12, 1], [[0.09, 0.28, 0.36], 0.93, 6, 2], [[0.10, 0.32, 0.37], 0.92, -8, 2], [[0.09, 0.30, 0.37], 0.92, 1, 1], [[0.10, 0.33, 0.38], 0.91, -13, 1]], // Kopf der Person und Teile auf dem Tisch passen nur mit wenig Zoom zusammen ins Bild
   gesamt: null, // eigene Kameras je Fenster (kapitel/gesamt.js)
   rcu: null, // die Kamera der Oberfläche steht (kapitel/oberflaeche.js)
   teil_steuer: [[[0.08, 0, 0.12], 0.74, -18, -8, 12], [[0.06, 0, 0.1], 0.72, 8, -11, 13], [null, 0.95, 18, 2, 10]],
   uebersicht: [['geschehen', 0.90, -16, -6, 13, [0, -0.08]], ['geschehen', 0.88, 10, -8, 14, [0, -0.10]], [null, 0.95, 18, 2, 10]],
-  ui: [['geraet', 0.70, -1, -2, 12, [-0.15, 0.14]], [[0.04, 0, 0.19], 1.02, 4, 2, 9], [[0.05, 0, 0.21], 0.96, 20, -11, 14]],
-  pad: [['geraet', 0.69, -13, -4, 12, [-0.08, 0.05]], [[0.04, 0, 0.19], 1.10, -2, 0, 9, [0, 0.01]], [[0.05, 0, 0.21], 1.10, 18, -8, 14]],
-  sprache: [['geraet', 0.69, -13, -4, 12, [-0.04, 0.16]], [[0.04, 0, 0.19], 1.06, -2, 2, 9, [0, 0.04]], [[0.05, 0, 0.26], 1.02, 18, -11, 14, [0, -0.06]]],
-  vla: [['geraet', 0.68, -13, -4, 12, [0, 0.16]], [[0.04, 0, 0.19], 0.98, -2, 2, 9, [0, 0.02]], [[0.05, 0, 0.21], 0.90, 18, -12, 14, [0, 0.01]]],
-  touch: [['geraet', 0.69, -1, -5, 12, [-0.12, 0.16]], [[0.04, 0, 0.19], 0.98, 4, 2, 9, [0, -0.02]], [[0.05, 0, 0.21], 0.96, 20, -11, 14, [0, -0.02]]],
+  ui: [['geraet', 0.70, -1, -2, 12, [-0.15, 0.14]], [[0.04, 0, 0.19], 1.02, 4, 2, 9], [[0.05, 0, 0.21], 1.20, 20, -2, 14]],
+  pad: [['geraet', 0.69, -13, -4, 12, [-0.08, 0.05]], [[0.04, 0, 0.19], 1.10, -2, 0, 9, [0, 0.01]], [[0.05, 0, 0.21], 1.36, 18, 1, 14]],
+  sprache: [['geraet', 0.69, -13, -4, 12, [-0.04, 0.16]], [[0.04, 0, 0.19], 1.06, -2, 2, 9, [0, 0.04]], [[0.05, 0, 0.24], 1.22, 18, -2, 14, [0, -0.05]]],
+  vla: [['geraet', 0.68, -13, -4, 12, [0, 0.16]], [[0.04, 0, 0.19], 0.98, -2, 2, 9, [0, 0.02]], [[0.05, 0, 0.21], 1.08, 18, -3, 14, [0, 0]]],
+  touch: [['geraet', 0.69, -1, -5, 12, [-0.12, 0.16]], [[0.04, 0, 0.19], 0.98, 4, 2, 9, [0, -0.02]], [[0.05, 0, 0.21], 1.22, 20, -2, 14, [0, -0.02]]],
   blick: [['geraet', 0.80, -12, -1, 12, [-0.1, 0.15]], [[0.40, -0.11, 0.18], 1.18, -3, 14, 14, [0.05, 0.11]]], // Der Blick geht auf den Bildschirm · auf den Tisch, dort von oben
   remote: [['geraet', 0.69, -5, -4, 12, [-0.12, 0.16]], ['arm', 0.93, -16, 3, 13, [-0.02, 0.03]], [null, 0.94, 3, 2, 8, [0, 0.02]]],
   vr: [['geraet', 0.72, -12, -2, 12, [0, 0.20]], ['greifer', 0.66, 6, 0, 14, [0.03, 0.22]], [null, 1.1, 6, 2, 8, [0.05, 0.20]]],
   geste: [['geraet', 0.82, 2, 2, 12, [0, 0.36]], ['greifer', 0.70, 6, 0, 14, [0.03, 0.22]], [null, 1.1, 0, 2, 8, [0.05, 0.24]]],
   mr: [['greifer', 0.86, -10, -1, 13, [0.04, 0.08]], [null, 0.8, 9, -2, 13, [0, 0.03]], [null, 0.95, 0, 2, 8, [0, -0.02]]],
-  guide: [['geschehen', 0.80, -4, 0, 14, [-0.06, 0]], [[0.5, 0.25, 0.25], 0.84, -8, 1, 13, [-0.03, 0]], [null, 0.94, 2, 1, 8]],
-  teil_sicher: [['arm', 0.85, -20, -2, 13, [0, 0.085]], ['arm', 0.86, 2, 0, 12, [0, 0.08]], [null, 0.94, 10, 2, 8, [0, 0.07]]],
+  guide: [['geschehen', 0.84, -4, 1, 14, [-0.06, -0.08]], [[0.5, 0.25, 0.25], 0.90, -8, 1, 13, [-0.13, -0.01]], [null, 0.95, 2, 1, 8, [-0.10, 0]]],
+  teil_sicher: [['arm', 0.90, -20, 1, 13, [0, 0.05]], ['arm', 0.94, 2, 2, 12, [0, 0.04]], [null, 0.94, 10, 2, 8, [0, 0.06]]],
   sehen: [['greifer', 0.78, -7, -3, 13, [-0.08, 0.08]], [null, 0.84, 11, 2, 12, [0, 0.03]], [null, 0.95, -6, 1, 8]],
-  ueben: [[[0.26, 0, 0.12], 0.84, 12, -3, 13, [-0.06, 0.13]], [[0.24, 0, 0.13], 0.84, -10, 4, 13, [-0.06, 0.12]], [null, 0.94, 3, 3, 8, [0, 0.05]]],
-  ausweichen: [[[0.28, 0, 0.16], 0.82, 17, -4, 13, [0, 0.14]], [[0.26, 0, 0.18], 0.82, -13, -3, 13, [-0.03, 0.125]], [null, 0.92, 5, 4, 8, [0, 0.05]]],
+  ueben: [[[0.26, 0, 0.12], 0.89, 12, 0, 13, [-0.06, 0.11]], [[0.24, 0, 0.13], 0.92, -10, 4, 13, [-0.06, 0.09]], [null, 0.94, 3, 3, 8, [0, 0.05]]],
+  ausweichen: [[[0.28, 0, 0.16], 0.86, 17, -2, 13, [0, 0.12]], [[0.26, 0, 0.18], 0.90, -13, 0, 13, [-0.03, 0.09]], [null, 0.92, 5, 4, 8, [0, 0.05]]],
   kette: [['geschehen', 0.86, 0, 0, 16, [0, -0.07]], ['greifer', 0.80, 4, -2, 12, [0, -0.01]], [null, 0.94, -3, 1, 7]],
   figur: [[[0.34, 0.30, 0.28], 0.7, -8, -4, 13], [[0.28, 0.22, 0.28], 0.7, 4, -2, 13], [null, 0.94, -4, 1, 8]],
   teil_szenen: [[[0.2, 0.02, 0.2], 0.72, -16, -1, 12], ['greifer', 0.68, -22, -1, 13, [-0.03, 0]], [null, 0.94, -6, 2, 8]],
-  sz_standard: [['greifer', 0.80, 17, 0, 13, [0, 0.11]], ['greifer', 0.82, 2, -2, 12, [0, 0.11]], [null, 0.94, -12, 3, 9, [0, 0.05]]],
+  sz_standard: [['greifer', 0.92, 17, 1, 13, [0, 0.09]], ['greifer', 0.93, 2, 1, 12, [0, 0.09]], [null, 0.94, -12, 3, 9, [0, 0.06]]],
   sz_logistik: [['arm', 0.74, -6, 0, 13, [0, 0.08]], [[0.3, 0, 0.16], 0.86, 3, 3, 12, [-0.03, 0.01]], [null, 0.94, -3, 2, 8, [0, 0.04]]],
   sz_amr: [[null, 0.8, 0, 0, 13], [null, 0.94, 0, 0, 10]],
-  sz_bau: [[null, 0.82, -9, 2, 13, [0, 0.045]], [null, 0.92, 4, 2, 12, [0, 0.02]]], // Hier fährt die Halle unter dem Roboter durch: Auf den Greifer gerichtet, hinkte die Kamera hinterher, bis hinter die Hallenwand
+  sz_bau: [[null, 0.86, -9, 2, 13, [0, -0.05]], [null, 0.93, 4, 2, 12, [0, -0.04]]], // Hier fährt die Halle unter dem Roboter durch: Auf den Greifer gerichtet, hinkte die Kamera hinterher, bis hinter die Hallenwand
   sz_bar: [['arm', 0.80, -10, 0, 13, [0, 0.10]], [null, 0.88, 6, 2, 12, [0, 0.08]]],
   sz_labor: [['arm', 0.80, -8, -1, 13, [0, 0.10]], ['greifer', 0.70, 5, -2, 12, [0.14, 0.10]], [null, 0.92, -4, 2, 8, [0, 0.08]]],
   sz_feld: [['greifer', 0.78, -14, -3, 13], [null, 0.86, 12, 3, 12]],
@@ -59,13 +59,13 @@ export const DREHBUCH = {
   stapel: [['geschehen', 0.92, -7, -3, 13, [0, 0.02]], ['geschehen', 0.90, 8, -6, 13, [0, 0.02]], [null, 0.96, 2, 1, 8, [0, 0.02]]],
   hardware: [['geschehen', 0.92, -6, 0, 13, [0, 0.01]], ['geschehen', 0.90, 5, -3, 13, [0.01, 0.02]], [null, 0.96, 0, 2, 8, [0, 0.02]]],
   apps: [['geraet', 0.7, -5, 0, 12, [0, 0.03]], [[0.6, -0.4, 0.18], 0.74, 14, -2, 12, [0, 0.03]], [null, 0.94, -8, 2, 8]],
-  nexus: [[[0.46, 0.42, 0.28], 0.76, -5, 0, 13, [0.05, -0.05]], [[0.22, 0.08, 0.12], 0.72, 8, 4, 12], [null, 0.92, -14, 1, 9]],
-  diagnose: [[[0.38, 0.27, 0.30], 0.80, -5, 0, 13, [0, -0.02]], ['greifer', 0.78, 8, -1, 13, [-0.1, 0.04]], [null, 0.94, 0, 2, 8]],
+  nexus: [[[0.46, 0.42, 0.28], 0.84, -5, 1, 13, [0.05, -0.07]], [[0.22, 0.08, 0.12], 0.78, 8, 4, 12], [null, 0.92, -14, 1, 9]],
+  diagnose: [[[0.38, 0.27, 0.30], 0.83, -5, 1, 13, [0, -0.11]], ['greifer', 0.78, 8, -1, 13, [-0.1, 0.04]], [null, 0.94, 0, 2, 8]],
   docker: [[null, 0.84, -8, 1, 13], [null, 0.88, 8, -2, 12], [null, 0.96, 0, 1, 8]],
   teil_ende: [[[0.16, -0.08, 0.12], 0.72, -17, -2, 12, [0, 0.13]], [[0.16, -0.08, 0.12], 0.78, 8, 2, 13, [0.02, 0.12]], [null, 0.94, 0, 2, 8]],
   messen: [['greifer', 0.8, 9, -3, 13], [null, 0.88, -8, 2, 12, [0, 0.02]], [null, 0.95, 2, 0, 8]],
-  monitoring: [[[0.38, 0.27, 0.30], 0.80, -5, 0, 13, [0, -0.02]], ['greifer', 0.78, 8, -1, 13, [-0.1, 0.04]], [null, 0.94, 0, 2, 8]],
-  evaluierung: [[[0.35, 0.2, 0.3], 0.7, -17, 0, 12], [[0.84, 0.42, 0.42], 0.64, -8, 0, 13, [0.02, 0]], ['greifer', 0.62, 2, -2, 13, [0.09, 0.02]]],
+  monitoring: [[[0.38, 0.27, 0.30], 0.83, -5, 1, 13, [0, -0.11]], ['greifer', 0.78, 8, -1, 13, [-0.1, 0.04]], [null, 0.94, 0, 2, 8]],
+  evaluierung: [[[0.35, 0.2, 0.3], 0.7, -17, 0, 12], [[0.84, 0.42, 0.42], 0.67, -8, 1, 13, [0.02, -0.08]], ['greifer', 0.62, 2, -2, 13, [0.09, 0.02]]],
   ende: [['arm', 0.80, -10, -2, 13, [0, 0.05]], ['arm', 0.78, 7, 5, 13, [0, 0.05]]]
 };
 export class Idle {

@@ -23,7 +23,7 @@ export const deckblatt = {
   ohneKlein: true,
   schablone: 'tisch',
   dauer: 9,
-  kamera: [{ c: [1.55, -0.75, 0.5], t: [0, 0, 0.2], f: 26 }],
+  kamera: [{ c: [1.93, -0.34, 0.93], t: [0.08, 0, 0.17], f: 26 }], // von vorn und von oben: links die drei Teile, rechts ihre Ausschnitte, alles vor dem Arm (User 2027-01-01)
   async bau(A) {
     await welten(A).bereit('raum');
     const F = A.F, S = A.schablone, L = new Ablauf(A, { tempo: 0.2 }), g = new THREE.Group(), ak = farbe('akzent'),

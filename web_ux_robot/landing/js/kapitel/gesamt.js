@@ -334,10 +334,10 @@ export const gesamt = {
   dauer: RUHE + N * TAKT, // im Rundgang: jedes Fenster einmal
   kamera: [{ c: [1.98, -2.36, 1.86], t: [0, 0, 0.06], f: 33, b: 0 }],
   async bau(A, k) {
-    const B = A.B, F = new Fenster(A), nav = k.el.querySelector('.g-fenster'), L = [...nav.children], bilder = [...k.el.querySelectorAll('.g-orte a')], maus = new THREE.Vector2();
+    const B = A.B, F = new Fenster(A), nav = k.el.querySelector('.g-fenster'), L = [...nav.children], bilder = [...k.el.querySelectorAll('.g-orte a')], maus = new THREE.Vector2(), blick = new THREE.Vector2();
     await F.lade();
     const stark = !matchMedia('(pointer: coarse)').matches;
-    let ueber = -1, zeig = -1, uhr = RUHE, auf = -1, unten = 0, holt = false, ab = [0, 0];
+    let ruht = 0, schweb = 0, ueber = -1, zeig = -1, uhr = RUHE, auf = -1, unten = 0, holt = false, ab = [0, 0];
     const zeige = (e) => {
       const i = L.indexOf(e?.target.closest('a'));
       if (i !== ueber) A.schmutz = true; // ohne Bewegung: ein neues Bild
@@ -346,6 +346,7 @@ export const gesamt = {
     nav.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'touch') return;
       maus.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
+      ruht = 0;
       zeige(e);
     }, { passive: true });
     nav.addEventListener('pointerleave', () => zeige());
@@ -391,8 +392,13 @@ export const gesamt = {
           auf = i;
           for (const M of [L, bilder]) M.forEach((x, j) => x.classList.toggle('an', j === i));
         }
-        if (!hand) maus.set(0.5 * Math.sin(t * 0.21), 0.3 * Math.sin(t * 0.17 + 1));
-        F.stelle(still ? 9 : d, da, i, !quer, maus);
+        /* Ruht der Zeiger, schaut der Besucher nur zu: Die Kamera des offenen Fensters schwenkt langsam weiter; bewegt er ihn, folgt sie wieder ruhig dem Zeiger (User 2027-01-01) */
+        ruht += d;
+        schweb = still ? 0 : nach(schweb, +(ruht > 1.5), ruht > 1.5 ? 0.5 : 2, d);
+        const wx = Math.sin(t * 0.21), wy = Math.sin(t * 0.17 + 1);
+        if (hand) blick.set(klemm(maus.x + schweb * 0.55 * wx, -1, 1), klemm(maus.y + schweb * 0.3 * wy, -1, 1));
+        else blick.set(0.5 * wx, 0.3 * wy);
+        F.stelle(still ? 9 : d, da, i, !quer, blick);
         F.lage.forEach(({ x, b }, j) => {
           const s = L[j].style, l = `${x.toFixed(1)}px`, w = `${b.toFixed(1)}px`;
           if (s.left !== l) s.left = l;

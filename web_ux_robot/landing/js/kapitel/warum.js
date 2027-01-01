@@ -23,7 +23,7 @@ export const warum = {
   raum: LABOR,
   ohnePerson: true,
   achsen: [{ 1: ['vor', 'forward'], [-1]: ['zurück', 'back'] }, { 1: ['seitlich', 'sideways'], [-1]: ['seitlich', 'sideways'] }, { 1: ['hoch', 'up'], [-1]: ['runter', 'down'] }],
-  kamera: gelenke.kamera.map((c) => ({ ...c, v: [0, -0.045], f: c.f * 1.17 })), // etwas höher: Der Würfel liegt vorn auf dem Tisch
+  kamera: gelenke.kamera.map((c) => ({ ...c, v: [0, -0.06], f: c.f * 1.34 })), // etwas höher: Der Würfel liegt vorn auf dem Tisch
   async bau(A, k) {
     await welten(A).bereit('raum');
     const f = await gelenke.bau(A, k), { F } = A, L = new Ablauf(A, { tempo: 0.3 }), M = Array.from({ length: 7 }, () => new THREE.Matrix4()), oben = new V(),

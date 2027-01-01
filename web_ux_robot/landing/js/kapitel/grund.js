@@ -68,6 +68,7 @@ if (SPUR.length % 2) SPUR.pop(); // gerade Zahl: Das Strichmuster läuft über d
 export const gelenke = {
   ohneKlein: true,
   /* langsamer Bogen schräg zum Roboter: Von vorn standen J3, J4 und J5 übereinander (User 2026-12-28, Gelenk:A) */
+  schwenkt: true, // die Erzählung führt die Kamera schon um den Arm herum: Die Idle-Kamera (regie.js, schwebe) setzt erst danach ein
   kamera: [umArm(-60, 8, 1.3), umArm(-50, 11, 1.34), umArm(-41, 14, 1.38), umArm(-31, 11, 1.34), umArm(-22, 6, 1.3)],
   dauer: 22,
   ruhe: 0,

@@ -358,7 +358,6 @@ export class Regie {
     this.zoomAuf(0);
     this.zoomU = null;
     this.gerade(true);
-    this.eilt = false;
     if (steht || !weich) this.sprung();
     this.ankunft = steht || weich ? null : { t: 0 };
     if (steht) {
@@ -441,9 +440,8 @@ export class Regie {
       return;
     }
     w.spiel = Math.min(1, w.spiel + dt / 1.4); // weich anlaufen, schon während die Kamera ausrollt
-    this.eil = nach(this.eil || 1, this.eilt ? 3.2 : 1, 1.6, dt); // der Besucher fährt den Arm: zügig zur Übersicht über den Tisch
     const schritt = (b - a) / s * klemm((b - w.ziel) / (b - a) * 9 + 0.12);
-    w.ziel = Math.min(b, w.ziel + schritt * dt * w.spiel * this.eil * this.zuegel(k, (w.ziel - k.s - k.xa) / (k.xb - k.xa), schritt / (k.xb - k.xa)));
+    w.ziel = Math.min(b, w.ziel + schritt * dt * w.spiel * this.zuegel(k, (w.ziel - k.s - k.xa) / (k.xb - k.xa), schritt / (k.xb - k.xa)));
   }
   /** Weite Wege langsamer erzählen: Anteil 0…1 des Tempos du (u je Sekunde), mit dem das Bild an der Stelle u ruhig bleibt */
   zuegel(k, u, du) {
@@ -887,19 +885,24 @@ export class Regie {
     S.copy(R.v).multiplyScalar(y);
     if (!y) this.rueck = null;
   }
-  /** Idle-Kamera (idle.js), sobald das Kapitel erzählt ist. Verändert der Besucher die Ansicht oder zeigt er auf einen Griff, bleibt sie weich stehen und filmt danach weiter;
-   *  bedient er etwas, tritt sie zurück in die Übersicht: Dort sind alle Geräte und Griffe zu sehen */
+  /** Erzählt das Kapitel aus einer einzigen Lage (höchstens 3° und 3 % Unterschied)? Dann filmt die Idle-Kamera von Anfang an nach Drehbuch, sonst stünde das Bild bis zu einer Minute still */
+  steht(k) {
+    const [P, ...R] = k.poses;
+    return k.fest ??= R.every((Q) => Math.abs(winkelnah(Q.w, P.w) - P.w) < 3 * rad && Math.abs(weite(Q) / weite(P) - 1) < 0.03 && Math.hypot(...Q.t.map((x, i) => x - P.t[i])) < 0.03);
+  }
+  /** Idle-Kamera (idle.js), sobald die Kamera im Kapitel angekommen ist: Fährt das Kapitel seine Kamera beim Erzählen selbst, atmet sie nur leicht darum herum, danach läuft das Drehbuch.
+   *  Bedient der Besucher etwas, verändert er die Ansicht oder zeigt er auf einen Griff, bleibt sie weich stehen, wo sie ist, und filmt danach weiter (User 2027-01-01: beim Bedienen ruhig) */
   schwebe(P, dt) {
-    const { A, idle } = this, k = this.kap[this.akt], m = A.maus, ruht = A.zeit - m.t, an = this.quer && !!this.weiter?.fertig && !this.start && !RUHIG && !A.anhalten;
+    const { A, idle } = this, k = this.kap[this.akt], m = A.maus, ruht = A.zeit - m.t, an = this.quer && !!this.weiter && (!k.schwenkt || this.weiter.fertig) && this.weiter.t !== 0 && !this.start && !this.ankunft && !RUHIG && !A.anhalten;
     if (this.zieht || this.ansicht() !== this.sicht) {
       this.hand = A.zeit;
       this.rueck = null;
     }
-    const halt = A.zeit - this.hand < 3 || Math.abs(this.zoom) > 0.02 || this.nah || A.pause || m.unten || (m.da && ruht < (m.griff ? 8 : k.zeiger ? 6.2 : 0)),
-      art = !an ? 'heim' : halt ? 'halt' : A.zeit - A.letzte < 3 || k.o?.haelt?.() ? 'heim' : 'frei';
+    const halt = A.zeit - this.hand < 3 || Math.abs(this.zoom) > 0.02 || this.nah || A.pause || m.unten || (m.da && ruht < (m.griff ? 8 : k.zeiger ? 6.2 : 0)) || A.zeit - A.letzte < 3 || k.o?.haelt?.(),
+      art = !an ? 'heim' : halt ? 'halt' : 'frei';
     if (art === 'frei') this.zurueck(dt * idle.m);
     this.art = art;
-    return idle.lage(P, { art, k, schluss: Math.abs(k.u - (k.bis ?? 1)) < 0.03, punkt: (name) => this.punkt(name) }, dt);
+    return idle.lage(P, { art, k, schluss: this.steht(k) || Math.abs(k.u - (k.bis ?? 1)) < 0.03, punkt: (name) => this.punkt(name) }, dt);
   }
   /** Der ganze Arm bleibt im Bild (User 2026-12-25): Reckt er sich höher als beim Ausmessen des Drehbuchs, rückt das Bild der Idle-Kamera weich nach unten. cam = letztes Bild → Anteil der freien Höhe */
   armFrei(cam, dt) {
