@@ -28,3 +28,16 @@ export function guessTier(name, hw = {}) {
   if (cls === 'dgpu' && maxTex >= 16384) return { cls, q: 3 };
   return { cls, q: 2 };
 }
+
+// renderer.compileAsync gegen einen verlorenen Grafikkontext absichern. three.js (r170) bindet die Shader und fragt danach
+// per Zeitgeber, ob sie fertig sind. Kehrt der Kontext dazwischen zurück, sind seine internen Listen leer: Der Zeitgeber
+// bricht mit „reading 'isReady'“ ab, das Versprechen bleibt offen und das Ladebild stand für immer (01.01.2027). Darum gilt
+// Binden auch als erledigt, sobald der Kontext zurück ist – die Shader bindet three.js dann beim ersten Zeichnen.
+export function safeCompile(renderer) {
+  const compile = renderer.compileAsync.bind(renderer), cv = renderer.domElement;
+  renderer.compileAsync = (...args) => {
+    let back;
+    const restored = new Promise((resolve) => { back = () => resolve(args[0]); cv.addEventListener('webglcontextrestored', back); });
+    return Promise.race([compile(...args), restored]).finally(() => cv.removeEventListener('webglcontextrestored', back));
+  };
+}

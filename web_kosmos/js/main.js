@@ -15,6 +15,7 @@ import { startQuality, createAuto, loadTexture, sceneTextures, releaseTextures }
 import { ZOOM, FLYBY } from './flightplan.js';
 import { PATH, planPath, schedule, unwarp, qLook, qRot, smoother } from './flightpath.js';
 import { createBoot } from './boot.js';
+import { safeCompile } from './gpu.js';
 import { createOpener } from './opener.js';
 import { mountCursor } from './cursor.js';
 
@@ -142,6 +143,7 @@ try {
   document.body.classList.add('is-fatal', 'fatal-webgl');
   throw err;
 }
+safeCompile(renderer);
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.setClearColor(0x000000, 1);
