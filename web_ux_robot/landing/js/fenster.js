@@ -150,7 +150,7 @@ class Fenster {
       return;
     }
     const klein = innerWidth < 700, L = klein ? 10 : LUFT, kopf = klein ? 30 : 40, oben = Math.max(F.y, R.kopf || 0) + L * 0.6,
-      unten = R.quer ? Math.min(R.hud ? R.hud.y - 12 : 1e9, F.y + F.h - (f.kap.fuss ? 6 : R.hud ? 0 : L)) : F.y + F.h - 8, rechts = F.x + F.w - L, hoch = (b) => b / f.form + kopf,
+      unten = F.y + F.h - (R.quer ? f.kap.fuss ? 6 : L : 8), rechts = F.x + F.w - L, hoch = (b) => b / f.form + kopf,
       gut = (b, h) => Math.min(b / f.inhalt, h), n = f.stapel.length, luecke = klein ? 6 : L * 0.5;
     let b1 = klemm(F.w * 0.41, 0, 1040);
     const zwei = n && (f.reihe || ((unten - oben - luecke * n) / (n + 1) - kopf) * f.form < 200); // niedriges Fenster: gleich große Bilder wären zu klein, die unteren stehen nebeneinander

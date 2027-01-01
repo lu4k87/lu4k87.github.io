@@ -396,7 +396,7 @@
   }
   /* Satz an die KI (vla, User 2026-12-31, Pult:B): links die drei Fragen, rechts der fertige Satz mit der Freigabe, darunter Auftrag und Technik.
      Jede Gruppe steht auf einer ruhigen Fläche; zwischen den Gruppen ist mehr Luft als darin (--luecke, js/luft.js gibt freie Höhe dazu).
-     Den Ring ersetzt der Satz: Lage und Koordinaten nennt auch die Anzeige unten rechts */
+     Den Ring ersetzt der Satz: Lage und Koordinaten nennt auch die Anzeige oben rechts */
   html.live #vla .b-geraet.b-geraet.b-geraet {
     --luecke: 1.35rem;
     --innen: .9rem;

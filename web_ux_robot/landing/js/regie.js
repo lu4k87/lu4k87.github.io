@@ -208,8 +208,6 @@ export class Regie {
     this.weg = quer ? [0.34, 0.17] : [0.26, 0.1];
     this.her = quer ? 0.26 : 0.17;
     this.ringVor = quer ? 0.3 : 0.18; /* schmal: Gerät bleibt, solange seine Tasten im Bild sind */
-    const hd = document.querySelector('.werte'), hr = quer && hd ? hd.getBoundingClientRect() : null;
-    this.hud = hr?.width ? { x: hr.left, y: hr.top, w: hr.width } : null;
     const zl = document.querySelector('.zoomleiste output'), zr = quer && zl ? zl.getBoundingClientRect() : null;
     this.zoomFeld = zr?.width ? [zr.left, zr.top, b, zr.bottom] : null; // Wert der Zoomleiste: Schilder weichen ihm aus
     const t1 = this.kap.find((k) => !istTitel(k)).el.querySelector('.text'), textrand = t1.parentElement.getBoundingClientRect().left + t1.offsetLeft + t1.offsetWidth, // ohne die Verschiebung beim Einklappen
@@ -491,8 +489,8 @@ export class Regie {
     const { m, mass } = this.nahZiel, g = m.matrixWorld.getMaxScaleOnAxis(), b = mass[0] * g, h = mass[1] * g, F = this.frei, c = this.nahP ||= new V(), n = this.nahQ ||= new V();
     m.getWorldPosition(c);
     n.set(0, -1, 0).transformDirection(m.matrixWorld);
-    /* Platz: unter der Kopfzeile und dem Knopf (.lupe), über der Werteanzeige */
-    const o = Math.max(F.y, this.kopf) + 56, u = (this.hud ? this.hud.y : F.y + F.h) - 14, r = F.w - (this.quer ? 36 : 16),
+    /* Platz: unter der Kopfzeile und dem Knopf (.lupe) */
+    const o = Math.max(F.y, this.kopf) + 56, u = F.y + F.h - 14, r = F.w - (this.quer ? 36 : 16),
       hoch = Math.max(h * F.h / (u - o), b * F.h / r), f = 24,
       eng = Math.max(1, (this.quer ? 1.02 : 0.98) / (F.w / F.h)), d = hoch / (2 * Math.tan(f * rad / 2) * eng) * Math.exp(this.zoom);
     return mischLage(P, {

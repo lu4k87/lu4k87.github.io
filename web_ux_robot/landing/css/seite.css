@@ -894,7 +894,7 @@ input[type="range"]:active::-moz-range-thumb {
 
 .werte {
   align-items: center;
-  gap: var(--a3);
+  gap: var(--a2);
   font-size: var(--t-klein);
   font-weight: var(--g-kern);
   line-height: 1.2;
@@ -902,10 +902,14 @@ input[type="range"]:active::-moz-range-thumb {
 }
 /* Wert steht immer ein Leerzeichen hinter „X:“; der Platz für „−999“ ist rechts reserviert, damit nichts springt */
 .werte .zahl {
-  min-width: 7ch;
+  min-width: 5.4ch;
+  margin-left: var(--a1);
+}
+.werte .zahl.x {
+  margin-left: var(--a2); /* zwei Gruppen: Zustand | Lage */
 }
 .werte .zahl.z {
-  min-width: 8.2ch; /* „Z: −199 mm“ */
+  min-width: 7.8ch; /* „Z: −199 mm“ */
 }
 .werte .zahl :is(i, b) {
   font-style: normal;
@@ -933,7 +937,10 @@ input[type="range"]:active::-moz-range-thumb {
   background: var(--rot);
 }
 #w-zustand {
-  min-width: 4.2rem;
+  min-width: 2.6em; /* „Bereit“ */
+}
+:lang(en) > #w-zustand {
+  min-width: 3.2em; /* “Moving” */
 }
 
 /* Menü */
@@ -1216,15 +1223,27 @@ input[type="range"]:active::-moz-range-thumb {
       color-mix(in srgb, var(--bg) 34%, transparent) calc(var(--rand) + var(--spalte) * 1.2),
       transparent calc(var(--rand) + var(--spalte) * 1.45));
   }
+  /* oben rechts in der Kopfzeile neben dem Pfeil (User 2027-01-01, vorher unten rechts); ist die Leiste offen, rückt die Anzeige um deren Breite (app.js) nach links */
   .live .werte {
     display: flex;
     position: fixed;
-    z-index: 3;
-    right: 5rem;
-    bottom: 1.1rem;
-    padding: .5rem .75rem;
+    z-index: 21; /* über dem Verlauf der Kopfzeile */
+    top: calc((var(--kopf) - 2.5rem) / 2);
+    right: calc(max(1.25rem, env(safe-area-inset-right)) + 1.5rem + var(--a2));
+    height: 2.5rem; /* wie der Pfeil */
+    padding-inline: var(--a3);
     border-radius: var(--radius-karte);
-    background: var(--bg);
+    background: color-mix(in srgb, var(--bg) 82%, transparent); /* wie der Pfeil; lesbar auch vor der hellen Laborwand */
+    pointer-events: none;
+    transition: translate .34s var(--aus);
+  }
+  .live:not(.kopf-zu) .werte {
+    translate: calc(-1 * var(--kopfleiste, 0px) - var(--a2)) 0;
+  }
+  @media (max-width: 1199px) { /* neben der offenen Leiste kein Platz mehr */
+    .live:not(.kopf-zu) .werte {
+      opacity: 0;
+    }
   }
 }
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) and (max-height: 800px), (min-width: 640px) and (max-height: 559px) and (min-aspect-ratio: 1/1) {

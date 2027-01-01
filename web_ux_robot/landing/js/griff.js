@@ -301,7 +301,7 @@ export class Schilder {
     G.el.style.visibility = k > 0.01 ? 'visible' : 'hidden';
   }
   bild() {
-    const R = this.A.regie, H = R.hud, F = R.frei, still = RUHIG || this.A.pause, belegt = [R.zoomFeld, this.A.wort].filter(Boolean), mitte = F.x + F.w / 2;
+    const R = this.A.regie, F = R.frei, still = RUHIG || this.A.pause, belegt = [R.zoomFeld, this.A.wort].filter(Boolean), mitte = F.x + F.w / 2;
     for (const G of this.liste) {
       let k = G.kap.te > 0.01 ? G.kap.te * (G.da ? G.da() : 1) : 0;
       /* nie dauerhaft halb durchsichtig: ab der Schwelle blendet ein Schild von selbst ganz ein oder aus; matt = gewolltes Zurücktreten */
@@ -338,7 +338,6 @@ export class Schilder {
       }
       if (p.y < oben) p.y = oben;
       if (R.band) p.y = Math.min(p.y, R.Hv - R.band - (G.jetzt === 'u' ? G.h + 12 : G.jetzt === 'o' ? 0 : G.h / 2));
-      if (H && px > H.x - G.w && px < H.x + H.w + G.w && p.y > H.y - G.h) p.y = H.y - G.h;
       if (Math.abs(p.x - G.x) > 0.1 || Math.abs(p.y - G.y) > 0.1) {
         G.x = p.x;
         G.y = p.y;

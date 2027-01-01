@@ -123,13 +123,6 @@
   .live .halt.mit-mehr.unten {
     --weich: 0px;
   }
-  .live .werte { /* steht auf dem Verlauf (breit.css: .satzgrund), darum ohne Kasten; rechts bündig mit Live-Fenster und Bibliothek (44 px), das Minus vor Z braucht 10 px davon */
-    right: 34px;
-    bottom: calc(var(--band) + .35rem);
-    padding-inline: 0;
-    background: none;
-    transition: opacity .16s var(--aus);
-  }
   .live .kopf .weg {
     display: none; /* das Band zeigt den Fortschritt genauer */
   }
@@ -309,9 +302,6 @@
   .blick.da {
     opacity: 1;
     translate: -50% 0;
-  }
-  .leiste:has(.blick.da.rechts) ~ .werte {
-    opacity: 0;
   }
   .blick img {
     display: block;

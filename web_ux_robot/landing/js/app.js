@@ -110,6 +110,8 @@ kopfpfeil.addEventListener('click', () => {
 });
 beiSprache(nennePfeil);
 nennePfeil();
+/* Breite der Leiste: So weit rückt die Werteanzeige, wenn sie offen ist (css/seite.css, .werte) */
+new ResizeObserver(([e]) => $('.werte').style.setProperty('--kopfleiste', `${Math.ceil(e.borderBoxSize[0].inlineSize)}px`)).observe($('.kopfleiste'));
 /* Die übrigen Projektseiten übernehmen Sprache und Licht aus dem Speicher */
 document.addEventListener('click', (e) => {
   if (e.target.closest('a[data-seite]')) {

@@ -264,12 +264,11 @@ export class Bildtext {
   bild() {
     if (this.n < 0) return;
     const { regie: R } = this.A, F = R.frei, f = this.f, re = f?.zeigt && f.lage === 'neben' && !f.gross ? f.klein.x : F.x + F.w,
-      u = F.y + F.h + R.zeile(this.k), ort = [F.x, re, u, R.hud?.y].map(Math.round).join();
+      u = F.y + F.h + R.zeile(this.k), ort = [F.x, re, u].map(Math.round).join();
     if (ort === this.ort) return;
     this.ort = ort;
-    const b = this.el.children[this.n].offsetWidth / 2, x = (F.x + re) / 2, luft = R.quer && R.band ? 30 : 12,
-      y = u - luft, hud = R.hud && x + b > R.hud.x - 12 ? R.hud.y - 10 : y; // über der Statusanzeige, wenn beide nicht nebeneinander passen
-    this.el.style.transform = `translate(${Math.round(x)}px,${Math.round(Math.min(y, hud))}px) translate(-50%,-100%)`;
+    const b = this.el.children[this.n].offsetWidth / 2, x = (F.x + re) / 2, y = u - (R.quer && R.band ? 30 : 12);
+    this.el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`;
   }
 }
 /** Raum des UX-Labors, in dem die Kamera bleibt: x0, x1, y0, y1, z1 */

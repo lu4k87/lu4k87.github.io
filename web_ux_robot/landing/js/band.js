@@ -29,7 +29,6 @@ export class Zeitband {
       if (i < 0) return;
       const r = ziel.getBoundingClientRect(), halb = bild.offsetWidth / 2 + 12, x = klemm(r.x + r.width / 2, halb, innerWidth - halb), adresse = `${A.basis}img/k_${kap[i].id}.webp`;
       bild.style.left = `${x.toFixed(0)}px`;
-      bild.classList.toggle('rechts', x + halb > (A.regie?.hud?.x ?? Infinity)); // läge auf der Werteanzeige: Sie tritt so lange zurück
       wort.textContent = this.name(i);
       if (img.src === adresse) return;
       img.classList.remove('da');
