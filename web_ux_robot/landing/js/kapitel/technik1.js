@@ -16,11 +16,13 @@ const vorn = (d, q, z = 0) => new V(S2 * (d + q), S2 * (q - d), z);
 /** Plätze [d, q, z, Drehung°]: Nexus vorn in der Mitte, die vier Oberflächen im Halbkreis dahinter; der Laptop bedient Nexus aus der Ferne */
 const PLATZ = [[0.78, 0.17, 0.03, 0], [0.70, -0.60, 0, -20], [0.46, -0.31, 0, -8], [0.46, 0.65, 0, 8], [0.70, 0.92, 0, 20]], FERN = [0.96, -0.24, 0, -14];
 
-/** Wahl per Scrollen (n Abschnitte über u), Taste oder Klick im Bild; die Taste gilt, bis weitergescrollt wird */
+/** Wahl per Scrollen (n Abschnitte über u), Taste oder Klick im Bild; die Taste gilt, bis weitergescrollt wird, mindestens aber halt Sekunden (das Kapitel läuft sonst von selbst darüber hinweg) */
 export class Wahl {
-  constructor(k, n) {
+  constructor(k, n, halt = 0) {
     this.k = k;
     this.n = n;
+    this.halt = halt;
+    this.rest = 0;
     this.hand = null;
     this.u = 0;
     this.i = -1;
@@ -28,8 +30,13 @@ export class Wahl {
   nimm(i) {
     this.hand = i;
     this.u = this.k.u;
+    this.rest = this.halt;
   }
-  bild(u) {
+  bild(u, dt = 0) {
+    if (this.rest > 0) {
+      this.rest -= dt;
+      this.u = u;
+    }
     if (this.hand != null && Math.abs(u - this.u) > 0.10) this.hand = null;
     const i = this.hand ?? Math.min(this.n - 1, Math.floor(klemm(u) * this.n));
     if (i !== this.i) {

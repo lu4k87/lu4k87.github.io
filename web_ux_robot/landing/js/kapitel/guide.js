@@ -71,6 +71,7 @@ export const guide = {
     await welten(A).bereit('raum');
     const P = await person(A), F = A.F, sz = new THREE.Group(), mass = [1.5, 0.989], mitte = 0.385, unten = mitte - mass[1] / 2 - 0.028;
     A.B.S.add(sz);
+    sz.userData.deckt = true; // das Logo an der Wand weicht aus (logoplatz.js)
     let nah = 0; // schmal: Der Bildschirm füllt das Bild, für Stellen am Tisch schwenkt die Kamera zum Arm
     const stelle = (d) => {
       nah = nach(nah, i >= 0 && !zu && schritt().ort ? 1 : 0, 3, d);

@@ -112,7 +112,7 @@ export const sz_labor = {
       grossSaft.renderOrder = 4;
       glas.add(grossRiss, grossSaft);
       GR.add(glas);
-      GR.userData.glas = glas;
+      Object.assign(GR.userData, { glas, deckt: true }); // deckt: Das Logo an der Wand weicht aus (logoplatz.js)
       grossRing = new THREE.Mesh(new THREE.TorusGeometry(0.0098, 0.00035, 10, 80), new THREE.MeshBasicMaterial({ color: farbe('akzent'), transparent: true, opacity: 0.95 }));
       hof = new THREE.Mesh(new THREE.CircleGeometry(0.0098, 60), new THREE.MeshBasicMaterial({ color: farbe('akzent'), transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
       grossRing.renderOrder = hof.renderOrder = 8;

@@ -21,7 +21,7 @@
   align-items: center;
   gap: calc(var(--logo) * .25);
   margin-bottom: calc(var(--logo) * .12); /* zusammen mit dem Abstand des Leitsatzes das freie Viertel */
-  --logo: max(3rem, .78em); /* User 2027-01-01: 75 % der ersten Fassung */
+  --logo: max(4rem, 1.04em);
   font-size: clamp(3rem, 14vw, 5.5rem);
   h1 {
     margin: 0;
