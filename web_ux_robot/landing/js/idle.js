@@ -55,7 +55,7 @@ export const DREHBUCH = {
   teil_technik: [[[0.05, 0.02, 0.38], 0.80, 20, -3, 12], [[0.1, 0.03, 0.46], 0.74, -6, 6, 12, [0, -0.06]], [null, 0.94, 6, 2, 8]],
   gelenke: [['arm', 1.0, -18, 0, 12, [0, 0.105]], [null, 0.94, 18, 4, 12, [0, 0.05]], [[0.04, 0, 0.29], 0.95, 4, 0, 11, [0.07, 0]]],
   kinematik: [['arm', 0.96, -12, -2, 12, [0, 0.06]], [null, 0.95, 10, 3, 12, [0, 0.03]], [null, 0.97, 0, 0, 10]], // wenig herum: Die Wände des Messraums stehen hinten und links
-  schichten: [[null, 0.93, 4, 0, 13], [null, 0.93, -4, 1, 14], [null, 0.97, 2, 0, 8]], // wenig herum: Die Anzeige bleibt gerade und ganz im Bild
+  schichten: [['geschehen', 0.64, 13, 0, 13], [[0, 0, 0.82], 0.80, -12, 3, 14], [null, 0.95, 4, 1, 8]],
   stapel: [['geschehen', 0.92, -7, -3, 13, [0, 0.02]], ['geschehen', 0.90, 8, -6, 13, [0, 0.02]], [null, 0.96, 2, 1, 8, [0, 0.02]]],
   hardware: [['geschehen', 0.92, -6, 0, 13, [0, 0.01]], ['geschehen', 0.90, 5, -3, 13, [0.01, 0.02]], [null, 0.96, 0, 2, 8, [0, 0.02]]],
   apps: [['geraet', 0.7, -5, 0, 12, [0, 0.03]], [[0.6, -0.4, 0.18], 0.74, 14, -2, 12, [0, 0.03]], [null, 0.94, -8, 2, 8]],

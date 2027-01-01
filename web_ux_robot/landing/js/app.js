@@ -993,7 +993,6 @@ function schritt(dt, zeichne = true) {
   A.schilder.bild();
   A.ring(dt);
   for (const h of A.haende) h.stoff.uniforms.uHell.value = A.hell;
-  for (const f of A.wandlogo ?? []) f(); /* zuletzt: Es weicht dem Arm und den Figuren aus, wie sie in diesem Bild stehen */
   if (!zeichne) return;
   const feld = A.feld;
   if (!feld?.kapitel || !feld.welle(feld.kapitel)) {

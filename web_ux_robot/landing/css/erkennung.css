@@ -149,10 +149,6 @@ html.live .fragen > li > .tipp {
   background: color-mix(in srgb, var(--akzent) 22%, transparent);
   transform: none;
 }
-/* Zeilen der Anzeige „Sechs Schichten“: Der Zeigerring rahmt schon das ganze Feld */
-.griff.greif.still:not(:focus-visible)::before {
-  content: none;
-}
 .griff.greif.ziel::before {
   border: 2.5px solid var(--akzent);
 }
