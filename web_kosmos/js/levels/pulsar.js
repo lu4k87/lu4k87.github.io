@@ -1,6 +1,9 @@
 // Station 03E1: Crab-Pulsar (Einheit 1 km). Neutronenstern R ≈ 13 km (NICER), Drehachse = +y, Magnetachse um 45° geneigt
-// (Modellwert, umstritten). Bildaufbau nach drei Vorlagen (Leuchtturm-Strahlen, wirbelnde Feldlinien, Wind-Spirale mit
-// Leuchtring), jedes Element aus der Physik abgeleitet:
+// (Modellwert, umstritten). Vier Looks, im Panel „Station“ wählbar (Vorschau 01.01.2027, Look:A+B+C): Sternwarte, Plasma
+// (Standard) und Ganz nah zeigen den Pulsar natürlich (Baustein ../pulsarreal.js), das Schaubild erklärt ihn. Hier stehen
+// Kamera, Regler, Ton, Lichtkurve und das Schaubild.
+// Schaubild – Bildaufbau nach drei Vorlagen (Leuchtturm-Strahlen, wirbelnde Feldlinien, Wind-Spirale mit Leuchtring),
+// jedes Element aus der Physik abgeleitet:
 // - Strahlkegel entlang der Magnetachse: heller Kern, hohler Rand wie im Radio; der zweite Kegel gibt den Zwischenpuls.
 //   Er liegt exakt gegenüber (Gegenpol = −m, Dipol), der Zwischenpuls kommt darum nach einer halben Drehung (0,5 P).
 //   Schema: der echte Crab zeigt den Zwischenpuls bei 0,4 P; das Modell weicht hier bewusst davon ab.
@@ -15,7 +18,7 @@
 // - Polstrahlen (Jets) entlang der Drehachse schematisch nah am Stern; im Krebsnebel sieht man sie erst Lichtjahre draußen.
 // Zeitlupe, weil 30 Blitze pro Sekunde ein Anfallsrisiko wären (WCAG 2.3.1); der Ton spielt den echten Takt: Hauptpuls und
 // Zwischenpuls bei 0,5 der Periode (Modell). Lichtkurve: Pulsprofil des Crab mit laufender Phasenmarke – die Erde liegt in +z.
-// Kino-Ebenen (Vorschau 27.10.2026 „Pulsar detailreicher“, Pulsar:A+B+C, alle im Zahnrad schaltbar, Standard an; Bausteine
+// Kino-Ebenen des Schaubilds (Vorschau 27.10.2026 „Pulsar detailreicher“, Pulsar:A+B+C, alle schaltbar, Standard an; Bausteine
 // in pulsarfx.js): Gravitationslinse am Himmel + Einstein-Ring, Stromblatt als Glasfläche, Lichtzylinder als Wand, Außenspalt,
 // Teilchen auf den Feldlinien, Streifen-Netz des Winds, Doppler-Boost, Synchrotron-Schleier, Puls-Aufleuchten (≤ 1 Hz), Kino-Look.
 
@@ -27,6 +30,7 @@ import { NOISE, SKY_VERTEX } from '../glsl.js';
 import { WIRBEL_CONE, POLES_GLSL, CAP_GLSL, spiralParticles, LENS_GLSL, lensStars, currentSheet, lightCylinderWall, outerGap, fieldBeads, stripeNet } from '../pulsarfx.js';
 import { registerLayers, refreshLayers, setLayer } from '../layers.js';
 import { soundIsOn, setSoundOn } from '../sound.js';
+import { createReal, LOOKS } from '../pulsarreal.js';
 
 const R_NS = 13;
 // Periode heute aus ATNF (P = 33,3924 ms bei MJD 48442,5; Ṗ = 4,2097·10⁻¹³) – eigene Rechnung ohne Bremsindex
@@ -310,9 +314,9 @@ export function create(ctx) {
   const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 60000);
   const P = P_NOW(ctx.date);
   const RLC = lightCylinder(P) / 1e3;
-  let slow = 200, phase = 0;
+  let slow = 200, phase = 0, pxH = 1080, schema = false;
 
-  scene.add(createStarfield({ gain: 0.6, seed: 61, band: 0.4 }));
+  scene.add(createStarfield({ gain: 0.6, seed: 61, band: 0.14 }));
   const stars = scene.children[0];
   // Gravitationslinse (Kino-Ebene): Himmel und Sterne um den Stern gekrümmt, Stärke 0/1
   const lensU = { uLens: { value: 0 }, uRs: { value: R_S } };
@@ -321,27 +325,30 @@ export function create(ctx) {
   const neb = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), skyMat);
   neb.frustumCulled = false;
   neb.renderOrder = -12;
-  scene.add(neb);
 
   const spin = new THREE.Group();
   scene.add(spin);
   const mag = new THREE.Group();
   mag.rotation.z = ALPHA;
   spin.add(mag);
+  // Schaubild-Teile (Linien, Glasflächen, Ringe) je Rahmen gesammelt: im natürlichen Look aus
+  const sW = new THREE.Group(), sS = new THREE.Group(), sM = new THREE.Group();
+  scene.add(sW); spin.add(sS); mag.add(sM);
+  sW.add(neb);
   const mWorld = new THREE.Vector3(), e1W = new THREE.Vector3(1, 0, 0), e2W = new THREE.Vector3(0, 0, 1);
   // Gegenpol: exakt −m → zeigt bei Phase f = 0 (0,5 P nach dem Hauptpuls) zur Erde
   const m2W = new THREE.Vector3(), f1W = new THREE.Vector3(), f2W = new THREE.Vector3();
   const poles = { uM: { value: mWorld }, uM2: { value: m2W }, uE1: { value: e1W }, uE2: { value: e2W }, uF1: { value: f1W }, uF2: { value: f2W } };
 
   const nsMat = new THREE.ShaderMaterial({ vertexShader: NS_VERT, fragmentShader: NS_FRAG, uniforms: { ...poles, uT: { value: 0 }, uCapS: { value: 1 }, uLum: { value: 1 } } });
-  spin.add(new THREE.Mesh(new THREE.SphereGeometry(R_NS, 64, 32), nsMat));
+  sS.add(new THREE.Mesh(new THREE.SphereGeometry(R_NS, 64, 32), nsMat));
   const additive = { blending: THREE.AdditiveBlending, depthWrite: false, transparent: true };
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(R_NS * 16, R_NS * 16), new THREE.ShaderMaterial({ vertexShader: BILLBOARD_VERT, fragmentShader: GLOW_FRAG, uniforms: { uRing: { value: 0 }, uGain: { value: 1 } }, ...additive }));
   glow.renderOrder = 2;
-  scene.add(glow);
+  sW.add(glow);
   const glare = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ vertexShader: BILLBOARD_VERT, fragmentShader: GLARE_FRAG, uniforms: { uI: { value: 1 } }, ...additive }));
   glare.renderOrder = 5;
-  scene.add(glare);
+  sW.add(glare);
 
   const lineMat = (c, c2 = c, r0 = 0, r1 = 1) => new THREE.ShaderMaterial({
     vertexShader: LINE_VERT, fragmentShader: LINE_FRAG,
@@ -367,7 +374,7 @@ export function create(ctx) {
         pts.push(r * Math.sin(th) * Math.cos(phi), r * Math.cos(th), r * Math.sin(th) * Math.sin(phi));
         al.push((0.5 + 0.5 * Math.sin(th)) * (L === Ls[Ls.length - 1] ? 0.9 : 0.42) * Math.min(1, 90 / L + 0.3));
       }
-      addLine(mag, pts, al, closed);
+      addLine(sM, pts, al, closed);
     }
   }
   // Offene Feldlinien: vom Polkappenrand dem Dipol folgend bis 0,9 R_LC, dann radial hinaus und um die Drehachse
@@ -395,7 +402,7 @@ export function create(ctx) {
         pts.push(r * Math.sin(thE) * Math.cos(ph), r * Math.cos(thE), r * Math.sin(thE) * Math.sin(ph));
         al.push(0.4 * (1 - f) ** 1.5);
       }
-      addLine(spin, pts, al, open);
+      addLine(sS, pts, al, open);
     }
   }
 
@@ -408,9 +415,9 @@ export function create(ctx) {
     },
   });
   beams.renderOrder = 3;
-  scene.add(beams);
+  sW.add(beams);
   const swirl = spiralParticles(Math.round(5000 * ctx.detail) + 1500, poles);
-  scene.add(swirl);
+  sW.add(swirl);
 
   // Lichtzylinder: Leuchtring in der Äquatorebene (Kern + weicher Hof), dazu blasse Ringe oben und unten
   const ringMat = (color, k, i) => new THREE.ShaderMaterial({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, uniforms: { uColor: { value: new THREE.Color(...color) }, uK: { value: k }, uI: { value: i } }, ...additive });
@@ -427,12 +434,12 @@ export function create(ctx) {
     for (let i = 0; i <= 256; i++) { const t = (i / 256) * TAU; pts.push(Math.cos(t) * RLC, y, Math.sin(t) * RLC); al.push(0.1); }
     addLine(lc, pts, al, faint);
   }
-  scene.add(lc);
+  sW.add(lc);
   const lcMats = lc.children.filter((o) => o.isMesh).map((o) => o.material);
   // Kino-Ebenen (Zahnrad): Glasflächen, Feldlinien-Teilchen, Streifen-Netz – erst sichtbar, wenn eingeschaltet
   const sheet = currentSheet(RLC, Math.tan(ALPHA)), wall = lightCylinderWall(RLC), gap = outerGap(RLC, R_NS);
   const beads = fieldBeads(Math.round(900 * ctx.detail) + 300, Ls.slice(0, -1), R_NS), net = stripeNet(RLC, Math.tan(ALPHA));
-  spin.add(sheet, net); scene.add(wall); mag.add(gap, beads);
+  sS.add(sheet, net); sW.add(wall); sM.add(gap, beads);
   for (const o of [sheet, wall, gap, beads, net]) o.visible = true;
   // Stromblatt in der Äquatorebene: dort schneidet es die Ebene entlang zweier Archimedes-Spiralen φ = π/2 + kπ + r/R_LC
   // (im Rahmen der Drehung starr, also mitdrehend) – von oben die Spirale der Vorlage, aus der Physik gerechnet
@@ -445,13 +452,16 @@ export function create(ctx) {
         pts.push(r * Math.cos(ph), 0, r * Math.sin(ph));
         al.push((off ? 0.1 : 0.26) * Math.min(1, f * 25) * (1 - f) ** 1.2);
       }
-      addLine(spin, pts, al, spiral);
+      addLine(sS, pts, al, spiral);
     }
   }
   // Wind bis ≈ 12 R_LC: erst dort ist die Spirale zu sehen (Streifenbreite = c·P ≈ 2π R_LC)
   const wind = buildWind(Math.round(1.5 * (11000 * ctx.detail + 3000)), RLC);   // 1,5× Vorrat: Ebene „Dichter Wind“ schaltet den Rest zu
   const wu = wind.userData.uniforms;
-  scene.add(wind);
+  sW.add(wind);
+  const pano = ctx.tex(ctx.detail < 0.8 || ctx.renderer.capabilities.maxTextureSize < 8192 ? 'crab_inside_4k.webp' : 'crab_inside.webp', false);
+  pano.generateMipmaps = false; pano.minFilter = THREE.LinearFilter; pano.wrapS = THREE.RepeatWrapping;   // Stufen gäben eine Naht, wo der Winkel umspringt
+  const real = createReal({ detail: ctx.detail, poles, spin, scene, rlc: RLC, rns: R_NS, rs: R_S, alpha: ALPHA, lensU, pano });
   let windT = 0;
 
   // ---------- Ton: echter Takt (Hauptpuls + Zwischenpuls bei 0,5 P, Dipol-Schema) ----------
@@ -495,7 +505,8 @@ export function create(ctx) {
     field: { id: 'field', kind: 'info', pos: new THREE.Vector3() },
     lc: { id: 'lc', kind: 'info', pos: new THREE.Vector3(RLC * 0.7071, 0, RLC * 0.7071) },
     wind: { id: 'wind', kind: 'info', pos: new THREE.Vector3() },
-    jet: { id: 'jet', kind: 'info', pos: new THREE.Vector3(0, 2.4 * RLC, 0) },
+    // Polstrahl: nur das Schaubild zeichnet ihn so nah am Stern
+    jet: { id: 'jet', kind: 'info', pos: new THREE.Vector3(0, 2.4 * RLC, 0), visible: () => schema },
     // nur nah am Stern: aus der Ferne läge es auf dem Abzeichen des Sterns
     polecap: { id: 'polecap', kind: 'info', pos: new THREE.Vector3(), visible: (cam) => cam.position.length() < 2500 },
     interpulse: { id: 'interpulse', kind: 'info', pos: new THREE.Vector3() },
@@ -504,16 +515,15 @@ export function create(ctx) {
   // Lichtkurve in der Infotafel: Profil als Pfad, Phasenmarke läuft mit der Drehung (Hauptpuls, wenn die Magnetachse
   // zur Erde = +z zeigt)
   const W = 300, H = 64;
-  // Anzeige um ein Viertel verschoben: Zwischenpuls (Phase 0) bei x = 0,25, Hauptpuls (0,5) bei 0,75 – beide ganz im Bild
+  // Anzeige um ein Viertel verschoben: Zwischenpuls (Phase 0) bei x = 0,25, Hauptpuls (0,5) bei 0,75 – beide ganz im Bild; overflow sichtbar:
+  // Linie und Phasenpunkt reichen an den Enden halb über den Rand
   const curve = Array.from({ length: 121 }, (_, i) => { const x = i / 120; return `${(x * W).toFixed(1)},${(H - 6 - profile((x + 0.75) % 1) * (H - 12)).toFixed(1)}`; }).join(' ');
-  const widget = () => `<svg viewBox="0 0 ${W} ${H}" aria-label="Lichtkurve des Krebs-Pulsars"><polyline points="${curve}" fill="none" stroke="#9cc8ff" stroke-width="1.6"/><line id="w-ph" x1="0" x2="0" y1="4" y2="${H - 4}" style="stroke: var(--accent)" stroke-width="1.6"/><circle id="w-dot" cx="0" cy="${H - 6}" r="3" style="fill: var(--accent)"/></svg><div class="w-cap"><span>Lichtkurve · Hauptpuls</span><span>Zwischenpuls bei 0,5 P</span></div>`;
+  const widget = () => `<svg viewBox="0 0 ${W} ${H}" overflow="visible" aria-label="Lichtkurve des Krebs-Pulsars"><polyline points="${curve}" fill="none" stroke="#9cc8ff" stroke-width="1.6"/><line id="w-ph" x1="0" x2="0" y1="4" y2="${H - 4}" style="stroke: var(--accent)" stroke-width="1.6"/><circle id="w-dot" cx="0" cy="${H - 6}" r="3" style="fill: var(--accent)"/></svg><div class="w-cap"><span>Lichtkurve · Hauptpuls</span><span>Zwischenpuls bei 0,5 P</span></div>`;
   let lastPh = -1;
   // Ton: Knopf der Kopfzeile (quick.js) und Ebene „Ton“ schalten denselben Wert; Zeitlupe = ▶-Ebene im Block Zeigen
   const SLOWS = [[600, '1 : 600'], [200, '1 : 200'], [60, '1 : 60']];
   let spinOn = true, soundOn = false;
-  const controls = [
-    { id: 'sound', label: 'Ton', value: 'off', options: [['off', 'Aus'], ['on', 'Echter Takt']], set: (v) => setTick(v === 'on') },
-  ];
+  const controls = [{ id: 'sound', label: 'Ton', value: 'off', options: [['off', 'Aus'], ['on', 'Echter Takt']], set: (v) => setTick(v === 'on') }];
   // Takt wie die übrigen Töne: gemeinsamer Ton-Schalter (sound.js), Schalter der Kopfzeile und Reiter zeigen dasselbe
   function setTick(v) {
     soundOn = v;
@@ -524,43 +534,83 @@ export function create(ctx) {
     window.dispatchEvent(new CustomEvent('kosmos:sound'));   // Knopf der Kopfzeile (quick.js) nachziehen
   }
   const slowIdx = () => Math.max(0, SLOWS.findIndex(([v]) => v === slow));
-  const q = new THREE.Quaternion();
+  const q = new THREE.Quaternion(), q3 = new THREE.Vector3(), sph = new THREE.Spherical();
   let pulseOn = 0, pulse = 0;
-  const LOOK_BASE = { exposure: 1.0, bloom: 0.2, sat: 1.08, con: 0.14, sh: [0.94, 0.98, 1.1], hi: [1.04, 1.0, 0.95], ca: 0.006, grain: 0.016, vig: 0.38 };
-  const LOOK_CINE = { exposure: 1.0, bloom: 0.34, sat: 1.16, con: 0.2, sh: [0.9, 0.97, 1.16], hi: [1.06, 1.0, 0.94], ca: 0.013, grain: 0.022, vig: 0.44 };
-  const look = { ...LOOK_BASE };
-  const lookBase = () => (look.ca === LOOK_CINE.ca ? LOOK_CINE : LOOK_BASE);
+  // ---------- Ansicht: drei natürliche Bilder (LOOKS) oder das Schaubild, im Reiter Station wählbar und je Teil regelbar ----------
+  // Beim Wechsel gleiten Anteile und Farben; „Ganz nah“ hat eine eigene Heimpose, die Kamera fährt dorthin und wieder zurück.
+  // Heimpose sonst (Vorschau 27.10.2026, F3): 5.000 km, 30° über der Äquatorebene – Stern, Strahlen und Stromblatt groß im Bild.
+  const HOME = [1300, 2500, 4100], NAMES = [...LOOKS.map((l) => l.name), 'Schaubild'];
+  const home = { pos: new THREE.Vector3(...HOME), target: new THREE.Vector3(0, 0, 0) };
+  // Farbstimmung des Schaubilds, [ohne, mit] Kino-Look
+  const GRADE = [
+    { exposure: 1.0, bloom: 0.2, sat: 1.08, con: 0.14, sh: [0.94, 0.98, 1.1], hi: [1.04, 1.0, 0.95], ca: 0.006, grain: 0.016, vig: 0.38 },
+    { exposure: 1.0, bloom: 0.34, sat: 1.16, con: 0.2, sh: [0.9, 0.97, 1.16], hi: [1.06, 1.0, 0.94], ca: 0.013, grain: 0.022, vig: 0.44 },
+  ];
+  const look = {}, film = {};
+  let lookIdx = 1, cineOn = true, glowK = 1, mix = 1, was = null, glide = null, built = false;
+  const filmOf = () => { const l = LOOKS[lookIdx]; return !l ? GRADE[+cineOn] : cineOn ? l.film : { ...l.film, bloom: l.film.bloom * 0.6, ca: 0.003, grain: 0.01 }; };
+  const blend = (out, a, b, k) => { for (const key of Object.keys(b)) out[key] = Array.isArray(b[key]) ? b[key].map((v, i) => a[key][i] + (v - a[key][i]) * k) : a[key] + (b[key] - a[key]) * k; };
+  const stage = (k) => {
+    const r = (LOOKS[lookIdx] || LOOKS[1]).real, f = filmOf();
+    blend(real.look, was ? was.real : r, r, k);
+    blend(film, was ? was.film : f, f, k);
+    Object.assign(look, film);
+  };
+  const restage = () => { was = built ? { real: { ...real.look }, film: { ...film } } : null; mix = built ? 0 : 1; stage(mix); };
+  const setLook = (i) => {
+    const pos = (LOOKS[i] && LOOKS[i].pos) || HOME, far = home.pos.distanceTo(q3.set(...pos)) > 1;
+    lookIdx = i;
+    schema = !LOOKS[i];
+    for (const g of [sW, sS, sM]) g.visible = schema;
+    real.visible = !schema;
+    home.pos.set(...pos);
+    if (built && far) glide = { t: 0 };
+    restage();
+  };
+  const ONLY = 'Look unter „Ansicht“', natur = { active: () => !schema, only: `Wirkt nicht im Schaubild (${ONLY}).` }, plan = { active: () => schema, only: `Wirkt nur im Schaubild (${ONLY}).` };
+  // Regler je Teil: Vielfaches des Werts, den die gewählte Ansicht vorgibt
+  const part = (id, key, label, hint, o = {}) => ({ id, type: 'range', label, value: 1, min: 0, max: 2, step: 0.25, unit: '×', set: (v) => { real.k[key] = v; }, hint, ...natur, ...o });
   registerLayers('pulsar', [
+    { id: 'look', type: 'range', group: 'Ansicht', label: 'Look', buttons: true, thumbs: NAMES.map((_, i) => `img/layers/pulsar/look-${i}.webp`), value: lookIdx, min: 0, max: NAMES.length - 1, step: 1,
+      fmt: (i) => NAMES[Math.round(i)], set: (v) => setLook(Math.round(v)),
+      hint: 'Sternwarte: der Krebsnebel trägt das Bild, wie mit einem Teleskop aufgenommen. Plasma: Magnetfeld, Strahlen und Wind leuchten. Ganz nah: die Kamera fährt bis auf 110 km an den Stern. Schaubild: dieselben Teile als Linien und Glasflächen, einzeln schaltbar.' },
     { id: 'clock', type: 'play', group: 'Zeit', label: 'Zeitlupe', hint: 'Drehung in Zeitlupe – echt dreht der Stern 30-mal je Sekunde; Pause hält die Drehung an.', value: 1, min: 0, max: SLOWS.length - 1, step: 1, autoplay: true,
       fmt: (i) => SLOWS[Math.round(i)][1], set: (i, playing) => { slow = SLOWS[Math.round(i)][0]; spinOn = playing; }, get: () => ({ value: slowIdx(), playing: spinOn }),
       status: () => (spinOn ? `eine Umdrehung in ${(P * slow).toFixed(1).replace('.', ',')} s` : 'Drehung angehalten') },
     { id: 'sound', type: 'toggle', group: 'Ton', label: 'Echter Takt (Hauptpuls + Zwischenpuls)', value: false, session: true, set: (v) => { if (v !== soundOn) setTick(v); } },
-    { id: 'swirl', type: 'toggle', group: 'Strahlen', label: 'Plasmawirbel (Trichter)', value: true, set: (v) => { beams.material.uniforms.uSwirl.value = v ? 1 : 0; },
-      hint: 'Schema: die Strahlkegel als Wirbelsturm aus aufgewickelten offenen Feldlinien, innen schneller drehend. Aus = glatter Kegel mit hellem Kern.' },
-    { id: 'spiral', type: 'toggle', label: 'Spiralteilchen', value: true, sub: true, set: (v) => { swirl.visible = v; } },
-    { id: 'capswirl', type: 'toggle', label: 'Polkappen-Strudel auf der Kruste', value: true, sub: true, set: (v) => { nsMat.uniforms.uCapS.value = v ? 1 : 0; } },
-    { id: 'lens', type: 'toggle', group: 'Stern', label: 'Gravitationslinse am Himmel', value: true, set: (v) => { lensU.uLens.value = v ? 1 : 0; },
+    part('rays', 'beam', 'Strahlen', 'Teilchen schießen gebündelt aus den beiden Polkappen; durch die Drehung biegen sich die Strahlen nach hinten.', { group: 'Plasma' }),
+    part('loops', 'loops', 'Magnetfeld', 'Geschlossene Feldlinien, auf denen Teilchen hin- und herlaufen. In Wirklichkeit unsichtbar, hier als leuchtendes Gas gezeigt.'),
+    part('veil', 'veil', 'Stromblatt im Wind', 'Die Fläche, an der das Feld im Wind umkehrt. Sie ist durch die schiefe Magnetachse gewellt und strömt fast mit Lichtgeschwindigkeit hinaus.'),
+    part('neb', 'sky', 'Helligkeit des Nebels', 'Der Krebsnebel von innen gesehen: Gasfäden der Hülle, dazwischen das bläuliche Licht schneller Elektronen.', { group: 'Krebsnebel' }),
+    part('nebc', 'skySat', 'Farbkraft des Nebels', 'Farben wie auf Aufnahmen des Hubble-Teleskops: Sauerstoff, Schwefel und Wasserstoff leuchten verschieden. Mit 0 × bleibt ein graues Bild.'),
+    part('star', 'star', 'Helligkeit des Sterns', 'Leuchtkraft der Kruste samt Lichthof, aus der Ferne des Glanzpunkts. Die heißen Polkappen bleiben gleich hell.', { group: 'Stern', min: 0.25 }),
+    part('spike', 'spike', 'Lichtstreben', 'Die vier feinen Strahlen, die ein Teleskop um helle Sterne zeichnet. Nah am Stern verschwinden sie.'),
+    { id: 'lens', type: 'toggle', label: 'Gravitationslinse am Himmel', value: true, set: (v) => { lensU.uLens.value = real.field.uLens.value = v ? 1 : 0; },
       hint: 'Lichtablenkung α = 2 R_s / b (R_s ≈ 4,1 km bei 1,4 Sonnenmassen): nah am Stern rücken Sterne und Nebelschein vom Stern weg, dahinter erscheint ein Einstein-Ring.' },
     { id: 'pulse', type: 'toggle', label: 'Puls-Aufleuchten, wenn der Strahl uns trifft', value: true, set: (v) => { pulseOn = v ? 1 : 0; },
       hint: 'Streicht ein Strahlkegel über die Kamera, schwillt der Glanz weich an – wie der Puls, den die Erde sieht (bei 1 : 60 höchstens 1-mal je Sekunde, unter der 3-Hz-Grenze WCAG 2.3.1).' },
-    { id: 'sheet', type: 'toggle', group: 'Magnetosphäre', label: 'Stromblatt als Glasfläche', value: true, set: (v) => { sheet.visible = v; },
+    { id: 'cine', type: 'toggle', group: 'Kino', label: 'Kino-Look (Bloom, Linse, Korn)', value: true, set: (v) => { cineOn = v; restage(); } },
+    { id: 'glow', type: 'range', label: 'Leuchten um helle Stellen', value: 1, min: 0, max: 2, step: 0.25, unit: '×', set: (v) => { glowK = v; } },
+    { id: 'swirl', type: 'toggle', group: 'Strahlen im Schaubild', label: 'Plasmawirbel (Trichter)', value: true, set: (v) => { beams.material.uniforms.uSwirl.value = v ? 1 : 0; }, ...plan,
+      hint: 'Die Strahlkegel als Wirbelsturm aus aufgewickelten offenen Feldlinien, innen schneller drehend. Aus = glatter Kegel mit hellem Kern.' },
+    { id: 'spiral', type: 'toggle', label: 'Spiralteilchen', value: true, sub: true, set: (v) => { swirl.visible = v; }, ...plan },
+    { id: 'capswirl', type: 'toggle', label: 'Polkappen-Strudel auf der Kruste', value: true, sub: true, set: (v) => { nsMat.uniforms.uCapS.value = v ? 1 : 0; }, ...plan },
+    { id: 'sheet', type: 'toggle', group: 'Magnetfeld im Schaubild', label: 'Stromblatt als Glasfläche', value: true, set: (v) => { sheet.visible = v; }, ...plan,
       hint: 'Die Fläche, an der das Feld im Wind umkehrt (ballistisch gerechnet): oben Cyan, unten Magenta – von oben die Spirale, von der Seite das S.' },
-    { id: 'wall', type: 'toggle', label: 'Lichtzylinder als Wand', value: true, set: (v) => { wall.visible = v; } },
-    { id: 'gap', type: 'toggle', label: 'Außenspalt (letzte geschlossene Feldlinie)', value: true, set: (v) => { gap.visible = v; },
+    { id: 'wall', type: 'toggle', label: 'Lichtzylinder als Wand', value: true, set: (v) => { wall.visible = v; }, ...plan },
+    { id: 'gap', type: 'toggle', label: 'Außenspalt (letzte geschlossene Feldlinie)', value: true, set: (v) => { gap.visible = v; }, ...plan,
       hint: 'Fläche r = R_LC·sin²θ um die Magnetachse; in Außenspalt-Modellen entsteht dort die Gammastrahlung.' },
-    { id: 'beads', type: 'toggle', label: 'Teilchen auf den Feldlinien', value: true, set: (v) => { beads.visible = v; },
-      hint: 'Pendeln zwischen den Spiegelpunkten nahe der Oberfläche (Schema).' },
-    { id: 'net', type: 'toggle', group: 'Wind', label: 'Streifen-Netz des Winds', value: true, set: (v) => { net.visible = v; },
+    { id: 'beads', type: 'toggle', label: 'Teilchen auf den Feldlinien', value: true, set: (v) => { beads.visible = v; }, ...plan,
+      hint: 'Pendeln zwischen den Spiegelpunkten nahe der Oberfläche.' },
+    { id: 'net', type: 'toggle', group: 'Wind im Schaubild', label: 'Streifen-Netz des Winds', value: true, set: (v) => { net.visible = v; }, ...plan,
       hint: 'Radiale Linien, Farbe = Feldrichtung; das Muster steht im mitdrehenden Rahmen still, eine Helligkeitswelle läuft mit c hinaus.' },
-    { id: 'doppler', type: 'toggle', label: 'Doppler-Boost (auf uns zu heller)', value: true, set: (v) => { wu.uDop.value = v ? 1 : 0; } },
-    { id: 'haze', type: 'toggle', label: 'Synchrotron-Schleier', value: true, set: (v) => { beams.material.uniforms.uHaze.value = v ? 7e-5 : 0; } },
-    { id: 'dense', type: 'toggle', label: 'Dichter Wind (+50 %)', value: true, set: (v) => { wu.uFrac.value = v ? 1 : 1 / 1.5; } },
-    { id: 'cine', type: 'toggle', group: 'Kino', label: 'Kino-Look (Bloom, Linse, Korn)', value: true, set: (v) => { Object.assign(look, v ? LOOK_CINE : LOOK_BASE); } },
+    { id: 'doppler', type: 'toggle', label: 'Doppler-Boost (auf uns zu heller)', value: true, set: (v) => { wu.uDop.value = v ? 1 : 0; }, ...plan },
+    { id: 'haze', type: 'toggle', label: 'Synchrotron-Schleier', value: true, set: (v) => { beams.material.uniforms.uHaze.value = v ? 7e-5 : 0; }, ...plan },
+    { id: 'dense', type: 'toggle', label: 'Dichter Wind (+50 %)', value: true, set: (v) => { wu.uFrac.value = v ? 1 : 1 / 1.5; }, ...plan },
   ]);
 
-  // Kino-Pose (Vorschau 27.10.2026, F3): 5.000 km, 30° über der Äquatorebene – Stern, Trichter, Leuchtring und Stromblatt groß im Bild.
+  built = true;
   // Screenshots: ?view=far (Übersicht 8.000 km wie früher) · ?view=top (Spirale von oben) · ?view=side (S von der Seite) · ?view=near (Stern nah)
-  const home = { pos: new THREE.Vector3(1300, 2500, 4100), target: new THREE.Vector3(0, 0, 0) };
   const params = new URLSearchParams(location.search), view = params.get('view');
   // ?spin=0&ph=1.9: Drehung anhalten und Drehwinkel setzen (Screenshots mit Strahl zur Kamera)
   if (params.get('spin') === '0') spinOn = false;
@@ -574,7 +624,25 @@ export function create(ctx) {
     scene, camera, unit: 1e3, hotspots, controls, home,
     orbit: { minDistance: 30, maxDistance: 30000, cineSpeed: 0.4 },
     look,
+    // Ansicht mit anderer Heimpose gewählt: Abstand (logarithmisch), Höhe und Richtung weich hinführen; wer selbst dreht oder zoomt, hat Vorrang
+    orbitUpdate(c, dt) {
+      if (!glide) return;
+      const g = glide, off = q3.copy(camera.position).sub(c.target);
+      if (!g.a) {
+        g.a = new THREE.Spherical().setFromVector3(off); g.b = new THREE.Spherical().setFromVector3(home.pos); g.c = c.target.clone();
+        g.turn = THREE.MathUtils.euclideanModulo(g.b.theta - g.a.theta + Math.PI, TAU) - Math.PI;
+        g.dur = ctx.still ? 0 : 2.4 + 1.2 * Math.abs(g.turn) / Math.PI;
+      } else if (off.distanceTo(g.at) > 0.004 * g.at.length()) { glide = null; return; }
+      g.t = g.dur ? Math.min(1, g.t + dt / g.dur) : 1;
+      const e = THREE.MathUtils.smootherstep(g.t, 0, 1);
+      sph.set(g.a.radius * (g.b.radius / g.a.radius) ** e, g.a.phi + (g.b.phi - g.a.phi) * e, g.a.theta + g.turn * e);
+      c.target.copy(g.c).lerp(home.target, e);
+      g.at = new THREE.Vector3().setFromSpherical(sph);
+      camera.position.copy(c.target).add(g.at);
+      if (g.t >= 1) glide = null;
+    },
     update(dt, t, cam) {
+      if (mix < 1) { mix = Math.min(1, mix + dt / 1.2); stage(mix * mix * (3 - 2 * mix)); }
       if (spinOn) phase = (phase + (dt / (P * slow)) * TAU) % TAU;
       spin.rotation.y = phase;
       const dist = cam.position.length();
@@ -592,7 +660,7 @@ export function create(ctx) {
       glare.material.uniforms.uI.value = THREE.MathUtils.smoothstep(dist, 400, 2000) * (1 + 1.3 * pulse);
       glow.scale.setScalar(1 + 0.6 * pulse);
       glow.material.uniforms.uRing.value = lensU.uLens.value * Math.sqrt(2 * R_S * dist) / R_NS;
-      look.bloom = lookBase().bloom + 0.15 * pulse;
+      look.bloom = glowK * (film.bloom + 0.15 * pulse);
       nsMat.uniforms.uT.value = swirl.userData.u.uT.value = t;
       hs.beam.pos.copy(base.beam).applyMatrix4(mag.matrixWorld);
       hs.field.pos.copy(base.field).applyMatrix4(mag.matrixWorld);
@@ -613,6 +681,7 @@ export function create(ctx) {
       wu.uCam.value = dist;
       net.userData.u.uFlow.value = windT;
       beads.userData.u.uT.value = t;
+      if (!schema) real.update(t, cam, dist, windT, pulse, pxH);
       // Leuchtring erst im Überblick: von innen läge er als breiter Balken quer im Bild
       const ringI = THREE.MathUtils.smoothstep(dist, 400, 2500);
       lcMats[0].uniforms.uI.value = 1.5 * ringI;
@@ -635,12 +704,12 @@ export function create(ctx) {
       if (ph) { ph.setAttribute('x1', x); ph.setAttribute('x2', x); }
       if (dot) { dot.setAttribute('cx', x); dot.setAttribute('cy', y); }
     },
-    setPixelRatio(pr) { stars.userData.setPixelRatio(pr); wu.uPx.value = pr; swirl.userData.u.uPx.value = pr; beads.userData.u.uPx.value = pr; },
+    setPixelRatio(pr, H) { pxH = H || pxH; stars.userData.setPixelRatio(pr); wu.uPx.value = pr; swirl.userData.u.uPx.value = pr; beads.userData.u.uPx.value = pr; },
     onActive(on) {
       isActive = on;
       if (on && soundIsOn() !== soundOn) setTick(soundIsOn());   // Ton beim Anflug an/aus übernehmen
       else sound(on && soundOn);
     },
-    dispose() { sound(false); disposeScene(scene); },
+    dispose() { sound(false); real.dispose(); disposeScene(scene); },
   };
 }
