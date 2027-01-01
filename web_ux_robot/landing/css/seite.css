@@ -1672,7 +1672,7 @@ html.ruht .uhr-k circle + circle {
   color: #fff;
 }
 
-/* UX Lab: klein unten rechts über der Kapitelleiste (User 2027-01-01, vorher groß an der Laborwand, laborwand.js). In den Kapiteln im Laborraum; steht unten der Satz zum Kapitel, darüber. Der Lichtpunkt läuft in 15 s um den Kreis */
+/* UX Lab: klein unten rechts über der Kapitelleiste (User 2027-01-01, vorher groß an der Laborwand, laborwand.js). In den Kapiteln im Laborraum, ab 1340 px Breite immer an derselben Stelle: Satz, Schritte und Filmleiste enden davor. Der Lichtpunkt läuft in 15 s um den Kreis */
 .ux-lab {
   display: none;
 }
@@ -1695,9 +1695,6 @@ html.ruht .uhr-k circle + circle {
   }
   .live:is([data-kapitel="deckblatt"], [data-kapitel="teil_start"], [data-kapitel="warum"], [data-kapitel="umgebung"], [data-kapitel="held"], [data-kapitel="guide"], [data-kapitel="figur"], [data-kapitel="sz_standard"], [data-kapitel="sz_labor"], [data-kapitel="evaluierung"]) .ux-lab {
     opacity: 1;
-  }
-  .live:not([data-form="titel"], .eingeklappt[data-form="szene"]) .ux-lab { /* über Satz, Schritten und Filmleiste */
-    translate: 0 -9.5rem;
   }
   .ux-lab::before, .ux-lab::after {
     content: "";
@@ -1723,6 +1720,24 @@ html.ruht .uhr-k circle + circle {
   }
   html.ruht .ux-lab::before {
     animation-play-state: paused;
+  }
+}
+@media (min-width: 1340px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
+  html.live:is([data-kapitel="warum"], [data-kapitel="umgebung"], [data-kapitel="held"], [data-kapitel="guide"], [data-kapitel="figur"], [data-kapitel="evaluierung"]) .wegband { /* Satz und Schritte enden vor dem Logo */
+    right: 11.25rem;
+  }
+  html.live:is([data-kapitel="sz_standard"], [data-kapitel="sz_labor"]) .b-szene nav { /* die nächste Szene endet vor dem Logo */
+    right: max(0px, 11.25rem - var(--rand));
+  }
+}
+@media (min-width: 1340px) and (max-width: 1400px) {
+  .live[data-kapitel="figur"] #figur .spur {
+    gap: .5rem; /* längste Schritte, auf Englisch */
+  }
+}
+@media (max-width: 1339.98px) {
+  html.live:not([data-form="titel"], .eingeklappt[data-form="szene"]) .ux-lab.ux-lab.ux-lab { /* zu schmal für Schritte und Logo nebeneinander */
+    opacity: 0;
   }
 }
 @keyframes kreislicht {
