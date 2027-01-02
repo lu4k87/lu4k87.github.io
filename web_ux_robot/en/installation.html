@@ -231,6 +231,11 @@ sudo apt update &amp;&amp; sudo apt install -y python3-pip python3-pyaudio porta
 # Whisper "small" model download (multilingual EN/DE, required for voice commands;
 # otherwise downloaded automatically on the first start)
 mkdir -p ~/.cache/whisper.cpp &amp;&amp; wget --show-progress -O ~/.cache/whisper.cpp/ggml-small.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin
+# Optional, 1.5 GB: more accurate for the dialog in the UX | Control Interface (without it the dialog uses "small")
+wget --show-progress -O ~/.cache/whisper.cpp/ggml-medium.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium.bin
+echo "fd9727b6e1217c2f614f9b698455c4ffd82463b4  $HOME/.cache/whisper.cpp/ggml-medium.bin" | sha1sum -c
+# Optional, ~370 MB: voice of the robot in the dialog (Piper, German + English, no sudo; without it the robot stays silent)
+bash src/web_ui/http_robot_control_ui_p8081/scripts/install_voice.sh
 
 # MoveIt 2 &amp; Servo
 sudo apt install ros-jazzy-moveit ros-jazzy-moveit-servo

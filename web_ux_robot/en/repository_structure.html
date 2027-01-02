@@ -234,6 +234,9 @@ summary:hover { background: var(--hauch); }
 │   │   │   │   └── twin/                                                  # digital_twin.js (three.js twin), lab_room.js, logistics_cell.js, vcam_render.js, reachability*.js, xr*.js (VR viewport, HUD, mirror)
 │   │   │   ├── lib/                                                       # three.js r186, urdf-loader &amp; Rapier physics (vendored, offline-capable)
 │   │   │   ├── http_robot_control_ui_p8081/server.py                      # Web server port 8081 (no-cache + automatic ?v=)
+│   │   │   ├── http_robot_control_ui_p8081/speech.py                      # Dialog: speech recognition with whisper.cpp in its own process (`/api/speech`)
+│   │   │   ├── http_robot_control_ui_p8081/talk_model.py                  # Dialog: unknown sentence to the Ollama model already loaded (`/api/talk_wish`)
+│   │   │   ├── http_robot_control_ui_p8081/voice.py                       # Dialog: voice of the robot with Piper in its own process (`/api/voice`)
 │   │   │   ├── http_robot_control_ui_p8081/rosapi_health.py               # Restarts a hanging /rosapi of the same launch (respawn)
 │   │   │   ├── http_robot_control_ui_p8081/rosapi_safe.py                 # rosapi_node wrapper: whitelisted params without crash (N20)
 │   │   │   └── roslib.min.js                                              # ROS 2 web bridge client library
