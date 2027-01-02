@@ -197,7 +197,7 @@ const atOf = (x) => (typeof x === 'function' ? x() : x);
 const GROUPS = [
   { id: 'look', icon: 'look', title: 'Bild', hero: true, rows: [['grade', LOOKS], ...HALF(['exposure', RANGE('exposure', 'Belichtung', 0.25, 4, 0.05, '×')],
     ['vig', RANGE('vig', 'Vignette', 0, 3, 0.05, '×')]), ['bars', TOG('bars', 'Kinobalken')],
-    ['barsFmt', RANGE('barsFmt', 'Format der Kinobalken', 1.85, 2.76, 0.01, ':1') + NOTE('2,39:1 = Kino (Scope), 1,85:1 = Breitbild, 2,76:1 = breitestes Filmformat. Gleiches Bild im Fenster und im Vollbild; beim Ziehen sind die Balken kurz zu sehen.')]] },
+    ['barsFmt', RANGE('barsFmt', 'Format der Kinobalken', 1.85, 2.76, 0.01, ':1') + NOTE('2,39:1 = Kino (Scope), 1,85:1 = Breitbild, 2,76:1 = breitestes Filmformat. Gleiches Bild im Fenster und im Vollbild; beim Ziehen sind die Balken kurz zu sehen. Auf 21:9-Bildschirmen sind sie mindestens so hoch wie im Auftakt-Film.')]] },
   { id: 'sky', icon: 'sky', title: 'Himmel', rows: [
     ['stars', TOG('stars', 'Sternhimmel') + NOTE('Hauptschalter für Sterne, Milchstraße und Tiefen Himmel: aus = reines Schwarz.'), 'sky'],
     ['deep', RANGE('deep', 'Tiefer Himmel', 0, 4, 0.1, '×') + NOTE('Was eine Langzeitbelichtung hinter den Sternen sieht: ferne Galaxien und schwach leuchtender Staub der Milchstraße (Zirrus) – statistisch verteilt, überhöht, mit bloßem Auge unsichtbar. 0× = reines Schwarz.'), 'deep'],

@@ -9,6 +9,7 @@ import { STATIONS, ROUTE, pathTo, routeStep, entry } from './content.js';
 import { createPost, LOOK } from './post.js';
 import { createHud } from './hud.js';
 import { settings, DEFAULTS, onSettings, globalGrade, barsPeek } from './settings.js';
+import { barHeight, OPEN_BARS } from './bars.js';
 import { createDeepSky } from './deepsky.js';
 import { attachSound, soundTo } from './sound.js';
 import { startQuality, createAuto, loadTexture, sceneTextures, releaseTextures } from './perf.js';
@@ -1123,7 +1124,6 @@ const look = {
   grain: 0.016, bars: 0, ehtA: new THREE.Vector3(), ehtB: new THREE.Vector3(),
 };
 let bars = 0;
-const OPEN_BARS = 0.085; // Auftakt und Kranfahrt: Höhe je Balken als Anteil des Bildes (User 28.10.2026, vorher 0,11)
 
 // advanced: die Welt der Station (bewegte Objekte) wurde in diesem Bild schon vor der Kamera weitergerückt (frame)
 // show = false: Station läuft weiter (Zeit, Lage), wird aber nicht gezeichnet
@@ -1209,9 +1209,9 @@ function draw(real) {
   look.ehtA.set(ea ? ea[0] : 0, ea ? ea[1] : 0, ea ? ea[2] : 0);
   look.ehtB.set(eb ? eb[0] : 0, eb ? eb[1] : 0, eb ? eb[2] : 0);
   // Kinobalken: Auftakt fest, sonst Zahnrad „Kinobalken“ mit Regler „Format der Kinobalken“ (Bildformat 1,85–2,76:1, Standard 2,39:1;
-  // Balkenhöhe je Seite aus Fenster- und Bildformat → Fenster und Vollbild zeigen dasselbe Format; beim Ziehen des Reglers kurz sichtbar).
+  // Balkenhöhe je Seite aus Fenster- und Bildformat → Fenster und Vollbild zeigen dasselbe Format, 21:9 mindestens wie im Auftakt: bars.js; beim Ziehen des Reglers kurz sichtbar).
   // Früher Faktor auf die Balkenhöhe (0,5–2×): 2× ergab im 16:9-Vollbild 3,66:1 (User 08.11.2026 „viel zu breit“)
-  bars += ((state.opener ? OPEN_BARS * state.opener.o.tune.bars : state.intro ? OPEN_BARS : settings.S.bars || barsPeek() ? Math.max(0, (1 - innerWidth / innerHeight / settings.S.barsFmt) / 2) : 0) - bars) * Math.min(1, real * 2.5);
+  bars += ((state.opener ? OPEN_BARS * state.opener.o.tune.bars : state.intro ? OPEN_BARS : settings.S.bars || barsPeek() ? barHeight(innerWidth, innerHeight, settings.S.barsFmt) : 0) - bars) * Math.min(1, real * 2.5);
   look.bars = bars;
   const mixed = op && op.out.mix > 0;
   post.render(op ? op.rt : tr ? tr.outer.rt : lv.rt, mixed ? lv.rt : tr ? tr.inner.rt : null,
