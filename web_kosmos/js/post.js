@@ -10,6 +10,7 @@ const COMP_FRAG = /* glsl */ `
 precision highp float;
 uniform sampler2D tA, tB;
 uniform float uMix, uBlur, uAspect;   // uMix = Anteil des inneren Bildes, unter 0 = nur ein Bild
+uniform vec2 uSum;   // Flug im echten Maßstab: Stärke beider Bilder, die sich addieren (x < 0 = aus, dann gilt uMix)
 uniform vec2 uAnchor;
 uniform vec3 uEhtA, uEhtB;        // x = Anteil, y = Unschärfe (Bildhöhe), z = Verstärkung
 varying vec2 vUv;
@@ -65,6 +66,12 @@ vec3 zoomed(sampler2D t, vec2 uv, vec2 c, float amt, vec3 e) {
 
 void main() {
   if (uMix < 0.0) { gl_FragColor = vec4(sampleLevel(tA, vUv, uEhtA), 1.0); return; }
+  if (uSum.x >= 0.0) {
+    vec3 a = uSum.x > 0.002 ? zoomed(tA, vUv, uAnchor, uBlur, uEhtA) * uSum.x : vec3(0.0);
+    vec3 b = uSum.y > 0.002 ? zoomed(tB, vUv, uAnchor, uBlur, uEhtB) * uSum.y : vec3(0.0);
+    gl_FragColor = vec4(a + b, 1.0);
+    return;
+  }
   // nur das Bild lesen, das zu sehen ist (je 10 Stützstellen); das andere ist in diesem Bild evtl. nicht gezeichnet (main.js)
   float w = uMix < 0.002 ? 0.0 : uMix > 0.998 ? 1.0 : uMix;
   vec3 ca = w < 1.0 ? zoomed(tA, vUv, uAnchor, uBlur, uEhtA) : vec3(0.0);
@@ -175,7 +182,7 @@ export function createPost(renderer) {
   }
   const mat = (frag, uniforms) => new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false });
   const compMat = mat(COMP_FRAG, {
-    tA: { value: null }, tB: { value: null }, uMix: { value: -1 }, uBlur: { value: 0 }, uAspect: { value: 1 }, uAnchor: { value: new THREE.Vector2(0.5, 0.5) },
+    tA: { value: null }, tB: { value: null }, uMix: { value: -1 }, uSum: { value: new THREE.Vector2(-1, -1) }, uBlur: { value: 0 }, uAspect: { value: 1 }, uAnchor: { value: new THREE.Vector2(0.5, 0.5) },
     uEhtA: { value: new THREE.Vector3() }, uEhtB: { value: new THREE.Vector3() },
   });
   const downMat = mat(DOWN_FRAG, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uKaris: { value: 0 }, uThr: { value: 0 } });
@@ -223,13 +230,14 @@ export function createPost(renderer) {
   }
 
   // a = einzige bzw. äußere Ebene, b = innere Ebene (nur im Flug), tr = Flug: mix = Anteil von b, blur = Zoom-Unschärfe zum Punkt
-  // anchor (Bild 0…1); look = Belichtung + Grading
+  // anchor (Bild 0…1), sum = [Stärke a, Stärke b] addiert beide statt zu mischen; look = Belichtung + Grading
   function render(a, b, tr, look, time) {
     const u = compMat.uniforms;
     u.tA.value = a.texture;
     u.tB.value = b ? b.texture : a.texture;
     u.uMix.value = tr ? tr.mix : -1;
     u.uBlur.value = (tr && tr.blur) || 0;
+    u.uSum.value.set(...(tr && tr.sum ? tr.sum : [-1, -1]));
     if (tr && tr.anchor) u.uAnchor.value.copy(tr.anchor);
     u.uEhtA.value.copy(look.ehtA);
     u.uEhtB.value.copy(look.ehtB);

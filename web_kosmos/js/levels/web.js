@@ -113,9 +113,60 @@ void sampleVol(vec3 p, out vec3 e, out float s) {
 }
 `;
 
+// Das Netz jenseits der Station, nur auf der Fahrt zwischen Beobachtbarem Universum und hier (User 02.01.2027: Übergang „länger, immersiver,
+// realistischer“): die Fäden dieser Station noch einmal in drei Größen, je Stufe gut dreimal so weit, gedreht und innen hohl, damit die
+// nächste hineinpasst. So zieht die Kamera auf der ganzen Strecke an Fäden und Knoten vorbei, und aus einem feinen Gewebe treten immer
+// neue Fäden hervor. Darstellung: in Wirklichkeit sind die Maschen überall ≈ 50 Mpc weit und aus der Ferne nicht mehr zu trennen
+const OUTER = { k: [3.5, 12.5, 42], every: 2, gain: [2.1, 1.5, 0.9], fade: 5 };
+const WEB_VERT = /* glsl */ `
+attribute vec3 color;
+attribute float size;
+uniform float uPx, uScale, uMin, uMax, uFade, uGain, uS, uSoft;
+varying vec3 vCol;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mv;
+  float px = size * uS * uScale / max(-mv.z, 1e-6), d = clamp(px, uMin * uPx, uMax * uPx);
+  gl_PointSize = d;
+  float near = 1.0 - smoothstep(uFade * uPx, uFade * 3.0 * uPx, px), r = length(position) / ${R.toFixed(1)};
+  // Stufen: innen hohl · die Station selbst (uS = 1): Rand läuft aus der Ferne weich aus (uSoft), sonst stünde sie als Kugel im Bild
+  float form = uS > 1.0 ? smoothstep(0.08, 0.34, r) : mix(1.0, pow(1.0 - smoothstep(0.1, 0.95, r), 1.5), uSoft);
+  vCol = color * uGain * min(1.0, (px * px) / (d * d) * 4.0) * near * form;
+}
+`;
+function outerWeb(pos, col, size) {
+  const P = [], C = [], S = [], group = new THREE.Group(), rand = mulberry32(5);
+  for (let i = 0, n = 0; i < size.length; i++) {
+    if (size[i] < 0.2 || Math.hypot(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]) < 0.08 * R || n++ % OUTER.every) continue;   // nur Fäden, Knoten, Haufen
+    P.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); C.push(col[i * 3], col[i * 3 + 1], col[i * 3 + 2]); S.push(size[i]);
+  }
+  const first = pointCloud(P, C, S, { min: 1.15, fade: OUTER.fade, vert: WEB_VERT });
+  const shells = OUTER.k.map((k, i) => {
+    const m = i ? new THREE.Points(first.geometry, first.material.clone()) : first;
+    Object.assign(m.material.uniforms, { uS: { value: k }, uSoft: { value: 0 } });
+    m.scale.setScalar(k);
+    m.quaternion.set(gauss(rand), gauss(rand), gauss(rand), gauss(rand)).normalize();
+    m.frustumCulled = false;
+    group.add(m);
+    return m;
+  });
+  group.visible = false;
+  let way = 0;   // Stärke auf der Fahrt
+  return {
+    group, way: () => way,
+    // x = −1 am Beobachtbaren Universum, 0 hier, 1 an der Lokalen Gruppe; thru = ohne Halt weiter
+    travel(x, thru) {
+      way = !thru && x >= 0 ? 0 : sstep(-1, -0.72, x) * (1 - (thru ? sstep(0.12, 0.5, x) : sstep(-0.3, 0, x)));
+      group.visible = way > 0.002;
+    },
+    update(far) { if (group.visible) shells.forEach((m, i) => { const r = OUTER.k[i] * R; m.material.uniforms.uGain.value = way * OUTER.gain[i] * (1 - sstep(Math.log(2.2 * r), Math.log(7 * r), far)); }); },
+    setPx(pr, H, fov) { for (const m of shells) { m.material.uniforms.uPx.value = pr; m.material.uniforms.uScale.value = (H / 2) / Math.tan((fov * Math.PI) / 360); } },
+  };
+}
+
 export function create(ctx) {
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 5000);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 2e5);   // bis zum Rand des beobachtbaren Universums (Fahrt aus Station 06)
   const rand = mulberry32(77);
   const NN = 900, CELL = 50;
   const nuc = [];
@@ -190,8 +241,11 @@ export function create(ctx) {
     const t = rand();
     push(perseus.clone().lerp(PP_END, t).add(new THREE.Vector3(gauss(rand), gauss(rand), gauss(rand)).multiplyScalar(2.2)), 4800 + rand() * 2000, 2.4 * (0.5 + rand()), 0.22);
   }
-  const web = pointCloud(pos, col, size, { min: 1.15 });
+  const web = pointCloud(pos, col, size, { min: 1.15, vert: WEB_VERT });
+  Object.assign(web.material.uniforms, { uS: { value: 1 }, uSoft: { value: 0 } });
   scene.add(web);
+  const outer = outerWeb(pos, col, size);
+  scene.add(outer.group);
 
   // Strömung (Laniakea): Teilchen treiben im Feld der Attraktoren (Punktmassen, geglättet) – Punkte + kurze Spuren
   const NP = Math.round(900 * ctx.detail) + 300;
@@ -272,7 +326,7 @@ ${GAS_FIELD}` });
   const hd = home.pos.clone().normalize();
   const voidC = nuc.filter((p) => p.length() > 45 && p.length() < 90).sort((a, b) => b.clone().normalize().dot(hd) - a.clone().normalize().dot(hd))[0] || nuc[0];
   const hotspots = [
-    { id: 'lg', kind: 'dive', to: 'local', pos: new THREE.Vector3() },
+    { id: 'lg', kind: 'dive', to: 'local', pos: new THREE.Vector3(), same: true, merge: { in: [0.4, 0.72], out: [0.7, 0.98] } },   // echter Maßstab wie cmb.js 'we'
     // Dunkle Materie (Station 05A): eigener Modellwürfel, Abzeichen über der Lokalen Gruppe zwischen Virgo und Großem Attraktor
     { id: 'dm', kind: 'dive', to: 'darkmatter', pos: virgo.clone().add(ga).multiplyScalar(0.3).add(new THREE.Vector3(0, -22, 0)) },
     { id: 'virgo', kind: 'info', pos: virgo },
@@ -284,14 +338,14 @@ ${GAS_FIELD}` });
     { id: 'flow', kind: 'info', pos: ga.clone().multiplyScalar(0.55).add(new THREE.Vector3(0, 18, 0)), visible: () => flow.visible },
     ...['fornax', 'centaurus', 'hydra', 'hercules'].map((id) => ({ id, kind: 'label', cls: 'hsl--faint', pos: CLUSTERS.find((c) => c.id === id).p })),
   ];
-  let flowK = 1, flowG = 1;
+  let flowK = 1, flowG = 1, netK = 1, passK = 1;   // Helligkeit des Netzes: Regler · Vorbeiflug
   const flowAlpha = () => { flowPts.material.opacity = Math.min(1, 0.4 * flowG); flowLines.material.opacity = Math.min(1, 0.14 * flowG); };
   const flowOnly = 'Wirkt, sobald unter Ansicht „Strömung“ auf Laniakea steht.';
   const gasOnly = 'Wirkt, sobald unter Ansicht „Gas“ eingeschaltet ist.';
   const gu = gasMesh.material.uniforms;
   let gasK = 1, twK = 1, twT = 0;
   registerLayers('web', [
-    { id: 'netGain', type: 'range', group: 'Netz der Galaxien', label: 'Helligkeit', value: 1, min: 0.25, max: 5, step: 0.25, unit: '×', set: (v) => { web.material.uniforms.uGain.value = v; } },
+    { id: 'netGain', type: 'range', group: 'Netz der Galaxien', label: 'Helligkeit', value: 1, min: 0.25, max: 5, step: 0.25, unit: '×', set: (v) => { netK = v; } },
     { id: 'flowK', type: 'range', group: 'Strömung (Laniakea)', label: 'Tempo', value: 1, min: 0.25, max: 6, step: 0.25, unit: '×', set: (v) => { flowK = v; }, active: () => flow.visible, only: flowOnly },
     { id: 'flowGain', type: 'range', label: 'Helligkeit', value: 1, min: 0.25, max: 6, step: 0.25, unit: '×', set: (v) => { flowG = v; flowAlpha(); }, active: () => flow.visible, only: flowOnly },
     { id: 'gasGain', type: 'range', group: 'Gaswolke', label: 'Helligkeit', value: 1, min: 0.25, max: 4, step: 0.25, unit: '×', set: (v) => { gu.uGain.value = v; gas.invalidate(); }, active: () => gas.quad.visible, only: gasOnly },
@@ -310,11 +364,11 @@ ${GAS_FIELD}` });
   // Klecks vorbei) und das ganze Netz blendet mit der Fahrt aus – die Galaxien des Vorbeiflugs sind dieselben Objekte,
   // aufgelöst statt als Punkt (User 04.11.2026: Punktstrom wirkte wie Warp-Streifen); in Ruhe bleibt die Station unverändert
   const wu = web.material.uniforms, FADE = wu.uFade.value;
-  let gain0 = 1;
+  const warm = (on) => { flyby.group.visible = outer.group.visible = on; };
   const pass = { ...flyby,
-    begin(from, anchor) { flyby.begin(from, anchor); gain0 = wu.uGain.value; wu.uFade.value = FADE; },
-    step(e) { flyby.step(e); wu.uFade.value = FADE + (2.5 - FADE) * sstep(0, 0.3, e); wu.uGain.value = gain0 * (1 - FLYBY.web[2] * sstep(FLYBY.web[0], FLYBY.web[1], e)); },
-    end() { flyby.end(); wu.uFade.value = FADE; wu.uGain.value = gain0; } };
+    begin(from, anchor) { flyby.begin(from, anchor); wu.uFade.value = FADE; },
+    step(e) { flyby.step(e); wu.uFade.value = FADE + (2.5 - FADE) * sstep(0, 0.3, e); passK = 1 - FLYBY.web[2] * sstep(FLYBY.web[0], FLYBY.web[1], e); },
+    end() { flyby.end(); wu.uFade.value = FADE; passK = 1; } };
   const controls = [{ id: 'flow', label: 'Strömung', value: 'off', options: [['off', 'Aus'], ['on', 'Laniakea']], set: (v) => { flow.visible = v === 'on'; } },
     // Gas: Temperatur = Farben wie in IllustrisTNG, Röntgengas = nur heißes Haufengas (User 28.10.2026, Vorschau Gas:B + Gas:C)
     // Dichte (blau-weiß-rot) + Leuchtnetz (cyanblau) = Vorlagen 1 + 2 (User 28.10.2026, Vorschau „Gas über das ganze Netz“ Gas:B + Gas:C)
@@ -325,13 +379,19 @@ ${GAS_FIELD}` });
     scene, camera, unit: MPC, hotspots, controls, home,
     orbit: { minDistance: 8, maxDistance: 900, cineSpeed: 0.5 },
     pass,
-    // Shader des Vorbeiflugs schon beim Laden binden (compileAsync übergeht Unsichtbares) – kein Hänger beim ersten Flug
+    travel: outer.travel,
+    // Shader des Vorbeiflugs schon beim Laden binden (compileAsync übergeht Unsichtbares), Punkte im ersten Bild hochladen (warm) – kein Hänger beim ersten Flug
+    warm,
     ready: (async () => {
-      flyby.group.visible = true; await ctx.renderer.compileAsync(scene, camera); flyby.group.visible = false;
+      warm(true); await ctx.renderer.compileAsync(scene, camera); warm(false);
       await field.ready; await ctx.renderer.compileAsync(gas.scene, camera);
     })(),
     look: { exposure: 1.2, bloom: 0.1, sat: 1.05, con: 0.12, sh: [0.93, 0.97, 1.1] },
     update(dt, t, cam) {
+      const far = Math.log(cam.position.length());
+      wu.uGain.value = netK * passK * (1 - sstep(Math.log(3.6 * R), Math.log(11 * R), far));   // aus der Ferne löst sich das Netz erst nach und nach auf
+      wu.uSoft.value = sstep(Math.log(2 * R), Math.log(4.5 * R), far) * outer.way();   // in Ruhe bleibt die Station, wie sie ist
+      outer.update(far);
       if (flow.visible) for (let i = 0, n = Math.ceil(flowK); i < n; i++) stepFlow(dt * flowK / n);
       gasT += dt * gasK;
       twT += dt * twK;
@@ -345,7 +405,7 @@ ${GAS_FIELD}` });
       }
     },
     live: () => (flow.visible ? 'Strömung schematisch: zum Großen Attraktor und weiter zum Shapley-Superhaufen (Laniakea = Einzugsgebiet)' : 'Modell-Netz um echte Haufen: Virgo, Fornax, Centaurus, Hydra, Norma, Perseus–Pisces, Coma, Hercules, Shapley'),
-    setPixelRatio(pr, H) { web.userData.setPx(pr, H, camera.fov); twinkle.userData.setPx(pr, H, camera.fov); gas.setSize(Math.round(H * camera.aspect), H); },
+    setPixelRatio(pr, H) { web.userData.setPx(pr, H, camera.fov); outer.setPx(pr, H, camera.fov); twinkle.userData.setPx(pr, H, camera.fov); gas.setSize(Math.round(H * camera.aspect), H); },
     dispose: () => { disposeScene(scene); gas.dispose(); field.dispose(); },
   };
 }

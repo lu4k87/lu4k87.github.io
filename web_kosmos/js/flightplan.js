@@ -54,9 +54,11 @@ export const ZOOM = 22;
 // Zoom-Unschärfe auf dieser Fahrt (main.js; voll zieht sie Punkte zu Warp-Streifen), web = Ausblenden der Netz-Punkte
 // [Beginn, Ende als Anteil der Fahrt, Stärke], deep = ferner Hintergrund (z = Tiefe hinter dem Anker, side/size je Abstand
 // zur Startpose)
-export const FLYBY = { w: 1.95, n: 55, z: [1.8, 0.9], side: [0.3, 1.8], size: [0.025, 0.12], pw: 2.1, fade: [0.1, 0.85], blur: 0.15,
-  web: [0.05, 0.4, 0.95], deep: { n: 600, z: [0.05, 3.5], side: [0.1, 0.8], size: [0.003, 0.013] } };
-export function flybyField(rand, zoom = ZOOM, n = FLYBY.n) {
+// 02.01.2027: Die Fahrt läuft im echten Maßstab (main.js MERGE), die Kamera kommt rund 1000-mal näher statt 22-mal. Die Galaxien reichen bis zum
+// Rand der Lokalen Gruppe (zoom: 1,8/150 des Startabstands ≈ 4 Mpc), danach ist der Raum frei. n so, dass je Sekunde nicht mehr vorbeiziehen
+export const FLYBY = { w: 1.95, zoom: 150, n: 120, z: [1.8, 0.9], side: [0.3, 1.8], size: [0.025, 0.15], pw: 1.9, fade: [0.1, 0.72], blur: 0.15,
+  web: [0.02, 0.3, 0.97], deep: { n: 600, z: [0.05, 3.5], side: [0.1, 0.8], size: [0.003, 0.013] } };
+export function flybyField(rand, zoom = FLYBY.zoom, n = FLYBY.n) {
   const lo = Math.log(FLYBY.z[0] / zoom), hi = Math.log(FLYBY.z[1]), [s0, s1] = FLYBY.side, [d0, d1] = FLYBY.size;
   return Array.from({ length: n }, (_, i) => {
     const z = Math.exp(lo + (hi - lo) * (i + rand()) / n);   // geschichtet: keine Lücke, keine Häufung

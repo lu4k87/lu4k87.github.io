@@ -214,8 +214,10 @@ export function create(ctx) {
   scene.add(we);
 
   // Auftakt (opener.js): Galaxien und „Wir“ blenden beim Rückzug aus der Kugel ein (rise 0 … 1), Regler bleibt Grundwert
-  let galBase = 1, rise = 1;
-  const gains = () => { gal.material.uniforms.uGain.value = galBase * rise; we.material.uniforms.uGain.value = rise; };
+  let galBase = 1, rise = 1, near = 1;
+  const gains = () => { gal.material.uniforms.uGain.value = galBase * rise; we.material.uniforms.uGain.value = rise * near; };
+  // Fahrt ins Kosmische Netz: der Punkt „Wir“ löst sich auf, sobald dort das Netz selbst zu sehen ist
+  const travel = (x) => { near = 1 - THREE.MathUtils.smoothstep(x, 0.45, 0.8); gains(); };
 
   // Kamera in der Wolke (inside 0 … 1 zwischen ihrem Rand und gut halbem Radius): Schale dunkler, Galaxien funkeln
   let dimMax = 0.9, twBase = 1, hazeBase = 1, haloBase = 1, driftBase = 1, veilBase = 1;
@@ -225,7 +227,9 @@ export function create(ctx) {
   const probePos = new THREE.Vector3();
   const hs0 = new THREE.Vector3(), hs1 = new THREE.Vector3(), cmbPos = () => hotspots[1].pos;
   const hotspots = [
-    { id: 'we', kind: 'dive', to: 'web', pos: new THREE.Vector3() },
+    // gleicher Ort, gleiche Achsen, echter Maßstab: eine Fahrt bis ins Kosmische Netz (main.js MERGE); in = das Netz kommt dazu, out = diese
+    // Station verlischt (Anteil der Etappe)
+    { id: 'we', kind: 'dive', to: 'web', pos: new THREE.Vector3(), same: true, merge: { in: [0.04, 0.3], out: [0.66, 0.97] } },
     { id: 'cmb', kind: 'info', pos: back.clone().addScaledVector(sideV, 0.45).normalize().multiplyScalar(R_LSS),
       // von außen nur auf der zugewandten Seite der Schale (sonst liegt der Punkt hinter ihr)
       visible: (cam) => cam.position.length() < R_LSS || hs0.copy(cam.position).sub(cmbPos()).normalize().dot(hs1.copy(cmbPos()).normalize()) > 0.15 },
@@ -299,6 +303,7 @@ export function create(ctx) {
     // Schale für den Auftakt-Film: Radius und dieselben Uniforms (Öffnung, Dipol), damit sein letztes Bild deckungsgleich ist
     shell: { radius: R_LSS, uniforms: shellMat.uniforms },
     opening(k) { rise = k; gains(); },
+    travel,
     orbit: { minDistance: 4, maxDistance: 320, cineSpeed: 0.45 },
     look: { exposure: 1.05, bloom: 0.07, sat: 1.05, con: 0.12 },
     update(dt, t) {

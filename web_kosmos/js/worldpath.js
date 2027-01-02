@@ -19,8 +19,8 @@ import { add, sub, mul, len, clamp, qMul, qInv, qRot, qSlerp, qAngle, back, smoo
 // Heimpose der inneren Station) · see = Zoom zählt nur, soweit man ihn sieht: kleinster Anteil im leeren Raum ·
 // seen = Größe im Bild (rad), zwischen der ein Gegenstand von „nur noch ein Punkt“ bis „voll sichtbar“ zählt (enger: die Kamera ruckt an) ·
 // turn, pan = Gewicht von Drehung (je rad) und Schwenk gegen den Zoom (je e-fach) im Zeitplan · speed = e-fache je Sekunde · swing = Umkehr des Zooms höchstens (e-fache je s²) ·
-// time = kürzeste und längste Fahrt (s) · ease = Anfahren und Abbremsen (s)
-export const WORLD = { fit: 1.15, hub: 1.6, low: 2.2, out: 1.25, hold: [0.18, 0.28, 0.38, 0.48], room: 1.25, soft: 0.3, keep: 1.12, fade: [1, 2.3], see: 0.3, seen: [0.0015, 0.06], turn: 5.4, pan: 1.3, speed: 2.5, swing: 12, time: [2.6, 8.5], ease: 1.5, steps: 240 };
+// time = kürzeste und längste Fahrt (s), dazu das Anfahren und Abbremsen (CALM in main.js)
+export const WORLD = { fit: 1.15, hub: 1.6, low: 2.2, out: 1.25, hold: [0.18, 0.28, 0.38, 0.48], room: 1.25, soft: 0.3, keep: 1.12, fade: [1, 2.3], see: 0.3, seen: [0.0015, 0.06], turn: 7, pan: 1.3, speed: 2.4, swing: 5, time: [2.6, 8.5], steps: 240 };
 
 // Rampe: 0 vor dem Knick, x danach, dazwischen (±d) weich bis zur zweiten Ableitung
 const ramp = (x, d) => { if (x <= -d) return 0; if (x >= d) return x; const t = (x / d + 1) / 2, t4 = t * t * t * t; return d * 2 * t4 * (t * t - 3 * t + 2.5); };

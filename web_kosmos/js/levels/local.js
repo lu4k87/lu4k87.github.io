@@ -57,6 +57,7 @@ export const M33_ARMS = [
 ];
 const LMC_ARMS = [arm({ rRef: 7.5, beta: 120, pitch: 22, span: [150, -60], w: 1, width: 0.55 })];
 // Zeitraffer der Sternentstehung: Mio. Jahre je Sekunde (HII-Regionen leben 3–8 Mio. Jahre → höchstens ≈ 1,7 Pulse/s)
+const BACK = 2.2;   // Helligkeit der fernen Galaxien im Hintergrund
 const PINK = [1.0, 0.32, 0.48];   // HII-Region: Hα + Hβ
 const SPEEDS = [[0.5, '0,5 Mio. J./s'], [1, '1 Mio. J./s'], [2, '2 Mio. J./s'], [5, '5 Mio. J./s']];
 
@@ -101,7 +102,7 @@ export function orient(group, pos, inc, pa) {
 
 export function create(ctx) {
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 20000);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 1e6);   // bis weit ins Kosmische Netz (Fahrt aus Station 05)
   const det = ctx.detail;
   const px = [], timed = [], glows = [], young = [], streams = [];
   const keep = (o, list) => { px.push(o); if (list) list.push(o); return o; };
@@ -229,7 +230,7 @@ export function create(ctx) {
 
   // ferne Hintergrund-Galaxien (2–6 Mpc), schwach – geben dem Raum Tiefe: weiche Scheiben und Ellipsen mit Neigung und
   // Staubband (deepsky.js farGalaxies; User 04.11.2026: vorher 1-px-Punkte, deren Farbe je Kanal zufällig war → Konfetti)
-  const back = keep(farGalaxies({ n: Math.round(2600 * det), rand: mulberry32(23), dist: [2000, 6000], gain: 2.2 }));
+  const back = keep(farGalaxies({ n: Math.round(2600 * det), rand: mulberry32(23), dist: [2000, 6000], gain: BACK }));
   scene.add(back);
 
   // Grenze der Gruppe: Nullgeschwindigkeitsfläche ≈ 1 Mpc um den Schwerpunkt (zwischen MW und M31) – drei Ringe
@@ -342,7 +343,9 @@ export function create(ctx) {
     scene, camera, unit: KPC, hotspots, controls, home, flight,
     orbit: { minDistance: 30, maxDistance: 4500, cineSpeed: 0.5 },
     look: { exposure: 1.15, bloom: 0.09, sat: 1.08, con: 0.12 },
-    update(dt) {
+    update(dt, t, cam) {
+      // von weit draußen wäre der Hintergrund eine Kugel aus Punkten: er erscheint erst, wenn die Kamera in ihn eintaucht
+      back.material.uniforms.uGain.value = BACK * (1 - THREE.MathUtils.smoothstep(Math.log(cam.position.length()), Math.log(5500), Math.log(16000)));
       if (playing) T += dt * SPEEDS[spdIdx][0];
       for (const m of timed) m.uniforms.uT.value = T;
     },

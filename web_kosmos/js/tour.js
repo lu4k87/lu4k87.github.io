@@ -10,15 +10,15 @@ import * as THREE from 'three';
 import { PLANETS, PLUTO, planetPosition, eclToScene } from './astro.js';
 import { getLayer } from './layers.js';
 import { qLook, qAngle, qSlerp, qRot, back, smoother } from './flightmath.js';
-import { momentum, carry } from './glide.js';
+import { momentum, carry, drift } from './glide.js';
 import { unwarp } from './flightpath.js';
 
 const RAD = Math.PI / 180, Y = new THREE.Vector3(0, 1, 0), V = (...a) => new THREE.Vector3(...a);
 // tilt = Neigung gegen die Senkrechte, polar = dasselbe an den Polen (flacher, sonst kreiselt das Bild auf dem Weg dorthin), side = Seite (von Süden aus), zoom = Anteil am Abstand focus des Themas, near = Abstand ohne focus
 // (Anteil am Abstand der Übersicht), day = Sonnenhöhe, die für Tageslicht reicht, pace = Dauer { Grundwert, je Bildweg, min, max } (s),
-// lift = Abheben auf weiten Wegen, hold = Anhalten der Uhr (s),
+// spin = höchstes Drehtempo (rad/s), far = weiter Sprung: Blickziele so viele Abstände auseinander, lift = Abheben auf weiten Wegen, hold = Anhalten der Uhr (s),
 // view = Dauer der Blick-Wechsel, die eine Station selbst fährt, slide = Gleiten der Zahlen-Regler (s)
-const TOUR = { tilt: 34, polar: 58, side: 28, zoom: 1, near: 0.42, day: 17, pace: [1.5, 0.8, 2.4, 7], lift: 0.4, hold: 0.8, view: 2.6, slide: 3 };
+const TOUR = { tilt: 34, polar: 58, side: 28, zoom: 1, near: 0.42, day: 17, pace: [1.9, 0.9, 2.9, 7.5], spin: 0.95, far: 5, lift: 0.4, hold: 0.8, view: 3.25, slide: 3 };
 // d Abstand · k Anteil am focus · tilt, side wie oben · at 'c' Blickziel Mitte der Station (Zahl: Anteil des Wegs zum Thema) ·
 // dir [Länge, Höhe] fester Blick, turn [Länge, Höhe] ab der Richtung des Themas, home [Länge, Höhe] ab dem Blick der Übersicht · far Ferne ·
 // moon Mond vor seinem Planeten, beide im Licht (Umlauf in Tagen) · day Sonnenhöhe (°) · low kleinster Abstand des Bodens von der Mitte · sun Mond im Sonnenlicht · night ohne Tageslicht ·
@@ -142,7 +142,7 @@ function daylight(lv, h, c, o) {
 
 // Weg um die Mitte der Station: Länge, Höhe und ln Abstand gleiten, das Blickziel läuft gerade mit; weite Wege heben etwas ab.
 // Gleichmäßiges Bildtempo: cum = Bildweg (Drehung, Zoom, Schwenk) je Stützstelle
-function track(a, b, C) {
+function track(a, b, C, r) {
   const A = a.pos.clone().sub(C), B = b.pos.clone().sub(C), [az, el] = angles(A), [az1, el1] = angles(B), la = Math.log(A.length()), lb = Math.log(B.length());
   const turn = Math.atan2(Math.sin(az1 - az), Math.cos(az1 - az)), lift = TOUR.lift * Math.pow(A.angleTo(B) / Math.PI, 2);
   // das Blickziel wandert im Takt des Abstands: bei großen Zooms liefe es der Kamera sonst davon
@@ -157,23 +157,39 @@ function track(a, b, C) {
     const pos = place(s), q = qSlerp(qa.q, qb.q, s), d = Math.exp(Math.log(qa.d) + (Math.log(qb.d) - Math.log(qa.d)) * s);
     return { pos, target: pos.clone().addScaledVector(V(...back(q)), -d), up: s < 1 ? V(...qRot(q, [0, 1, 0])) : Y.clone() };
   };
+  // Weiter Sprung zwischen kleinen Zielen (Nereid → Neptun: 55 Radien, Abstand 0,15): Kamera weicht zurück, bis beide im Bild sind, und
+  // fährt zum neuen Ziel heran (van Wijk & Nuij: gleiches Bildtempo). Der Weg im Maßstab der Station risse den nahen Mond an der Kamera vorbei
+  const gap = a.target.distanceTo(b.target), rho2 = 2, rise = (d, e, sg) => { const x = (e * e - d * d + sg * rho2 * rho2 * gap * gap) / (2 * (sg > 0 ? d : e) * rho2 * gap); return Math.asinh(-x); };
+  const r0 = rise(qa.d, qb.d, 1), len = gap ? (rise(qa.d, qb.d, -1) - r0) : 0;
+  const leaps = (s) => {
+    const x = r0 + len * s, d = qa.d * Math.cosh(r0) / Math.cosh(x), f = qa.d / rho2 * (Math.cosh(r0) * Math.tanh(x) - Math.sinh(r0)) / gap, q = qSlerp(qa.q, qb.q, smoother(0, 1, s));
+    const target = a.target.clone().lerp(b.target, Math.min(1, f));
+    return { pos: target.clone().addScaledVector(V(...back(q)), d), target, up: s < 1 ? V(...qRot(q, [0, 1, 0])) : Y.clone() };
+  };
+  const free = () => { for (let k = 1; k < 24; k++) if (leaps(k / 24).pos.distanceTo(C) < 1.1 * r) return false; return true; };
+  const N = 240;   // Stützstellen: ein kurzes Stück dicht an einem Ziel darf nicht zwischen zwei fallen
   const walk = (at) => {
     const cum = [0];   // Drehung zählt beim Verteilen stärker als für die Dauer: sie bekommt den größeren Teil der Zeit
     let p = look(at(0)), spin = 0, way = 0;
-    for (let k = 1; k <= 96; k++) {
-      const n = look(at(k / 96)), w = qAngle(p.q, n.q);
+    for (let k = 1; k <= N; k++) {
+      const n = look(at(k / N)), w = qAngle(p.q, n.q);
       spin += w;
       const zoomed = Math.log(n.d / p.d) / 0.8, slid = n.f.distanceTo(p.f) / Math.min(n.d, p.d) / 0.9;
       way += Math.hypot(w / 0.6, zoomed, slid);
-      cum.push(cum[k - 1] + 1e-4 + Math.hypot(w / 0.35, zoomed, slid));
+      cum.push(cum[k - 1] + 0.01 / N + Math.hypot(w / 0.2, zoomed, slid));
       p = n;
     }
     return { at, cum, spin, way };
   };
-  let { at, cum, spin, way } = walk(glides);
-  if (spin > 1.5 * qAngle(qa.q, qb.q) + 0.5) ({ at, cum, way } = walk(turns));
+  const leap = gap > TOUR.far * Math.max(qa.d, qb.d) && free();
+  let { at, cum, spin, way } = walk(leap ? leaps : glides);
+  if (!leap && spin > 1.15 * qAngle(qa.q, qb.q) + 0.25) ({ at, cum, way } = walk(turns));
+  cum = cum.map((x) => x / cum[N]);
+  // dreht der Blick auf einem Stück schnell, dauert die ganze Fahrt entsprechend länger (höchstens spin rad/s)
+  let fast = 0, q = qa.q;
+  for (let k = 1; k <= 96; k++) { const n = look(at(unwarp(cum, smoother(0, 1, k / 96)))).q; fast = Math.max(fast, qAngle(q, n) * 96); q = n; }
   const [t0, k, lo, hi] = TOUR.pace;
-  return { at, cum: cum.map((x) => x / cum[96]), T: THREE.MathUtils.clamp(t0 + k * way, lo, hi) };
+  return { at, cum, T: Math.max(THREE.MathUtils.clamp(t0 + k * way, lo, hi), fast / TOUR.spin) };
 }
 
 const put = (c, v) => { c.value = v; c.set(v); };
@@ -183,6 +199,7 @@ const ctl = (lv, id) => (lv.controls || []).find((c) => c.id === id) || getLayer
 export function createTour({ still, onClock }) {
   let lv = null, ctrl = null, h = null, o = null, run = null;   // run = laufende Fahrt { at, cum, T, t, end, v = Schwung, p0 = Ort des Themas in der Zielansicht }
   let saved = null, last = null, place = null, clock = null;    // saved = Ansicht davor, last = Tempo der Kamera im letzten Bild, place = Ort des begleiteten Themas
+  let rest = null;                                              // { m, t } Schwung, der unter dem Film einer Station ausklingt (own)
   let seen = null;                                              // Ansicht am Ende des letzten Bilds
   const kept = new Map();                                       // Schalter der Station vor dem Rundgang
   const now = () => ({ pos: ctrl.object.position.clone(), target: ctrl.target.clone(), up: ctrl.object.up.clone() });
@@ -219,7 +236,7 @@ export function createTour({ still, onClock }) {
   // Fahrt zur Ansicht `to`; der Schwung der laufenden Bewegung klingt aus (Wechsel mitten in der Fahrt ohne Ruck)
   function fly(to, spot) {   // spot = Ort des Themas, für den `to` gilt
     const b = bodyOf(lv), d = to.pos.distanceTo(to.target);
-    run = { ...track(now(), to, b ? b.c : lv.home.target.clone()), t: 0, p0: spot || null, v: last };
+    run = { ...track(now(), to, b ? b.c : lv.home.target.clone(), b ? b.r : 0), t: 0, p0: spot || null, v: last };
     if (still()) run.T = 0.6;
     place = null;
     Object.assign(ctrl, { minDistance: Math.min(ctrl.minDistance, d * 0.3), maxDistance: Math.max(ctrl.maxDistance, d * 1.6), minPolarAngle: 0, maxPolarAngle: Math.PI });
@@ -238,6 +255,7 @@ export function createTour({ still, onClock }) {
       const stops = STOPS[lv.id] || {}, next = { ...stops['*'], ...stops[topic.id] }, b = bodyOf(lv);
       if (!saved) saved = { ...now(), jd: lv.space ? lv.space.get() : 0 };
       restore(next.set);
+      const film = h && o.own;   // die Station führt schon: ihr Tempo läuft weiter
       if (h && ((o.view && !next.view) || o.own)) lv.endFocus?.();
       h = topic; o = next;
       for (const [id, v] of Object.entries(o.set || {})) { const c = ctl(lv, id); if (c) { if (!kept.has(id)) kept.set(id, c.value); turnTo(c, v, o.slide); } }
@@ -265,7 +283,7 @@ export function createTour({ still, onClock }) {
         if (jd !== null && Math.abs(jd - was) < 1e-9) jd = null;
         if (jd !== null && to) { lv.space.set(jd); to = aim(); lv.space.set(was); }
       }
-      if (led) { ctrl.push = last; run = place = null; if (o.view) put(ctl(lv, 'view'), o.view); }
+      if (led) { ctrl.push = o.own ? null : last; rest = o.own && last && !film ? { m: last, t: 0 } : null; run = place = null; if (o.view) put(ctl(lv, 'view'), o.view); }
       const T = led ? TOUR.view : fly(to, spot);
       if (hold) setClock(jd, T); else freeClock();
     },
@@ -303,6 +321,7 @@ export function createTour({ still, onClock }) {
       if (!h && !run && !clock) return;
       const cam = ctrl.object, was = now(), moves = h && !clock && !o.far && !o.view && !o.own && o.at !== 'c';   // bewegtes Thema (Mond, Sonde)
       tick(dt);
+      if (rest && o && o.own && !run) { if (!drift(cam.position, ctrl.target, rest.m, rest.t += dt, dt)) rest = null; } else rest = null;
       if (!(o && (o.view || o.own)) && (run || clock || slides.length)) lv.letGo?.();   // Uhr und Jahr springen: die Station dreht die Kamera nicht mit
       if (run) {
         run.t = Math.min(1, run.t + dt / run.T);
