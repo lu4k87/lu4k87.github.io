@@ -1,7 +1,8 @@
 /* Kosmos – Bedienoberfläche über der 3D-Szene. Das All ist dunkel; helles Theme nur für die Bedienflächen (ganz unten). Look „Instrument“
    (Vorschau 28.10.2026 Redesign aller Bedienelemente, alle 9 Teile C): dunkles Glas mit feinen 1-px-Linien, Radius 6,
    Skalenstriche, Kosmos-Cyan nur für Aktives, Mono-Schrift für Zahlen, Satzschreibung statt Versalien-Zeilen.
-   Aufbau als Grid (Kopf · Skala | Bühne | Tafel · Fuß): nichts liegt absolut übereinander. */
+   Aufbau als Grid (Kopf · Stationsleiste · Bühne · Fuß). Umbau 01.01.2027 (Vorschau: Band:A, Tafel:C, Thema:B, Leiste:B): Titelblock
+   und Karte stehen in der Bühnen-Zeile links und rechts, die Szene liegt dazwischen; die Kamera rückt sie dorthin (hud.js stageRect). */
 
 /* Silbentrennung überall erst ab 3 Buchstaben je Teil: nie „Oberfläc-he“ oder 2 Buchstaben allein in der Zeile (User 09.11.2026) */
 html { hyphenate-limit-chars: 6 3 3; }
@@ -34,7 +35,10 @@ html { hyphenate-limit-chars: 6 3 3; }
   --link: #a9d4ff;
   --focus: #9cc8ff;
   --radius: 6px;
-  --panel-w: 440px;
+  /* Maße wachsen mit dem Fenster: 1920 px → 3440 px */
+  --edge: clamp(20px, calc(2.1vw), 72px);
+  --t-w: clamp(560px, calc(13vw + 400px), 860px);
+  --band-h: 102px;
   --st-w: 540px;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -57,7 +61,7 @@ ul, ol { padding: 0; list-style: none; }
 
 #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
 
-.glass, .panel, .station, .nav-btn, .hs-card, .pull, .measure, .top-actions {
+.glass, .station, .hs-card, .pull, .bottombar, .tl-pop, .top-actions {
   background: var(--glass);
   border: 1px solid var(--line);
   box-shadow: var(--pane-shadow);
@@ -69,15 +73,13 @@ ul, ol { padding: 0; list-style: none; }
 .hud {
   position: fixed; inset: 0; z-index: 2; pointer-events: none;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto var(--panel-w);
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
-  grid-template-areas: "top acts acts" "band band band" "stage stage panel" "foot foot foot";
+  grid-template-areas: "top acts" "band band" "stage stage" "foot foot";
   transition: opacity 1.2s ease;
 }
 .hud > :not(.stage), .stage > * { pointer-events: auto; }
 .stage > .hint, .stage > .pull:not(.is-on) { pointer-events: none; }
-/* Spalte zu, wenn die Infotafel aus ist (die Einstellungen stehen links am Rand, Dock:B) */
-body.panel-off .hud { grid-template-columns: minmax(0, 1fr) auto 0; }
 body.panel-off .panel { display: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
@@ -96,7 +98,7 @@ body.is-flying .flight { opacity: 1; }
 /* Schnell-Leiste rechts in der Kopfzeile (Kopf:C; Umbau Vorschau 04.11.2026 „Schnell-Leiste“ Leiste:A+B, nur Symbole):
    drei Gruppen .qg mit mittiger Überschrift (12 px Versalien, volle Schriftfarbe) 6 px über der Knopfreihe, Strich zwischen den
    Gruppen, ganz rechts „Mehr“ (⋯) mit Menü .qmenu unter der Leiste; an = cyan getönt, offenes Fenster/Menü zusätzlich mit Rahmen.
-   Einstellungen: unten links (.dock). */
+   Einstellungen und Ebenen: in der Leiste unten (.bottombar). */
 .top-actions { grid-area: acts; justify-self: end; align-self: start; position: relative; z-index: 5; display: flex; align-items: flex-end; margin: 8px 16px 0 0; padding: 5px 4px 4px; border-radius: var(--radius); }
 .icon-btn {
   width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; cursor: pointer;
@@ -171,7 +173,6 @@ body.ui-off :is(.topbar, .band, .bottombar, #station, #cfg, #panel, #hotspots, .
 }
 /* Ruhe: Band blendet ohne Maus in seinem Bereich langsam aus (hud.js wakeBand), Platz bleibt – die Bühne springt nicht */
 body.band-rest .band { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.8s ease, visibility 0.8s ease; }
-body.ui-off .hud { grid-template-columns: minmax(0, 1fr) auto 0; }
 body.ui-off .top-actions > :not(.qg--view) { display: none !important; }
 body.ui-off .qg--view > :not(.qg-row), body.ui-off .qg--view .qg-row > :not(#qk-ui) { display: none !important; }
 body.ui-off .qg--view { margin-left: 0; padding-left: 3px; }
@@ -202,100 +203,44 @@ body.ui-off .qg--view::before { display: none !important; }
 }
 :is(.hs-card-head, .st-head) .icon-btn:hover { background: rgba(255, 255, 255, 0.06); color: var(--ink); }
 
-/* ---------- Stationsleiste: Band oben über die volle Breite (Vorschau 26.10.2026 „Stationsleiste oben“ Leiste:C, Baum-Panorama)
-   Route mit fester Höhe --band-h (hud.js), darunter die Schublade mit Abstechern → Monden – beim Zeigen oder solange
-   ihr Parent ausgewählt ist; Lage aus gemessener Wortbreite (hud.js layoutBand, nie überlappend); schmal oder zu eng:
-   .is-dots = Route als Punkte mit Kapitel-Streifen. Bewegung nach soft-motion: Einzeichnen beim Laden, Lichthof atmet nur an der
-   aktuellen Station, Lichtpunkt alle 8 s ---------- */
-.band { grid-area: band; position: relative; z-index: 3; height: var(--band-h, 80px); margin: 0 16px; --t-in: 450ms; --t-out: 320ms; --ease-io: cubic-bezier(0.45, 0, 0.55, 1); }
+/* ---------- Stationsleiste (Vorschau 01.01.2027 Band:A, js/band.js) ----------
+   Vier Bereiche vom Nahen zum Fernen: Überschrift mit feiner Linie, darunter genau eine Liste (Nummer, Name, Entfernung). Der Bereich der
+   aktuellen Station bekommt den freien Platz; offene Liste und aktuelle Station in Akzentfarbe. Monde öffnen beim Zeigen als kleiner
+   Kasten unter ihrem Planeten. Feste Höhe, damit die Bühne nicht springt. */
+.band { grid-area: band; position: relative; z-index: 3; height: var(--band-h); margin: 2px 16px 0; display: flex; align-items: flex-start; gap: 14px; }
+/* Farbe je Bereich nur noch für den eigenen Mauszeiger (js/cursor.js) */
 [data-ch="earth"] { --ch: 94, 214, 170; }
 [data-ch="solar"] { --ch: 245, 184, 76; }
 [data-ch="galaxy"] { --ch: 167, 139, 250; }
 [data-ch="local"] { --ch: 240, 120, 154; }
-.bd-in { position: absolute; inset: 0; }
-/* Messlineal (Route:C): Nummer über dem Strich, Name darunter, Skalenstrich je Station; nur die aktuelle Station cyan mit Ring.
-   Ohne Rahmen und Fläche: Namen und Nummern halten sich per Schatten vom Bild ab */
-:root { --halo: 0 0 1px #000, 0 0 3px #000, 0 0 5px rgba(0, 0, 0, 0.95), 0 0 9px rgba(0, 0, 0, 0.9), 0 0 16px rgba(0, 0, 0, 0.8), 0 0 28px rgba(0, 0, 0, 0.6); }   /* dichter Schattensaum: hält Namen auch vor Jupiter, Europa und dem Pulsar lesbar */
-.bd-node, .bd-moon { text-shadow: var(--halo); }
-/* weich auslaufender Schattenfleck hinter Nummer + Name: auf dunklem Himmel unsichtbar, vor hellen Körpern (Jupiter, Pulsar) trägt er die Schrift */
-.bd-node::before { content: ""; position: absolute; inset: -6px -14px; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgba(4, 6, 12, 0.52), rgba(4, 6, 12, 0.36) 55%, transparent); }
-.band.is-dots .bd-node::before { display: none; }
-.bd-cv { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
-.bd-wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.bd-grp { position: absolute; top: 0; bottom: 0; }
-/* Knoten: Punkt, Nummer, Name (höchstens zwei Zeilen); Zentrierung per transform, Einblenden per eigener translate-Eigenschaft */
-.bd-node {
-  position: absolute; top: calc(var(--ry, 24px) - 23px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: 0 2px 2px; border: 0; border-radius: 4px; background: none; color: var(--ink); text-align: center; cursor: pointer; transition: background 0.2s;
-}
-.bd-node:hover { background: rgba(255, 255, 255, 0.06); }
-.bd-kid { top: 19px; }   /* KID_Y − 23 (hud.js) */
-/* Punkt = 12-px-Feld, darin der Skalenstrich (gleiche Höhe für Strich und Ring, damit nichts springt) */
-.bd-dot { position: relative; width: 12px; height: 12px; flex: none; border-radius: 50%; color: rgba(255, 255, 255, 0.6); background: linear-gradient(currentColor, currentColor) center / 1px 9px no-repeat; transition: color 0.25s, background-color 0.25s, box-shadow 0.25s; }
-.bd-node .n { order: -1; font: 500 12px/1.25 var(--mono); color: var(--ink-soft); }
-.bd-nm { font-size: 13px; line-height: 1.2; text-wrap: balance; transition: color 0.25s; }
-.bd-nm .nw { white-space: nowrap; }   /* Bindestrich-Namen („Andromeda-Galaxie“) nie am Bindestrich umbrechen (User 29.10.2026) */
-/* Entfernung zur Erde unter dem Namen (User 28.10.2026): eigene Farbe = Kapitelfarbe, Zahl + Einheit ungetrennt (fmtLength) */
-.bd-far { font: 500 12px/1.25 var(--font); color: rgb(var(--ch)); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.bd-moon .bd-far { margin-left: 7px; }
-.band.is-compact .bd-nm, .bd-kid .bd-nm { font-size: 12.5px; }
-.band.is-compact .bd-kid .bd-nm { font-size: 12px; }
-.bd-node:is(:hover, .is-hot, .is-done, .is-path) .bd-dot { color: var(--ink); }
-.bd-node.is-path .bd-nm { font-weight: 500; }
-.bd-node.is-cur .bd-dot { background: rgba(var(--accent-rgb), 0.35); box-shadow: inset 0 0 0 1px var(--accent), 0 0 10px rgba(var(--accent-rgb), 0.6); }
-.bd-node.is-cur :is(.n, .bd-nm) { color: var(--accent); }
-.bd-node.is-cur .bd-nm { font-weight: 600; }
-/* einziger atmender Blickfang: Lichthof der aktuellen Station; beim Ankommen einmal ein Ring */
-.bd-node.is-cur .bd-dot::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; box-shadow: 0 0 20px -2px rgba(var(--accent-rgb), 0.9); opacity: 0.35; pointer-events: none; animation: bd-breathe 2.6s var(--ease-io) infinite alternate; }
-.bd-node.is-cur .bd-dot::before { content: ""; position: absolute; inset: -1.5px; border-radius: 50%; border: 1px solid rgba(var(--accent-rgb), 0.9); opacity: 0; pointer-events: none; animation: bd-ping 1.2s var(--ease-out) 0.6s 1 both; }
-@keyframes bd-breathe { to { opacity: 0.65; } }
-@keyframes bd-ping { from { transform: scale(1); opacity: 0.8; } to { transform: scale(2.6); opacity: 0; } }
-.bd-wire { fill: none; stroke: #fff; stroke-opacity: 0.4; stroke-width: 1; transition: stroke-opacity 0.25s, stroke-width 0.25s; }
-.bd-wire.is-done { stroke-opacity: 0.92; }
-.bd-wire.is-hot { stroke-opacity: 1; stroke-width: 1.5; }
-.bd-stripe { stroke: #fff; stroke-opacity: 0.4; stroke-width: 1; }
-.bd-comet { fill: none; stroke: url(#bd-comet-g); stroke-width: 2.4; stroke-linecap: round; opacity: 0; }
-/* Einzeichnen beim ersten Aufbau: Linien ziehen sich (pathLength 1), Namen gleiten gestaffelt herein */
-.band.is-intro .bd-in .bd-wire { stroke-dasharray: 1; stroke-dashoffset: 1; animation: bd-draw 0.9s var(--ease-out) var(--d, 300ms) forwards; }
-.band.is-intro .bd-grp > * { animation: bd-up var(--t-in) var(--ease-out) calc(var(--i, 0) * 70ms + 250ms) both; }
-@keyframes bd-draw { to { stroke-dashoffset: 0; } }
-@keyframes bd-up { from { opacity: 0; translate: 0 6px; } }
-/* Schublade: hängt am Band, links bündig mit der Spalte der Ebenen; Abstecher gleiten gestaffelt herein, Monde als Reihe */
-.bd-drawer {
-  position: absolute; left: 0; top: calc(100% - 1px); width: var(--dr-w, 300px); height: var(--dr-h, 92px);
-  visibility: hidden; opacity: 0; translate: 0 -8px; transition: opacity var(--t-out) var(--ease-out), translate var(--t-out) var(--ease-out), visibility 0s var(--t-out);
-}
-.bd-drawer.is-open { visibility: visible; opacity: 1; translate: 0 0; transition: opacity var(--t-in) var(--ease-out), translate var(--t-in) var(--ease-out); }
-.bd-drawer .bd-wire { stroke-dasharray: 1; stroke-dashoffset: 1; animation: bd-draw 0.6s var(--ease-out) forwards; }
-.bd-kids .bd-node { animation: bd-up var(--t-in) var(--ease-out) calc(var(--i, 0) * 50ms + 80ms) both; }
-.bd-md { position: absolute; top: 106px; transform: translateX(-50%); display: flex; gap: 5px; transition: opacity var(--t-out) var(--ease-out); }
-.bd-md i { width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.6); }
-.bd-drawer.has-moons .bd-md { opacity: 0; }
-.bd-moons { position: absolute; top: 124px; display: flex; gap: 6px; animation: bd-up var(--t-in) var(--ease-out) both; }
-.bd-moon {
-  min-height: 26px; padding: 2px 9px; border: 1px solid var(--line-strong); border-radius: 5px; background: rgba(7, 9, 14, 0.55); color: var(--ink);
-  font: 400 12.5px/1.2 var(--font); white-space: nowrap; cursor: pointer; transition: border-color 0.2s, background 0.2s, color 0.2s;
-}
-.bd-moon .n { margin-right: 5px; font: 500 12px var(--mono); color: var(--ink-soft); }
-.bd-moon:hover, .bd-moon.is-hot { border-color: var(--ink); }
-.bd-moon.is-cur { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-.bd-moon.is-cur .n { color: var(--accent); }
-/* Hinweis beim Zeigen unter Band bzw. Schublade: höchstens zwei Zeilen (Kopf + Art · Maß · Entfernung),
-   Breite nach Inhalt statt nach Restplatz rechts vom letzten left; Umbruch erst, wenn der Bildschirm zu schmal ist */
-.bd-tip {
-  position: fixed; z-index: 8; display: flex; flex-direction: column; gap: 2px; width: max-content; min-width: 190px; max-width: calc(100vw - 16px); padding: 9px 12px; pointer-events: none;
-  border: 1px solid var(--line-strong); border-radius: var(--radius); background: rgba(7, 9, 14, 0.92); box-shadow: var(--pane-shadow);
-  font-size: 13px; opacity: 0; translate: 0 6px; transition: opacity 0.25s var(--ease-out), translate 0.25s var(--ease-out);
-}
-.bd-tip.is-on { opacity: 1; translate: 0 0; }
-.bd-tip-sub > span { display: inline-block; }   /* Umbruch nur zwischen den Teilen, ein zu langer Teil bricht in sich */
-.bd-tip b { font: 600 15px/1.25 var(--font); }
-.bd-tip .n { font: 500 12px var(--mono); color: var(--ink-soft); }
-.bd-tip-head { display: flex; align-items: baseline; gap: 8px; }
-.bd-tip-halt { margin-left: auto; padding-left: 10px; font: 400 12.5px var(--font); color: var(--ink-soft); white-space: nowrap; }
-/* Punkte: nur die Route, Kapitel als Streifen hinter den Punkten (schmal oder zu eng für die Namen) */
-.band.is-dots .bd-drawer, .band.is-dots .bd-node > :not(.bd-dot) { display: none; }
-.band.is-dots .bd-node { top: calc(var(--ry) - 14px); padding: 8px 0; }
+:root { --halo: 0 0 1px #000, 0 0 3px #000, 0 0 5px rgba(0, 0, 0, 0.95), 0 0 9px rgba(0, 0, 0, 0.9), 0 0 16px rgba(0, 0, 0, 0.8), 0 0 28px rgba(0, 0, 0, 0.6); }   /* dichter Schattensaum: hält Schrift auch vor Jupiter, Europa und dem Pulsar lesbar */
+/* dunkler Verlauf von oben: trägt Kopfzeile und Leiste auch vor heller Szene, läuft unter der Liste weich aus */
+.band::before { content: ""; position: absolute; z-index: -1; inset: -64px -16px -26px; pointer-events: none; background: linear-gradient(rgba(2, 3, 7, 0.72), rgba(2, 3, 7, 0.55) 62%, transparent); }
+.bd-area { flex: 0 0 auto; min-width: 0; border-top: 1px solid rgba(238, 242, 248, 0.45); transition: border-color 0.2s; }
+.bd-area.is-cur { flex: 1 1 auto; }
+.bd-area.is-on { border-color: var(--accent); }
+.bd-h { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 7px 10px 5px 0; border: 0; border-radius: 4px; background: none; color: var(--ink); text-align: left; white-space: nowrap; cursor: pointer; text-shadow: var(--halo); transition: color 0.2s; }
+.bd-h b { font: 600 17px/1.3 var(--font); }
+.bd-h span { font-size: 14px; line-height: 1.3; }
+.bd-area.is-on .bd-h, .bd-h:hover { color: var(--accent); }
+.bd-list { position: absolute; top: 42px; left: 0; max-width: 100%; display: flex; gap: 0 24px; opacity: 0; visibility: hidden; transition: opacity 0.18s var(--ease-out), visibility 0s 0.18s; }
+.bd-list.is-on { opacity: 1; visibility: visible; transition: opacity 0.18s var(--ease-out); }
+.bd-it { position: relative; flex: 1 0 auto; }
+.bd-st { display: grid; justify-items: start; gap: 1px; padding: 1px 8px 2px 0; border: 0; border-radius: 4px; background: none; color: var(--ink); text-align: left; white-space: nowrap; cursor: pointer; text-shadow: var(--halo); transition: color 0.2s; }
+.bd-st .n { font: 600 13px/1.25 var(--mono); }
+.bd-nm { font-size: 15px; line-height: 1.3; }
+.bd-nm svg { width: 11px; height: 11px; margin-left: 3px; vertical-align: -1px; }
+.bd-st.is-path .bd-far { font-weight: 600; }
+.bd-far { font: 500 13px/1.3 var(--mono); font-variant-numeric: tabular-nums; }
+.bd-st:hover, .bd-st:is(.is-cur, .is-path), .bd-moon:hover, .bd-moon.is-cur { color: var(--accent); }
+.bd-st.is-cur .bd-nm, .bd-moon.is-cur { font-weight: 600; }
+.bd-moons { position: absolute; left: -11px; top: calc(100% + 5px); display: grid; min-width: calc(100% + 8px); padding: 3px 0; border: 1px solid var(--line-strong); border-radius: var(--radius); background: rgba(7, 9, 14, 0.86); opacity: 0; visibility: hidden; transition: opacity 0.18s var(--ease-out), visibility 0s 0.18s; }
+.band.is-open .bd-list.is-on .bd-moons { opacity: 1; visibility: visible; transition: opacity 0.18s var(--ease-out); }
+.bd-moon { display: block; width: 100%; padding: 3px 12px 3px 10px; border: 0; background: none; color: var(--ink); font-size: 14px; line-height: 1.35; text-align: left; white-space: nowrap; cursor: pointer; transition: color 0.2s, background-color 0.2s; }
+.bd-moon:hover { background: rgba(var(--accent-rgb), 0.12); }
+.band :is(.bd-h, .bd-st, .bd-moon):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* im Flug gehört das Bild der Szene: die Leiste weicht, beim Zeigen ist sie wieder da */
+body.is-flying .band:not(:hover, :focus-within) { opacity: 0; }
 
 /* ---------- Suche in der Kopfzeile: Feld, Treffer als Liste darunter ---------- */
 .find { position: relative; flex: 0 1 260px; min-width: 180px; }
@@ -331,11 +276,6 @@ body.ui-off .qg--view::before { display: none !important; }
 .zb-hit .w { font-weight: 400; letter-spacing: 0.02em; white-space: nowrap; }
 .zb-found mark { background: rgba(var(--accent-rgb), 0.28); color: var(--ink); border-radius: 2px; }
 .zb-hint { margin-top: 6px; padding: 8px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-soft); }
-@media (prefers-reduced-motion: reduce) {
-  .band *, .band *::before, .band *::after, .bd-tip { transition-duration: 1ms !important; transition-delay: 0s !important; animation: none !important; }
-  .band .bd-node.is-cur .bd-dot::after { opacity: 0.5; }
-  .band .bd-wire { stroke-dashoffset: 0 !important; }
-}
 
 /* ---------- Bühne ---------- */
 .stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; }
@@ -362,36 +302,77 @@ body.is-opener .skip-cue { opacity: 0.75; transition: opacity 1.2s var(--ease-ou
 
 /* ---------- Fließtext (User 2026-10-26: saubere Trennung, eine Skala; User 28.10.2026 abends: wieder Blocksatz,
    Trennstrich am Zeilenende möglichst vermeiden – ersetzt „linksbündig“ vom Vormittag) ----------
-   Gilt für jeden Text ab etwa drei Zeilen: Einleitung, „Darstellung und Quellen“, Info-Karte, Bildunterschrift, Fußnote der
+   Gilt für jeden Text ab etwa drei Zeilen: „Mehr und Quellen“, Themen-Karte, Bildunterschrift, Fußnote der
    Widgets, Hinweise im Zahnrad. Getrennt werden nur sehr lange Wörter (≥ 16 Zeichen, mindestens 7 vor und 7 nach der Fuge,
    z. B. „Hintergrundstrahlung“) – sonst reißt der Blocksatz in der schmalen Spalte Lücken; alles Kürzere bleibt ganz.
    Letzte Zeile linksbündig. Zahl + Einheit, Kürzel und Namen mit Nummer bindet nbsp() in figs.js. Kurze Labels, Kennzahlen, Knöpfe
    und die Zustandszeile .live (Werte ändern sich laufend, Blocksatz ließe die Wörter springen): linksbündig. */
-.lead, .note p, .hs-card-text, .hc-cap, .sw-cap, .cfg-note, .w-foot, .sc-note {
+.hs-card-text, .hc-cap, .sw-cap, .cfg-note, .w-foot, .sc-note {
   text-align: justify; hyphens: auto; -webkit-hyphenate-limit-before: 7; -webkit-hyphenate-limit-after: 7;
   hyphenate-limit-chars: 16 7 7; text-wrap: pretty; line-height: 1.5;
 }
 
-/* ---------- Rechte Spalte: Infotafel (Knopf der Kopfleiste);
-   Eck-Marken oben links und unten rechts. Inhalt scrollt in sich, die Spalte steht. ---------- */
-.panel { grid-area: panel; position: relative; margin: 10px 16px 12px 0; border-radius: var(--radius); min-height: 0; display: flex; flex-direction: column; }
-.panel::before, .panel::after, .station::before, .station::after { content: ""; position: absolute; z-index: 3; width: 10px; height: 10px; border: 0 solid rgba(var(--accent-rgb), 0.8); pointer-events: none; }
-:is(.panel, .station)::before { left: -1px; top: -1px; border-width: 1px 0 0 1px; border-top-left-radius: var(--radius); }
-:is(.panel, .station)::after { right: -1px; bottom: -1px; border-width: 0 1px 1px 0; border-bottom-right-radius: var(--radius); }
-/* Panels links am Rand – Station (Vorschau 28.10.2026 Menü:C) und Allgemeine Einstellungen (#cfg, Dock:B), nie beide zugleich: in der Bühnen-Zeile zwischen Stationsleiste (auch 2. Zeile) und
-   Fußzeile, unten mit 8 px Abstand über den Einstellungs-Kacheln (User 28.10.2026), nie darüber; wächst nach oben über den Zweig der Station (Abstecher, Monde) bis zur Bühnenkante statt bei 640 px zu enden (User 29.10.2026), darum z-index 4 über dem Band (3); Inhalt in layers.css. Abzeichen und Info-Karte weichen ihm aus (hud.js uiBoxes),
-   der Kapitel-Titel bleibt an seinem Platz mittig über der Bühne (User 28.10.2026). */
-.station { grid-area: stage; justify-self: start; align-self: end; position: relative; z-index: 4; width: min(var(--st-w), calc(100% - 32px));
-  height: calc(100% - 10px); margin: 10px 0 0 16px; border-radius: var(--radius); display: flex; flex-direction: column; outline: none; }
+/* ---------- Titelblock (Vorschau 01.01.2027 Tafel:C): groß in der Szene, ohne Kasten ----------
+   Ein weicher dunkler Verlauf trägt die Schrift; Maße wachsen mit dem Fenster (1920 → 3440 px). Reihenfolge: Platz in der Reise, Name,
+   ein Satz, Zahlen, Themen in Gruppen, Knöpfe, Stand. Passt er nicht in die Höhe, scrollt er in sich. */
+.panel { grid-area: stage; justify-self: start; align-self: start; position: relative; z-index: 2; width: var(--t-w); max-height: 100%; margin: 0 0 0 var(--edge); padding-top: clamp(20px, 3.2vh, 46px); display: flex; flex-direction: column; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.7); }
+.panel::before { content: ""; position: absolute; z-index: -1; inset: -90px -34% -70px calc(-1 * var(--edge)); pointer-events: none;
+  background: radial-gradient(farthest-side at 30% 46%, rgba(2, 3, 7, 0.86), rgba(2, 3, 7, 0.68) 46%, rgba(2, 3, 7, 0.24) 78%, transparent); }
+body.panel-off .panel { display: none; }
+.panel-body { flex: 0 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: flex-start; padding: 4px 4px 6px; margin-left: -4px; }
+.panel-body > * { max-width: 100%; }
+/* die Tafel selbst fängt nichts ab: Abzeichen in ihren Lücken bleiben anklickbar, die Szene dahinter drehbar */
+.hud > .panel, .panel-body { pointer-events: none; }
+.panel-body > *, .panel-foot { pointer-events: auto; }
+.t-seat { font: 500 clamp(14px, calc(0.2vw + 10.2px), 17px)/1.3 var(--mono); }
+.t-seat b { color: var(--accent); font-weight: 600; }
+.t-seat i, .t-act i { font-style: normal; }
+.t-title { margin: clamp(8px, 0.5vw, 16px) 0 clamp(12px, 0.8vw, 22px) -0.04em; font: 300 clamp(60px, calc(3.16vw + 23px), 132px)/0.98 var(--display); letter-spacing: -0.01em; white-space: pre-line; text-wrap: balance; overflow-wrap: normal; }
+.t-intro { font-size: clamp(16px, calc(0.33vw + 10.7px), 22px); line-height: 1.45; text-wrap: pretty; max-width: 34em; }
+.t-facts { display: flex; flex-wrap: wrap; gap: clamp(10px, 0.7vw, 20px) clamp(28px, 1.5vw, 30px); margin: clamp(20px, 1.2vw, 36px) 0 0; }   /* vier Zahlen immer in einer Zeile, auch bei 3440 px (längste: cmb) */
+.t-facts dd { margin: 0; font: 300 clamp(26px, calc(1.18vw + 5.3px), 41px)/1.12 var(--display); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.t-facts small { font-size: max(15px, 0.52em); font-weight: 400; line-height: 1; }
+.t-facts .is-long { font-size: clamp(22px, calc(0.85vw + 6px), 32px); line-height: 1; }   /* kleiner in der Zeile der anderen: gleiche Grundlinie */
+.t-facts dt { margin-top: 2px; font-size: clamp(14px, calc(0.13vw + 11.5px), 16px); line-height: 1.35; }
+.t-facts > div { display: flex; flex-direction: column; }
+.t-groups { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: clamp(8px, 0.45vw, 14px) clamp(16px, 0.9vw, 28px); align-items: start; margin-top: clamp(22px, 1.3vw, 40px); }
+.t-g { font: 600 clamp(14px, calc(0.13vw + 11.5px), 16px)/1.35 var(--font); padding-top: 6px; }
+.t-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tn { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border: 1px solid rgba(238, 242, 248, 0.6); border-radius: 50%; font: 600 13px/1 var(--mono); }
+.tn--go { border-color: var(--accent); }
+.tn--go svg { width: 14px; height: 14px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 2px 13px 2px 4px; border: 1px solid var(--line-strong); border-radius: 17px; background: rgba(7, 9, 14, 0.6); color: var(--ink); font-size: clamp(14px, calc(0.07vw + 12.7px), 15px); line-height: 1.25; text-align: left; white-space: nowrap; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; }
+.chip:hover { border-color: var(--accent); background: rgba(var(--accent-rgb), 0.14); }
+.chip--go { color: var(--accent); border-color: rgba(var(--accent-rgb), 0.55); }
+.chip.is-seen .tn { background: rgba(238, 242, 248, 0.9); color: #0a0d14; text-shadow: none; }
+.t-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: clamp(20px, 1.2vw, 34px); }
+@media (max-height: 1000px) { .t-acts { margin-top: 12px; } }   /* 16:9 mit Browserleiste: die vollste Tafel (Milchstraße) passt ohne Scrollen */
+.t-act { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 11px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: rgba(7, 9, 14, 0.72); color: var(--ink); font-size: 15px; line-height: 1.2; white-space: nowrap; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; }
+.t-act svg { width: 18px; height: 18px; flex: none; }
+.t-act:hover, .t-act[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+/* dunkler Grund in Knöpfen und Statuszeile: lesbar auch vor der hellen Tagseite der Erde (Hubble, Tiangong) */
+.t-act--go { border-color: var(--accent); background: rgba(5, 32, 42, 0.86); color: var(--accent); font-weight: 600; }
+.t-act--go:hover { background: rgba(8, 54, 70, 0.9); }
+.panel :is(.chip, .t-act):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.panel-foot { flex: none; padding: clamp(10px, 0.6vw, 18px) 0 0; }
+.panel-foot[hidden] { display: none; }
+.live { font: 400 13px/1.45 var(--mono); text-wrap: pretty; max-width: 64ch; }
+.panel .live { width: fit-content; max-width: calc(64ch + 16px); margin: -3px 0 -3px -8px; padding: 3px 8px; border-radius: 6px; background: rgba(7, 9, 14, 0.5); }
+/* Karte offen: der Titelblock macht der Szene Platz */
+body.card-open .panel { opacity: 0; visibility: hidden; transition: opacity 0.35s var(--ease-out), visibility 0s 0.35s; }
+body.card-open .stage > .hint { opacity: 0; }   /* im Rundgang führt die Karte */
+
+/* Fenster rechts am Rand – Ebenen (#station) und Allgemeine Einstellungen (#cfg), nie beide zugleich und nie neben einer Karte: in der
+   Bühnen-Zeile zwischen Stationsleiste und Fußleiste; Inhalt in layers.css. Markierungen und Kamera weichen ihm aus. */
+.station::before, .station::after { content: ""; position: absolute; z-index: 3; width: 10px; height: 10px; border: 0 solid rgba(var(--accent-rgb), 0.8); pointer-events: none; }
+.station::before { left: -1px; top: -1px; border-width: 1px 0 0 1px; border-top-left-radius: var(--radius); }
+.station::after { right: -1px; bottom: -1px; border-width: 0 1px 1px 0; border-bottom-right-radius: var(--radius); }
+.station { grid-area: stage; justify-self: end; align-self: end; position: relative; z-index: 4; width: min(var(--st-w), calc(100% - 32px));
+  height: calc(100% - 10px); margin: 10px 16px 0 0; border-radius: var(--radius); display: flex; flex-direction: column; outline: none; }
 .station[hidden] { display: none; }
-/* Hinweis mittig in der freien Bühne neben dem Panel, bricht um statt darunter zu laufen; Knopf „Hinausfliegen“ auf derselben
-   Achse darüber (Vorschau 28.10.2026 Mitte:A) */
-body:is(.st-open, .cfg-open) .stage > .pull { left: calc(50% + (var(--st-w) + 16px) / 2); bottom: calc(21px + var(--hint-h, 31px)); }
-body:is(.st-open, .cfg-open) .stage > .hint { left: calc(50% + (var(--st-w) + 16px) / 2); width: max-content; max-width: calc(100% - var(--st-w) - 48px); white-space: normal; text-align: center; text-wrap: balance; }
-/* Eck-Marken auch an der Info-Karte (Bild:C) */
-.hs-card::before, .hs-card::after { content: ""; position: absolute; z-index: 3; width: 10px; height: 10px; border: 0 solid rgba(var(--accent-rgb), 0.8); pointer-events: none; }
-.hs-card::before { left: 0; top: 0; border-width: 1px 0 0 1px; border-top-left-radius: var(--radius); }
-.hs-card::after { right: 0; bottom: 0; border-width: 0 1px 1px 0; border-bottom-right-radius: var(--radius); }
+/* Hinweis und Knopf „Hinausfliegen“ mittig in der freien Bühne neben dem Fenster */
+body:is(.st-open, .cfg-open) .stage > .pull { left: calc(50% - (var(--st-w) + 16px) / 2); bottom: calc(21px + var(--hint-h, 31px)); }
+body:is(.st-open, .cfg-open) .stage > .hint { left: calc(50% - (var(--st-w) + 16px) / 2); width: max-content; max-width: calc(100% - var(--st-w) - 48px); white-space: normal; text-align: center; text-wrap: balance; }
 /* Unterstrich-Reiter (Reiter:C), zwei Ebenen: Spalte oben, Gruppen darunter (--sub, kleiner, seitlich schiebbar) */
 .u-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .u-tabs::-webkit-scrollbar { height: 4px; }
@@ -416,128 +397,9 @@ body:is(.st-open, .cfg-open) .stage > .hint { left: calc(50% + (var(--st-w) + 16
 :is(.panel-body, #cfg-global, .lay-scroll)::-webkit-scrollbar-track { background: transparent; }
 :is(.panel-body, #cfg-global, .lay-scroll)::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 3px; }
 :is(.panel-body, #cfg-global, .lay-scroll)::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.38); }
-/* Fuß der Infotafel steht unter dem Scrollbereich (Tafel:C, Fehler „Fuß abgeschnitten“): Zustand der Station */
-.panel-foot { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 18px 14px; border-top: 1px solid var(--line); }
-.panel-foot[hidden] { display: none; }
-/* ---------- Infotafel ---------- */
-.panel-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px 18px 22px; display: flex; flex-direction: column; gap: 14px; container-type: inline-size; }
-.kicker { font-size: 12.5px; line-height: 1.4; color: var(--ink-soft); }
-.kick-n { font: 500 12.5px var(--mono); color: var(--accent); }
-.st-title { margin: 4px 0 10px; font: 300 clamp(24px, 7cqi, 30px)/1.1 var(--display); letter-spacing: 0.03em; }
-.lead { font-size: 13.5px; line-height: 1.55; }
-/* ---------- Infotafel: Kennzahlen (Editorial Cosmos · Tafel:C) ----------
-   Monumentale 44 px Display-Zahl für den Schlüsselwert, zarte Haarlinien, 3-spaltige Miniatur-Matrix */
-.ed-wrap {
-  margin: 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.ed-hero {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--line-strong);
-}
-.ed-hero-kicker {
-  font: 600 11px/1.2 var(--mono);   /* Mindestgröße 11 px (layout_audit 30.11.2026, vorher 10,5 px) */
-  color: var(--accent);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.ed-hero-num {
-  margin: 2px 0 0;
-  font: 300 clamp(32px, 8.5cqi, 44px)/1 var(--display);
-  color: var(--ink);
-  letter-spacing: -0.03em;
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  font-variant-numeric: tabular-nums;
-}
-.ed-hero-num span {
-  font: 500 16px/1 var(--mono);
-  color: var(--accent);
-  letter-spacing: 0;
-}
-.ed-hero-caption {
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--ink-soft);
-}
-/* Begleitwerte: so viele Spalten, wie ihre Werte ungekürzt fassen (User 09.11.2026: „51,8 ± 2,3 µas“ war abgeschnitten) –
-   passt ein Wert nicht, rückt seine Spalte in die nächste Reihe; Trennstrich links je Spalte, am Reihenanfang weggeschnitten */
-.ed-columns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px 14px;
-  clip-path: inset(0);
-}
-.ed-col {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: 2px;
-  position: relative;
-  min-width: min-content;
-}
-.ed-col + .ed-col::before {
-  content: "";
-  position: absolute;
-  left: -7px;
-  top: 2px;
-  bottom: 2px;
-  width: 1px;
-  background: var(--line);
-}
-.ed-col-cat {
-  font: 600 11px/1.2 var(--mono);   /* Mindestgröße 11 px, keine Abblassung (layout_audit 30.11.2026, vorher 9,5 px + opacity 0.85) */
-  color: var(--ink-soft);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.ed-col-val {
-  margin: 0;
-  font: 700 17px/1.2 var(--mono);
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-variant-numeric: tabular-nums;
-}
-.ed-col-val span {
-  font: 500 11px/1 var(--mono);
-  color: var(--accent);
-  margin-left: 2px;
-}
-.ed-col-lbl {
-  font-size: 11px;
-  line-height: 1.35;
-  color: var(--ink-soft);
-  hyphens: auto;
-}
-@container (max-width: 320px) {
-  .ed-columns {
-    flex-direction: column;
-    gap: 9px;
-  }
-  .ed-col { flex: none; }
-  .ed-col + .ed-col::before {
-    display: none;
-  }
-}
-/* Fallback */
-.kpi { display: contents; }
-
 /* ---------- Größenvergleich (Info:A) ---------- */
-/* Maßstab auf Grundlinie (Tafel:C): Körper stehen auf einer feinen Linie, Name und Maß darunter */
-.scale-compare { margin: 0; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
-.sc-head { display: flex; align-items: baseline; gap: 10px; }
-.sc-icon { display: none; }
-.sc-title { flex: 1 1 auto; font: 600 13px var(--font); }
+/* Maßstab auf Grundlinie: Körper stehen auf einer feinen Linie, Name und Maß darunter */
+.scale-compare { margin: 0; display: flex; flex-direction: column; gap: 16px; }
 .sc-stage { padding: 0; }
 .sc-items { display: flex; align-items: flex-end; justify-content: space-around; gap: 8px; background: linear-gradient(var(--line-strong), var(--line-strong)) 0 var(--vh, 76px) / 100% 1px no-repeat; }
 .sc-col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
@@ -550,21 +412,18 @@ body:is(.st-open, .cfg-open) .stage > .hint { left: calc(50% + (var(--st-w) + 16
 .sc-shape--orbit { border: 1px dashed rgba(51, 204, 255, 0.5); background: transparent !important; }
 .sc-shape--field { border-radius: 2px; }
 .sc-shape--plane { border-radius: 3px; }
-.sc-name { font: 600 12px var(--font); color: var(--ink); white-space: nowrap; text-align: center; }
-.sc-val { font: 400 12px var(--mono); color: var(--ink-soft); white-space: nowrap; }
-.sc-note { font-size: 12.5px; line-height: 1.4; color: var(--ink-soft); margin: 0; }
+.sc-name { margin-top: 6px; font: 600 15px/1.3 var(--font); color: var(--ink); white-space: nowrap; text-align: center; }
+.sc-val { font: 400 14px/1.3 var(--mono); color: var(--ink); white-space: nowrap; }
+.sc-note { font-size: 16px; line-height: 1.5; margin: 0; text-wrap: pretty; }
 .sc-tabs { display: flex; gap: 4px; margin-top: 2px; }
 .sc-tab-btn {
-  flex: 1; padding: 6px; font: 500 12px var(--font); border: 1px solid var(--line-strong);
+  flex: 1; padding: 7px 10px; font: 500 15px/1.3 var(--font); border: 1px solid var(--line-strong);
   border-radius: 5px; background: none; color: var(--ink); cursor: pointer;
   text-align: center; transition: border-color 0.2s, background-color 0.2s, color 0.2s;
 }
 .sc-tab-btn:hover { border-color: var(--line-strong); color: var(--ink); }
 .sc-tab-btn.is-active { border-color: var(--accent); background: rgba(var(--accent-rgb), 0.12); color: var(--accent); }
 
-.live { font-size: 12.5px; line-height: 1.45; color: var(--ink-soft); }
-.live::before { content: "Zustand: "; }
-.widget { padding-top: 14px; border-top: 1px solid var(--line); }
 .widget svg { display: block; width: 100%; height: auto; }
 .widget .w-cap { display: flex; justify-content: space-between; gap: 12px; font: 400 11.5px var(--mono); color: var(--ink-soft); margin-top: 4px; }
 /* Kanal-Wahl mit Farbscheiben (Sonne: SDO-Kanäle; Reiter Station › Ansicht), Schichtschnitt (schematisch) und Erklärzeile */
@@ -583,109 +442,10 @@ body:is(.st-open, .cfg-open) .stage > .hint { left: calc(50% + (var(--st-w) + 16
 .sw-axis { margin: 0; font: 400 12px var(--mono); color: var(--ink-soft); }
 .sw-cap { margin: 0; font-size: 13px; }
 .sw-cap b { color: var(--accent); font-weight: 600; }
-.sec-h { margin-top: 2px; padding-top: 14px; border-top: 1px solid var(--line); font: 600 13px var(--font); }
-/* Editorial Bento-Karten Raster für Entdecken (Raster:C, Wunsch des Users 30.10.2026) */
-.explore {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.explore > li {
-  min-width: 0;
-  display: flex;
-}
-.explore > li.is-dive-item {
-  grid-column: 1 / -1;
-}
-.explore button {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px 10px 10px;
-  min-height: 64px;
-  border-radius: 7px;
-  background: rgba(14, 18, 28, 0.65);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  cursor: pointer;
-  text-align: left;
-  transition: border-color 0.2s, background 0.2s, transform 0.2s, box-shadow 0.2s;
-  position: relative;
-  box-sizing: border-box;
-}
-.explore button:hover, .explore button.is-active {
-  border-color: var(--line-strong);
-  background: rgba(24, 30, 46, 0.8);
-  transform: translateY(-1.5px);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-}
-.explore button.is-dive {
-  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.14) 0%, rgba(10, 15, 24, 0.85) 100%);
-  border-color: rgba(var(--accent-rgb), 0.45);
-}
-.explore button.is-dive:hover {
-  border-color: var(--accent);
-  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.22) 0%, rgba(14, 20, 32, 0.9) 100%);
-  box-shadow: 0 4px 18px rgba(var(--accent-rgb), 0.25);
-}
-/* Nummer links, mittig zur Kartenhöhe; Kategorie als Kopfzeile über dem Titel (User 01.11.2026) */
-.explore .hex--card { width: 36px; height: 36px; }
-.explore .card-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-/* Kategorie nie kürzen (User 09.11.2026: „Reise · Nächste…“ am Handy): bricht ausgewogen in eine zweite Zeile */
-.explore .badge-cat {
-  font: 700 11px/1.25 var(--mono);
-  color: var(--ink-soft);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  text-wrap: balance;
-}
-.explore .is-dive .badge-cat {
-  color: var(--accent);
-}
-.explore .card-title {
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--ink);
-  overflow-wrap: break-word;
-  hyphens: auto;
-}
-.explore .dive-action-tag {
-  font: 600 11px/1 var(--mono);
-  color: var(--accent);
-  background: rgba(var(--accent-rgb), 0.16);
-  padding: 3px 8px;
-  border-radius: 10px;
-  border: 1px solid rgba(var(--accent-rgb), 0.3);
-  white-space: nowrap;
-  flex: none;
-}
-.tag { font: 500 12px var(--mono); color: var(--accent); letter-spacing: 0.04em; white-space: nowrap; }
-.note { border-top: 1px solid var(--line); padding-top: 10px; }
-.note summary { cursor: pointer; font: 600 13px var(--font); }
-.note p { margin-top: 8px; font-size: 13px; }
-.sources { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; counter-reset: src; }
-.sources li { font-size: 13px; line-height: 1.4; display: flex; flex-direction: column; text-wrap: pretty; }   /* pretty: nie „K“ oder „2“ allein in der letzten Zeile */
+.sources { margin-top: 8px; display: flex; flex-direction: column; gap: 9px; }
+.sources li { font-size: 14px; line-height: 1.4; display: flex; flex-direction: column; text-wrap: pretty; }   /* pretty: nie „K“ oder „2“ allein in der letzten Zeile */
+.sources span { font-size: 13px; }
 .hc-notes li { text-wrap: pretty; }
-.sources span { color: var(--ink-soft); font-size: 12px; }
-
-/* ---------- Sechseck ---------- */
-.hex { --hex-fill: rgba(255, 255, 255, 0.08); --hex-stroke: rgba(255, 255, 255, 0.55); flex: none; }
-.hex-shape { fill: var(--hex-fill); stroke: var(--hex-stroke); stroke-width: 1.6; }
-.hex text { font: 500 13px var(--mono); fill: currentColor; }
-.hex--mini { width: 26px; height: 26px; }
-.hex--hs { width: 32px; height: 32px; }
-.is-dive .hex, .hsb--dive .hex { --hex-fill: var(--accent); --hex-stroke: var(--accent); color: var(--accent-ink); }
 
 /* ---------- Abzeichen ---------- */
 .hotspots { position: fixed; inset: 0; z-index: 1; pointer-events: none; transition: opacity 0.4s; }
@@ -699,75 +459,90 @@ body:is(.st-open, .cfg-open) .stage > .hint { left: calc(50% + (var(--st-w) + 16
 .hs-dot--dive::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 1px solid var(--accent); animation: ring 2.6s var(--ease-out) infinite; }
 .hs-dot--label { left: -3px; top: -3px; width: 6px; height: 6px; background: transparent; border: 1px solid var(--ink); box-shadow: none; }
 @keyframes ring { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(2.2); opacity: 0; } }
-/* Haarlinien (Vorschau 26.10.2026 Marke:A): keine Pille, Name steht direkt auf dem Bild, getragen von einem dunklen
-   Lichthof statt eines Kastens – nimmt dem Planeten kaum Fläche */
+/* Markierung = Pille mit Nummer wie in der Themenliste (Vorschau 01.01.2027); Ziele zum Hineinfliegen mit Pfeil in Akzentfarbe */
 .hsb {
-  position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 7px; padding: 2px 6px 2px 2px; border: 0; border-radius: 6px; background: none;
-  cursor: pointer; pointer-events: auto; font-size: 13.5px; font-weight: 600; white-space: nowrap; transition: opacity 0.3s, color 0.2s;
-  text-shadow: 0 0 2px #000, 0 0 6px #000, 0 0 14px rgba(0, 0, 0, 0.95), 0 0 26px rgba(0, 0, 0, 0.8);
+  position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 13px 2px 4px; border: 1px solid rgba(238, 242, 248, 0.34); border-radius: 17px;
+  background: rgba(4, 6, 11, 0.78); color: #fff; font: 500 15px/1.2 var(--font); white-space: nowrap; cursor: pointer; pointer-events: auto; transition: opacity 0.3s, visibility 0.3s, border-color 0.2s, background-color 0.2s, color 0.2s;
 }
-.hsb .hex--hs { width: 28px; height: 28px; border-radius: 50%; background: rgba(7, 9, 14, 0.6); box-shadow: inset 0 0 0 1px rgba(238, 242, 248, 0.6); }
-.hsb .hex-shape { display: none; }
-.hsb .hex text { font-size: 17px; }
-.hsb--info .hex { --hex-fill: rgba(0, 0, 0, 0.35); --hex-stroke: rgba(238, 242, 248, 0.7); }
-.hsb--info:hover, .hsb--info.is-active { color: var(--accent); }
-.hsb--info:is(:hover, .is-active) .hex { box-shadow: inset 0 0 0 1px var(--accent); }
-.hsb--info.is-active .hsb-label { box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.5); }
-.hsb--dive .hex--hs { box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
-/* Hover/Fokus: Lichthof um das Sechseck blendet weich ein und atmet (User 27.10.2026); fertiger Schein, animiert wird nur
-   scale – pausiert statt entfernt, damit er beim Verlassen ohne Sprung ausblendet */
-.hsb--info::before {
-  content: ""; position: absolute; left: 2px; top: 50%; width: 28px; height: 28px; margin-top: -14px; border-radius: 50%; pointer-events: none;
-  box-shadow: 0 0 14px 2px rgba(var(--accent-rgb), 0.75), 0 0 4px rgba(var(--accent-rgb), 0.6); opacity: 0; transition: opacity 0.25s var(--ease-out);
-  animation: hsb-breathe 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate paused;
-}
-.hsb--info:hover::before, .hsb--info:focus-visible::before { opacity: 1; animation-play-state: running; }
-.hsb--info:is(:hover, :focus-visible) .hex { background: rgba(var(--accent-rgb), 0.18); }
-@keyframes hsb-breathe { from { scale: 0.92; } to { scale: 1.22; } }
-@media (prefers-reduced-motion: reduce) { .hsb--info::before { animation: none; } }
-.hsb-label { display: flex; align-items: baseline; gap: 8px; padding: 4px 9px; border-radius: 4px; background: rgba(7, 9, 14, 0.62); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); text-shadow: none; }
-/* Ziele als Akzent-Schild, Infopunkte als leiser Text (Vorschau 31.10.2026 Marke:A+C): Pfeil + Schild sagen „hineinfliegen“,
-   Infotext ohne Kasten, Schatten hält ihn über hellen Wolken lesbar */
-.hsb--dive .hsb-label { color: var(--accent); font-weight: 600; border: 1px solid rgba(var(--accent-rgb), 0.6); background: linear-gradient(rgba(var(--accent-rgb), 0.18), rgba(var(--accent-rgb), 0.18)), rgba(7, 9, 14, 0.62); }
-.hsb--dive:hover .hsb-label { color: var(--ink); }
-.hsb--info .hsb-label { font-weight: 400; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; text-shadow: var(--halo); }
+.hsb:is(:hover, .is-hot, .is-active) { border-color: var(--accent); background: rgba(6, 30, 40, 0.9); }
+.hsb:is(:hover, .is-hot, .is-active) .tn { border-color: var(--accent); }
+.hsb--dive { color: var(--accent); border-color: rgba(var(--accent-rgb), 0.55); }
+.hsb:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .hsl {
   position: absolute; left: 0; top: 0; padding: 2px 6px; border: 0; border-radius: 6px; background: rgba(0, 0, 0, 0.35); cursor: pointer; pointer-events: auto;
-  font-size: 12.5px; color: var(--ink); white-space: nowrap; transition: opacity 0.3s, background 0.2s;
+  font-size: 12.5px; color: var(--ink); white-space: nowrap; transition: opacity 0.3s, visibility 0.3s, background 0.2s;
 }
 .hsl:hover { background: rgba(0, 0, 0, 0.65); }
 .hsl--star { font: 500 11.5px var(--mono); color: #f4f0e6; background: rgba(0, 0, 0, 0.3); letter-spacing: 0.02em; }
 .hsl--con { font: 300 11px var(--display); letter-spacing: 0.22em; text-transform: uppercase; color: #b7cbea; background: transparent; }
-.hsl--faint { color: var(--ink-soft); background: rgba(0, 0, 0, 0.25); font-size: 12px; }
-.hotspots .is-off { opacity: 0; pointer-events: none !important; }
+.hsl--faint { color: var(--ink); background: rgba(0, 0, 0, 0.25); font-size: 12px; }
+.hotspots .is-off { opacity: 0; visibility: hidden; pointer-events: none !important; }   /* visibility: auch per Tab nicht erreichbar */
 
-/* ---------- Info-Karte: dockt am angeklickten Abzeichen an (Lage per translate aus hud.js), Bento-Aufbau aus cards.js ---------- */
+/* ---------- Karte rechts (Vorschau 01.01.2027 Thema:B, hud.js) ----------
+   Steht fest, in der Höhe mittig in der Bühne: Punktreihe je Gruppe, Titel, Inhalt (Text und Zahlen links, Grafik rechts – auf 16:9
+   darunter), Knöpfe zum vorigen und nächsten Thema. Inhalt aus cards.js; ist er zu hoch, scrollt nur er. */
 .hs-card {
-  position: absolute; top: 0; left: 0; width: min(368px, calc(100% - 16px)); max-height: calc(100% - 16px); overflow: hidden auto;
-  overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; container-type: inline-size;
-  padding: 14px 16px; border-radius: var(--radius); background: var(--glass-strong); display: flex; flex-direction: column; gap: 10px;
-  opacity: 0; visibility: hidden; scale: 0.96; transition: opacity 0.25s, scale 0.25s var(--ease-out), visibility 0s 0.25s;
+  position: absolute; z-index: 2; right: var(--edge); top: 50%; translate: 0 -50%; width: min(var(--card-w, 640px), calc(100% - 16px)); max-height: calc(100% - 16px);
+  display: flex; flex-direction: column; gap: 12px; padding: 18px 22px 20px; border-radius: var(--radius); background: rgba(5, 7, 12, 0.84); container-type: inline-size; outline: none;
+  opacity: 0; visibility: hidden; transform: translateX(16px); transition: opacity 0.25s var(--ease-out), transform 0.25s var(--ease-out), visibility 0s 0.25s;
 }
-.hs-card.is-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 56px), transparent calc(100% - 4px)); mask-image: linear-gradient(#000 calc(100% - 56px), transparent calc(100% - 4px)); }
-.hs-card.is-open { opacity: 1; visibility: visible; scale: 1; transition: opacity 0.5s var(--ease-out), scale 0.6s var(--ease-out); }
-.hs-card.is-away { opacity: 0; visibility: hidden; scale: 0.96; pointer-events: none; transition: opacity 0.2s, visibility 0s 0.2s; }
-.hs-card::-webkit-scrollbar { width: 6px; }
-.hs-card::-webkit-scrollbar-track { background: transparent; }
-.hs-card::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 3px; }
-.hs-card-head { display: flex; align-items: flex-start; gap: 8px; }
-.hs-card-head { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-.hs-card-title { flex: 1; display: flex; align-items: baseline; gap: 10px; font-size: 15px; font-weight: 600; line-height: 1.3; }
-.hs-card-n { font: 500 12.5px var(--mono); color: var(--ink-soft); }
-.hs-card-text { font-size: 13.5px; line-height: 1.55; }
-.hs-lead--card { stroke: var(--accent); stroke-width: 1.4; }
+.hs-card.is-open { opacity: 1; visibility: visible; transform: none; transition: opacity 0.45s var(--ease-out), transform 0.55s var(--ease-out); }
+@media (min-width: 2200px) { .hs-card { --card-w: 720px; } .hs-card.is-wide { --card-w: 1180px; } }
+.hs-card > * { flex: none; }
+.hs-card > :empty { display: none; }
+.hc-tour { display: flex; align-items: flex-start; gap: 20px; font-size: 14px; line-height: 24px; }
+.hc-groups { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 24px; }
+.hc-g { display: inline-flex; align-items: center; white-space: nowrap; }
+.hc-g > span { margin-right: 4px; }
+.hc-g.is-here > span { font-weight: 600; }
+.hc-dot { position: relative; width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+.hc-dot::before { content: ""; position: absolute; left: 50%; top: 50%; width: 11px; height: 11px; margin: -5.5px; border: 1px solid var(--ink); border-radius: 50%; transition: background-color 0.2s, box-shadow 0.2s, border-color 0.2s; }
+.hc-dot:is(.is-seen, :hover)::before { background: var(--ink); }
+.hc-dot.is-cur::before { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.25); }
+.hc-dot:focus-visible { outline: 2px solid var(--focus); outline-offset: -1px; border-radius: 4px; }
+.hc-pos { flex: none; font: 600 15px/24px var(--mono); font-variant-numeric: tabular-nums; }
+.hs-card-head { display: flex; align-items: flex-start; gap: 12px; }
+.hs-card-title { flex: 1; min-width: 0; font: 600 clamp(24px, calc(0.26vw + 19px), 28px)/1.2 var(--font); text-wrap: balance; overflow-wrap: break-word; }
+.hs-card[data-mode="tour"] #btn-close-card { display: none; }   /* dort „Rundgang beenden“ unten */
+/* Zusatz-Inhalte: Reiter statt Titel, ✕ daneben */
+.hs-card:is([data-mode="scale"], [data-mode="widget"], [data-mode="more"]) .hs-card-head { position: absolute; top: 14px; right: 14px; }
+.hs-card:is([data-mode="scale"], [data-mode="widget"], [data-mode="more"]) .hc-tour { padding-right: 48px; }
+.hc-tabs { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.hc-tab { padding: 4px 0 8px; border: 0; border-bottom: 1px solid transparent; background: none; color: var(--ink); font-size: 16px; line-height: 1.3; white-space: nowrap; cursor: pointer; transition: color 0.2s, border-color 0.2s; }
+.hc-tab:hover { color: var(--accent); }
+.hc-tab[aria-selected="true"] { color: var(--accent); border-color: var(--accent); font-weight: 600; }
+.hc-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.hc-body { flex: 0 1 auto !important; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; display: grid; gap: 18px 32px; align-items: start; padding-right: 4px; margin-right: -8px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+@container (min-width: 900px) { .hc-body:has(> .hc-media) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.hs-card.is-more .hc-body { -webkit-mask-image: linear-gradient(#000 calc(100% - 48px), transparent); mask-image: linear-gradient(#000 calc(100% - 48px), transparent); }
+.hc-body::-webkit-scrollbar { width: 6px; }
+.hc-body::-webkit-scrollbar-track { background: transparent; }
+.hc-body::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 3px; }
+.hc-main, .hc-media { min-width: 0; display: flex; flex-direction: column; gap: 14px; margin: 0; }
+.hs-card-text { font-size: 16px; line-height: 1.55; max-width: 68ch; }
+.hc-h { margin-top: 6px; font: 600 16px/1.3 var(--font); }
+.hc-vals { width: 100%; border-collapse: collapse; }
+.hc-vals :is(th, td) { padding: 6px 0; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.35; font-weight: 400; text-align: left; vertical-align: baseline; }
+.hc-vals tr:first-child > * { border-top: 0; padding-top: 0; }
+.hc-vals td { padding-left: 16px; text-align: right; white-space: nowrap; font: 500 15px/1.35 var(--mono); font-variant-numeric: tabular-nums; }
+.hc-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center; padding-top: 2px; }
+.hc-nav > :last-child { justify-self: end; }
+.hc-nav > :first-child { justify-self: start; }
+.hc-b { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 42px; padding: 4px 14px; border: 1px solid var(--line-strong); border-radius: 5px; background: none; color: var(--ink); font-size: 15px; line-height: 1.2; text-align: left; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; }
+.hc-b svg { width: 18px; height: 18px; flex: none; }
+.hc-b:hover { border-color: var(--accent); color: var(--accent); }
+.hc-b--go { border-color: var(--accent); background: rgba(var(--accent-rgb), 0.14); color: var(--accent); font-weight: 600; }
+.hc-b--go:hover { background: rgba(var(--accent-rgb), 0.24); }
+.hc-b:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-.hc-graph { margin: 0 -4px; }
+.hc-graph { margin: 0 auto; width: 100%; max-width: 460px; }
+@media (max-height: 1000px) { .hc-graph .hc-svg { max-width: 370px; margin-inline: auto; } }   /* 16:9 mit Browserleiste: Bildunterschrift steht ohne Scrollen da */
 .hc-svg { width: 100%; height: auto; display: block; overflow: visible; }
 .hc-svg text { font: 500 11px var(--mono); fill: var(--ink-soft); }
 .hc-svg .hc-t { letter-spacing: 0.1em; text-transform: uppercase; }
 .hc-svg .hc-acc { fill: var(--accent); }
 .hc-svg .hc-big { font: 500 26px var(--mono); fill: var(--ink); }
-.hc-cap { margin-top: 8px; padding: 0 4px; font-size: 12.5px; color: var(--ink-soft); }
+.hc-cap { font-size: 14px; }
 .hc-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .hc-tile { min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 8px 9px; border-radius: 8px; background: var(--glass-tile); box-shadow: var(--glass-tile-edge); border: 1px solid var(--line); }
 .hc-tile b { font: 500 16px/1.15 var(--mono); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -780,20 +555,13 @@ body:is(.st-open, .cfg-open) .stage > .hint { left: calc(50% + (var(--st-w) + 16
 .hc-ctl-l { font-size: 13px; font-weight: 500; }
 .hc-ctl output { font: 500 13px var(--mono); color: var(--accent); }
 .hc-ctl input[type=range] { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--accent); }
-.hc-more summary { cursor: pointer; font: 500 12px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
-.hc-more .hs-card-text { margin-top: 8px; }
 @container (max-width: 300px) {   /* schmale Karte (Handy-Leiste): Kennzahlen als Zeilen, Zahl + Einheit bleiben zusammen */
   .hc-tiles { grid-template-columns: 1fr; gap: 6px; }
   .hc-tile { flex-direction: row; align-items: baseline; gap: 10px; padding: 6px 10px; }
   .hc-tile b { flex: none; }
 }
-.hc-notes { display: flex; flex-wrap: wrap; gap: 2px 14px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-soft); }
+.hc-notes { display: flex; flex-wrap: wrap; gap: 2px 14px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--ink); }
 .hc-notes .fn { margin: 0 4px 0 0; }
-/* Szenenbild als Kopfkachel (Vorschau 28.10.2026 „Szenenbild in Info-Karten“ Bild:B): Ausschnitt der Station, 16:10 wie die Aufnahme */
-.hc-shot { position: relative; flex: none; margin: 0; aspect-ratio: 16 / 10; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--glass-tile-edge); background: #000; }
-.hc-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.hc-shot figcaption { position: absolute; left: 8px; bottom: 8px; padding: 3px 8px; border-radius: 4px; font: 500 12px var(--mono); color: var(--ink); background: rgba(5, 8, 14, 0.72); }
-
 /* Grafik-Elemente: Raster, Marken, Kurven; Datenfarben = Lichtfarben (Polarlicht 557,7 nm grün, Jupiter-UV als Falschfarbe) */
 .hc-grid { fill: none; stroke: rgba(255, 255, 255, 0.18); stroke-width: 0.8; }
 .hc-path { fill: none; stroke: rgba(255, 255, 255, 0.42); stroke-width: 1; stroke-dasharray: 3 4; }
@@ -901,65 +669,23 @@ body:is(.st-open, .cfg-open) .stage > .hint { left: calc(50% + (var(--st-w) + 16
 .hs-card[data-motion="off"] :not(.hc-graph, .hc-graph *), .hs-card[data-fm="off"] .hc-graph * { animation: none !important; }
 .hs-card:is([data-fm="off"], [data-motion="calm"]) :is(.hf-runner, .hf-shimmer) { display: none; }
 
-/* ---------- Fuß ---------- */
-/* Fuß (Fuss:C): links eine feine Leiste mit drei Knöpfen, jeder mit Ziel (Weiter cyan getönt), rechts die Messleiste als
-   Tabelle; die Punktreihe der Route entfällt (doppelt zur Stationsleiste) */
-.bottombar { grid-area: foot; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 16px; padding: 8px 16px 14px; }
-.bottombar > .measure { grid-column: 3; }
-/* Fuß in einer Zeile (Vorschau 31.10.2026 „Kosmos: mehr Bühne für das All“ Fuss:C): Einstellungen als Symbolknöpfe links
-   neben der Navigation, Zeitraffer füllt den Rest; Messleiste rechts daneben in derselben Zeile (User 31.10.2026), der
-   Zeitraffer wird dadurch kürzer. Reicht die Breite nicht (≤ 1599 px), liegt die Messleiste über dem Zeitraffer.
-   Name der Knöpfe aus aria-label/title, sichtbar erst schmal (≤ 760 px) */
-.bottombar { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-rows: auto; row-gap: 8px; }
-.bottombar > * { grid-row: 1; }
-.bottombar > .nav-buttons { grid-column: 2; }
-.bottombar > .tl { grid-column: 3; justify-self: stretch; width: auto; }
-.bottombar > .measure { grid-column: 4; justify-self: end; }
-@media (max-width: 1599px) {
-  .bottombar { grid-template-columns: auto auto minmax(0, 1fr); grid-template-rows: auto auto; }
-  .bottombar > * { grid-row: 2; }
-  .bottombar > .measure { grid-column: 3; grid-row: 1; }
-  .bottombar:has(> .tl[hidden]) > .measure { grid-row: 2; }
-}
-.dock { grid-column: 1; justify-self: start; display: flex; gap: 8px; }
-.dock .icon-btn {
-  display: flex; align-items: center; justify-content: center; gap: 8px; width: 52px; height: 52px; padding: 0;
-  border-radius: var(--radius); background: var(--glass); box-shadow: var(--pane-shadow); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  font-size: 13px; line-height: 1.25; white-space: nowrap; transition: background 0.2s, color 0.2s, border-color 0.2s;
-}
-.dock .ib-t { display: none; }
-.dock .icon-btn svg { width: 22px; height: 22px; }
-.dock .icon-btn:hover { border-color: var(--line-strong); color: var(--ink); }
-.dock .icon-btn[aria-expanded="true"] { color: var(--accent); border-color: rgba(var(--accent-rgb), 0.55); background: linear-gradient(rgba(var(--accent-rgb), 0.16), rgba(var(--accent-rgb), 0.16)), var(--glass); }
-.dock .icon-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.nav-buttons {
-  display: flex; align-items: center; height: 52px; padding: 0 4px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--glass); box-shadow: var(--pane-shadow);
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-}
-.nav-btn {
-  display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border: 0; border-radius: 5px; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
-  color: var(--ink); cursor: pointer; transition: background 0.2s, color 0.2s;
-}
-.nav-btn + .nav-btn { position: relative; margin-left: 9px; }
-.nav-btn + .nav-btn::before { content: ""; position: absolute; left: -5px; top: 6px; bottom: 6px; width: 1px; background: var(--line); }
-.nav-btn svg { width: 18px; height: 18px; flex: none; }
-.nav-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); }
-.nav-btn:disabled { opacity: 0.45; cursor: default; }
-.nav-btn[hidden] { display: none; }
-.nav-btn[hidden] + .nav-btn { margin-left: 0; }
-.nav-btn[hidden] + .nav-btn::before { content: none; }
-.nav-btn--next { min-width: 150px; justify-content: space-between; color: var(--accent); background: rgba(var(--accent-rgb), 0.1); }
-.nav-btn--next:hover:not(:disabled) { background: rgba(var(--accent-rgb), 0.16); }
-.nav-btn--next .nav-to { color: var(--ink); font-weight: 600; }
-.nav-text { display: flex; flex-direction: column; text-align: left; line-height: 1.2; }
-.nav-cap { font-size: 12px; color: var(--ink-soft); }
-.nav-btn--next .nav-cap { color: var(--accent); }
-.nav-to { font-size: 13px; white-space: nowrap; }
-.measure { display: grid; grid-template-columns: repeat(4, auto); margin: 0; border-radius: var(--radius); }
-.measure div { display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 50px; padding: 6px 14px; }
-.measure div + div { border-left: 1px solid var(--line); }
-.measure dt { font-size: 12px; line-height: 1.25; color: var(--ink-soft); white-space: nowrap; }
-.measure dd { font: 500 13px/1.35 var(--mono); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* ---------- Fuß (Vorschau 01.01.2027 Leiste:B): eine kompakte Leiste in der Mitte ----------
+   Reise außen, Zeit und Fenster innen, nur „Weiter“ in Akzentfarbe; der Regler des Zeitraffers steht im Fenster darüber (.tl-pop, layers.js) */
+.bottombar { grid-area: foot; justify-self: center; position: relative; z-index: 4; display: flex; align-items: center; gap: 4px; max-width: calc(100% - 20px); margin: 8px 10px 18px; padding: 5px; border-radius: var(--radius); }
+.bb { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 14px; border: 1px solid transparent; border-radius: 5px; background: none; color: var(--ink); font-size: 16px; line-height: 1.25; text-align: left; white-space: nowrap; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; }
+.bb[hidden] { display: none; }
+.bb svg { width: 20px; height: 20px; flex: none; }
+.bb b { font-weight: 600; }
+.bb-t { display: flex; flex-direction: column; }
+.bb-t small { font-size: 13px; line-height: 1.25; }
+.bb:hover:not(:disabled) { background: rgba(255, 255, 255, 0.07); }
+.bb[aria-expanded="true"] { color: var(--accent); background: rgba(var(--accent-rgb), 0.12); border-color: rgba(var(--accent-rgb), 0.5); }
+.bb:disabled { cursor: default; }
+.bb:disabled svg { visibility: hidden; }
+.bb:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.bb--next:not(:disabled) { color: var(--accent); border-color: var(--accent); background: rgba(var(--accent-rgb), 0.14); }
+.bb--next:hover:not(:disabled) { background: rgba(var(--accent-rgb), 0.24); }
+.bb-sep { align-self: stretch; width: 1px; margin: 6px 4px; background: var(--line-strong); }
 
 /* ---------- Einstellungen ---------- */
 .cfg { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; container: cfg / inline-size; outline: none; }
@@ -1008,29 +734,22 @@ input[type=range]:focus-visible { outline: 2px solid var(--focus); outline-offse
 .cfg-unit { font-size: 12px; color: var(--ink-soft); }
 .cfg-note { font-size: 12.5px; color: var(--ink-soft); }
 
-/* ---------- Kapitel-Titel ---------- */
-/* Steht groß über der Szene (User 2026-10-26: mehr Geltung, langsamer, länger, größer; 2026-10-28: tiefer, Fade langsamer,
-   nach dem vollen Einblenden 5 s stehen → hud.js CAP_MS): Nummer, Lichtlinie, Titel und Zeile darunter gleiten gestaffelt
-   ein (fertig nach ≈ 4 s), der Titel zieht seine Sperrung 9 s lang zusammen; dunkler Hof hinter dem
-   Text trägt ihn auch vor hellen Planeten. Schriftgröße nach der Breite der Bühne (cqi), Titel nie umbrochen
-   (hud.js fitCaption verkleinert bei Bedarf). Look „Messmarke“ (Vorschau 31.10.2026 Titel:A): Zeile „Station 01“ in der
-   Instrumentenschrift, Lichtstrich über 56 % der Bühne, Titel Gewicht 300 mit fester Sperrung 0,2 em (keine 9-s-Animation
-   mehr), Kennzeile als Felder mit Trennstrichen (.is-fields; Auftakt und Ladebild behalten den Satz). */
+/* ---------- Auftakt-Titel ---------- */
+/* Nur beim Auftakt groß über der Szene („Eine Reise durch das Universum“), an den Stationen steht der Name im Titelblock (.t-title):
+   Zeile, Lichtlinie, Titel und Satz gleiten gestaffelt ein (fertig nach ≈ 4 s, steht 5 s → hud.js CAP_MS); dunkler Hof hinter dem Text. */
 .caption {
-  position: fixed; z-index: 3; left: 0; right: var(--panel-w); bottom: 15%; text-align: center; pointer-events: none;
+  position: fixed; z-index: 3; left: 0; right: 0; bottom: 15%; text-align: center; pointer-events: none;
   display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 0 24px; container-type: inline-size;
   opacity: 0; transition: opacity 2.6s ease;
   text-shadow: 0 2px 22px rgba(0, 0, 0, 0.9);
 }
 .caption::before { content: ""; position: absolute; inset: -35% 4%; z-index: -1; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.5), transparent); }
-body.panel-off .caption { right: 0; }
-/* Panel links offen (Station, Allgemeine Einstellungen) und der Titel ragt in seine Spalte (hud.js fitCaption): Titel weicht, statt darüber zu liegen */
-body:is(.st-open, .cfg-open) .caption.is-crowded { visibility: hidden; }
+body:is(.st-open, .cfg-open) .caption { visibility: hidden; }
+body.is-opening .panel { opacity: 0; visibility: hidden; }
 .caption.is-on { opacity: 1; transition: opacity 3s var(--ease-out); }
 .caption > * { opacity: 0; transform: translateY(12px); transition: opacity 2.4s ease, transform 2.4s ease; }
 .caption.is-on > * { opacity: 1; transform: none; transition: opacity 3s var(--ease-out) var(--d, 0s), transform 3.4s var(--ease-out) var(--d, 0s); }
 .cap-n { font: 500 13px var(--mono); letter-spacing: 0.32em; text-transform: uppercase; color: var(--accent); padding-left: 0.32em; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; align-self: stretch; row-gap: 12px; }
-.cap-n .cap-w { color: var(--ink); margin-right: 0.6em; }
 /* Lichtlinie breit und haarfein (halbe Pixelhöhe per scale, User 2026-10-28), 56 % der Bühne (Titel:A); immer eigene
    Zeile unter dem Text (volle Breite, Strich per background-size), sonst schiebt sie „Kosmos“/„Station 01“ aus der Mitte */
 .cap-n::after { content: ""; flex: 0 0 100%; height: 1px; background: linear-gradient(90deg, transparent, var(--accent) 18%, var(--accent) 82%, transparent) center / min(56%, 520px) 100% no-repeat; transform: scale(0, 0.5); transition: transform 2.4s ease; }
@@ -1043,28 +762,21 @@ body:is(.st-open, .cfg-open) .caption.is-crowded { visibility: hidden; }
 .cap-sub { --d: 1s; font-size: 17px; font-weight: 300; color: var(--ink); white-space: nowrap; }
 .cap-sub.is-wrap { white-space: normal; text-wrap: balance; }
 .cap-sub span { white-space: nowrap; }
-/* Kennzeile der Stationen als Felder: Art · Durchmesser · Entfernung, Trennstriche statt Punkte (Titel:A) */
-.cap-sub.is-fields { display: flex; justify-content: center; font: 400 12px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; }
-.cap-sub.is-fields span { padding: 7px 16px; border-left: 1px solid rgba(238, 242, 248, 0.4); }
-.cap-sub.is-fields span:first-child { border-left: 0; }
-.cap-sub.is-fields.is-wrap { flex-wrap: wrap; row-gap: 2px; }
-.cap-sub.is-fields.is-wrap span { border-left: 0; padding: 1px 8px; max-width: 100%; white-space: normal; text-wrap: balance; line-height: 1.4; }   /* umgebrochen: keine Trennstriche am Zeilenanfang, langes Feld (Dunkle Materie) bricht am Handy um */
-/* Infotafel im Flug: Inhalt blendet beim Abflug aus (Zwischenstationen bleiben unsichtbar), bei der Ankunft gestaffelt
-   wieder ein, während der Kapitel-Titel noch steht – kein harter Wechsel */
+/* Titelblock im Flug: Inhalt blendet beim Abflug aus (Zwischenstationen bleiben unsichtbar), bei der Ankunft gestaffelt wieder ein */
 .panel-body > * { transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out); transition-delay: calc(0.2s + var(--i, 0) * 80ms); }
 .panel-body > :nth-child(n+2) { --i: 1; }
 .panel-body > :nth-child(n+3) { --i: 2; }
 .panel-body > :nth-child(n+4) { --i: 3; }
 .panel-body > :nth-child(n+5) { --i: 4; }
+.panel-body > :nth-child(n+6) { --i: 5; }
 body.is-flying .panel-body > * { opacity: 0; transform: translateY(6px); transition-duration: 0.45s; transition-delay: 0s; pointer-events: none; }
-/* Rahmen und Fußzeile blenden mit aus – sonst steht im Flug eine leere Tafel da; Platz im Raster bleibt (kein Springen) */
 .panel { transition: opacity 1.2s var(--ease-out); }   /* Einblenden dezent: Ankunft und Wecken aus der Ruhe (User 08.11.2026) */
 body.is-flying .panel { opacity: 0; transition-duration: 0.45s; pointer-events: none; }
-/* Ruhe der Infotafel (hud.js wakePanel): nach 5 s ganz langsam aus – 3 s, bewusst länger als das Einblenden (Wunsch User statt
-   „schneller raus“). Platz bleibt (Bühne springt nicht); in Ruhe nimmt nur der Rahmen die Maus an: weckt die Tafel, kein Klick
-   auf unsichtbare Knöpfe, kein Durchgriff auf die Szene. Tab-Fokus bleibt möglich und weckt sie ebenfalls */
+/* Ruhe des Titelblocks (hud.js wakePanel): nach 5 s ganz langsam aus – 3 s, bewusst länger als das Einblenden (Wunsch User statt
+   „schneller raus“). Die Bühne springt nicht; in Ruhe nimmt nur der Block selbst die Maus an: weckt ihn, kein Klick auf
+   unsichtbare Knöpfe. Tab-Fokus bleibt möglich und weckt ihn ebenfalls */
 body.panel-rest .panel { opacity: 0; transition: opacity 3s cubic-bezier(0.45, 0, 0.55, 1); }
-body.panel-rest .panel > * { pointer-events: none; }
+body.panel-rest :is(.panel > *, .panel-body > *) { pointer-events: none; }
 
 /* ---------- Auftakt, Laden, Fehler ---------- */
 body.is-intro .hud, body.is-intro .hotspots { opacity: 0; pointer-events: none; }
@@ -1081,64 +793,47 @@ body.fatal-webgl .fatal-webgl, body.fatal-start .fatal-start { display: block; }
 
 /* ---------- schmal ---------- */
 @media (max-width: 1180px) {
-  :root { --panel-w: 380px; --st-w: 500px; }
-  .measure { grid-template-columns: repeat(2, auto); }
-  .measure div:nth-child(3) { border-left: 0; }
-  .measure div:nth-child(n+3) { border-top: 1px solid var(--line); }
-}
-/* mittel (761–1180 px): Messleiste und Zeitraffer je in eigener Zeile über Einstellungen + Navigation – in einer Zeile blieben
-   ihnen unter 200 px, Beschriftungen und „10 min/s“ ragten über den Rand (layout_audit 768 px, 30.11.2026) */
-@media (min-width: 761px) and (max-width: 1180px) {
-  .bottombar > .measure, .bottombar:has(> .tl[hidden]) > .measure { grid-column: 1 / -1; grid-row: 1; justify-self: end; }
-  .bottombar > .tl { grid-column: 1 / -1; grid-row: 2; justify-self: end; width: min(560px, 100%); }
-  .bottombar > :is(.dock, .nav-buttons) { grid-row: 3; }
-  .bottombar:has(> .tl[hidden]) > :is(.dock, .nav-buttons) { grid-row: 2; }
+  :root { --st-w: 500px; }
+  .bb { gap: 7px; padding: 4px 9px; font-size: 15px; }
+  #btn-cfg b, #btn-lay b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* Symbol reicht, Name bleibt für Vorleser */
 }
 @media (max-width: 760px) {
-  :root { --panel-w: 0px; }
-  .hud {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-    grid-template-areas: "top acts" "band band" "stage stage" "panel panel" "foot foot";
-  }
-  body.panel-off .hud { grid-template-columns: minmax(0, 1fr) auto; }
-  .top-actions, body.panel-off .top-actions { flex-direction: row; align-self: center; padding: 4px 12px 0 0; }
-  .panel { margin: 0 10px 6px; max-height: 32vh; }
+  .hud { grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: "top acts" "band band" "stage stage" "panel panel" "foot foot"; }
+  .top-actions { flex-direction: row; align-self: center; padding: 4px 12px 0 0; }
+  .panel { grid-area: panel; width: auto; max-height: 40vh; margin: 0 12px; padding-top: 0; }
+  .panel::before { inset: -60px -12px -140px; background: linear-gradient(transparent, rgba(2, 3, 7, 0.8) 60px); }
+  .t-title { font-size: 40px; }
+  .t-groups { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .t-chips { margin-bottom: 8px; }
+  .chip, .t-act { white-space: normal; }
   .station { justify-self: stretch; width: auto; height: calc(100% - 12px); margin: 6px 10px; }
-  body:is(.st-open, .cfg-open, .card-open) .panel { display: none; }   /* offene Info-Karte: Infotafel weicht, Bühne wird hoch genug */
-  .panel-body { padding: 14px 14px 16px; gap: 12px; }
-  .st-title { font-size: 24px; }
-  .band { margin: 0 10px; }
+  body:is(.st-open, .cfg-open, .card-open) .panel { display: none; }
+  .band { margin: 0 12px; gap: 12px; overflow: hidden; }
+  .bd-area:not(.is-cur, .is-on) .bd-h span { display: none; }
+  .bd-list { left: 0 !important; right: 0; min-width: 0 !important; overflow-x: auto; scrollbar-width: none; }
+  .bd-list::-webkit-scrollbar { display: none; }
+  .bd-moons { display: none; }
   .find { display: none; }
   .topbar { padding: 10px 12px 6px; gap: 10px; }
   .brand-mark { width: 32px; height: 32px; }
   .brand-text span { display: none; }
   .flight { font-size: 12px; }
-  .bottombar { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 6px 10px 10px; }
-  .nav-buttons { width: 100%; }
-  /* Ziel nie abschneiden (User 09.11.2026: „Sonnensy…“): Name bricht an Silben in eine zweite Zeile, Knopf wächst mit */
-  .nav-buttons { height: auto; min-height: 52px; }
-  .nav-btn { flex: 1 1 0; min-width: 0; height: auto; min-height: 44px; padding: 4px 8px; }
-  .nav-text { min-width: 0; }
-  .nav-btn--next { min-width: 0; }
-  .nav-to { white-space: normal; hyphens: auto; overflow-wrap: break-word; text-wrap: balance; }
-  .bottombar > :is(*, .nav-buttons, .tl, .measure) { grid-column: 1; grid-row: auto; justify-self: stretch; }
-  .dock { width: 100%; }
-  .dock .icon-btn { flex: 1 1 0; justify-content: flex-start; width: auto; height: 48px; padding: 0 12px; text-align: left; }
-  .dock .ib-t { display: inline; }
-  .measure { grid-template-columns: 1fr 1fr; }
-  .measure dt { white-space: normal; overflow-wrap: break-word; }   /* halbe Spalte: „Höhe des Webb-Bildausschnitts“ bricht um statt über den Rand */
-  .measure div { min-height: 44px; padding: 5px 12px; }
+  .bottombar { justify-self: stretch; justify-content: space-between; margin: 6px 10px 10px; }
+  .bb { padding: 4px 7px; }
+  .bb-sep { display: none; }
+  /* Ziel nie abschneiden (User 09.11.2026: „Sonnensy…“): Name bricht an Silben in eine zweite Zeile */
+  .bb-t { min-width: 0; }
+  .bb-t b { white-space: normal; hyphens: auto; overflow-wrap: break-word; text-wrap: balance; font-size: 14px; }
   .caption { left: 0; right: 0; top: 16%; bottom: auto; padding: 0 16px; }
-  body:is(.cfg-open, .st-open, .card-open) .caption { visibility: hidden; }   /* Panel links bzw. Info-Karte füllt die Bühne: Ankunftstitel weicht */
   .cap-title { font-size: clamp(30px, 9cqi, 44px); letter-spacing: 0.16em; padding-left: 0.16em; }
   .caption.is-on .cap-title { letter-spacing: 0.1em; padding-left: 0.1em; }
   .cap-sub { font-size: 15px; }
-  .hsb { font-size: 12.5px; }
+  .hsb { font-size: 13px; }
   .hint { display: none; }
-  body:is(.st-open, .cfg-open) .stage > .pull { left: 50%; bottom: 52px; }   /* Panel füllt die Bühne: keine freie Achse daneben */
-  .hs-card { left: 8px; right: 8px; top: auto; bottom: var(--sheet-b, 8px); width: auto; max-height: calc(100% - var(--sheet-b, 8px) - 40px); translate: none !important; transform-origin: center bottom !important; }
-  .hc-shot { max-height: max(112px, calc(100dvh - 520px)); }   /* Szenenbild ganz in der Karte: Fenster minus Kopf, Band, Bedienung unten, Kartenkopf */
+  body:is(.st-open, .cfg-open) .stage > .pull { left: 50%; bottom: 52px; }   /* Fenster füllt die Bühne: keine freie Achse daneben */
+  .hs-card { left: 8px; right: 8px; top: auto; bottom: 8px; translate: none; width: auto; max-height: 72%; padding: 14px 16px; }
+  .hc-groups { gap: 0 12px; }
+  .hc-nav .hc-b { padding: 4px 9px; font-size: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1169,10 +864,10 @@ body.fatal-webgl .fatal-webgl, body.fatal-start .fatal-start { display: block; }
 .cfg-tile.is-na[aria-selected="true"] { opacity: 0.75; }
 
 /* ---------- Helles Theme (Vorschau 29.10.2026 „Helles Theme“ Licht:C, Schalter:A) ----------
-   Helles Milchglas für alle Bedienflächen, dunkle Schrift; die 3D-Szene, Stationsleiste und Beschriftungen im All bleiben
+   Helles Milchglas für alle Bedienflächen, dunkle Schrift; die 3D-Szene, Stationsleiste, Titelblock und Markierungen im All bleiben
    dunkel. Die Tokens gelten nur auf den Flächen (Custom Properties erben) → Elemente in der Szene behalten Cyan.
    Schalter in quick.js (`kosmos.theme`), gesetzt vor dem ersten Bild per Inline-Skript in index.html. */
-:root[data-theme="light"] :is(.panel, .hs-card, .station, .top-actions, .nav-buttons, .measure, .tl, .dock .icon-btn, .zb-search, .zb-found, .pull, .qtip) {
+:root[data-theme="light"] :is(.hs-card, .station, .top-actions, .bottombar, .tl-pop, .zb-search, .zb-found, .pull, .qtip) {
   --ink: #10141c; --ink-soft: #3d4656; --ink-rgb: 16, 20, 28;
   --line: rgba(var(--ink-rgb), 0.14); --line-strong: rgba(var(--ink-rgb), 0.28);
   --accent: #0072a3; --accent-rgb: 0, 114, 163; --link: #0072a3; --focus: #0072a3;
@@ -1185,17 +880,17 @@ body.fatal-webgl .fatal-webgl, body.fatal-start .fatal-start { display: block; }
   --glass-tile-edge: inset 0 0 0 1px rgba(var(--ink-rgb), 0.08);
   color: var(--ink); text-shadow: none; color-scheme: light;
 }
-:root[data-theme="light"] :is(.zb-search, .zb-found, .dock .icon-btn:not([aria-expanded="true"])) { background: var(--glass); }
-:root[data-theme="light"] :is(.icon-btn, .nav-btn, .u-tab, .zb-hit, .explore button, .seg button, .cfg-tile):hover:not([aria-checked="true"], [aria-selected="true"]) { background: rgba(var(--ink-rgb), 0.06); }
+:root[data-theme="light"] :is(.zb-search, .zb-found) { background: var(--glass); }
+:root[data-theme="light"] :is(.hs-card, .tl-pop) { background: rgba(246, 248, 252, 0.95); }
+:root[data-theme="light"] :is(.icon-btn, .bb:not(.bb--next), .u-tab, .zb-hit, .seg button, .cfg-tile):hover:not([aria-checked="true"], [aria-selected="true"]) { background: rgba(var(--ink-rgb), 0.06); }
 :root[data-theme="light"] .zb-hit[aria-selected="true"] { background: rgba(var(--ink-rgb), 0.08); }
-:root[data-theme="light"] :is(.panel-body, #cfg-global, .lay-scroll, .zb-res) { scrollbar-color: rgba(var(--ink-rgb), 0.25) transparent; }
-:root[data-theme="light"] :is(.panel-body, #cfg-global, .lay-scroll, .zb-res)::-webkit-scrollbar-thumb { background: rgba(var(--ink-rgb), 0.25); }
+:root[data-theme="light"] :is(.hc-body, #cfg-global, .lay-scroll, .zb-res) { scrollbar-color: rgba(var(--ink-rgb), 0.25) transparent; }
+:root[data-theme="light"] :is(.hc-body, #cfg-global, .lay-scroll, .zb-res)::-webkit-scrollbar-thumb { background: rgba(var(--ink-rgb), 0.25); }
 /* Infografiken und Kartengrafiken: weiße Linien → Tinte */
 :root[data-theme="light"] .hf-body { fill: rgba(var(--ink-rgb), 0.06); stroke: rgba(var(--ink-rgb), 0.5); }
 :root[data-theme="light"] :is(.hf-zone, .hf-layer) { fill: rgba(var(--ink-rgb), 0.07); stroke: rgba(var(--ink-rgb), 0.45); }
 :root[data-theme="light"] :is(.hf-base, .hf-tick, .hf-groove, .hc-grid, .hc-path, .hc-orbit) { stroke: rgba(var(--ink-rgb), 0.4); }
 :root[data-theme="light"] .hf-bar { fill: rgba(var(--ink-rgb), 0.3); }
-:root[data-theme="light"] .hc-shot figcaption { color: #eef2f8; }
 :root[data-theme="light"] .sw-disc { box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb), 0.2); }
 :root[data-theme="light"] :is(.b-item + .b-item, .widget tr + tr td) { border-color: rgba(var(--ink-rgb), 0.1); }
 :root[data-theme="light"] .cfg-tile { background: rgba(var(--ink-rgb), 0.03); }
@@ -1204,26 +899,6 @@ body.fatal-webgl .fatal-webgl, body.fatal-start .fatal-start { display: block; }
 :root[data-theme="light"] .b-select option { background: #f6f8fc; }
 :root[data-theme="light"] input[type=range]::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9); }
 :root[data-theme="light"] input[type=range]::-moz-range-thumb { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9); }
-:root[data-theme="light"] .explore button {
-  background: rgba(var(--ink-rgb), 0.035);
-  border-color: var(--line);
-}
-:root[data-theme="light"] .explore button:hover,
-:root[data-theme="light"] .explore button.is-active {
-  background: rgba(var(--ink-rgb), 0.07);
-  border-color: var(--line-strong);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
-}
-:root[data-theme="light"] .explore .hex:not(.is-dive .hex) { --hex-fill: rgba(var(--ink-rgb), 0.05); --hex-stroke: rgba(var(--ink-rgb), 0.5); }
-:root[data-theme="light"] .explore button.is-dive {
-  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.12) 0%, rgba(255, 255, 255, 0.9) 100%);
-  border-color: rgba(var(--accent-rgb), 0.45);
-}
-:root[data-theme="light"] .explore button.is-dive:hover {
-  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.18) 0%, rgba(255, 255, 255, 1) 100%);
-  border-color: var(--accent);
-  box-shadow: 0 4px 18px rgba(var(--accent-rgb), 0.18);
-}
 /* Schalter Hell/Dunkel ganz rechts, Strich trennt von der Infotafel */
 #qk-theme { position: relative; margin-left: 9px; }
 #qk-theme::before { content: ""; position: absolute; left: -5px; top: 6px; bottom: 6px; width: 1px; background: var(--line); }

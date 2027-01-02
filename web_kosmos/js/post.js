@@ -1,5 +1,5 @@
-// Bildpipeline: Ebenen-Bilder (HDR, linear) → Zusammenführung beim Flug (Iris um den Anker, Zoom-Unschärfe, Lichtschleier,
-// EHT-Blick) → Bloom (Mip-Kette nach Jimenez 2014: 13-Tap abwärts, Zelt-Filter aufwärts; nur Lichter über der Schwelle 0,5 mit
+// Bildpipeline: Ebenen-Bilder (HDR, linear) → Zusammenführung beim Flug (flächige Überblendung, leichte Zoom-Unschärfe
+// zum Ziel, EHT-Blick) → Bloom (Mip-Kette nach Jimenez 2014: 13-Tap abwärts, Zelt-Filter aufwärts; nur Lichter über der Schwelle 0,5 mit
 // weichem Knie, additiv – kein Schleier über Schwarz, Vorschau 31.10.2026 Bild:A) →
 // Belichtung, Grading, ACES-Tonemapping, Vignette, Kinobalken, Korn → Bildschirm (sRGB).
 
@@ -9,8 +9,8 @@ import { FULLSCREEN_VERT } from './glsl.js';
 const COMP_FRAG = /* glsl */ `
 precision highp float;
 uniform sampler2D tA, tB;
-uniform float uProg, uMaskR, uBlur, uVeil, uAspect, uTrans, uMix, uFade;
-uniform vec2 uAnchor, uInner;
+uniform float uMix, uBlur, uAspect;   // uMix = Anteil des inneren Bildes, unter 0 = nur ein Bild
+uniform vec2 uAnchor;
 uniform vec3 uEhtA, uEhtB;        // x = Anteil, y = Unschärfe (Bildhöhe), z = Verstärkung
 varying vec2 vUv;
 
@@ -64,44 +64,15 @@ vec3 zoomed(sampler2D t, vec2 uv, vec2 c, float amt, vec3 e) {
 }
 
 void main() {
-  if (uTrans < 0.5) { gl_FragColor = vec4(sampleLevel(tA, vUv, uEhtA), 1.0); return; }
-  // reine Überblendung (Auftakt-Film → Station 06)
-  if (uMix >= 0.0) { gl_FragColor = vec4(mix(sampleLevel(tA, vUv, uEhtA), sampleLevel(tB, vUv, uEhtB), uMix), 1.0); return; }
-  vec2 d = (vUv - uAnchor) * vec2(uAspect, 1.0);
-  float r = length(d);
-  // inneres Bild ist um den Anker verschoben: außerhalb seines Rahmens gibt es nichts – dort weich auf das äußere Bild
-  // zurückfallen (sonst zeichnet sich der Rahmen als Rechteck ab)
-  vec2 uvB = vUv - uAnchor + uInner;
-  // der Saum ist nur so breit wie der Versatz: decken sich beide Bilder, blieb sonst ringsum ein heller Rahmen des äußeren Bildes
-  vec2 hem = min(vec2(0.04), abs(uInner - uAnchor) * 1.5) + 1e-4;
-  vec2 eb = smoothstep(vec2(0.0), hem, uvB + 1e-4) * smoothstep(vec2(1.0), 1.0 - hem, uvB - 1e-4);
-  float inside = eb.x * eb.y;
-  // Iris mit weichem, natuerlichem Verlauf; Iris und flächiges Aufblenden am Ende stetig vereint
-  float m = 1.0 - smoothstep(max(0.01, uMaskR * 0.15), max(0.08, uMaskR * 1.25), r);
-  float iris = m * smoothstep(0.0, 0.22, uProg), all = smoothstep(0.58, 1.0, uProg);
-  float wB = (1.0 - (1.0 - iris) * (1.0 - all)) * mix(inside, 1.0, smoothstep(0.88, 1.0, uProg));
-  // gleicher Raum, gleicher Körper (beide Bilder decken sich): flächig überblenden statt Iris
-  if (uFade >= 0.0) wB = uFade;
-  // Iris am Anfang nur aufhellend: das Ziel leuchtet im äußeren Bild auf, sein schwarzer Himmel stanzt kein Loch in Erde oder Nebel
-  float glow = uFade < 0.0 ? 1.0 - smoothstep(0.2, 0.62, uProg) : 0.0;
-  // nur das Bild lesen, das hier zu sehen ist (je 10 Stützstellen); das andere ist in diesem Bild evtl. nicht gezeichnet (main.js)
-  vec3 ca = wB < 0.998 || glow > 0.0 ? zoomed(tA, vUv, uAnchor, uBlur, uEhtA) : vec3(0.0);
-  vec3 cb = wB > 0.002 ? zoomed(tB, clamp(uvB, 0.0, 1.0), uInner, uBlur, uEhtB) : vec3(0.0);
-  wB = wB < 0.002 ? 0.0 : wB > 0.998 ? 1.0 : wB;
+  if (uMix < 0.0) { gl_FragColor = vec4(sampleLevel(tA, vUv, uEhtA), 1.0); return; }
+  // nur das Bild lesen, das zu sehen ist (je 10 Stützstellen); das andere ist in diesem Bild evtl. nicht gezeichnet (main.js)
+  float w = uMix < 0.002 ? 0.0 : uMix > 0.998 ? 1.0 : uMix;
+  vec3 ca = w < 1.0 ? zoomed(tA, vUv, uAnchor, uBlur, uEhtA) : vec3(0.0);
+  vec3 cb = w > 0.0 ? zoomed(tB, vUv, uAnchor, uBlur, uEhtB) : vec3(0.0);
   // gemischt in gestauchten Werten wie die Zoom-Unschärfe: ein überhelles Bild (Sonne) überstrahlt das andere nicht,
   // die Überblendung läuft für das Auge gleichmäßig
-  vec3 ta = ca / (1.0 + luma(ca)), tb = cb / (1.0 + luma(cb)), tm = mix(ta, tb, wB);
-  tm = mix(tm, ta + tb * wB * max(1.0 - ta, 0.0), glow);
-  vec3 col = tm / max(1.0 - luma(tm), 0.02);
-  // Lichtschleier: dezenter, realistischer optischer Vorwärts-Glow um den Zielanker
-  // Weicher Kern + weit auslaufender Halo statt scharfer Kreisfläche, kein Vergrauen des Raums
-  float coreGlow = exp(-r * r / 0.025);
-  float softHalo = exp(-r * 3.2);
-  float starStreak = exp(-abs(d.y) * 45.0) * exp(-abs(d.x) * 3.0) * 0.4;
-  float veil = uVeil * (coreGlow * 0.55 + softHalo * 0.45 + starStreak) * 0.065;
-  vec3 veilColor = mix(vec3(0.75, 0.88, 1.0), vec3(1.0, 0.96, 0.88), coreGlow);
-  col += veilColor * veil / (1.0 + luma(col) * 1.5);
-  gl_FragColor = vec4(col, 1.0);
+  vec3 m = mix(ca / (1.0 + luma(ca)), cb / (1.0 + luma(cb)), w);
+  gl_FragColor = vec4(m / max(1.0 - luma(m), 0.02), 1.0);
 }
 `;
 
@@ -204,8 +175,7 @@ export function createPost(renderer) {
   }
   const mat = (frag, uniforms) => new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false });
   const compMat = mat(COMP_FRAG, {
-    tA: { value: null }, tB: { value: null }, uProg: { value: 0 }, uMaskR: { value: 0 }, uBlur: { value: 0 }, uVeil: { value: 0 },
-    uAspect: { value: 1 }, uTrans: { value: 0 }, uMix: { value: -1 }, uFade: { value: -1 }, uAnchor: { value: new THREE.Vector2(0.5, 0.5) }, uInner: { value: new THREE.Vector2(0.5, 0.5) },
+    tA: { value: null }, tB: { value: null }, uMix: { value: -1 }, uBlur: { value: 0 }, uAspect: { value: 1 }, uAnchor: { value: new THREE.Vector2(0.5, 0.5) },
     uEhtA: { value: new THREE.Vector3() }, uEhtB: { value: new THREE.Vector3() },
   });
   const downMat = mat(DOWN_FRAG, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uKaris: { value: 0 }, uThr: { value: 0 } });
@@ -252,23 +222,15 @@ export function createPost(renderer) {
     return up[0].texture;
   }
 
-  // a = einzige bzw. äußere Ebene, b = innere Ebene (nur im Flug), tr = Werte des Flugs (tr.mix: Überblendung statt Iris, tr.fade: dasselbe bei deckungsgleichen Bildern),
-  // look = Belichtung + Grading
+  // a = einzige bzw. äußere Ebene, b = innere Ebene (nur im Flug), tr = Flug: mix = Anteil von b, blur = Zoom-Unschärfe zum Punkt
+  // anchor (Bild 0…1); look = Belichtung + Grading
   function render(a, b, tr, look, time) {
     const u = compMat.uniforms;
     u.tA.value = a.texture;
     u.tB.value = b ? b.texture : a.texture;
-    u.uTrans.value = tr ? 1 : 0;
-    u.uMix.value = tr && tr.mix != null ? tr.mix : -1;
-    if (tr && tr.mix == null) {
-      u.uProg.value = tr.prog;
-      u.uMaskR.value = tr.maskR;
-      u.uBlur.value = tr.blur;
-      u.uVeil.value = tr.veil;
-      u.uFade.value = tr.fade != null ? tr.fade : -1;
-      u.uAnchor.value.copy(tr.anchor);
-      u.uInner.value.copy(tr.inner);
-    }
+    u.uMix.value = tr ? tr.mix : -1;
+    u.uBlur.value = (tr && tr.blur) || 0;
+    if (tr && tr.anchor) u.uAnchor.value.copy(tr.anchor);
     u.uEhtA.value.copy(look.ehtA);
     u.uEhtB.value.copy(look.ehtB);
     run(compMat, comp);

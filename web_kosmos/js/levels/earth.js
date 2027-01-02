@@ -525,10 +525,17 @@ export function create(ctx) {
 
   // ---------- Posen ----------
   // Heimpose: gegenüber dem Mond, seitlich versetzt – der Mond steht neben der Erde im Bild, Licht wie jetzt
-  const m = moonPos.clone().normalize();
-  const side = new THREE.Vector3().crossVectors(m, up).normalize();
-  const d = m.clone().multiplyScalar(-1).addScaledVector(side, 0.38).addScaledVector(up, 0.12).normalize();
-  const home = { pos: d.clone().multiplyScalar(36), target: new THREE.Vector3() };
+  const side = new THREE.Vector3(), d = new THREE.Vector3(), limb = new THREE.Vector3(), upL = new THREE.Vector3(), m = new THREE.Vector3();
+  const home = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
+  function aimHome() {
+    m.copy(moonPos).normalize();
+    side.crossVectors(m, up).normalize();
+    d.copy(m).multiplyScalar(-1).addScaledVector(side, 0.38).addScaledVector(up, 0.12).normalize();
+    home.pos.copy(d).multiplyScalar(36);
+    limb.copy(sunDir).addScaledVector(d, -sunDir.dot(d)).normalize();   // Tagrand von der Heimpose aus
+    upL.crossVectors(d, limb).normalize();
+  }
+  aimHome();
   // Screenshots: ?view=night (Nachtseite mit Polarlichtern) · ?view=moon (Mond nah)
   const view = new URLSearchParams(location.search).get('view');
   if (view === 'aurora') { home.pos = sunDir.clone().negate().multiplyScalar(0.93).addScaledVector(up, 0.36).normalize().multiplyScalar(15.5); home.target = up.clone().multiplyScalar(R_E * 0.7).addScaledVector(sunDir, -R_E * 0.12); }
@@ -559,24 +566,29 @@ export function create(ctx) {
   placeL2();
 
   // Abzeichen: Tagrand, Nachtseite (von der Heimpose aus), Mond, Bahnpunkte, Sonnenrichtung, Schattenspitze
-  const v = d.clone();
-  const limb = sunDir.clone().addScaledVector(v, -sunDir.dot(v)).normalize();
-  const upL = new THREE.Vector3().crossVectors(v, limb).normalize();
-  const umbraTip = new THREE.Vector3();
+  const umbraTip = new THREE.Vector3(), spots = { atmo: new THREE.Vector3(), night: new THREE.Vector3(), sats: new THREE.Vector3(), geo: new THREE.Vector3(), sun: new THREE.Vector3() };
+  function placeSpots() {
+    spots.atmo.copy(limb).multiplyScalar(R_E * 1.02).addScaledVector(upL, 1.2);
+    spots.night.copy(limb).multiplyScalar(-0.62).addScaledVector(d, 0.7).normalize().multiplyScalar(R_E);
+    spots.sats.copy(d).multiplyScalar(R_E + 0.55);
+    spots.geo.copy(orbitPoint(side.clone().negate(), GEO));
+    spots.sun.copy(sunDir).multiplyScalar(90);
+  }
+  placeSpots();
   const hotspots = [
-    { id: 'atmo', kind: 'info', pos: limb.clone().multiplyScalar(R_E * 1.02).addScaledVector(upL, 1.2) },
-    { id: 'night', kind: 'info', pos: limb.clone().multiplyScalar(-0.62).addScaledVector(v, 0.7).normalize().multiplyScalar(R_E) },
+    { id: 'atmo', kind: 'info', pos: spots.atmo },
+    { id: 'night', kind: 'info', pos: spots.night },
     { id: 'moon', kind: 'dive', to: 'moon', pos: moonPos, focus: () => R_M * 6, radius: () => R_M },
     { id: 'aurora', kind: 'info', pos: auroraPos, visible: () => aurora.visible },
-    { id: 'sats', kind: 'info', pos: d.clone().multiplyScalar(R_E + 0.55), visible: () => !!sats && show.sats },
-    { id: 'geo', kind: 'info', pos: orbitPoint(side.clone().negate(), GEO) },
+    { id: 'sats', kind: 'info', pos: spots.sats, visible: () => !!sats && show.sats },
+    { id: 'geo', kind: 'info', pos: spots.geo },
     { id: 'iss', kind: 'dive', to: 'iss', focus: () => 1.2, pos: issWorld.copy(orbitPoint(side.clone().add(upL), ISS.r, ISS.inc * RAD)) },
     { id: 'tiangong', kind: 'dive', to: 'tiangong', focus: () => 1.2, pos: tgWorld.copy(orbitPoint(side.clone().negate().add(upL), R_E + 0.384, 41.47 * RAD)) },
     { id: 'hubble', kind: 'dive', to: 'hubble', focus: () => 1.2, pos: hstWorld.copy(orbitPoint(side.clone().addScaledVector(upL, -1), R_E + 0.48, 28.47 * RAD)) },
     { id: 'jwst', kind: 'dive', to: 'jwst', focus: () => 40, pos: l2World.jwst, visible: () => launched('jwst') },
     { id: 'euclid', kind: 'dive', to: 'euclid', focus: () => 40, pos: l2World.euclid, visible: () => launched('euclid') },
     { id: 'roman', kind: 'dive', to: 'roman', focus: () => 40, pos: l2World.roman, visible: () => launched('roman') },
-    { id: 'sun', kind: 'info', pos: sunDir.clone().multiplyScalar(90) },
+    { id: 'sun', kind: 'info', pos: spots.sun },
     { id: 'umbra', kind: 'info', pos: umbraTip, visible: () => earthShadow.visible },
   ];
   // Abzeichen hinter Erde oder Mond ausblenden (Polarlicht, Nachtseite, Satelliten, Stationen, Teleskope bei L2)
@@ -624,14 +636,29 @@ export function create(ctx) {
   const occluders = [{ center: new THREE.Vector3(), radius: R_E }, { center: moonPos, radius: R_M }];
   const sunFar = new THREE.Vector3();
 
+  // Raumstationen und Hubble zum Zeitpunkt jd (Abzeichen, Folgen-Kamera und Flüge hängen daran)
+  function placeCraft() {
+    const days = jd - satData.jd;
+    if (iss) {
+      satPos(iss, days, issLocal);
+      tilt.localToWorld(issWorld.copy(issLocal));
+      const rkm = issLocal.length() * 1e3;
+      satInfo.alt = rkm - RE; satInfo.v = speedAt(iss[0], rkm);
+    }
+    if (tg) tilt.localToWorld(tgWorld.copy(satPos(tg, days, tgLocal)));
+    if (hst) tilt.localToWorld(hstWorld.copy(satPos(hst, days, hstLocal)));
+  }
+  const space = { q: new THREE.Quaternion(), get: () => jd, rate: () => rate || 1 / DAY,
+    set(x) { jd = x; place(); aimHome(); placeSpots(); placeL2(); if (sats) placeCraft(); } };
+
   return {
-    scene, camera, home, intro, unit: 1e6, hotspots, controls, ready: ready.then(() => Promise.all([satsReady, l2Ready])),
+    scene, camera, home, intro, space, unit: 1e6, hotspots, controls, ready: ready.then(() => Promise.all([satsReady, l2Ready])),
     orbit: { minDistance: R_E * 1.28, maxDistance: 1000, cineSpeed: 0.8 },
     body: { r: R_E },   // undurchsichtiger Körper in der Mitte: Flüge führen an ihm vorbei (flightpath.js clearFrame)
     look: { exposure: 1.05, bloom: 0.05, sat: 1.06 },
     flight: nightGlow,
-    update(dt, t, cam) {
-      jd += rate ? dt * rate : dt / DAY;
+    update(dt, t, cam, flying) {
+      if (!flying) jd += rate ? dt * rate : dt / DAY;
       place();
       earthMat.uniforms.uCloudU.value = cloudU.uCloudU.value = (jd - jd0) * 0.004;
       cloudU.uTime.value = t * (ctx.still ? 0.2 : 1);
@@ -662,20 +689,7 @@ export function create(ctx) {
           linesT = t;
           satLines.forEach((l) => l.userData.update(days));
         }
-        if (iss) {
-          satPos(iss, days, issLocal);
-          tilt.localToWorld(issWorld.copy(issLocal));
-          const rkm = issLocal.length() * 1e3;
-          satInfo.alt = rkm - RE; satInfo.v = speedAt(iss[0], rkm);
-        }
-        if (tg) {
-          satPos(tg, days, tgLocal);
-          tilt.localToWorld(tgWorld.copy(tgLocal));
-        }
-        if (hst) {
-          satPos(hst, days, hstLocal);
-          tilt.localToWorld(hstWorld.copy(hstLocal));
-        }
+        placeCraft();
       }
       placeL2();
     },

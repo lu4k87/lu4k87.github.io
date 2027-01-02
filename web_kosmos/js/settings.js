@@ -309,7 +309,7 @@ export function mountSettings(root, btn, lay = document.getElementById('btn-lay'
     st.querySelectorAll('[data-st-name]').forEach((e) => { e.textContent = title; });
     st.dataset.laySum = n ? plural(n, 'Einstellung', 'Einstellungen') : 'Keine Einstellungen';   // Gruppen zeigt die Leiste
     st.querySelector('[data-st-n]').textContent = st.dataset.laySum;
-    if (lay) lay.setAttribute('aria-label', n ? `Einstellungen dieser Station: ${n}` : 'Einstellungen dieser Station');   // Zahl nur hier, nicht am Knopf (F1 nein)
+    if (lay) lay.setAttribute('aria-label', n ? `Ebenen dieser Station: ${n}` : 'Ebenen dieser Station');   // Zahl nur hier, nicht am Knopf (F1 nein)
   };
   mountLayers({ gear: st.querySelector('#cfg-station'), info, strip: document.getElementById('timeline'), stripOn: () => settings.S.timeline });
   const sync = () => {
@@ -412,8 +412,10 @@ export function mountSettings(root, btn, lay = document.getElementById('btn-lay'
     btn.setAttribute('aria-expanded', String(v === 'gl'));
     window.dispatchEvent(new CustomEvent('kosmos:side', { detail: { view: v } }));   // hud.js: Szene neu einpassen
   };
-  btn.addEventListener('click', () => open(view === 'gl' ? false : 'gl'));
-  if (lay) lay.addEventListener('click', () => station(st.hidden));
+  // per Tastatur geöffnet: Fokus ins Fenster, die nächste Tab-Taste trifft dessen ersten Schalter
+  const into = (b, el) => { if (!el.hidden && b.matches(':focus-visible')) el.focus({ preventScroll: true }); };
+  btn.addEventListener('click', () => { open(view === 'gl' ? false : 'gl'); into(btn, root); });
+  if (lay) lay.addEventListener('click', () => { station(st.hidden); into(lay, st); });
   st.querySelector('#btn-st-close').addEventListener('click', () => { station(false); if (lay) lay.focus(); });
   root.querySelector('#btn-cfg-close').addEventListener('click', () => { open(false); btn.focus(); });
   const q = new URLSearchParams(location.search).get('cfg');

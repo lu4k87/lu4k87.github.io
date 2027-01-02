@@ -28,7 +28,7 @@ export function create(ctx) {
     { id: 'cluster', kind: 'info', pos: new THREE.Vector3(0, 0, 0) },
     { id: 'sher25', kind: 'info', pos: SHER.clone() },
     { id: 'pillars', kind: 'info', pos: pil.a.clone().multiplyScalar(pil.tip) },
-    { id: 'globules', kind: 'info', pos: GLOBULES[0].c.clone() },
+    { id: 'globules', kind: 'info', pos: GLOBULES[3].c.clone() },
     { id: 'cavity', kind: 'info', pos: new THREE.Vector3(-6, 1.5, 5) },
   ];
 

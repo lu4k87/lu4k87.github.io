@@ -7,7 +7,7 @@ export const SCALE_COMPARISONS = {
   iss: {
     tabs: [
       {
-        name: 'Mensch & Bauten',
+        name: 'Flugzeug und Fußballfeld',
         items: [
           { name: 'ISS', size: '109 m', r: 42, color: 'linear-gradient(135deg, #33ccff, #1a7599)', type: 'iss' },
           { name: 'Fußballfeld', size: '105 m', r: 41, color: 'linear-gradient(135deg, #38bdf8, #0369a1)', type: 'field' },
@@ -16,7 +16,7 @@ export const SCALE_COMPARISONS = {
         note: 'Die ISS ist so lang wie ein Fußballfeld und das größte je von Menschen gebaute Objekt im Weltraum.',
       },
       {
-        name: 'vs. Tiangong',
+        name: 'Tiangong',
         items: [
           { name: 'ISS', size: '109 m (420 t)', r: 44, color: 'linear-gradient(135deg, #33ccff, #1a7599)', type: 'iss' },
           { name: 'Tiangong', size: '55 m (90 t)', r: 24, color: 'linear-gradient(135deg, #fbbf24, #b45309)', type: 'tg' },
@@ -41,7 +41,7 @@ export const SCALE_COMPARISONS = {
   earth: {
     tabs: [
       {
-        name: 'Erde & Monde',
+        name: 'Mond',
         items: [
           { name: 'Erde', size: '12.742 km', r: 46, color: 'radial-gradient(circle at 35% 35%, #60a5fa, #1e3a8a)', type: 'globe' },
           { name: 'Mond', size: '3.475 km', r: 13, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
@@ -49,7 +49,7 @@ export const SCALE_COMPARISONS = {
         note: 'Die Erde hat den 3,7-fachen Durchmesser und fasst 50-mal das Volumen des Mondes.',
       },
       {
-        name: 'Innere Planeten',
+        name: 'Venus und Mars',
         items: [
           { name: 'Erde', size: '12.742 km', r: 42, color: 'radial-gradient(circle at 35% 35%, #60a5fa, #1e3a8a)', type: 'globe' },
           { name: 'Venus', size: '12.104 km', r: 40, color: 'radial-gradient(circle at 35% 35%, #fde68a, #d97706)', type: 'globe' },
@@ -58,7 +58,7 @@ export const SCALE_COMPARISONS = {
         note: 'Venus ist fast eine Zwillingsschwester der Erde (95 % des Durchmessers), Mars dagegen nur etwa halb so groß.',
       },
       {
-        name: 'vs. Jupiter',
+        name: 'Jupiter',
         items: [
           { name: 'Erde', size: '12.742 km', r: 10, color: 'radial-gradient(circle at 35% 35%, #60a5fa, #1e3a8a)', type: 'globe' },
           { name: 'Jupiter', size: '142.984 km', r: 54, color: 'radial-gradient(circle at 35% 35%, #fed7aa, #c2410c)', type: 'globe' },
@@ -70,7 +70,7 @@ export const SCALE_COMPARISONS = {
   moon: {
     tabs: [
       {
-        name: 'Mond vs. Erde',
+        name: 'Erde',
         items: [
           { name: 'Mond', size: '3.475 km', r: 16, color: 'radial-gradient(circle at 35% 35%, #cbd5e1, #475569)', type: 'globe' },
           { name: 'Erde', size: '12.742 km', r: 48, color: 'radial-gradient(circle at 35% 35%, #60a5fa, #1e3a8a)', type: 'globe' },
@@ -140,7 +140,7 @@ export const SCALE_COMPARISONS = {
   jupiter: {
     tabs: [
       {
-        name: 'Gasriesen vs. Erde',
+        name: 'Saturn und Erde',
         items: [
           { name: 'Jupiter', size: '142.984 km', r: 48, color: 'radial-gradient(circle at 35% 35%, #fed7aa, #c2410c)', type: 'globe' },
           { name: 'Saturn', size: '120.536 km', r: 40, color: 'radial-gradient(circle at 35% 35%, #fef08a, #ca8a04)', type: 'globe' },
@@ -149,7 +149,7 @@ export const SCALE_COMPARISONS = {
         note: 'Allein der Große Rote Fleck auf Jupiter ist größer als die gesamte Erde.',
       },
       {
-        name: 'Galileische Monde',
+        name: 'Die vier großen Monde',
         items: [
           { name: 'Ganymed', size: '5.262 km', r: 32, color: 'radial-gradient(circle at 35% 35%, #e2e8f0, #334155)', type: 'globe' },
           { name: 'Kallisto', size: '4.821 km', r: 29, color: 'radial-gradient(circle at 35% 35%, #94a3b8, #1e293b)', type: 'globe' },
@@ -380,6 +380,8 @@ export const SCALE_COMPARISONS = {
 };
 
 // Rendert die HTML-Karte für den Größenvergleich
+const UNIT = { m: 1, km: 1e3, 'Mio. km': 1e9, Lj: 9.4607e15 }, R_TOP = 110;
+
 export function renderScaleCompare(stationId, tabIdx = 0) {
   const comp = SCALE_COMPARISONS[stationId];
   if (!comp) return '';
@@ -388,13 +390,11 @@ export function renderScaleCompare(stationId, tabIdx = 0) {
   if (!activeTab) return '';
 
   const items = activeTab.items || [];
-  // Maßstab in echter Größe (Tafel:C): haben alle Größen dieselbe Einheit, folgen die Radien dem echten Verhältnis zum größten
-  // Objekt (mindestens 1 px), sonst bleiben die gezeichneten Radien
-  const parsed = items.map((it) => { const m = String(it.size).match(/^([\d.,]+)\s*(.+)$/); return m ? [+m[1].replace(/\./g, '').replace(',', '.'), m[2].trim()] : null; });
-  const real = parsed.length > 1 && parsed.every((p) => p && p[0] > 0 && p[1] === parsed[0][1]);
-  const big = real ? Math.max(...parsed.map((p) => p[0])) : 0, rMax = Math.max(...items.map((it) => it.r));
-  const rTop = real ? Math.min(rMax, 36) : rMax;   // größter Körper 72 px wie im Entwurf; Höhe der Bühne = größter Durchmesser
-  const rOf = (it, i) => (real ? Math.max(0.5, rTop * parsed[i][0] / big) : it.r);
+  // Echtes Verhältnis: Größe aus dem Text in Meter; der größte Körper so groß, wie Karte und Nachbarn es erlauben (höchstens 2 × R_TOP)
+  const m = items.map((it) => { const k = String(it.size).match(/^([\d.,]+)\s*(Mio\. km|km|m|Lj)/); return k ? +k[1].replace(/\./g, '').replace(',', '.') * UNIT[k[2]] : 0; });
+  const real = m.every((v) => v > 0), big = Math.max(...(real ? m : items.map((it) => it.r)));
+  const share = items.map((it, i) => (real ? m[i] : it.r) / big), rTop = Math.min(R_TOP, (540 - 28 * items.length) / 2 / share.reduce((a, b) => a + b));
+  const rOf = (it, i) => Math.max(1, rTop * share[i]);
   const tabsHtml = tabs.length > 1
     ? `<div class="sc-tabs" role="tablist">${tabs.map((t, i) => `
         <button type="button" role="tab" class="sc-tab-btn${i === tabIdx ? ' is-active' : ''}" data-sc-tab="${i}" aria-selected="${i === tabIdx}">${t.name}</button>`).join('')}</div>`
@@ -402,14 +402,7 @@ export function renderScaleCompare(stationId, tabIdx = 0) {
 
   return `
     <section class="scale-compare" id="scale-compare" aria-label="Maßstabs-Vergleich">
-      <div class="sc-head">
-        <svg viewBox="0 0 24 24" class="sc-icon" aria-hidden="true">
-          <rect x="3" y="6" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
-          <circle cx="8.5" cy="12.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.4"/>
-          <circle cx="16" cy="12.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/>
-        </svg>
-        <span class="sc-title">Maßstabs-Vergleich${real ? ', echte Größe' : ''}</span>
-      </div>
+      ${tabsHtml}
       <div class="sc-stage">
         <div class="sc-items" style="--vh:${Math.ceil(rTop * 2) + 2}px">
           ${items.map((it, i) => `
@@ -422,8 +415,7 @@ export function renderScaleCompare(stationId, tabIdx = 0) {
             </div>`).join('')}
         </div>
       </div>
-      <p class="sc-note">${activeTab.note}</p>
-      ${tabsHtml}
+      <p class="sc-note">${activeTab.note}${real ? ' Größen im richtigen Verhältnis gezeichnet.' : ''}</p>
     </section>`;
 }
 

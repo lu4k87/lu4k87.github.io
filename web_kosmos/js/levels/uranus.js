@@ -7,8 +7,8 @@
 // Südhälften von Voyager 2 gesehen, der Rest ist mit der mittleren Helligkeit gefüllt. Monde wählbar vergrößert.
 
 import * as THREE from 'three';
-import { PLANETS, planetPosition, julianDate, eclToScene, eclDir, equToScene, laplaceAxes } from '../astro.js';
-import { createStarfield } from '../stars.js';
+import { PLANETS, planetPosition, julianDate, eclToScene, equToScene, laplaceAxes } from '../astro.js';
+import { solarSky, shrink } from '../space.js';
 import { BODY_VERT, SHELL_VERT, PLANET_FRAG, ATMO_FRAG, RING_FRAG, ATMOS } from '../planetfx.js';
 import { registerLayers, refreshLayers } from '../layers.js';
 import { ringTexture, ringMesh, moonOrbit, tidalQuat } from '../moonsys.js';
@@ -44,8 +44,8 @@ const SUN_ANG = 695700 / (19.19 * 1.495978707e8);   // Winkelradius der Sonne be
 export function create(ctx) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 4000);
-  scene.add(createStarfield({ ngp: new THREE.Vector3(...eclDir(180.02, 29.81)), gc: new THREE.Vector3(...eclDir(266.84, -5.54)), gain: 0.75, seed: 37, tex: ctx.tex }));
-  const stars = scene.children[0];
+  const stars = solarSky(ctx);
+  scene.add(stars);
   const jdNow = julianDate(ctx.date), yearNow = ctx.date.getUTCFullYear();
   let year = yearNow, days = 0, spdIdx = 2, playing = !ctx.still, big = 8;
   const jdAt = () => jdNow + (year - yearNow) * 365.25 + days;
@@ -103,10 +103,11 @@ export function create(ctx) {
   });
   const M = Object.fromEntries(moons.map((m) => [m.id, m]));
   const toU = new THREE.Vector3();
+  let into = null, near = 0;   // Anflug auf einen Mond (flight)
   function placeMoons(jd) {
     for (const m of moons) {
       m.orbit.update(jd, m.pos);
-      m.rv = (m.r / R_U) * big;
+      m.rv = (m.r / R_U) * (m.id === into ? shrink(big, near) : big);
       m.mesh.scale.setScalar(m.rv);
       tidalQuat(m.mesh.quaternion, toU.copy(m.pos).negate(), north);
     }
@@ -119,12 +120,22 @@ export function create(ctx) {
   // ---------- Heimpose: 50° über der Ringebene auf der sonnenabgewandten Seite des Pols → Ringe offen, Licht schräg
   // von der Seite (Phasenwinkel ≈ 60° bei hochstehender Sonne); Uranus links, rechts die inneren Mondbahnen ----------
   const up = new THREE.Vector3(0, 1, 0);
-  const sPerp = sunDir.clone().addScaledVector(north, -sunDir.dot(north));
-  if (sPerp.lengthSq() < 1e-6) sPerp.crossVectors(north, up);
-  const hemi = Math.sign(sunDir.dot(north)) || 1;
-  const camDir = north.clone().multiplyScalar(hemi * Math.sin(50 * Math.PI / 180)).addScaledVector(sPerp.normalize(), -Math.cos(50 * Math.PI / 180)).normalize();
-  const right = new THREE.Vector3().crossVectors(camDir, up).normalize().negate();
-  const home = { pos: camDir.clone().multiplyScalar(13), target: right.clone().multiplyScalar(-2.6) };
+  function homePose() {
+    const sPerp = sunDir.clone().addScaledVector(north, -sunDir.dot(north));
+    if (sPerp.lengthSq() < 1e-6) sPerp.crossVectors(north, up);
+    const hemi = Math.sign(sunDir.dot(north)) || 1;
+    const camDir = north.clone().multiplyScalar(hemi * Math.sin(50 * Math.PI / 180)).addScaledVector(sPerp.normalize(), -Math.cos(50 * Math.PI / 180)).normalize();
+    const right = new THREE.Vector3().crossVectors(camDir, up).normalize().negate();
+    return { pos: camDir.clone().multiplyScalar(13), target: right.clone().multiplyScalar(-2.6) };
+  }
+  const home = homePose();
+  const space = { q: new THREE.Quaternion(), get: jdAt, rate: () => (playing ? SPEEDS[spdIdx][0] : 0), set(x) {
+    year = yearNow + Math.floor((x - jdNow) / 365.25 + 1e-9);
+    days = x - jdNow - (year - yearNow) * 365.25;
+    sunAt(x);
+    placeMoons(x);
+    Object.assign(home, homePose());
+  } };
 
   // ---------- Zeit, Ebenen, Infotafel ----------
   const fmtYear = (v) => (v === 1986 ? '1986 · Voyager 2' : v === 2007 || v === 2050 ? `${v} · Tagundnachtgleiche` : v === 2030 ? '2030 · Sonne über dem Nordpol' : String(v));
@@ -159,7 +170,8 @@ export function create(ctx) {
   const subsolar = () => Math.asin(THREE.MathUtils.clamp(sunDir.dot(north), -1, 1)) * 180 / Math.PI;
   const look = { exposure: 1.05, bloom: 0.07 };
   return {
-    scene, camera, home, unit: R_U * 1e3, hotspots, look,
+    scene, camera, home, ready: stars.userData.ready, unit: R_U * 1e3, hotspots, look, space,
+    flight(p, id) { into = id; near = p; },
     orbit: { minDistance: 1.2, maxDistance: 160, cineSpeed: 0.5 },
     body: { r: 1 },   // undurchsichtiger Körper in der Mitte: Flüge führen an ihm vorbei (flightpath.js clearFrame)
     update(dt, t, cam, flying) {

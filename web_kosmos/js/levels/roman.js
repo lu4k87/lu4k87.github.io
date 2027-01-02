@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../astro.js';
 import { createL2View, earthLook } from '../l2view.js';
+import { slew } from '../l2track.js';
 import { stationMat } from '../orbitview.js';
 import { stationKit, V } from '../stationkit.js';
 import { registerLayers, refreshLayers } from '../layers.js';
@@ -149,14 +150,14 @@ export function create(ctx) {
   I.done();
 
   // ---------- Ausrichtung: Schild zur Sonne, Inbetriebnahme mit langsamen Schwenks (Modell) ----------
-  let program = true, roll = 0, goal = 0, nextAt = ov.jd + 0.3;
+  let program = true, roll = { a: 0, v: 0 }, goal = 0, nextAt = ov.jd + 0.3;
   const rp = mulberry32(29), X = V(1, 0, 0), qa = new THREE.Quaternion(), qw = new THREE.Quaternion();
   function steer(dt, flying) {
     obs.quaternion.setFromUnitVectors(X, ov.sun);
     if (program && ov.jd > nextAt) { goal = (rp() - 0.5) * 1.0; nextAt = ov.jd + 0.3 + rp() * 0.4; }
-    const g = program ? goal : 0, step = (flying ? 10 : dt) * RAD * Math.min(20, ov.speed ? ov.SPEEDS[ov.speed][0] : 1);
-    roll += THREE.MathUtils.clamp(g - roll, -step, step);
-    body.quaternion.copy(qa.setFromAxisAngle(X, roll));
+    const g = program ? goal : 0, max = RAD * Math.min(20, ov.speed ? ov.SPEEDS[ov.speed][0] : 1);
+    if (flying) { roll.a += THREE.MathUtils.clamp(g - roll.a, -10 * max, 10 * max); roll.v = 0; } else slew(roll, g, max, dt);   // im Flug unsichtbar: gleich ans Ziel
+    body.quaternion.copy(qa.setFromAxisAngle(X, roll.a));
     obs.updateMatrixWorld(true);
     hga.quaternion.setFromUnitVectors(X, ov.earthDir.clone().applyQuaternion(body.getWorldQuaternion(qw).invert()));
   }
@@ -165,7 +166,7 @@ export function create(ctx) {
   const home = { pos: new THREE.Vector3(-12, 7, 15), target: new THREE.Vector3(0, 0.3, 0) };
   const intro = { pos: new THREE.Vector3(-4, 6, 6), target: new THREE.Vector3(0, 2.5, 0) };
   const orbit = { minDistance: 6, maxDistance: 500, cineSpeed: 0.5 };
-  const look = earthLook(ctx, ov, { home, orbit, eye: EYE, fov: 3 });
+  const look = earthLook(ctx, ov, { home, orbit, eye: EYE });
 
   // ---------- Abzeichen ----------
   const wp = (obj, x, y, z) => () => obj.localToWorld(new THREE.Vector3(x, y, z));
@@ -199,7 +200,7 @@ export function create(ctx) {
   ];
 
   return {
-    scene, camera, home, intro, unit: 1, hotspots, controls, orbit,
+    scene, camera, home, space: ov.space, intro, unit: 1, hotspots, controls, orbit,
     look: { exposure: 1.0, bloom: 0.08, sat: 1.05 },
     ready: Promise.all([ov.ready, K.ready()]),
     update(dt, t, cam, flying) {
@@ -208,6 +209,7 @@ export function create(ctx) {
       placeHotspots();
     },
     orbitUpdate: (c, dt) => look.orbitUpdate(c, dt),
+    endFocus() { look.leave(); controls.find((c) => c.id === 'view').value = 'out'; },   // Rundgang verlässt den Blick zur Erde (tour.js)
     widget: () => '<table><thead><tr><th>Roman im Moment</th><th>Wert</th></tr></thead><tbody id="w-l2"><tr><td colspan="2">Bahn wird berechnet …</td></tr></tbody></table><p class="w-foot">Anreise und Bahn um L2 aus den JPL-Horizons-Bahndaten (ab 30.08.2026, künftige Orte als Vorhersage der Mission); Ankunft nach ≈\u00a0100\u00a0Tagen erwartet; Erde und Mond an ihren echten Orten zum angezeigten Zeitpunkt.</p>',
     widgetTick(el, t) {
       ov.widgetTick(el, t, () => `<tr><td>seit dem Start</td><td class="num">${Math.max(0, Math.floor(ov.jd - LAUNCH))} Tage</td></tr>`);

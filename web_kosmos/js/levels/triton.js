@@ -9,10 +9,10 @@
 // dünner Stickstoff-Dunst als Hülle, Neptun maßstäblich am Himmel (8°) mit Bändern und Neptunschein auf der Nachtseite.
 
 import * as THREE from 'three';
-import { PLANETS, julianDate, planetPosition, eclToScene, eclDir, equToScene, laplacePos, laplaceAxes, DAY, AU, R_SUN } from '../astro.js';
+import { glide, upright } from '../glide.js';
+import { PLANETS, julianDate, planetPosition, eclToScene, equToScene, laplacePos, laplaceAxes, DAY, AU, R_SUN } from '../astro.js';
 import { BODY_VERT, SHELL_VERT, PLANET_FRAG, ATMO_FRAG, ATMOS } from '../planetfx.js';
-import { createStarfield } from '../stars.js';
-import { createCatalogSky } from '../catalog.js';
+import { solarSky } from '../space.js';
 import { createFlare } from '../flare.js';
 import { settings } from '../settings.js';
 import { SKY_VERTEX } from '../glsl.js';
@@ -34,7 +34,6 @@ const SPEEDS = [[0, 'Echtzeit'], [1 / 144, '10 min/s'], [1 / 24, '1 h/s'], [0.25
 const VOYAGER = Date.UTC(1989, 7, 25, 9);           // Vorbeiflug von Voyager 2 am 25.08.1989 (Uhrzeit gerundet)
 // Breite/Länge [Grad, Ost positiv] → Triton-System (Länge 0 = Richtung Neptun auf +x, Norden +y, Osten −z wie die Karte)
 const sel = (lat, lon, r = 1) => new THREE.Vector3(Math.cos(lat * RAD) * Math.cos(lon * RAD), Math.sin(lat * RAD), -Math.cos(lat * RAD) * Math.sin(lon * RAD)).multiplyScalar(r);
-const ease = (t) => t * t * (3 - 2 * t);
 // Geysire: Lage im Gebiet der Voyager-Funde auf der Südpolkappe (Modell, die genauen Orte stehen nicht in den Quellen),
 // Stärke, Windrichtung oben [° von Nord über Ost, angenommen]
 const PLUMES = [[-50, 8, 1.0, 250], [-56, 26, 0.8, 250], [-52, 44, 0.9, 245], [-58, 60, 0.6, 255]];
@@ -134,18 +133,8 @@ export function create(ctx) {
   };
 
   // ---------- Himmel: Katalog (Yale BSC) + Milchstraßenband; drehen mit der Lage ----------
-  const ngp = new THREE.Vector3(...eclDir(180.02, 29.81)), gc = new THREE.Vector3(...eclDir(266.84, -5.54));
-  const sky = new THREE.Group();
+  const sky = solarSky(ctx), ready = sky.userData.ready;
   scene.add(sky);
-  let catalog = null, pr = 1;
-  const ready = createCatalogSky({ gain: 1.8, limit: 6.5 }).then((g) => { catalog = g; sky.add(g); g.userData.setPixelRatio(pr); })
-    .catch((err) => {
-      console.warn('[kosmos] Sternkatalog nicht geladen, statistischer Himmel:', err);
-      catalog = createStarfield({ ngp, gc, gain: 0.8, seed: 17 });
-      catalog.userData.setPixelRatio(pr);
-      sky.add(catalog);
-    });
-  sky.add(createStarfield({ count: 1, ngp, gc, gain: 0, band: 1, glint: false, tex: ctx.tex }));
   const sunSky = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.ShaderMaterial({ vertexShader: SUN_VERT, fragmentShader: SUN_FRAG,
     uniforms: { uSun: { value: sun } }, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending, transparent: true }));
   sunSky.frustumCulled = false;
@@ -255,6 +244,7 @@ export function create(ctx) {
     return { pos, target: pos.clone().addScaledVector(dT.multiplyScalar(0.65).addScaledVector(dN, 0.35).normalize(), 5), up: Y };
   }
   const home = homePose();
+  const space = { q: qInv, get: () => jd, rate: () => rate || 1 / DAY, dark: () => sun.x > Math.cos(Math.asin(R_N / state.dist)), set(x) { jd = x; place(); Object.assign(home, homePose()); } };
   // Neptun am Horizont: 5 km über 20° S, 80° W – Neptun steht dort rund 9° über der Kimm
   const nepView = () => {
     const n = sel(-20, -80), pos = n.clone().multiplyScalar(1.004);
@@ -285,13 +275,7 @@ export function create(ctx) {
     if (view.mode === 'orbit') return orbitView();
     return homePose();
   }
-  const qa = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3();
-  function blendPos(out, a, b, k) {
-    const ra = a.length(), rb = b.length();
-    va.copy(a).normalize(); vb.copy(b).normalize();
-    qa.setFromUnitVectors(va, vb);
-    out.copy(va).applyQuaternion(new THREE.Quaternion().slerp(qa, k)).multiplyScalar(Math.exp(Math.log(ra) + (Math.log(rb) - Math.log(ra)) * k));
-  }
+  const va = new THREE.Vector3(), vb = new THREE.Vector3();
 
   // ---------- Abzeichen ----------
   let showGey = true, showNep = true;
@@ -361,7 +345,7 @@ export function create(ctx) {
   const sunFar = new THREE.Vector3();
 
   return {
-    scene, camera, home, unit: R_T * 1e3, hotspots, controls, ready,
+    scene, camera, home, unit: R_T * 1e3, hotspots, controls, ready, space,
     body: { r: 1, host: nepPos },   // Flüge zeigen den Mond in beiden Stationen gleich groß und den Planeten (host) an derselben Stelle (flightpath.js match)
     orbit: { minDistance: 0.012, maxDistance: 1600, cineSpeed: 0.5 },
     look: { exposure: 1.0, bloom: 0.06, sat: 1.02 },
@@ -377,20 +361,14 @@ export function create(ctx) {
       cam.updateMatrixWorld();
       flare.userData.update(sunFar, cam, occluders, settings.S.lens, dt);
     },
+    endFocus() { releaseView(); controls[0].value = 'triton'; },   // Rundgang verlässt einen eigenen Blick (tour.js)
     orbitUpdate(c, dt) {
       const o = c.object;
       let free;
       if (view.mode) {
-        if (!view.from) { view.from = { pos: o.position.clone(), target: c.target.clone(), up: o.up.clone() }; free = 'free'; }
-        const gl = goal();
-        view.t = Math.min(1, view.t + dt / (ctx.still ? 0.5 : 2.4));
-        const k = ease(view.t);
-        blendPos(o.position, view.from.pos, gl.pos, k);
-        c.target.copy(view.from.target).lerp(gl.target, k);
-        o.up.copy(view.from.up).lerp(gl.up, k).normalize();
-        o.lookAt(c.target);
+        free = glide(c, view, goal(), dt, { still: ctx.still, T: 2.4 });
         if (view.mode === 'home' && view.t >= 1) releaseView();
-      } else if (o.up.distanceToSquared(Y) > 1e-8) o.up.lerp(Y, Math.min(1, dt * 1.5)).normalize();
+      } else upright(c, dt);
       // über der Oberfläche bleiben (≥ 3 km); Nahebene mit der Höhe
       const r = o.position.length();
       if (r < 1.0022) o.position.multiplyScalar(1.0022 / r);
@@ -403,7 +381,7 @@ export function create(ctx) {
       return `${fmt.format(new Date((jd - 2440587.5) * 864e5))} UTC · Sonne im Zenit über ${lat}° ${state.lat < 0 ? 'Süd' : 'Nord'} · `
         + `Neptun ${Math.round(state.nepLit * 100)} % beleuchtet · Sonne ${state.sunAU.toLocaleString('de-DE', { maximumFractionDigits: 1 })} AE`;
     },
-    setPixelRatio: (p) => { pr = p; if (catalog) catalog.userData.setPixelRatio(p); },
+    setPixelRatio: (p) => sky.userData.setPixelRatio(p),
     dispose() {
       canvas.removeEventListener('pointerdown', releaseView);
       canvas.removeEventListener('wheel', releaseView);

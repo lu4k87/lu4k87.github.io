@@ -33,9 +33,11 @@ export function guessTier(name, hw = {}) {
 // per Zeitgeber, ob sie fertig sind. Kehrt der Kontext dazwischen zurück, sind seine internen Listen leer: Der Zeitgeber
 // bricht mit „reading 'isReady'“ ab, das Versprechen bleibt offen und das Ladebild stand für immer (01.01.2027). Darum gilt
 // Binden auch als erledigt, sobald der Kontext zurück ist – die Shader bindet three.js dann beim ersten Zeichnen.
+// Ist der Kontext beim Aufruf schon weg, wartet das Binden auf seine Rückkehr (höchstens 5 s) – sonst wirft derselbe Zeitgeber.
 export function safeCompile(renderer) {
   const compile = renderer.compileAsync.bind(renderer), cv = renderer.domElement;
-  renderer.compileAsync = (...args) => {
+  renderer.compileAsync = async (...args) => {
+    if (renderer.getContext?.().isContextLost()) await new Promise((r) => { cv.addEventListener('webglcontextrestored', r, { once: true }); setTimeout(r, 5000); });
     let back;
     const restored = new Promise((resolve) => { back = () => resolve(args[0]); cv.addEventListener('webglcontextrestored', back); });
     return Promise.race([compile(...args), restored]).finally(() => cv.removeEventListener('webglcontextrestored', back));

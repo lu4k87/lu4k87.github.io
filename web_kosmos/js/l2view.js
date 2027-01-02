@@ -10,15 +10,15 @@
 // Teleskop. Teleskopteile brauchen deshalb `transparent: true` (stationkit.js, stationMat in orbitview.js).
 
 import * as THREE from 'three';
-import { PLANETS, julianDate, planetPosition, eclToScene, eclDir, moonPosition, gmst, OBLIQUITY } from './astro.js';
-import { createStarfield } from './stars.js';
-import { createCatalogSky } from './catalog.js';
+import { glide } from './glide.js';
+import { PLANETS, julianDate, planetPosition, eclToScene, moonPosition, gmst, OBLIQUITY } from './astro.js';
 import { createFlare } from './flare.js';
 import { settings } from './settings.js';
 import { EARTH_VERT_O, EARTH_FRAG, earthMaps, EARTH_VERT, MOON_FRAG, SUN_VERT, SUN_FRAG } from './levels/earth.js';
 import { ORDER } from './orbitview.js';
 import { spinAxis } from './axes.js';
 import { loadL2, trackAt } from './l2track.js';
+import { solarSky } from './space.js';
 
 const R_E = 6.371, R_M = 1.7374;    // [1.000 km] NASA Fact Sheets
 const D_L2 = 1500;                  // Erde → L2 [1.000 km], rund 1,5 Mio. km (NASA, ESA)
@@ -30,31 +30,18 @@ const Y = new THREE.Vector3(0, 1, 0);
 // Zeitraffer [s je s]; der Halo-Umlauf dauert ≈ 6 Monate
 export const SPEEDS = [[1, 'Echtzeit'], [3600, '1 h/s'], [86400, '1 Tag/s'], [604800, '1 Woche/s'], [2629800, '1 Monat/s']];
 
-// Dreht Sternpunkte und Milchstraßenband mit dem Sonne-Erde-System (wie orbitview.js)
-function skyRotator() {
-  const items = [], m3 = new THREE.Matrix3(), m4 = new THREE.Matrix4();
-  return {
-    add(obj) {
-      obj.traverse((o) => {
-        const u = o.material && o.material.uniforms;
-        if (u && u.uNgp) items.push({ u, ngp: u.uNgp.value.clone(), gc: u.uGc.value.clone() });
-        else if ((o.isPoints || o.isLine || o.isLineSegments) && o.geometry.attributes.position) items.push({ a: o.geometry.attributes.position, src: o.geometry.attributes.position.array.slice() });
-      });
-    },
-    set(q) {
-      const e = m3.setFromMatrix4(m4.makeRotationFromQuaternion(q)).elements;
-      for (const it of items) {
-        if (it.u) { it.u.uNgp.value.copy(it.ngp).applyQuaternion(q); it.u.uGc.value.copy(it.gc).applyQuaternion(q); continue; }
-        const s = it.src, d = it.a.array;
-        for (let i = 0; i < s.length; i += 3) {
-          const x = s[i], y = s[i + 1], z = s[i + 2];
-          d[i] = e[0] * x + e[3] * y + e[6] * z; d[i + 1] = e[1] * x + e[4] * y + e[7] * z; d[i + 2] = e[2] * x + e[5] * y + e[8] * z;
-        }
-        it.a.needsUpdate = true;
-      }
-    },
-  };
-}
+// Luftsaum der Erde im Gegenlicht: Die Hülle streut das Sonnenlicht nach vorn, der ganze Rand leuchtet, zur Sonne hin am hellsten
+// (unten warm, oben blau). Scheibe quer zum Blick, Maße in Erdradien; Höhe überhöht (echt unter einem Bildpunkt)
+const RIM_FRAG = /* glsl */ `
+uniform vec2 uSide;   // Richtung zur Sonne in der Scheibe
+uniform float uWide;  // 0 = Erde fast vor der Sonne (geschlossener Ring), 1 = 30° daneben (Sichel)
+varying vec2 vP;
+void main() {
+  float r = length(vP), h = (r - 1.0) / 0.016;
+  float a = 0.5 + 0.5 * dot(vP / r, uSide), f = mix(0.03, 1.0, pow(a, mix(1.5, 9.0, uWide)));
+  vec3 c = mix(vec3(0.22, 0.48, 1.0), vec3(1.0, 0.9, 0.76), exp(-max(h, 0.0) * 1.5) * a);
+  gl_FragColor = vec4(c * exp(-max(h, 0.0)) * smoothstep(-2.0, 0.0, h) * f * 5.0, 1.0);
+}`;
 
 // craft: Schlüssel in l2.json (jwst, euclid, roman) – echte Orte, solange die Daten reichen; sonst Modell:
 // halo: { ay, az, days, phase } – Halbachsen quer zur Linie Sonne–Erde [1.000 km] in der Ekliptik (y) und senkrecht dazu
@@ -78,7 +65,7 @@ export function createL2View(ctx, { craft, halo, trip = null, radius = 15 }) {
   const tracked = loadL2().then((d) => { track = d.craft[craft] || null; })
     .catch((err) => console.warn('[kosmos] L2-Bahndaten nicht geladen, Modell:', err));
   const qTilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -OBLIQUITY * RAD);
-  const tmp = new THREE.Vector3();
+  const tmp = new THREE.Vector3(), rimN = new THREE.Vector3();
 
   // Halo-Versatz und Anreise zum Zeitpunkt jd (Modell, siehe Kopf)
   function haloAt(j, out) {
@@ -129,16 +116,8 @@ export function createL2View(ctx, { craft, halo, trip = null, radius = 15 }) {
   const order = (o, r) => o.traverse((x) => { x.renderOrder = r; });
 
   // ---------- Himmel, Sonne ----------
-  const sky = new THREE.Group();
+  const sky = solarSky(ctx, { gain: 2.1, band: 1.2 }), skyReady = sky.userData.ready.then(() => order(sky, ORDER.sky));
   scene.add(sky);
-  const rot = skyRotator();
-  let catalog = null, pr = 1;
-  const ngp = new THREE.Vector3(...eclDir(180.02, 29.81)), gc = new THREE.Vector3(...eclDir(266.84, -5.54));
-  const band = createStarfield({ count: 1, ngp, gc, gain: 0, band: 1.2, glint: false, tex: ctx.tex });
-  sky.add(band);
-  rot.add(band);
-  const skyReady = createCatalogSky({ gain: 2.1, limit: 6.5 }).then((g) => { catalog = g; g.userData.setPixelRatio(pr); order(g, ORDER.sky); sky.add(g); rot.add(g); })
-    .catch((err) => { console.warn('[kosmos] Sternkatalog nicht geladen, statistischer Himmel:', err); const f = createStarfield({ ngp, gc, gain: 0.9, seed: 11, band: 0 }); f.userData.setPixelRatio(pr); order(f, ORDER.sky); sky.add(f); rot.add(f); catalog = f; });
   const sunSky = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.ShaderMaterial({ vertexShader: SUN_VERT, fragmentShader: SUN_FRAG, uniforms: { uSun: { value: sun } }, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending, transparent: true }));
   sunSky.frustumCulled = false;
   scene.add(sunSky);
@@ -160,6 +139,12 @@ export function createL2View(ctx, { craft, halo, trip = null, radius = 15 }) {
   const earth = new THREE.Mesh(new THREE.SphereGeometry(R_E, 128, 64), new THREE.ShaderMaterial({ vertexShader: EARTH_VERT_O, fragmentShader: EARTH_FRAG, uniforms: earthU }));
   spin.add(earth);
   spinAxis(earth);
+  const rimU = { uSide: { value: new THREE.Vector2(1, 0) }, uWide: { value: 0 } }, rimQ = new THREE.Quaternion();
+  const rim = new THREE.Mesh(new THREE.RingGeometry(0.96, 1.14, 192), new THREE.ShaderMaterial({ uniforms: rimU, fragmentShader: RIM_FRAG,
+    vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  rim.scale.setScalar(R_E);
+  far.add(rim);
   const moonU = { tMoon: { value: ctx.tex('moon.jpg') }, uSun: { value: sun }, uEarth: { value: new THREE.Vector3() }, uEarthshine: { value: 0.0025 } };
   const moon = new THREE.Mesh(new THREE.SphereGeometry(R_M, 64, 32), new THREE.ShaderMaterial({ vertexShader: EARTH_VERT, fragmentShader: MOON_FRAG, uniforms: moonU }));
   far.add(moon);
@@ -218,10 +203,12 @@ void main() {
 
   const fmt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
   const de = (v, d = 0) => v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
-  let wT = -1;
+  let wT = -1, dimmed = 1;
+
+  const space = { q: qT, at: () => T, get: () => jd, rate: () => (playing ? SPEEDS[spd][0] : 1) / 86400, set(x) { jd = x; place(); } };
 
   return {
-    scene, camera, sun, earthDir, moonDir, spots, info, SPEEDS,
+    scene, camera, space, sun, earthDir, moonDir, spots, info, SPEEDS,
     get jd() { return jd; },
     ready,
     layers: {
@@ -238,7 +225,7 @@ void main() {
     setSpeed(i) { spd = i; playing = i > 0; },
     get speed() { return playing ? spd : 0; },
     update(dt, t, cam, flying) {
-      jd += (playing && !flying ? SPEEDS[spd][0] : 1) * dt / 86400;
+      if (!flying) jd += space.rate() * dt;
       place();
       // ferne Welt: um die Kamera auf FAR m verkleinert (Richtungen und Winkelgrößen bleiben)
       const S = FAR / info.dist * 1e3;
@@ -249,9 +236,15 @@ void main() {
       spin.rotation.y = gmst(jd) * RAD;
       axis.copy(Y).applyQuaternion(qTilt).applyQuaternion(qT);
       moon.position.copy(moonFar);
+      rim.quaternion.setFromUnitVectors(tmp.set(0, 0, 1), rimN.copy(T).normalize());
+      rimN.copy(X).applyQuaternion(rimQ.copy(rim.quaternion).invert());
+      rimU.uSide.value.set(rimN.x, rimN.y).normalize();
+      rimU.uWide.value = Math.min(1, info.angle / 30);
       moonU.uEarth.value.copy(moonFar).negate().normalize().applyQuaternion(qT);
       earthU.uCloudU.value = (jd - 2461339.5) * 0.004;
-      rot.set(qT);
+      sky.quaternion.copy(qT);
+      const open = THREE.MathUtils.clamp(cam.fov / 24, 0.14, 1);
+      if (open !== dimmed) sky.userData.dim(dimmed = open);
       sunLight.position.copy(sun).multiplyScalar(radius * 2);
       fill.position.set(-0.6, 0.55, 0.6).multiplyScalar(radius * 2);
       fill.intensity = boost ? 1.7 : 0;
@@ -283,7 +276,7 @@ void main() {
         <tr><td>Ort aus</td><td class="num">${info.real ? 'JPL-Bahndaten' : 'Modell'}</td></tr>
         ${rows ? rows() : ''}`;
     },
-    setPixelRatio(p) { pr = p; band.userData.setPixelRatio(p); if (catalog) catalog.userData.setPixelRatio(p); },
+    setPixelRatio(p) { sky.userData.setPixelRatio(p); },
     dispose() {
       scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => m.dispose()); });
       if (sunLight.shadow.map) sunLight.shadow.map.dispose();
@@ -294,34 +287,30 @@ void main() {
 
 // Blick „Außen“ ↔ „Zur Erde“: Kamera wechselt weich zu einem Augenpunkt `eye` (Szenen-Meter) mit engem Blickwinkel `fov`
 // Richtung Erde (folgt ihr, solange der Blick gilt); home/orbit = Heimpose und Grenzen der Station
-export function earthLook(ctx, ov, { home, orbit, eye, fov = 3 }) {
+export function earthLook(ctx, ov, { home, orbit, eye, fov = 1.7 }) {
   const camera = ov.camera;
-  const view = { mode: 'out', t: 1, from: null, fov0: 40 };
+  const view = { mode: 'out', t: 1, from: null, fov0: 40, wide: 1, narrow: fov };   // wide = Blickwinkel geht nach leave() von narrow zurück auf fov0
   const goalT = new THREE.Vector3();
-  const ease = (x) => x * x * (3 - 2 * x);
+  const ease = (x) => x * x * (3 - 2 * x), UP = new THREE.Vector3(0, 1, 0);
+  let fov1 = 40;   // Blickwinkel zu Beginn des Schwenks
   return {
     get mode() { return view.mode; },
     set(v) { view.mode = v; view.t = 0; view.from = null; },
+    // Rundgang verlässt den Blick und führt die Kamera selbst weiter (tour.js)
+    leave() { if (view.mode === 'earth') Object.assign(view, { mode: 'out', t: 1, wide: 0, narrow: camera.fov }); },
     orbitUpdate(c, dt) {
       const o = c.object;
       let free;
       goalT.copy(eye).addScaledVector(ov.earthDir, 0.5);
       if (view.t < 1) {
         if (!view.from) {
-          view.from = { pos: o.position.clone(), target: c.target.clone(), fov: camera.fov };
-          if (view.mode === 'earth' && camera.fov !== fov) view.fov0 = camera.fov;
-          free = 'free';
+          if (view.mode === 'earth' && camera.fov !== fov && view.wide >= 1) view.fov0 = camera.fov;
+          view.wide = 1;
+          fov1 = camera.fov;
           Object.assign(c, { minDistance: 0, maxDistance: Infinity, minPolarAngle: 0, maxPolarAngle: Math.PI });
         }
-        const goal = view.mode === 'earth' ? { pos: eye, target: goalT } : home;
-        view.t = Math.min(1, view.t + dt / (ctx.still ? 0.5 : 2.6));
-        const e = ease(view.t);
-        const fd = view.from.pos.distanceTo(view.from.target), gd = goal.pos.distanceTo(goal.target);
-        c.target.lerpVectors(view.from.target, goal.target, e);
-        const dir = view.from.pos.clone().sub(view.from.target).normalize().lerp(goal.pos.clone().sub(goal.target).normalize(), e).normalize();
-        o.position.copy(c.target).addScaledVector(dir, Math.exp(Math.log(fd) + (Math.log(gd) - Math.log(fd)) * e));
-        o.lookAt(c.target);
-        camera.fov = THREE.MathUtils.lerp(view.from.fov, view.mode === 'earth' ? fov : view.fov0, e);
+        free = glide(c, view, view.mode === 'earth' ? { pos: eye, target: goalT, up: UP } : { ...home, up: UP }, dt, { still: ctx.still, T: 2.6 });
+        camera.fov = Math.exp(THREE.MathUtils.lerp(Math.log(fov1), Math.log(view.mode === 'earth' ? fov : view.fov0), ease(view.t)));
         camera.updateProjectionMatrix();
         if (view.t >= 1) {
           if (view.mode === 'earth') Object.assign(c, { minDistance: 0.49, maxDistance: 0.51, maxPolarAngle: Math.PI });
@@ -332,6 +321,10 @@ export function earthLook(ctx, ov, { home, orbit, eye, fov = 3 }) {
         c.target.copy(goalT);
         o.position.copy(eye);
         if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      } else if (view.wide < 1) {
+        view.wide = Math.min(1, view.wide + dt / (ctx.still ? 0.5 : 2.6));
+        camera.fov = Math.exp(THREE.MathUtils.lerp(Math.log(view.narrow), Math.log(view.fov0), ease(view.wide)));
+        camera.updateProjectionMatrix();
       }
       return free;
     },

@@ -10,16 +10,16 @@
 // schematischen Vorbeiflug (stark vergrößert).
 
 import * as THREE from 'three';
-import { julianDate, eclDir, equToScene, laplaceLongitude, DAY, hideBehind } from '../astro.js';
-import { createStarfield } from '../stars.js';
-import { createCatalogSky } from '../catalog.js';
+import { glide, upright } from '../glide.js';
+import { julianDate, equToScene, laplaceLongitude, DAY, hideBehind } from '../astro.js';
+import { solarSky } from '../space.js';
 import { createFlare } from '../flare.js';
 import { settings } from '../settings.js';
 import { SKY_VERTEX, NOISE } from '../glsl.js';
 import { BODY_VERT, SHELL_VERT, PLANET_FRAG, ATMO_FRAG, ATMOS } from '../planetfx.js';
 import { registerLayers, refreshLayers } from '../layers.js';
 import { STATIONS } from '../content.js';
-import { JUPITER, GALILEAN, jovianState, moonScene, lineOfSun } from '../jovian.js';
+import { JUPITER, GALILEAN, jovianState, moonScene, lineOfSun, jupSpin, turnJupiter } from '../jovian.js';
 import { spinAxis } from '../axes.js';
 import { litDir } from '../moonsys.js';
 
@@ -40,7 +40,6 @@ const PLUME_H = 0.2;             // Höhe ≈ 200 km, schematisch
 const CLIPPER_X = 4000;          // Europa Clipper vergrößert (Spannweite 30,5 m → ≈ 120 km)
 // Breite/Ostlänge [°] → Europasystem (Länge 0 auf +x zu Jupiter, Norden +y, Osten −z wie die Karte)
 const sel = (lat, lon, r = R) => new THREE.Vector3(Math.cos(lat * RAD) * Math.cos(lon * RAD), Math.sin(lat * RAD), -Math.cos(lat * RAD) * Math.sin(lon * RAD)).multiplyScalar(r);
-const ease = (t) => t * t * (3 - 2 * t);
 const prec = (p) => (p ? 360 / (p * 365.25) : 0);
 // Mittlere Anomalie [rad] aus mittlerer Länge minus Perizentrumslänge (astro.js laplaceLongitude, Apsiden-/Knotendrehung)
 const meanAnomaly = (jd) => (laplaceLongitude(EL, jd) - EL.node - EL.w - (prec(EL.Pn) + prec(EL.Pw)) * (jd - 2451545.0)) * RAD;
@@ -147,8 +146,7 @@ void main() {
 export function create(ctx) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.005, 4000);
-  const jd0 = julianDate(ctx.date);
-  let jd = jd0, spdIdx = 2, rate = SPEEDS[spdIdx][0], st = jovianState(jd);
+  let jd = julianDate(ctx.date), spdIdx = 2, rate = SPEEDS[spdIdx][0], st = jovianState(jd);
 
   // ---------- Lage: Europasystem (körperfest) ↔ Ekliptik-Szene ----------
   const sun = new THREE.Vector3(), jupPos = new THREE.Vector3(), jupDir = new THREE.Vector3();
@@ -158,18 +156,9 @@ export function create(ctx) {
   const state = { dist: EL.a, lib: 0, jupLit: 0, eclipse: false };
 
   // ---------- Himmel: Katalog (Yale BSC) + Milchstraßenband; drehen mit der Lage Europas ----------
-  const ngp = new THREE.Vector3(...eclDir(180.02, 29.81)), gc = new THREE.Vector3(...eclDir(266.84, -5.54));
-  const sky = new THREE.Group();
+  const sky = solarSky(ctx), ready = sky.userData.ready;
   scene.add(sky);
-  let catalog = null, pr = 1;
-  const ready = createCatalogSky({ gain: 1.8, limit: 6.5 }).then((g) => { catalog = g; sky.add(g); g.userData.setPixelRatio(pr); })
-    .catch((err) => {
-      console.warn('[kosmos] Sternkatalog nicht geladen, statistischer Himmel:', err);
-      catalog = createStarfield({ ngp, gc, gain: 0.8, seed: 17 });
-      catalog.userData.setPixelRatio(pr);
-      sky.add(catalog);
-    });
-  sky.add(createStarfield({ count: 1, ngp, gc, gain: 0, band: 1, glint: false, tex: ctx.tex }));
+  let pr = 1;
   const sunU = { uSun: { value: sun }, uAng: { value: st.sunAng } };
   const sunSky = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.ShaderMaterial({ vertexShader: SUN_VERT, fragmentShader: SUN_FRAG,
     uniforms: sunU, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending, transparent: true }));
@@ -227,7 +216,7 @@ export function create(ctx) {
     uRp: { value: RJ }, uRa: { value: RJ * A.ra }, uH: { value: A.h }, uGain: { value: A.gain }, uMie: { value: A.mie }, uAir: { value: 0 }, uAirH: { value: 0.2 } },
   blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
   scene.add(shell);
-  let spin0 = null;
+  let spotSet = false;
   const az = (v) => Math.atan2(-v.z, v.x);
 
   // ---------- Io, Ganymed, Kallisto am Himmel (maßstäblich, gebunden rotierend) ----------
@@ -312,11 +301,12 @@ export function create(ctx) {
     jTilt.position.copy(jupPos);
     jTilt.quaternion.copy(qInv).multiply(qPole);
     shell.position.copy(jupPos);
-    if (spin0 === null) {   // Großer Roter Fleck zum Start zur Europa-Seite (seine echte Länge driftet)
+    if (!spotSet) {   // Großer Roter Fleck zum Start zur Europa-Seite (seine echte Länge driftet)
       const want = tmp.copy(jupPos).multiplyScalar(-1).applyQuaternion(jTilt.quaternion.clone().invert());
-      spin0 = az(want) - az(new THREE.Vector3(-Math.cos(TAU * GRS_U), 0, Math.sin(TAU * GRS_U)));
+      turnJupiter(jd, az(want) - az(new THREE.Vector3(-Math.cos(TAU * GRS_U), 0, Math.sin(TAU * GRS_U))));
+      spotSet = true;
     }
-    jup.rotation.y = (spin0 + ((jd - jd0) * 24 / JUPITER.rot) * TAU) % TAU;
+    jup.rotation.y = jupSpin(jd);
     // Andere Monde relativ zu Europa, gebunden: Länge 0° zu Jupiter
     for (const o of others) {
       o.pos.set(...st.moons[o.id]).sub(pv).multiplyScalar(1e-3).applyQuaternion(qInv);
@@ -358,6 +348,7 @@ export function create(ctx) {
     return { pos: c.multiplyScalar(R * 5.6), target: new THREE.Vector3(), up: Y };
   }
   const home = homePose();
+  const space = { q: qInv, get: () => jd, rate: () => rate || 1 / DAY, set(x) { jd = x; place(); Object.assign(home, homePose()); } };
   // Jupiter am Himmel: 12 km über einem Punkt 72° vom Jupiter-Fußpunkt (zur Sonne hin): Jupiter ≈ 18° hoch, die Kimm liegt
   // 7° unter der Waagerechten; Blick so gesenkt, dass Jupiter und ein Streifen Eis ins Bild passen
   function skyPose() {
@@ -379,13 +370,7 @@ export function create(ctx) {
   canvas.addEventListener('pointerdown', releaseView);
   canvas.addEventListener('wheel', releaseView, { passive: true });
   const goal = () => (view.mode === 'home' ? homePose() : view.mode === 'sky' ? skyPose() : cutPose());
-  const qa = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3();
-  function blendPos(out, a, b, k) {
-    const ra = a.length(), rb = b.length();
-    va.copy(a).normalize(); vb.copy(b).normalize();
-    qa.setFromUnitVectors(va, vb);
-    out.copy(va).applyQuaternion(new THREE.Quaternion().slerp(qa, k)).multiplyScalar(Math.exp(Math.log(ra) + (Math.log(rb) - Math.log(ra)) * k));
-  }
+  const va = new THREE.Vector3(), vb = new THREE.Vector3();
 
   // ---------- Abzeichen ----------
   let group = 'geo', showJup = true, showMoons = true, plumeOn = true;
@@ -475,7 +460,7 @@ export function create(ctx) {
   const sunFar = new THREE.Vector3(), cv = new THREE.Vector3();
 
   return {
-    scene, camera, home, unit: 1e6, hotspots, controls, ready,
+    scene, camera, home, unit: 1e6, hotspots, controls, ready, space,
     body: { r: R, host: jupPos },   // Flüge zeigen den Mond in beiden Stationen gleich groß und den Planeten (host) an derselben Stelle (flightpath.js match)
     orbit: { minDistance: 0.02, maxDistance: 60, cineSpeed: 0.5 },
     look: { exposure: 1.0, bloom: 0.06, sat: 1.04 },
@@ -500,20 +485,14 @@ export function create(ctx) {
       cam.updateMatrixWorld();
       flare.userData.update(sunFar, cam, occluders, settings.S.lens, dt);
     },
+    endFocus() { releaseView(); controls[0].value = 'europa'; },   // Rundgang verlässt einen eigenen Blick (tour.js)
     orbitUpdate(c, dt) {
       const o = c.object;
       let free;
       if (view.mode) {
-        if (!view.from) { view.from = { pos: o.position.clone(), target: c.target.clone(), up: o.up.clone() }; free = 'free'; }
-        const gl = goal();
-        view.t = Math.min(1, view.t + dt / (ctx.still ? 0.5 : 2.4));
-        const k = ease(view.t);
-        blendPos(o.position, view.from.pos, gl.pos, k);
-        c.target.copy(view.from.target).lerp(gl.target, k);
-        o.up.copy(view.from.up).lerp(gl.up, k).normalize();
-        o.lookAt(c.target);
+        free = glide(c, view, goal(), dt, { still: ctx.still, T: 2.4 });
         if (view.mode === 'home' && view.t >= 1) releaseView();
-      } else if (o.up.distanceToSquared(Y) > 1e-8) o.up.lerp(Y, Math.min(1, dt * 1.5)).normalize();
+      } else upright(c, dt);
       // über der Oberfläche bleiben (≥ 10 km, im offenen Schnitt auch darunter); Nahebene mit der Höhe
       const r = o.position.length();
       if (cutMode === 'off' && r < R * 1.0064) o.position.multiplyScalar(R * 1.0064 / r);
@@ -527,7 +506,7 @@ export function create(ctx) {
         + `${ang.toLocaleString('de-DE', { maximumFractionDigits: 1 })}° groß, ${Math.round(state.jupLit * 100)} % beleuchtet`
         + `${state.eclipse ? ' · Europa im Jupiterschatten' : ''}`;
     },
-    setPixelRatio: (p) => { pr = p; if (catalog) catalog.userData.setPixelRatio(p); },
+    setPixelRatio: (p) => { pr = p; sky.userData.setPixelRatio(p); },
     dispose() {
       canvas.removeEventListener('pointerdown', releaseView);
       canvas.removeEventListener('wheel', releaseView);

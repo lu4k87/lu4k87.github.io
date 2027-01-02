@@ -493,9 +493,9 @@ export function create(ctx) {
   }
 
   // Abzeichen: Lage im Magnetrahmen (drehen mit) bzw. auf dem Stromblatt (läuft mit der Drehung um)
-  const L_F = 1050, IP_R = 1700;   // IP_R: Abzeichen Zwischenpuls auf der Achse des Gegenpols
+  const L_F = 1050, IP_R = 1350;   // IP_R: Abzeichen Zwischenpuls auf der Achse des Gegenpols; weiter außen laufen beide Strahl-Abzeichen je Umdrehung aus dem Bild (beam: 1450)
   const base = {
-    beam: new THREE.Vector3(0, 2000, 0), field: new THREE.Vector3(L_F * Math.sin(1) ** 3, L_F * Math.sin(1) ** 2 * Math.cos(1), 0),
+    beam: new THREE.Vector3(0, 1450, 0), field: new THREE.Vector3(L_F * Math.sin(1) ** 3, L_F * Math.sin(1) ** 2 * Math.cos(1), 0),
     cap: new THREE.Vector3(0, R_NS * 1.02, 0),
   };
   const WIND_AT = { phi: 0.5, r: 2.6 * RLC };
@@ -574,7 +574,7 @@ export function create(ctx) {
     { id: 'look', type: 'range', group: 'Ansicht', label: 'Look', buttons: true, thumbs: NAMES.map((_, i) => `img/layers/pulsar/look-${i}.webp`), value: lookIdx, min: 0, max: NAMES.length - 1, step: 1,
       fmt: (i) => NAMES[Math.round(i)], set: (v) => setLook(Math.round(v)),
       hint: 'Sternwarte: der Krebsnebel trägt das Bild, wie mit einem Teleskop aufgenommen. Plasma: Magnetfeld, Strahlen und Wind leuchten. Ganz nah: die Kamera fährt bis auf 110 km an den Stern. Schaubild: dieselben Teile als Linien und Glasflächen, einzeln schaltbar.' },
-    { id: 'clock', type: 'play', group: 'Zeit', label: 'Zeitlupe', hint: 'Drehung in Zeitlupe – echt dreht der Stern 30-mal je Sekunde; Pause hält die Drehung an.', value: 1, min: 0, max: SLOWS.length - 1, step: 1, autoplay: true,
+    { id: 'clock', type: 'play', group: 'Zeit', label: 'Zeitlupe', slow: true, hint: 'Drehung in Zeitlupe – echt dreht der Stern 30-mal je Sekunde; Pause hält die Drehung an.', value: 1, min: 0, max: SLOWS.length - 1, step: 1, autoplay: true,
       fmt: (i) => SLOWS[Math.round(i)][1], set: (i, playing) => { slow = SLOWS[Math.round(i)][0]; spinOn = playing; }, get: () => ({ value: slowIdx(), playing: spinOn }),
       status: () => (spinOn ? `eine Umdrehung in ${(P * slow).toFixed(1).replace('.', ',')} s` : 'Drehung angehalten') },
     { id: 'sound', type: 'toggle', group: 'Ton', label: 'Echter Takt (Hauptpuls + Zwischenpuls)', value: false, session: true, set: (v) => { if (v !== soundOn) setTick(v); } },
@@ -625,6 +625,7 @@ export function create(ctx) {
     orbit: { minDistance: 30, maxDistance: 30000, cineSpeed: 0.4 },
     look,
     // Ansicht mit anderer Heimpose gewählt: Abstand (logarithmisch), Höhe und Richtung weich hinführen; wer selbst dreht oder zoomt, hat Vorrang
+    letGo() { glide = null; },   // der Rundgang (tour.js) führt die Kamera selbst
     orbitUpdate(c, dt) {
       if (!glide) return;
       const g = glide, off = q3.copy(camera.position).sub(c.target);

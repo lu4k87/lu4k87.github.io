@@ -2,7 +2,7 @@
 // Schattendurchgänge. Gemeinsam für die Stationen jupiter (02C) und die Mond-Stationen io, europa, ganymede, callisto.
 // Koordinaten: Ekliptik-Szene (eclToScene, y oben) relativ zur Jupitermitte, Längen in km.
 
-import { PLANETS, AU, planetPosition, eclToScene, laplacePos, laplaceAxes, laplaceLongitude } from './astro.js';
+import { PLANETS, AU, J2000, planetPosition, eclToScene, laplacePos, laplaceAxes, laplaceLongitude } from './astro.js';
 
 // Jupiter (NASA NSSDCA Jupiter Fact Sheet): Äquator- und Polradius bei 1 bar [km], Nordpol α/δ J2000 [°], siderische
 // Rotation System III [h]
@@ -36,6 +36,14 @@ export function jovianState(jd) {
     moons: Object.fromEntries(MOON_IDS.map((id) => [id, moonScene(id, jd)])),
   };
 }
+
+// Drehwinkel des Jupiter [rad] um seinen Pol – in allen Stationen derselbe (Jupiter, seine Monde, Sonnensystem), sonst spränge die
+// Wolkenkarte beim Übergang. Das Tempo ist echt, die Phase frei, weil der Große Rote Fleck in jedem festen Längensystem wandert:
+// turnJupiter dreht ihn zur Zeit jd auf den Winkel angle; ohne force nur, solange ihn noch keine Station gedreht hat
+let phase = null;
+const turns = (jd) => ((jd - J2000) * 24 / JUPITER.rot) % 1;
+export const jupSpin = (jd) => ((turns(jd) + (phase ?? 0)) % 1) * 2 * Math.PI;
+export function turnJupiter(jd, angle, force = false) { if (phase === null || force) phase = angle / (2 * Math.PI) - turns(jd); }
 
 // Laplace-Resonanz Φ = λ_Io − 3 λ_Europa + 2 λ_Ganymed [°], 0…360 (bleibt bei 180°: nie stehen alle drei auf einer Seite)
 export function laplaceAngle(jd) {

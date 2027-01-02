@@ -7,20 +7,19 @@
 // Farben, Polarwirbel und Lücken sind ein Modell. Sonne, Heimpose und Bezugssystem mit fester Sonne aus levels/mercury.js.
 
 import * as THREE from 'three';
-import { julianDate, eclDir, J2000, hideBehind } from '../astro.js';
-import { createStarfield } from '../stars.js';
+import { julianDate, hideBehind } from '../astro.js';
+import { solarSky } from '../space.js';
 import { BODY_VERT, SHELL_VERT, ATMO_FRAG, ATMOS } from '../planetfx.js';
 import { NOISE } from '../glsl.js';
 import { registerLayers } from '../layers.js';
 import { dirLL } from './mars.js';
 import { planetFrame, createSun, sunFixed, homePose, fmtDate } from './mercury.js';
-import { INNER, innerState, spinOf } from '../inner.js';
+import { INNER, innerState, spinOf, venusClouds } from '../inner.js';
 import { spinAxis } from '../axes.js';
 
 const RAD = Math.PI / 180;
 const SPEEDS = [[0, 'Stopp'], [1 / 24, '1 h/s'], [0.25, '6 h/s'], [1, '1 Tag/s'], [4, '4 Tage/s']];
 const CLOUD_R = 1 + 70 / 6051.8;     // Wolkenobergrenze ≈ 70 km (Darstellung als eine Schale)
-const CLOUD_DAYS = 4;                // Umlauf der Wolken an der Obergrenze (Horinouchi et al. 2020)
 const C_MEAN = 0.76, C_STD = 0.06;   // Helligkeit der Wolkenkarte: Mittel, Streuung (zum Normieren des Kontrasts)
 const MODES = { vis: 0, uv: 1, ir: 2, radar: 3 };
 const fmtDeg = (v, d = 0) => v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -89,8 +88,8 @@ void main() {
 export function create(ctx) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.005, 6000);
-  scene.add(createStarfield({ ngp: new THREE.Vector3(...eclDir(180.02, 29.81)), gc: new THREE.Vector3(...eclDir(266.84, -5.54)), gain: 0.6, seed: 37, tex: ctx.tex }));
-  const stars = scene.children[0];
+  const stars = solarSky(ctx);
+  scene.add(stars);
   const jd0 = julianDate(ctx.date);
   let jdBase = jd0, days = 0, spdIdx = 1, playing = !ctx.still, mode = 'vis', superOn = true;
   const jd = () => jdBase + days;
@@ -131,8 +130,6 @@ export function create(ctx) {
   const home = homePose(sunDir, P, 62, 6.2);
 
   // ---------- Zeit, Ebenen ----------
-  // Wolken: Winkel der Schale, rückläufig wie der Boden; eine Runde in CLOUD_DAYS Tagen
-  const cloudSpin = (x) => ((((-360 / CLOUD_DAYS) * (x - J2000)) % 360 + 360) % 360) * RAD;
   registerLayers('venus', [
     { id: 'clock', type: 'play', group: 'Zeit', label: 'Wolken und Drehung im Zeitraffer', value: spdIdx, min: 1, max: SPEEDS.length - 1, step: 1, autoplay: !ctx.still,
       hint: 'Die Wolken umrunden Venus in rund 4 Tagen, der Boden dreht sich in 243 Tagen einmal – rückwärts. Von Mittag zu Mittag vergehen 117 Erdtage.',
@@ -182,7 +179,7 @@ export function create(ctx) {
     st = innerState('venus', jd());
     group.quaternion.copy(fix.rot(real.set(...st.sun))).multiply(Q0);
     spin.rotation.y = spinOf('venus', jd());
-    clouds.rotation.y = superOn ? cloudSpin(jd()) : spin.rotation.y;
+    clouds.rotation.y = superOn ? venusClouds(jd()) : spin.rotation.y;
     sun.update(sunDir, st.sunAng);
     group.updateMatrixWorld(true);
     for (const h of hs) h.on.localToWorld(dirLL(h.lat, h.lon, h.pos).multiplyScalar(h.r));
@@ -190,9 +187,12 @@ export function create(ctx) {
   place();
   setMode('vis');
 
+  // die Sonne steht fest, die Sterne ziehen: Achsen und Heimpose bleiben, nur der Himmel dreht (sunFixed)
+  const space = { q: stars.quaternion, get: jd, rate: () => (playing ? SPEEDS[spdIdx][0] : 0), set(x) { jdBase = x; days = 0; place(); } };
+
   const look = { exposure: 0.95, bloom: 0.07 };
   return {
-    scene, camera, home, unit: INNER.venus.r * 1e3, hotspots: hs, controls, look,
+    scene, camera, home, ready: stars.userData.ready, unit: INNER.venus.r * 1e3, hotspots: hs, controls, look, space,
     body: { r: 1 },   // Körper der Station: Flüge zeigen ihn in beiden Stationen gleich groß (flightpath.js match)
     orbit: { minDistance: 0.003, maxDistance: 60, cineSpeed: 0.3 },
     update(dt, tt, cam, flying) {

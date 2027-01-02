@@ -2,18 +2,17 @@
 // Ellipsen (Exzentrizität, Neigung, Knoten) mit Leuchtspur hinter dem Planeten; Polachsen nach IAU/WGCCRE (Rektaszension,
 // Deklination des Nordpols J2000). Asteroidengürtel mit Kirkwood-Lücken (3:1, 5:2, 7:3), Hilda-Gruppe (3:2), Jupiter-
 // Trojaner an L4/L5 und Kuipergürtel mit Plutinos (3:2 zu Neptun) laufen nach Kepler im Vertex-Shader.
-// Sonne (Shader in sunfx.js): Photosphäre mit Zell-Granulation, Flecken (Umbra/Penumbra), Fackeln, differentieller Rotation
-// (Snodgrass & Ulrich 1990) und farbiger Randverdunkelung; Chromosphäre mit Spikulen, Korona nach Baumbach mit Helm-
-// streamern, Plumes und Filamenten; Protuberanzen als fließende Plasmabögen mit Lebenszyklus, Flares am Fußpunkt und
-// Massenauswürfen mit Stoßfront (Modell in Szenenzeit), Linsenreflex (flare.js). Planeten (planetfx.js): weicher Terminator,
+// Sonne wie in ihrer Station (sunreal.js: Karten der NASA-Sonde SDO, Magnetbögen, Gasbogen, Stürme), dazu die weiße Korona
+// (suncorona.js) und der Linsenreflex (flare.js). Planeten (planetfx.js): weicher Terminator,
 // Atmosphären als eigene Hüllen (Einfachstreuung), Gasriesen mit strömendem Banddetail, Erde mit eigener Wolkenschicht,
 // Stadtlichtern und Glanzlicht, Saturn mit Ringschatten, Planetenschatten und Durchlicht der Ringe; Mond (Lommel-Seeliger).
 // Größen: „Anschaulich“ = R^0,45 gestaucht (Reihenfolge stimmt, Verhältnisse nicht), „Echt“ = wahre Radien.
 
 import * as THREE from 'three';
-import { PLANETS, PLUTO, planetPosition, AU, C, julianDate, elementsAt, solveKepler, orbitToEcliptic, eclToScene, eclDir, moonPosition, OBLIQUITY, mulberry32, gauss, gmst } from '../astro.js';
-import { createStarfield } from '../stars.js';
-import { SUN_FRAG, BILLBOARD_VERT, CORONA_FRAG, LOOP_VERT, LOOP_FRAG, CME_FRAG, loopsGeometry, spotGroups, streamerSet } from '../sunfx.js';
+import { PLANETS, PLUTO, planetPosition, AU, C, julianDate, elementsAt, solveKepler, orbitToEcliptic, eclToScene, moonPosition, OBLIQUITY, mulberry32, gauss, gmst } from '../astro.js';
+import { solarSky } from '../space.js';
+import { createReal, createStorms, SITES } from '../sunreal.js';
+import { createCorona } from '../suncorona.js';
 import { BODY_VERT, SHELL_VERT, PLANET_FRAG, ATMO_FRAG, CLOUD_FRAG, RING_FRAG, ATMOS } from '../planetfx.js';
 import { createFlare } from '../flare.js';
 import { jupiterAurora, auroraLayers } from '../jupiterfx.js';
@@ -21,6 +20,10 @@ import { settings } from '../settings.js';
 import { registerLayers } from '../layers.js';
 import { keepShare } from '../sats.js';
 import { spinAxis } from '../axes.js';
+import { spinOf, poleOf, nodeOf, venusClouds } from '../inner.js';
+import { POLE as MARS_POLE, NODE as MARS_NODE, marsSpin } from '../martian.js';
+import { jupSpin } from '../jovian.js';
+import { saturnSpin } from '../kronian.js';
 
 const RAD = Math.PI / 180;
 const AU_KM = AU / 1e3;
@@ -36,6 +39,10 @@ const BODY = {
   uranus: { r: 25559, rot: -17.24, pole: [257.31, -15.18], tex: 'uranus.jpg', dot: 0xb3e6ec },
   neptune: { r: 24764, rot: 16.11, pole: [299.36, 43.46], tex: 'neptune.jpg', dot: 0x6d8ff0 },
 };
+// Drehwinkel [rad] um den Pol wie in der Station des Planeten (sonst aus rot), dazu der Knoten des Äquators, von dem er dort zählt:
+// beim Übergang liegen Karte auf Karte, vorher drehte sich der Planet während der Überblendung in eine andere Stellung
+const SPIN = { mercury: (jd) => spinOf('mercury', jd), venus: venusClouds, earth: (jd) => gmst(jd) * RAD, mars: marsSpin, jupiter: jupSpin, saturn: saturnSpin };
+const NODES = { mercury: [nodeOf('mercury'), poleOf('mercury')], venus: [nodeOf('venus'), poleOf('venus')], mars: [MARS_NODE, MARS_POLE] };
 const NAME = { mercury: 'Merkur', venus: 'Venus', earth: 'Erde', mars: 'Mars', jupiter: 'Jupiter', saturn: 'Saturn', uranus: 'Uranus', neptune: 'Neptun' };
 const SUN_R = 695700, SUN_POLE = [286.13, 63.87], MOON_R = 1737.4;
 // Saturnringe: C-Ring innen 74.658 km bis A-Ring außen 136.775 km (NASA Saturnian Rings Fact Sheet)
@@ -167,81 +174,41 @@ export function create(ctx) {
   const camera = new THREE.PerspectiveCamera(45, 1, 0.0005, 600);
   const jd0 = julianDate(ctx.date);
   let jd = jd0, rate = 1, real = false;
+  // Flug: into = Station, in die diese Station gerade hinein- bzw. aus der sie herausfliegt (main.js), near = Nähe zu ihr (0 … 1)
+  let into = null, near = 0;
   const view = new URLSearchParams(location.search).get('view');   // Screenshots: ?view=sun|saturn|moon|jupole|jupwide|<planet>
 
-  scene.add(createStarfield({ ngp: new THREE.Vector3(...eclDir(180.02, 29.81)), gc: new THREE.Vector3(...eclDir(266.84, -5.54)), gain: 0.8, seed: 23, tex: ctx.tex }));
-  const stars = scene.children[0];
+  const stars = solarSky(ctx);
+  scene.add(stars);
 
-  // ---------- Sonne (Shader: sunfx.js) ----------
-  // Bewegung reduziert (ctx.still): Brodeln, Korona und Protuberanzen laufen mit 20 % Tempo, keine Flares von selbst
-  const ta0 = ctx.still ? 0.2 : 1;
+  // ---------- Sonne: dieselbe wie in ihrer Station (sunreal.js: Karten der NASA-Sonde SDO, Gasbogen, Stürme) ----------
+  // Bewegung reduziert (ctx.still): Brodeln und Korona laufen mit 20 % Tempo, keine Stürme von selbst
+  const ta0 = ctx.still ? 0.2 : 1, Y = new THREE.Vector3(0, 1, 0), CARR = 25.38;   // Umlauf der Sonnenkarte [Tage]
   const sunG = new THREE.Group();
-  sunG.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), poleDir(SUN_POLE));
+  sunG.quaternion.setFromUnitVectors(Y, poleDir(SUN_POLE));
   scene.add(sunG);
   const randS = mulberry32(17);
-  const sunMat = new THREE.ShaderMaterial({ vertexShader: BODY_VERT, fragmentShader: SUN_FRAG, uniforms: {
-    tSun: { value: ctx.tex('sun.jpg') }, uGain: { value: 2.2 }, uTime: { value: 0 }, uDays: { value: 0 }, uGran: { value: 1 },
-    uFine: { value: ctx.detail > 0.7 ? 1 : 0 }, uSpot: { value: spotGroups(randS) } } });
-  const sun = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 64), sunMat);
-  sunG.add(sun);
-  const loopG = loopsGeometry(12 + Math.round(6 * ctx.detail), randS);
-  const loopU = { uTime: { value: 0 }, uRate: { value: 1 }, uGain: { value: 2.6 }, uBurstT: { value: 1e3 }, uBurstSeed: { value: -1 }, uSunR: { value: 1 }, uSunC: { value: new THREE.Vector3() } };
-  const loops = new THREE.Mesh(loopG, new THREE.ShaderMaterial({ vertexShader: LOOP_VERT, fragmentShader: LOOP_FRAG, uniforms: loopU, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
-  loops.frustumCulled = false;
-  sunG.add(loops);
-  // Korona + Chromosphäre als Bildtafel; Helmstreamer drehen mit der Sonne (Carrington-Periode 25,38 Tage)
-  const CORONA_EXT = 6;
-  const streamers = streamerSet(randS);
-  const coronaU = { uTime: { value: 0 }, uExt: { value: CORONA_EXT }, uSize: { value: 1 }, uGain: { value: 1.0 }, uLimb: { value: 1 }, uCorona: { value: 1 }, uChromo: { value: 2.0 },
-    uPole: { value: new THREE.Vector2(0, 1) }, uStr: { value: streamers.map(() => new THREE.Vector3()) } };
-  const corona = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: BILLBOARD_VERT, fragmentShader: CORONA_FRAG, uniforms: coronaU, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
-  corona.frustumCulled = false;
-  corona.renderOrder = -1;
+  const sunR = (() => {   // Gasbogen neben der aktiven Region, quer dazu
+    const ar = SITES[0], t = new THREE.Vector3().crossVectors(Y, ar).normalize();
+    return createReal(ctx, { spic: false, arch: { o: ar.clone().applyAxisAngle(Y, 0.35).applyAxisAngle(t, 0.2), t: new THREE.Vector3().crossVectors(t, ar) } });
+  })();
+  const sunMap = sunR.group, storms = createStorms(sunR, randS, 14);
+  sunG.add(sunMap);
+  // Start: die aktive Region steht am rechten Sonnenrand der Heimpose
+  const spin0 = (() => {
+    const d = new THREE.Vector3(-3.2, 4.4, 7.4).normalize(), r = new THREE.Vector3().crossVectors(Y, d).normalize(), v = new THREE.Vector3();
+    let best = 0, bs = -9;
+    for (let a = 0; a < 360; a += 4) { v.copy(SITES[0]).applyAxisAngle(Y, a * RAD).applyQuaternion(sunG.quaternion); const s = v.dot(r) - 3 * Math.abs(v.dot(d) - 0.1); if (s > bs) { bs = s; best = a; } }
+    return best * RAD;
+  })();
+  const corona = createCorona(randS, 0.8, [3.4, 9]);
   scene.add(corona);
   let coronaOn = true;
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: new THREE.Color(1.0, 0.5, 0.2), opacity: 0.4 }));
   scene.add(glow);
   const flare = createFlare({ strength: 0.45 });
   scene.add(flare);
-  // Massenauswurf (Bildtafel mit Front, Kavität, Kern, Stoßfront) und Flare-Blitz am Fußpunkt (Weißlicht-Flare, echt Minuten)
-  const cmeU = { uSize: { value: 1 }, uK: { value: 0 }, uGain: { value: 1.1 }, uSide: { value: 1 }, uTime: { value: 0 }, uDir: { value: new THREE.Vector2(1, 0) } };
-  const cme = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: BILLBOARD_VERT, fragmentShader: CME_FRAG, uniforms: cmeU, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
-  cme.frustumCulled = false;
-  cme.visible = false;
-  scene.add(cme);
-  const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, color: new THREE.Color(1.6, 1.5, 1.4), opacity: 0 }));
-  flash.visible = false;
-  scene.add(flash);
-  const cmeState = { t: 1e3, dir: new THREE.Vector3(), from: new THREE.Vector3(), foot: new THREE.Vector3() };
-  let flareTimer = 18 + randS() * 14, flareRate = 1, flaresOn = true;
-  function triggerFlare() {
-    const meta = loopG.userData.meta, m = meta[Math.floor(randS() * meta.length)];
-    loopU.uBurstT.value = 0; loopU.uBurstSeed.value = m.seed;
-    sunG.updateMatrixWorld(true);
-    cmeState.from.copy(m.apex).applyMatrix4(loops.matrixWorld);
-    cmeState.foot.copy(m.foot).applyMatrix4(loops.matrixWorld);
-    cmeState.dir.copy(m.dir).transformDirection(loops.matrixWorld);
-    cmeState.t = 0;
-    cme.visible = true;
-    flash.visible = true;
-    flareTimer = (14 + randS() * 26) / flareRate;
-  }
-  // je Bild: sichtbarer Rand (Perspektive), Pol und Streamer im Bild
-  const vS = new THREE.Vector3(), poleV = new THREE.Vector3(), qStr = new THREE.Quaternion(), qRot = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
-  function coronaFrame(cam) {
-    const dist = cam.position.distanceTo(sunG.position) / sr;
-    coronaU.uLimb.value = dist > 1.02 ? 1 / Math.sqrt(1 - 1 / (dist * dist)) : 5;
-    const view = cam.matrixWorldInverse;
-    poleV.copy(Y).applyQuaternion(sunG.quaternion).transformDirection(view);
-    const pl = Math.hypot(poleV.x, poleV.y) || 1, px = poleV.x / pl, py = poleV.y / pl;
-    coronaU.uPole.value.set(px, py);
-    qStr.copy(sunG.quaternion).multiply(qRot.setFromAxisAngle(Y, days() / 25.38 * Math.PI * 2));
-    streamers.forEach((s, i) => {
-      vS.copy(s.dir).applyQuaternion(qStr).transformDirection(view);
-      const l = Math.hypot(vS.x, vS.y);
-      coronaU.uStr.value[i].set(Math.atan2(-vS.x * py + vS.y * px, vS.x * px + vS.y * py), s.w, s.amp * (0.3 + 0.7 * l));
-    });
-  }
+  const sunQ = new THREE.Quaternion();
 
   // ---------- Planeten (Shader: planetfx.js) ----------
   const inv = new THREE.Matrix4();
@@ -259,7 +226,9 @@ export function create(ctx) {
   const planets = PLANETS.map((p) => {
     const b = BODY[p.id], a = ATMOS[p.id];
     const tilt = new THREE.Group();
-    tilt.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), poleDir(b.pole));
+    const [knot, north] = (NODES[p.id] || []).map((v) => new THREE.Vector3(...v));
+    if (knot) tilt.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(knot, north, knot.clone().cross(north)));
+    else tilt.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), poleDir(b.pole));
     const isEarth = p.id === 'earth', isSaturn = p.id === 'saturn';
     const earthInv = new THREE.Matrix4();
     const mat = new THREE.ShaderMaterial({ vertexShader: BODY_VERT, fragmentShader: PLANET_FRAG, uniforms: planetU(ctx.tex(b.tex), {
@@ -397,7 +366,6 @@ export function create(ctx) {
   function applySizes() {
     sr = visR(SUN_R, real);
     sunG.scale.setScalar(sr);
-    coronaU.uSize.value = sr * CORONA_EXT;
     glow.scale.setScalar(sr * 5);
     const rad = dotG.attributes.radius;
     planets.forEach((x, i) => {
@@ -419,8 +387,7 @@ export function create(ctx) {
       const E = solveKepler(el.M * RAD, el.e);
       x.pos.set(...eclToScene(orbitToEcliptic(el, E)));
       x.holder.position.copy(x.pos);
-      // Erde nach Sternzeit wie earth.js (sonst ≈ 200° falsch gedreht: Nullmeridian fehlt, 23,934 h driftet)
-      x.mesh.rotation.y = x.p.id === 'earth' ? gmst(jd) * RAD : ((jd - 2451545) * 24 / x.b.rot) % 1 * Math.PI * 2;
+      x.mesh.rotation.y = SPIN[x.p.id] ? SPIN[x.p.id](jd) : ((jd - 2451545) * 24 / x.b.rot) % 1 * Math.PI * 2;
       x.om.uniforms.uPhase.value = ((el.M / 360) % 1 + 1) % 1;
       dp.setXYZ(i, x.pos.x, x.pos.y, x.pos.z);
     });
@@ -443,15 +410,17 @@ export function create(ctx) {
     sat.tilt.updateMatrixWorld();
     inv.copy(sat.tilt.matrixWorld).invert();
     sat.ringMat.uniforms.uCenter.value.copy(sat.pos);
-    // Mond: Richtung echt, Abstand im Modus „Anschaulich“ auf 2,6 Erdradien (Bild) gezogen
+    // Mond: Richtung echt, Abstand im Modus „Anschaulich“ auf 2,6 Erdradien (Bild) gezogen. Auf dem Weg von und zur Erde gleitet
+    // er auf seinen echten Ort (60 Erdradien) und seine echte Größe neben ihr – so steht er auch in der Station Erde
     moonDir.set(...eclToScene(moonPosition(jd)));
-    const dist = real ? moonDir.length() / AU_KM : visR(BODY.earth.r, false) * 2.6;
+    const re = visR(BODY.earth.r, real), far = moonDir.length() / BODY.earth.r, k = into === 'earth' && !real ? THREE.MathUtils.smoothstep(near, 0.1, 0.5) : 0;
+    const dist = real ? far * re : 2.6 * re * Math.pow(far / 2.6, k), size = visR(MOON_R, real), true_ = re * MOON_R / BODY.earth.r;
+    moon.scale.setScalar(size * Math.pow(true_ / size, k));
     moonDir.normalize();
     moonPos.copy(P.earth.pos).addScaledVector(moonDir, dist);
     moon.lookAt(P.earth.pos);
     moon.rotateY(-Math.PI / 2);     // Länge 0 (Textur-Mitte) zur Erde (gebundene Rotation)
-    loops.rotation.y = days() / 25.0 * Math.PI * 2;
-    sunMat.uniforms.uDays.value = days();
+    sunMap.rotation.y = spin0 + days() / CARR * Math.PI * 2;
     plutoAt.set(...eclToScene(planetPosition(PLUTO, jd)));
   }
   const plutoAt = new THREE.Vector3();
@@ -467,21 +436,21 @@ export function create(ctx) {
   const hotspots = [
     // radius = Körper in AE wie gezeichnet (Sonne ohne Flug-Deckel): der Flug hinein hält ihn so groß wie in seiner Station (main.js matchOf)
     { id: 'sun', kind: 'dive', to: 'sun', pos: new THREE.Vector3(), focus: () => sr * 4, radius: () => visR(SUN_R, real) },
-    { id: 'flare', kind: 'info', pos: flarePos, focus: () => sr * 4.5, visible: () => flaresOn },
+    { id: 'flare', kind: 'info', pos: flarePos, focus: () => sr * 4.5, visible: () => storms.auto },
     { id: 'corona', kind: 'info', pos: coronaPos, focus: () => sr * 8, visible: () => coronaOn },
     { id: 'earth', kind: 'dive', to: 'earth', pos: P.earth.pos, radius: shown(P.earth) },
     { id: 'moon', kind: 'info', pos: moonPos, focus: () => Math.max(visR(MOON_R, real) * 7, 2e-5) },
     { id: 'jupiter', kind: 'dive', to: 'jupiter', pos: P.jupiter.pos, focus: focus(P.jupiter), radius: shown(P.jupiter) },
     { id: 'saturn', kind: 'dive', to: 'saturn', pos: P.saturn.pos, focus: () => visR(P.saturn.b.r, real) * 9, radius: shown(P.saturn) },
     { id: 'belt', kind: 'info', pos: onBelt(2.75) },
-    { id: 'asteroid', kind: 'dive', to: 'asteroid', pos: onBelt(2.95).applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.22) },
+    { id: 'asteroid', kind: 'dive', to: 'asteroid', pos: onBelt(2.95).applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.22), radius: () => visR(139, real) },   // Psyche
     { id: 'kuiper', kind: 'info', pos: onBelt(44) },
     ...['mercury', 'venus'].map((id) => ({ id, kind: 'dive', to: id, pos: P[id].pos, focus: focus(P[id]), radius: shown(P[id]) })),
     // je Planet eine Zeile: Abstecher der Etappen E4/E5 (docs/plan_ebenen.md) ändern nur ihre eigene
     { id: 'mars', kind: 'dive', to: 'mars', pos: P.mars.pos, focus: focus(P.mars), radius: shown(P.mars) },
     { id: 'uranus', kind: 'dive', to: 'uranus', pos: P.uranus.pos, focus: focus(P.uranus), radius: shown(P.uranus) },
     { id: 'neptune', kind: 'dive', to: 'neptune', pos: P.neptune.pos, focus: focus(P.neptune), radius: shown(P.neptune) },
-    { id: 'pluto', kind: 'dive', to: 'pluto', pos: plutoAt },
+    { id: 'pluto', kind: 'dive', to: 'pluto', pos: plutoAt, radius: () => visR(1188.3, real) },
   ];
   // Screenshot-Hilfe: Heimpose nahe an einem Körper
   if (view) {
@@ -507,11 +476,11 @@ export function create(ctx) {
     { id: 'clock', type: 'play', group: 'Zeit', label: 'Planetenlauf', value: 0, min: 0, max: SPEEDS.length - 1, step: 1, autoplay: true, fmt: (i) => SPEEDS[Math.round(i)][1],
       set: (i, playing) => { clockIdx = Math.round(i); rate = playing ? SPEEDS[clockIdx][0] : 0; if (!playing) jd = julianDate(new Date()); },
       get: () => ({ value: clockIdx, playing: rate !== 0 }), status: () => `Planetenstand ${fmt.format(new Date((jd - 2440587.5) * 864e5))}${rate ? '' : ' · jetzt'}` },
-    { id: 'flares', type: 'toggle', group: 'Sonne', label: 'Protuberanzen und Flares', value: true, set: (v) => { flaresOn = v; loops.visible = v; if (!v) cme.visible = flash.visible = false; } },
-    { id: 'flareRate', type: 'range', label: 'Häufigkeit', value: 1, min: 0.3, max: 6, step: 0.1, unit: '×', sub: true, set: (v) => { flareRate = v; loopU.uRate.value = v; } },
-    { id: 'flareNow', type: 'action', show: true, active: () => flaresOn, only: 'Wirkt nur mit eingeschalteten Protuberanzen und Flares.', label: 'Flare mit Massenauswurf', button: 'Jetzt auslösen', sub: true, run: () => { if (flaresOn) triggerFlare(); } },
-    { id: 'corona', type: 'toggle', label: 'Korona', value: true, set: (v) => { coronaOn = v; coronaU.uCorona.value = v ? 1 : 0; } },
-    { id: 'gran', type: 'toggle', label: 'Granulation (brodelnde Oberfläche)', value: true, set: (v) => { sunMat.uniforms.uGran.value = v ? 1 : 0; } },
+    { id: 'flares', type: 'toggle', group: 'Sonne', label: 'Sonnenstürme von selbst', value: true, set: (v) => { storms.auto = v; } },
+    { id: 'flareRate', type: 'range', label: 'Häufigkeit', value: 1, min: 0.3, max: 6, step: 0.1, unit: '×', sub: true, set: (v) => storms.setRate(v) },
+    { id: 'flareNow', type: 'action', show: true, label: 'Nächster Sonnensturm', button: 'Jetzt auslösen', sub: true, run: () => storms.erupt(camera, 0.05) },
+    { id: 'corona', type: 'toggle', label: 'Korona', value: true, set: (v) => { coronaOn = corona.visible = v; } },
+    { id: 'prom', type: 'toggle', label: 'Gasbogen und Magnetbögen', value: true, set: (v) => { sunR.on.arch = sunR.on.lines = v; } },
     { id: 'atmos', type: 'toggle', group: 'Planeten und Kleinkörper', label: 'Atmosphären der Planeten', value: true, set: (v) => planets.forEach((x) => { if (x.shell) x.shell.visible = v; }) },
     { id: 'clouds', type: 'toggle', label: 'Wolken der Erde', value: true, sub: true, set: (v) => { P.earth.clouds.visible = v; } },
     { id: 'orbits', type: 'toggle', label: 'Bahnen mit Leuchtspur', value: true, set: (v) => setVis(planets.map((x) => x.orbit), v) },
@@ -524,39 +493,38 @@ export function create(ctx) {
   const f2 = (x) => x.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmtLight = (au) => { const s = au * AU / C; return s < 3600 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h ${String(Math.round((s % 3600) / 60)).padStart(2, '0')} min`; };
   let wT = -1;
-  // Flug: into = Station, in die diese Station gerade hinein fliegt (main.js, nur beim Anflug); HOME_D = Abstand der
-  // Heimpose (ohne ?view)
-  let into = null;
+  // HOME_D = Abstand der Heimpose (ohne ?view)
+  const space = { q: new THREE.Quaternion(), big: true, get: () => jd, rate: () => rate, set(x) { jd = x; place(); } };
   const HOME_D = Math.hypot(-3.2, 4.4, 7.4);
 
   return {
-    scene, camera, home, unit: AU, hotspots, controls,
+    scene, camera, home, space, ready: stars.userData.ready, unit: AU, hotspots, controls,
     orbit: { minDistance: 0.05, maxDistance: 160, cineSpeed: 0.6 },
     body: { r: () => visR(SUN_R, real) },   // undurchsichtiger Körper in der Mitte: Flüge führen an ihm vorbei (flightpath.js clearFrame)
     look: { exposure: 1.0, bloom: 0.07 },
-    flight(p, to) { into = to || null; },
+    flight(p, to) { into = to || null; near = p; },
     update(dt, t, cam, flying) {
       if (!flying) jd += dt * rate;
       place();
       // im Flug von bzw. zur Erde: Sonne höchstens ≈ 2,5° Radius – sonst füllt die anschaulich vergrößerte Sonne das Bild;
       // nicht im Anflug auf die Sonne (02B): dort wächst sie wie deren Sonne, beide Bilder decken sich in der Überblendung
-      const s = Math.min(visR(SUN_R, real), flying && !real && into !== 'sun' ? cam.position.distanceTo(sunG.position) * 0.045 : Infinity);
-      if (sunG.scale.x !== s) { sr = s; sunG.scale.setScalar(s); coronaU.uSize.value = s * CORONA_EXT; glow.scale.setScalar(s * 5); }
+      // nah an einem Planeten schrumpft sie auf ihre echte Größe (von der Erde aus ½° breit) – so zeigt sie auch seine Station
+      const cap = flying && !real && into !== 'sun', full = visR(SUN_R, real);
+      let s = cap ? Math.min(full, cam.position.distanceTo(sunG.position) * 0.045) : full;
+      if (cap && into) s *= Math.pow(visR(SUN_R, true) / s, THREE.MathUtils.smoothstep(near, 0.15, 0.6));
+      if (sunG.scale.x !== s) { sr = s; sunG.scale.setScalar(s); glow.scale.setScalar(s * 5); }
       const ta = t * ta0;
-      sunMat.uniforms.uTime.value = ta; coronaU.uTime.value = ta; loopU.uTime.value = ta; loopU.uSunR.value = sr;
       planets.forEach((x) => { x.mat.uniforms.uTime.value = ta; });
       P.earth.clouds.material.uniforms.uTime.value = ta;
       jAur.userData.update(t);
-      // Flares: Zufallstakt, Aufblitzen der Schleife, Massenauswurf wandert 6 Sonnenradien hinaus
-      if (flaresOn && !ctx.still) { flareTimer -= dt; if (flareTimer <= 0) triggerFlare(); }
-      loopU.uBurstT.value += dt * ta0;
-      cmeState.t += dt * ta0;
+      // Abzeichen links und rechts der Sonne, aus jeder Richtung (die Landung behält die Blickrichtung der Fahrt)
+      sideDir.set(-cam.position.z, 0, cam.position.x).normalize();
       flarePos.copy(sideDir).multiplyScalar(sr * 1.35).add(new THREE.Vector3(0, sr * 0.35, 0));
       coronaPos.copy(sideDir).multiplyScalar(-sr * 2.4).add(new THREE.Vector3(0, sr * 0.9, 0));
       // Nah- und Fernebene mit dem Abstand: von 10.000 km vor einem Planeten bis zum Kuipergürtel ohne Flimmern
       const d = cam.position.length() > 0 ? Math.min(cam.position.distanceTo(sunG.position), cam.position.distanceTo(moonPos), ...planets.map((x) => cam.position.distanceTo(x.pos))) : 1;
-      const near = Math.min(0.05, Math.max(2e-6, d * 0.02));
-      if (Math.abs(near - camera.near) / camera.near > 0.05) { camera.near = near; camera.updateProjectionMatrix(); }
+      const nahe = Math.min(0.05, Math.max(2e-6, d * 0.02));
+      if (Math.abs(nahe - camera.near) / camera.near > 0.05) { camera.near = nahe; camera.updateProjectionMatrix(); }
       const H = ctx.renderer.domElement.height;
       dotMat.uniforms.uProj.value = (H / 2) / Math.tan((camera.fov * RAD) / 2);
       planets.forEach((x, i) => { occluders[i].radius = visR(x.b.r, real); });
@@ -566,29 +534,9 @@ export function create(ctx) {
       // noch winzigen Sonnensystem): voll bis 1,6 × Abstand der Heimpose, ab 4 × aus – beim Anflug und Abflug gleich
       const beltFade = flying ? 1 - THREE.MathUtils.smoothstep(cam.position.length(), 1.6 * HOME_D, 4 * HOME_D) : 1;
       beltMats.forEach((m) => { m.uniforms.uRef.value = cam.position.length(); m.uniforms.uMag.value = mag; m.uniforms.uKeep.value = keepShare(mag); m.uniforms.uFade.value = beltFade; });
-      coronaFrame(cam);
-      // Massenauswurf: wächst und verblasst, Front in Ausbreitungsrichtung (im Bild); Flare-Blitz nur auf der sichtbaren Seite
-      if (cme.visible) {
-        const k = cmeState.t / 9;
-        if (k >= 1) cme.visible = false;
-        else {
-          cme.position.copy(cmeState.from).addScaledVector(cmeState.dir, k * 5 * sr);
-          cmeU.uSize.value = sr * (0.45 + 3.4 * k);
-          cmeU.uK.value = k; cmeU.uTime.value = ta;
-          vS.copy(cmeState.dir).transformDirection(cam.matrixWorldInverse);
-          const l = Math.hypot(vS.x, vS.y);
-          cmeU.uSide.value = Math.min(1, l * 1.3);
-          if (l > 1e-4) cmeU.uDir.value.set(vS.x / l, vS.y / l);
-        }
-      }
-      if (flash.visible) {
-        const f = Math.exp(-cmeState.t * 1.4);
-        flash.position.copy(cmeState.foot);
-        flash.scale.setScalar(sr * (0.14 + 0.3 * (1 - f)));
-        const facing = THREE.MathUtils.smoothstep(vS.copy(cam.position).sub(cmeState.foot).dot(cmeState.dir), -0.02 * sr, 0.05 * sr);
-        flash.material.opacity = f * facing;
-        if (f < 0.01) flash.visible = false;
-      }
+      storms.update(dt * ta0, cam, !ctx.still && !flying);
+      sunR.update(ta, cam, 2 * Math.tan(camera.fov * RAD / 2) / Math.max(H, 1));
+      corona.userData.update(ta, cam, sr, sunQ.copy(sunG.quaternion).multiply(sunMap.quaternion));
       // Linsenreflex nur aus der Ferne: nah an der Sonne wäre sein Lichthof größer als die Scheibe
       const far = cam.position.distanceTo(sunG.position) > sr * 7;
       flare.userData.update(sunWorld.set(0, 0, 0), cam, occluders, settings.S.lens && far, dt);
@@ -614,6 +562,7 @@ export function create(ctx) {
       dotMat.uniforms.uPx.value = jAur.userData.U.uPx.value = pr;
       beltMats.forEach((m) => { m.uniforms.uPx.value = pr; });
     },
-    dispose() { scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); },
+    setDetail(d) { sunR.setDetail(d); },
+    dispose() { sunR.dispose(); scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); },
   };
 }

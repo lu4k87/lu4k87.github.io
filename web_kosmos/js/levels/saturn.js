@@ -7,8 +7,8 @@
 // createSaturn, ellipsoidGeometry, bodyUniforms, colorTexture nutzen auch die Mond-Stationen (Saturn am Himmel).
 
 import * as THREE from 'three';
-import { julianDate, eclDir, hideBehind } from '../astro.js';
-import { createStarfield } from '../stars.js';
+import { julianDate, hideBehind } from '../astro.js';
+import { solarSky, shrink } from '../space.js';
 import { BODY_VERT, PLANET_FRAG, RING_FRAG, ATMOS } from '../planetfx.js';
 import { registerLayers, refreshLayers } from '../layers.js';
 import { SATURN, RINGS, MOONS, MOON_IDS, POLE, kronianState, moonScene, saturnSpin, yearToJd, jdToYear } from '../kronian.js';
@@ -190,8 +190,8 @@ function glowTexture() {
 export function create(ctx) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.005, 800);
-  scene.add(createStarfield({ ngp: new THREE.Vector3(...eclDir(180.02, 29.81)), gc: new THREE.Vector3(...eclDir(266.84, -5.54)), gain: 0.6, seed: 47, tex: ctx.tex }));
-  const stars = scene.children[0];
+  const stars = solarSky(ctx);
+  scene.add(stars);
   const P = new THREE.Vector3(...POLE);
   const jd0 = julianDate(ctx.date);
   let jdBase = jd0, days = 0, spdIdx = 1, playing = !ctx.still, real = false, viewH = 800;
@@ -218,9 +218,12 @@ export function create(ctx) {
     return { id, m, mesh, u, line, own: map.isDataTexture ? map : null, pos: mesh.position };
   });
   const M = Object.fromEntries(moons.map((x) => [x.id, x]));
-  const applySizes = () => moons.forEach((x) => x.mesh.scale.setScalar(x.m.r / R * (real ? 1 : VIS)));
+  let into = null, near = 0;   // Anflug auf einen Mond (flight)
+  const applySizes = () => moons.forEach((x) => x.mesh.scale.setScalar(x.m.r / R * (real ? 1 : x.id === into ? shrink(VIS, near) : VIS)));
   applySizes();
+  let orbJd = 0;   // Zeit der gezeichneten Bahnen
   function buildOrbits() {
+    orbJd = jd();
     for (const x of moons) {
       const N = 256, pts = new Float32Array(N * 3);
       for (let k = 0; k < N; k++) {
@@ -253,12 +256,14 @@ export function create(ctx) {
   scene.add(ering);
 
   // ---------- Heimpose: von der beleuchteten Ringseite, Sonne seitlich (Phase ≈ 55°) ----------
-  const sp = sunDir.clone().addScaledVector(P, -sunDir.dot(P)).normalize();
-  const el = (st.ringSun < 0 ? -1 : 1) * 21 * Math.PI / 180;
-  const dir = sp.clone().applyAxisAngle(P, 55 * Math.PI / 180).multiplyScalar(Math.cos(el)).addScaledVector(P, Math.sin(el)).normalize();
-  const home = { pos: dir.clone().multiplyScalar(5.2), target: new THREE.Vector3() };
-  // Ansae der Ringe aus Sicht der Heimpose
-  const ansa = new THREE.Vector3().crossVectors(P, dir).normalize();
+  const ansa = new THREE.Vector3();   // Ansae der Ringe aus Sicht der Heimpose
+  function homePose() {
+    const el = (st.ringSun < 0 ? -1 : 1) * 21 * Math.PI / 180;
+    const dir = sunDir.clone().addScaledVector(P, -sunDir.dot(P)).normalize().applyAxisAngle(P, 55 * Math.PI / 180).multiplyScalar(Math.cos(el)).addScaledVector(P, Math.sin(el)).normalize();
+    ansa.crossVectors(P, dir).normalize();
+    return { pos: dir.multiplyScalar(5.2), target: new THREE.Vector3() };
+  }
+  const home = homePose();
 
   // ---------- Ebenen (Zahnrad „Station · Saturn“, Zeitleiste) ----------
   const fmtYear = (y) => { const b = kronianState(yearToJd(y)).ringSun; return `${Math.floor(y)} · Sonne ${fmtDeg(Math.abs(b))}° ${b < 0 ? 'südlich' : 'nördlich'}`; };
@@ -300,15 +305,21 @@ export function create(ctx) {
   const moonR = (id) => () => M[id].mesh.scale.x;
   const moonFocus = (id) => () => M[id].mesh.scale.x * 9;
   const hs = {
-    rings: { id: 'rings', kind: 'info', pos: ansa.clone().multiplyScalar(1.75), focus: () => 3.2 },
-    cassini: { id: 'cassini', kind: 'info', pos: ansa.clone().multiplyScalar(-(RINGS.bOut + RINGS.aIn) / 2 / R), focus: () => 2.6 },
+    rings: { id: 'rings', kind: 'info', pos: new THREE.Vector3(), focus: () => 3.2 },
+    cassini: { id: 'cassini', kind: 'info', pos: new THREE.Vector3(), focus: () => 2.6 },
     shadow: { id: 'shadow', kind: 'info', pos: new THREE.Vector3(), focus: () => 2.6, visible: (cam) => Math.abs(st.ringSun) > 0.5 && facing(hs.shadow.pos, cam) > 0.1 },
     hexagon: { id: 'hexagon', kind: 'info', pos: new THREE.Vector3(), focus: () => 1.6, visible: (cam) => facing(hs.hexagon.pos, cam) > -0.2 },
-    ering: { id: 'ering', kind: 'info', pos: ansa.clone().applyAxisAngle(P, 2.6).multiplyScalar(4.6), focus: () => 7, visible: () => ering.visible },
+    ering: { id: 'ering', kind: 'info', pos: new THREE.Vector3(), focus: () => 7, visible: () => ering.visible },
     titan: { id: 'titan', kind: 'dive', to: 'titan', pos: M.titan.pos, focus: moonFocus('titan'), radius: moonR('titan') },
     enceladus: { id: 'enceladus', kind: 'dive', to: 'enceladus', pos: M.enceladus.pos, focus: moonFocus('enceladus'), radius: moonR('enceladus') },
     ...Object.fromEntries(['mimas', 'tethys', 'dione', 'rhea'].map((id) => [id, { id, kind: 'info', pos: M[id].pos, focus: moonFocus(id) }])),
   };
+  function placeAnsae() {
+    hs.rings.pos.copy(ansa).multiplyScalar(1.75);
+    hs.cassini.pos.copy(ansa).multiplyScalar(-(RINGS.bOut + RINGS.aIn) / 2 / R);
+    hs.ering.pos.copy(ansa).applyAxisAngle(P, 2.6).multiplyScalar(4.6);
+  }
+  placeAnsae();
   const hotspots = hideBehind(Object.values(hs), [{ center: { x: 0, y: 0, z: 0 }, radius: 1 }]);   // Ringe und Monde nie hinter Saturn
 
   // ---------- je Bild ----------
@@ -353,10 +364,18 @@ export function create(ctx) {
     hs.hexagon.pos.copy(P).multiplyScalar(SATURN.rp / R * 1.02);
   }
   place({ position: home.pos });
+  const space = { q: new THREE.Quaternion(), get: jd, rate: () => (playing ? SPEEDS[spdIdx][0] : 0), set(x) {
+    jdBase = x; days = 0;
+    if (Math.abs(x - orbJd) > 20) buildOrbits();
+    place(camera);
+    Object.assign(home, homePose());
+    placeAnsae();
+  } };
 
   const look = { exposure: 1.05, bloom: 0.07 };
   return {
-    scene, camera, home, unit: R * 1e3, hotspots, controls, look,
+    scene, camera, home, ready: stars.userData.ready, unit: R * 1e3, hotspots, controls, look, space,
+    flight(p, id) { into = id; near = p; applySizes(); },
     orbit: { minDistance: 0.02, maxDistance: 80, cineSpeed: 0.35 },
     body: { r: 1 },   // undurchsichtiger Körper in der Mitte: Flüge führen an ihm vorbei (flightpath.js clearFrame)
     update(dt, t, cam, flying) {
@@ -368,6 +387,7 @@ export function create(ctx) {
       const nr = THREE.MathUtils.clamp(near * 0.25, 1e-5, 0.5);
       if (Math.abs(nr - camera.near) / camera.near > 0.05) { camera.near = nr; camera.updateProjectionMatrix(); }
     },
+    letGo() { turn = null; },   // Rundgang führt die Kamera (tour.js): das Saturnjahr dreht sie nicht mit
     // Kamera bleibt außerhalb von Saturn und den Monden
     orbitUpdate(c) {
       if (turn) {

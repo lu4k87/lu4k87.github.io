@@ -8,12 +8,13 @@
 // verlangsamt; Teilchen fliegen ballistisch unter der Schwerkraft des Körpers.
 
 import * as THREE from 'three';
-import { createStarfield } from '../stars.js';
+import { solarSky } from '../space.js';
 import { createFlare } from '../flare.js';
 import { settings } from '../settings.js';
 import { registerLayers } from '../layers.js';
 import { NOISE } from '../glsl.js';
-import { mulberry32 } from '../astro.js';
+import { julianDate, mulberry32 } from '../astro.js';
+import { qLook } from '../flightmath.js';
 
 const RAD = Math.PI / 180;
 const Y = new THREE.Vector3(0, 1, 0);
@@ -298,7 +299,7 @@ function sunTexture() {
 export function create(ctx) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 3000);
-  const stars = createStarfield({ gain: 0.7, seed: 29 });
+  const stars = solarSky(ctx);
   scene.add(stars);
 
   // Schattenwurf: Schattenkarte bleibt an – andere Stationen (Marsmonde, orbitview.js, l2view.js) brauchen sie gleichzeitig,
@@ -384,15 +385,27 @@ export function create(ctx) {
   const flare = createFlare({ strength: 0.4 });
   scene.add(flare);
   const sunDir = new THREE.Vector3(), sunPos = new THREE.Vector3();
-  let sunAz = 255;   // Streiflicht von links oben, aus Sicht der Heimpose
+  let sunAz = 255, sunEl = 30;   // Streiflicht von links oben, aus Sicht der Heimpose
   function placeSun() {
-    sunDir.copy(dirLL(30, sunAz));
+    sunDir.copy(dirLL(sunEl, sunAz));
     sun.position.copy(sunDir).multiplyScalar(4);
     fill.position.copy(sunDir).multiplyScalar(-4).add(new THREE.Vector3(0, 1.5, 0));
     sunPos.copy(sunDir).multiplyScalar(600);
     sunSp.position.copy(sunPos);
   }
   placeSun();
+
+  // Achsen frei (space.js): die Sonne steht im Flug dort, wo sie im Sonnensystem steht, sonst dreht sich die Kamera so wenig wie möglich.
+  // Ohne Anflug: Platz im Gürtel und Blick wie in der Heimpose des Sonnensystems
+  const home = { pos: new THREE.Vector3(2.6, 0.9, 3.0), target: new THREE.Vector3(0, 0, 0) }, camQ = new THREE.Quaternion(...qLook(home.pos.toArray()));
+  let jd = julianDate(ctx.date);
+  // Uhr und Drehung gehören zusammen: der Rundgang (tour.js) dreht ein Thema über die Uhr ins Licht
+  const space = { q: stars.quaternion, get: () => jd, rate: () => (spinning && !ctx.still ? SPEEDS[spinIdx][0] / 86400 : 0), sun: () => sunDir, set(x) { turnBody((x - jd) * 86400); jd = x; }, fit({ q, a }) {
+    space.q.copy(camQ).multiply(q.clone().invert());
+    const s = a.clone().negate().normalize().applyQuaternion(space.q);
+    space.q.premultiply(new THREE.Quaternion().setFromUnitVectors(s, sunDir));
+  } };
+  space.fit({ q: new THREE.Quaternion(...qLook([-3.2, 4.4, 7.4])), a: new THREE.Vector3(-0.128, 0, 0.992) });
 
   // ---------- Bennu: Steinchen-Auswürfe ----------
   const EJ = 360, LIFE = 14, GM = 0.012;
@@ -443,6 +456,11 @@ export function create(ctx) {
   let bodyId = 'psyche', B = BODIES.psyche, cur = null, angle = 0;
   const SPEEDS = [[60, '1 min/s'], [600, '10 min/s'], [3600, '1 h/s']];
   let spinIdx = 1, spinning = true;
+  function turnBody(sec) {
+    angle += sec * 2 * Math.PI / (B.period * 3600);
+    if (mesh) mesh.rotation.y = angle;
+    for (const h of hotspots) if (h.body === bodyId && !h.free) h.pos.copy(h.local).applyAxisAngle(Y, angle);
+  }
   const HS = {
     psyche: [['psyche-metal', 18, 40], ['psyche-basin', -65, 290], ['psyche-mission', null]],
     bennu: [['bennu-pile', 8, 60], ['bennu-sample', 56, 150], ['bennu-ejecta', null]],
@@ -461,6 +479,7 @@ export function create(ctx) {
         set: (i, p) => { spinIdx = Math.round(i); spinning = p; }, get: () => ({ value: spinIdx, playing: spinning }),
         status: () => `${B.name} · eine Umdrehung in ${fmtH(B.period)}` },
       { id: 'sunAz', type: 'range', group: 'Licht', label: 'Sonnenstand', value: sunAz, min: 0, max: 355, step: 5, unit: '°', set: (v) => { sunAz = v; placeSun(); } },
+      { id: 'sunEl', type: 'range', label: 'Höhe der Sonne', value: sunEl, min: -60, max: 60, step: 5, unit: '°', set: (v) => { sunEl = v; placeSun(); } },
       { id: 'shadows', type: 'toggle', label: 'Schlagschatten der Sonne', value: true, set: (v) => { sun.castShadow = v; } },
       { id: 'fill', type: 'toggle', label: 'Blaues Fülllicht (künstlerisch)', value: true, set: (v) => { fill.visible = v; } },
       { id: 'swarm', type: 'toggle', group: 'Umgebung', label: 'Kleinere Brocken ringsum', value: swarmOn, set: (v) => { swarmOn = v; swarm.visible = v; },
@@ -505,12 +524,11 @@ export function create(ctx) {
   return {
     scene, camera, hotspots, controls, look,
     get unit() { return B.a * 1000; },
-    home: { pos: new THREE.Vector3(2.6, 0.9, 3.0), target: new THREE.Vector3(0, 0, 0) },
+    home, space,
+    body: { r: 1 },   // große Halbachse; Flüge bleiben außerhalb (flightpath.js clearFrame)
     orbit: { minDistance: 1.3, maxDistance: 16, cineSpeed: 0.5 },
     update(dt, t, cam) {
-      if (spinning && !ctx.still) angle += dt * SPEEDS[spinIdx][0] * 2 * Math.PI / (B.period * 3600);
-      mesh.rotation.y = angle;
-      for (const h of hotspots) if (h.body === bodyId && !h.free) h.pos.copy(h.local).applyAxisAngle(Y, angle);
+      space.set(jd + dt * space.rate());
       if (swarmOn) stepSwarm(spinning && !ctx.still ? dt : 0, cam);
       if (bodyId === 'bennu' && ejOn) {
         if (!ctx.still) { ejTimer -= dt * ejRate; if (ejTimer <= 0) { burst(); ejTimer = 5 + rnd() * 9; } }

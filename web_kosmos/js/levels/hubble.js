@@ -251,7 +251,7 @@ export function create(ctx) {
   ];
 
   return {
-    scene, camera, home, intro, unit: 1, hotspots, controls, orbit,
+    scene, camera, home, space: ov.space, intro, unit: 1, hotspots, controls, orbit,
     look: { exposure: 1.0, bloom: 0.07, sat: 1.05 },
     ready: Promise.all([ov.ready, K.ready()]),
     update(dt, t, cam, flying) {

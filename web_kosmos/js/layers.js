@@ -440,11 +440,21 @@ function render() {
     const l = (allOf(currentId) || []).find((x) => x.type === 'play');
     stripEl.hidden = !l || !stripOn();
     document.body.classList.toggle('tl-on', !stripEl.hidden);
-    if (l) stripEl.innerHTML = `<button type="button" class="play-btn play-btn--lg" data-play="${l.id}" aria-pressed="false" aria-label="${esc(l.label)} abspielen">${PLAY}</button>
-      <div class="tl-text"><span class="tl-label">${esc(l.label)}</span><span class="tl-status" data-status="${l.id}"></span></div>
-      <input type="range" data-lay="${l.id}" min="${l.min}" max="${l.max}" step="${l.step ?? 1}" aria-label="${esc(l.label)}: Tempo"><output data-lout="${l.id}"></output>`;
+    if (l) stripEl.innerHTML = `<button type="button" class="bb tl-play" data-play="${l.id}" aria-pressed="false" aria-label="${esc(l.label)} abspielen">${PLAY}</button>
+      <button type="button" class="bb tl-open" aria-expanded="false" aria-controls="tl-pop"><span class="bb-t"><small>${l.id === 'film' ? 'Film' : l.slow ? 'Zeitlupe' : 'Zeitraffer'}</small><b data-lpace="${l.id}"></b></span></button>
+      <div class="tl-pop" id="tl-pop" role="group" aria-label="${esc(l.label)}" hidden><div class="tl-head"><b>${esc(l.label)}</b><output data-lpace="${l.id}"></output></div>
+        <input type="range" data-lay="${l.id}" min="${l.min}" max="${l.max}" step="${l.step ?? 1}" aria-label="${esc(l.label)}: Tempo">
+        <div class="tl-ends" aria-hidden="true"><span>langsam</span><span>schnell</span></div>${l.status ? `<p class="tl-status" data-status="${l.id}"></p>` : ''}</div>`;
   }
   sync();
+}
+// Tempo in Worten für die Leiste: „6 h/s“ → „6 Stunden je Sekunde“, „0,5×“ → „0,5-fach“
+const PACE = { s: ['Sekunde', 'Sekunden'], min: ['Minute', 'Minuten'], h: ['Stunde', 'Stunden'], Tag: ['Tag', 'Tage'], Tage: ['Tag', 'Tage'], Woche: ['Woche', 'Wochen'], Monat: ['Monat', 'Monate'],
+  Jahr: ['Jahr', 'Jahre'], Jahre: ['Jahr', 'Jahre'], 'Mio. J.': ['Mio. Jahre', 'Mio. Jahre'], 'Mrd. J.': ['Mrd. Jahre', 'Mrd. Jahre'] };
+export function pace(t) {
+  const m = t.match(/^([\d.,]+)\s(.+)\/s$/), x = t.match(/^([\d.,]+)\s?×$/);
+  if (m && PACE[m[2]]) return `${m[1]} ${PACE[m[2]][m[1] === '1' ? 0 : 1]} je Sekunde`;
+  return x ? `${x[1]}-fach` : t === 'Stopp' || t === 'aus' ? 'angehalten' : t;
 }
 // Stationen gleichen Infotafel und Zahnrad aus set() heraus ab: nur Werte nachziehen, nicht neu aufbauen – ein Neuaufbau ersetzt
 // den Regler, den man gerade zieht, und das Ziehen bricht ab. Neu aufbauen nur, wenn sich der Aufbau ändert (Zeitleiste an/aus).
@@ -602,9 +612,11 @@ function sync() {
       if (!l) return;
       const on = playing(l);
       b.setAttribute('aria-pressed', String(on));
+      b.parentElement.classList.toggle('is-playing', on);
       b.setAttribute('aria-label', `${l.label} ${on ? 'anhalten' : 'abspielen'}`);
       b.innerHTML = on ? PAUSE : PLAY;
     });
+    root.querySelectorAll('[data-lpace]').forEach((el) => { const l = find(el.dataset.lpace); if (l) el.textContent = nbsp(pace(fmtVal(l, l.get ? l.get().value : l.value))); });
     root.querySelectorAll('[data-status]').forEach((s) => { const l = find(s.dataset.status); if (l && l.status) s.textContent = nbsp(l.status()); });
     root.querySelectorAll('[data-lay-seg]').forEach((b) => { const l = find(b.dataset.laySeg); if (l) b.setAttribute('aria-checked', String(String(l.value) === b.dataset.val)); });
     root.querySelectorAll('[data-pick]').forEach((el) => { const l = find(el.dataset.pick); if (l) showPick(el, l.value, l.def); });
@@ -693,6 +705,14 @@ export function mountLayers({ gear, info, strip, stripOn: on, shared }) {
   gearEl.addEventListener('pointerout', (e) => peek(e, false));
   gearEl.addEventListener('focusin', (e) => { if (e.target.matches && e.target.matches(':focus-visible')) peek(e, true); });
   gearEl.addEventListener('focusout', (e) => peek(e, false));
+  // Fenster mit dem Regler des Zeitraffers: auf/zu über das Tempo in der Leiste, Klick daneben oder Esc schließt
+  if (strip) {
+    const pop = () => strip.querySelector('.tl-pop');
+    const openPop = (v) => { if (!pop() || pop().hidden === !v) return; pop().hidden = !v; strip.querySelector('.tl-open').setAttribute('aria-expanded', String(v)); if (v) sync(); };
+    strip.addEventListener('click', (e) => { if (e.target.closest('.tl-open')) openPop(pop().hidden); });
+    document.addEventListener('pointerdown', (e) => { if (!strip.contains(e.target)) openPop(false); });
+    document.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !pop() || pop().hidden) return; e.preventDefault(); e.stopImmediatePropagation(); openPop(false); strip.querySelector('.tl-open').focus(); }, true);
+  }
   for (const root of [gearEl, stripEl]) { if (!root) continue; root.addEventListener('input', onInput); root.addEventListener('click', onClick); }
   window.addEventListener('hashchange', poll);
   poll();

@@ -12,76 +12,18 @@
 
 // GLIDE = Anteil einer Etappe, in dem der Blickpunkt zwischen Übersicht und Anker gleitet (danach steht der Anker in der Mitte,
 // dort öffnet sich das Bild der nächsten Station) · FIT = Abstand oben mindestens FIT × Weg des Blickpunkts (Start und Ziel
-// zugleich im Bild) · ARC = Bahnkurve je Etappe (rad) · CLEAR = freier Rand um einen Körper (× Radius) ·
+// zugleich im Bild) · ARC = Bahnkurve je Etappe (rad) ·
 // TURN = Anteil einer Etappe, über den sich der Blick dreht (sonst; Flug zum gleichen Körper) ·
 // AIM = höchste Drehung, um den Mutterplaneten eines Mondes in beiden Bildern zu decken (rad; Flug zum/vom Planeten, Wende) ·
 // PACE = Grenzen der Zeitdichte nach der Bildbewegung · GAIN = höchstens so viel länger wird die Fahrt dadurch ·
 // HUB = am Scheitel einer Wende steht die Mitte der Station höchstens so weit neben dem Blickpunkt (Anteil des Abstands) ·
-// CREST = Zeitdichte mindestens am Scheitel einer Wende · SOFT = Glättung der Zeitdichte (Anteil einer Etappe) ·
+// CREST = Zeitdichte mindestens am Scheitel einer Wende · SOFT = Glättung der Zeitdichte (Anteil einer Etappe) · SLEW = Trägheit des Tempos (s) ·
 // WIDE = Landung hinaus im gleichen Raum so viel weiter weg als die Übersicht (die Nachbarn stehen dort seitlich)
-export const PATH = { glide: 0.55, fit: 1, arc: 0.2, turn: [0.75, 0.58], clear: 1.35, aim: [1.3, 0.8], pace: [0.55, 5], gain: 1.9, wide: 1.7, hub: 0.12, crest: 1.3, soft: 0.07, steps: 160 };
+import { add, sub, mul, dot, cross, len, unit, mix, clamp, qMul, qAxis, qRot, qAngle, qSlerp, qLook, back, smoother, clearFrame } from './flightmath.js';
+import { WORLD, planRun } from './worldpath.js';
+export { qMul, qAxis, qRot, qAngle, qSlerp, qLook, smoother, clearFrame };
 
-// ---------- Vektoren [x, y, z], Quaternionen [x, y, z, w] ----------
-const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const len = (a) => Math.sqrt(dot(a, a));
-const unit = (a) => mul(a, 1 / (len(a) || 1));
-const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-
-export const qMul = (a, b) => [
-  a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
-  a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
-export const qAxis = (n, ang) => { const s = Math.sin(ang / 2); return [n[0] * s, n[1] * s, n[2] * s, Math.cos(ang / 2)]; };
-export const qRot = (q, v) => { const t = mul(cross(q, v), 2); return add(add(v, mul(t, q[3])), cross(q, t)); };
-const qDot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
-export const qAngle = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(qDot(a, b))));
-export function qSlerp(a, b, t) {
-  let c = qDot(a, b);
-  const e = c < 0 ? b.map((x) => -x) : b;
-  c = Math.abs(c);
-  let ka = 1 - t, kb = t;
-  if (c < 1 - 1e-9) { const o = Math.acos(c), s = Math.sin(o); ka = Math.sin((1 - t) * o) / s; kb = Math.sin(t * o) / s; }
-  const q = [0, 1, 2, 3].map((i) => a[i] * ka + e[i] * kb), l = Math.hypot(...q);
-  return q.map((x) => x / l);
-}
-// Lage einer Kamera, die in Richtung −v blickt (v = vom Blickpunkt zur Kamera), Bild oben nahe up (three.js: Blick = −z)
-export function qLook(v, up = [0, 1, 0]) {
-  const z = unit(v);
-  let x = cross(up, z);
-  if (len(x) < 1e-6) x = cross(Math.abs(z[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], z);
-  x = unit(x);
-  const y = cross(z, x), tr = x[0] + y[1] + z[2];
-  let q;
-  if (tr > 0) { const s = Math.sqrt(tr + 1) * 2; q = [(y[2] - z[1]) / s, (z[0] - x[2]) / s, (x[1] - y[0]) / s, s / 4]; }
-  else if (x[0] > y[1] && x[0] > z[2]) { const s = Math.sqrt(1 + x[0] - y[1] - z[2]) * 2; q = [s / 4, (y[0] + x[1]) / s, (z[0] + x[2]) / s, (y[2] - z[1]) / s]; }
-  else if (y[1] > z[2]) { const s = Math.sqrt(1 + y[1] - x[0] - z[2]) * 2; q = [(y[0] + x[1]) / s, s / 4, (z[1] + y[2]) / s, (z[0] - x[2]) / s]; }
-  else { const s = Math.sqrt(1 + z[2] - x[0] - y[1]) * 2; q = [(z[0] + x[2]) / s, (z[1] + y[2]) / s, s / 4, (x[1] - y[0]) / s]; }
-  return q;
-}
-const back = (q) => qRot(q, [0, 0, 1]);   // vom Blickpunkt zur Kamera
-
-// Übergang ohne Ruck: Tempo und Beschleunigung an beiden Enden null
-export const smoother = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * t * (t * (6 * t - 15) + 10); };
-
-// ---------- Freie Sicht: kleinste Drehung, mit der die Gerade vom Anker A in Richtung v am Körper vorbeiführt ----------
-// Sichtbar ist der Anker, wenn v weiter als der Winkelradius des Körpers (von A aus, mit Rand CLEAR) an der Körpermitte
-// vorbeizeigt; liegt A dicht über der Oberfläche (ISS), genügt der halbe Himmel über dem Horizont. up = Ausweichachse, wenn A
-// genau hinter dem Körper liegt
-export function clearFrame(q, A, body) {
-  if (!body) return q;
-  const u = sub(body.c, A), rho = len(u);
-  if (rho < 1e-9 * body.r) return q;
-  const v = back(q), un = mul(u, 1 / rho), k = (PATH.clear * body.r) / rho;
-  const need = k >= 1 ? Math.PI / 2 + 0.15 : Math.asin(k), have = Math.acos(clamp(dot(v, un), -1, 1));
-  if (have >= need) return q;
-  let n = cross(un, v);
-  if (len(n) < 1e-4) n = qRot(q, [0, 1, 0]);
-  return qMul(qAxis(unit(n), need - have), q);
-}
+export const PATH = { glide: 0.55, fit: 1, arc: 0.2, turn: [0.75, 0.58], aim: [1.3, 0.8], pace: [0.55, 5], gain: 1.9, wide: 1.7, hub: 0.12, crest: 1.3, soft: 0.07, slew: 0.4, steps: 160 };
 
 // Mutterplanet eines Mondes: Lage q der äußeren Kamera um den kleinsten Winkel so drehen, dass die Richtung out (Mond → Planet
 // außen) im Bild dort steht, wo in (Mond → Planet innen) bei der Lage qi steht – sonst sieht man ihn beim Überblenden doppelt.
@@ -145,8 +87,9 @@ function blend(P, R, a, b, turnA, turnB, body, hub = null) {
 //   same   = { k, a }: beide Stationen zeigen denselben Raum (innen = (außen − a) · k) → beide Kameras deckungsgleich;
 //            free = Landung in Fahrtrichtung statt in der Übersicht (kein Kreisen am Ziel), flat(q) = Lage auf den erlaubten
 //            Winkel über der Scheibe gebracht, side = Lage an einer Wende
-// opt = { zoom, arc }: Zoom je Etappe, Bahnkurve je Etappe (0 = aus)
-// → { n, at(i, s) = { pos, F, q, d }, end = { pos, F, q }, turn = Index der Wende | −1 }
+//   world  = { k, a, r, c }: gemeinsamer Raum mit eigenen Achsen je Station (Sonnensystem) → ein Lauf, geplant in worldpath.js
+// opt = { zoom, arc }: Zoom je Etappe, Bahnkurve je Etappe (0 = aus, im gemeinsamen Raum immer aus)
+// → { n, at(i, s) = { pos, F, q, d }, end = { pos, F, q }, turn = Index der Wende | −1, run = { a, b, flow(s), fade(j, s) } | null }
 export function planPath(stations, legs, opt) {
   const n = legs.length, L = Math.log(opt.zoom), k = PATH.glide, ln = Math.log, tr = new Array(n + 1);
   const S = stations.map((s) => ({ ...s, c: s.body ? s.body.c : s.T }));
@@ -164,9 +107,12 @@ export function planPath(stations, legs, opt) {
     const qR = aim(legs[i].same && legs[i].side ? tr[i + 1].q(i + 1) : aim(S[i].q, i, i - 1, i - 1), i, i + 1, i);
     return [aim(qR, i, i - 1, i - 1), qR];
   };
+  // Etappen im gemeinsamen Raum liegen immer am Stück (Zweig des Sonnensystems)
+  const ra = legs.findIndex((l) => l.world), rb = ra < 0 ? -1 : ra + legs.filter((l) => l.world).length, inRun = (i) => ra >= 0 && i >= ra && i <= rb;
+  const run = ra < 0 ? null : planRun(S, legs, ra, rb, L);
   // Bahnkurve in eine Richtung: zur Seite, zu der der Blickpunkt auf der ersten Etappe gleitet
-  let arc = opt.arc || 0;
-  {
+  let arc = run ? 0 : opt.arc || 0;
+  if (arc) {
     const l = legs[0], o = S[l.down ? 0 : 1], pan = dot(sub(l.A, o.T), qRot(o.q, [1, 0, 0])) * (l.down ? 1 : -1);
     if (Math.abs(pan) > 1e-3 * o.d) arc *= -Math.sign(pan);
     // nie zwei Drehungen gegeneinander: dreht sich der Blick ohnehin (Wende, Körper im Weg), wird sie kleiner; deckt sich der
@@ -213,6 +159,7 @@ export function planPath(stations, legs, opt) {
   const turnTo = (j) => (legs[j].match ? PATH.turn[1] : PATH.turn[0]);
 
   const plan = (i) => {
+    if (inRun(i)) { tr[i] = run.tr[i]; return; }
     const st = S[i], left = i > 0, right = i < n, inL = isDown(i - 1), inR = isUp(i);   // innere Station auf der linken/rechten Etappe
     const outL = left && !inL, outR = right && !inR;
     let qL = st.q, qR = st.q;
@@ -234,7 +181,7 @@ export function planPath(stations, legs, opt) {
   for (let i = n; i > top; i--) plan(i);
   plan(top);
   const e = at(n, n);
-  return { n, at, end: { pos: e.pos, F: e.F, q: e.q }, turn: turnAt };
+  return { n, at, end: { pos: e.pos, F: e.F, q: e.q }, turn: turnAt, run: run && { a: ra, b: rb, flow: run.flow, fade: (j, s) => run.fades[j](s) } };
 }
 
 // ---------- Tempo nach der Bildbewegung ----------
@@ -244,17 +191,21 @@ export function flowAt(path, i, s, L, h = 1e-3) {
   const A = path.at(i, a), B = path.at(i, b), ds = b - a;
   return Math.hypot(Math.log(B.d / A.d), 1.4 * len(sub(B.F, A.F)) / Math.sqrt(A.d * B.d), 1.6 * qAngle(A.q, B.q)) / ds / L;
 }
-// Anteil der inneren Station am Bild (Iris in post.js), p = Nähe zur inneren Station
-const share = (p) => 1 - (1 - Math.min(1, Math.pow(0.07 * Math.pow(22, p), 2)) * smoother(0, 0.22, p)) * (1 - smoother(0.58, 1, p));
+// Anteil der inneren Station am Bild (Überblendung wie SAME, MATCH, DIVE in main.js, hier eine für alle), p = Nähe zur inneren Station
+const share = (p) => smoother(0.48, 0.9, p);
 // Zeitplan der Fahrt: weights = Gewicht je Etappe (dazwischen linear), dazu die Bildbewegung der gerade sichtbaren Bilder –
-// langsamer, wo viel durchs Bild zieht, schneller, wo wenig
-// → { cum: Zeit je Stützstelle (0 … 1), gain: so viel länger wird die Fahrt }
-export function schedule(path, legs, weights, zoom) {
-  const n = legs.length, N = PATH.steps * n, L = Math.log(zoom), raw = [];
+// langsamer, wo viel durchs Bild zieht, schneller, wo wenig. Etappen im gemeinsamen Raum haben ihre Dauer aus der Bildbewegung
+// (WORLD.speed, × tempo), die übrigen secs(gain) Sekunden
+// → { cum: Zeit je Stützstelle (0 … 1), gain: so viel länger werden die übrigen Etappen, T: Dauer (s) }
+export function schedule(path, legs, weights, zoom, secs = (gain) => gain, tempo = 1) {
+  const n = legs.length, N = PATH.steps * n, L = Math.log(zoom), raw = [], run = path.run, own = [];
   const w = (s) => { const x = clamp(s - 0.5, 0, n - 1), i = Math.min(Math.max(n - 2, 0), Math.floor(x)); return n === 1 ? weights[0] : mix([weights[i], 0, 0], [weights[i + 1], 0, 0], x - i)[0]; };
-  let plain = 0;
+  let plain = 0, sum = 0, flow = 0;
   for (let k = 1; k <= N; k++) {
-    const s = (k - 0.5) * n / N, i = Math.min(n - 1, Math.floor(s)), p = legs[i].down ? s - i : 1 - (s - i), c = share(p);
+    const s = (k - 0.5) * n / N, i = Math.min(n - 1, Math.floor(s));
+    own.push(!run || i < run.a || i >= run.b);
+    if (!own[k - 1]) { const f = run.flow(s) * n / N / WORLD.speed; flow += f; raw.push(f); continue; }
+    const p = legs[i].down ? s - i : 1 - (s - i), c = share(p);
     const inner = legs[i].down ? i + 1 : i, outer = legs[i].down ? i : i + 1;
     const f = (1 - c) * flowAt(path, outer, s, L) + c * flowAt(path, inner, s, L);
     const r = w(s);
@@ -262,12 +213,25 @@ export function schedule(path, legs, weights, zoom) {
     // Scheitel einer Wende: dort bewegt sich kaum etwas – ausschweben statt darüber hinwegzueilen
     const top = path.turn > 0 ? 1 - smoother(0.1, 0.6, Math.abs(s - path.turn)) : 0;
     raw.push(r * clamp(f, PATH.pace[0] + (PATH.crest - PATH.pace[0]) * top, PATH.pace[1]));
+    sum += raw[k - 1];
+  }
+  const gain = plain ? clamp(sum / plain, 1, PATH.gain) : 1, T0 = plain ? secs(gain) : 0, T1 = run ? clamp(flow, ...WORLD.time) * tempo : 0;
+  for (let k = 0; k < N; k++) raw[k] *= own[k] ? T0 / sum : T1 / flow;
+  // Trägheit: das Tempo ändert sich höchstens auf das e-fache je SLEW Sekunden. Ohne sie schoss der Zoom zwischen zwei ruhigen Stücken
+  // für fünf Bilder auf das Vierfache (Euclid → Sonne) und sprang an der Grenze zur Milchstraße. Die Dauer der Fahrt bleibt
+  let T = T0 + T1;
+  if (run) {
+    const low = (a, b) => Math.max(a, b * Math.exp(-b / PATH.slew));
+    for (let k = 1; k < N; k++) raw[k] = low(raw[k], raw[k - 1]);
+    for (let k = N - 2; k >= 0; k--) raw[k] = low(raw[k], raw[k + 1]);
+    const t = raw.reduce((a, b) => a + b, 0);
+    if (plain) T = t; else for (let k = 0; k < N; k++) raw[k] *= T / t;
   }
   // Zeitdichte glätten (zweimal gleitendes Mittel): das Tempo ändert sich nie schlagartig
   const soft = (a) => { const h = Math.round(PATH.soft * PATH.steps); return a.map((_, i) => { let t = 0; for (let j = -h; j <= h; j++) t += a[clamp(i + j, 0, N - 1)]; return t / (2 * h + 1); }); };
   const cum = [0];
   for (const x of soft(soft(raw))) cum.push(cum[cum.length - 1] + x);
-  return { cum: cum.map((c) => c / cum[N]), gain: clamp(cum[N] / plain, 1, PATH.gain) };
+  return { cum: cum.map((c) => c / cum[N]), gain, T };
 }
 // Lage s ∈ [0, 1] (Anteil der Reise) zum Zeitanteil q – monotone, glatte Umkehrung (kubisch mit den Steigungen der Tabelle)
 export function unwarp(cum, q) {

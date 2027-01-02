@@ -65,15 +65,16 @@
       </div>
     </div>
 
-    <nav class="band" aria-label="Stationen">
-      <div id="rail" class="bd-in"></div>
-    </nav>
+    <nav class="band" id="rail" aria-label="Stationen"></nav>
 
-    <main class="stage" id="stage-area">
-      <section class="hs-card" id="hs-card" aria-live="polite">
+    
+    <main class="stage" id="stage-area" data-audit-ignore>
+      
+      <section class="hs-card" id="hs-card" aria-live="polite" tabindex="-1">
+        <div class="hc-tour"></div>
         <div class="hs-card-head"><h2 class="hs-card-title"></h2><button type="button" id="btn-close-card" class="icon-btn icon-btn--sm" aria-label="Karte schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
-        <p class="hs-card-text"></p>
-        <p class="hs-card-src"></p>
+        <div class="hc-body"></div>
+        <div class="hc-nav"></div>
       </section>
       <button type="button" class="pull" id="pull" tabindex="-1" aria-hidden="true"></button>
       <p class="hint" aria-live="polite">Ziehen dreht · Scrollen zoomt · blaue Markierungen fliegen hinein</p>
@@ -92,34 +93,22 @@
     
     <aside class="station cfg" id="cfg" hidden tabindex="-1" aria-labelledby="cfg-h"></aside>
 
-    <aside class="panel" id="panel" aria-label="Seitenleiste: Infotafel">
+    
+    <aside class="panel" id="panel" aria-label="Station">
       <div id="panel-body" class="panel-body"></div>
       <div class="panel-foot" id="panel-foot" hidden></div>
     </aside>
 
-    <footer class="bottombar">
-      
-      <div class="dock" role="group" aria-label="Einstellungen">
-        <button type="button" id="btn-cfg" class="icon-btn" aria-expanded="false" aria-controls="cfg" title="Allgemeine Einstellungen – gelten an allen Stationen" aria-label="Allgemeine Einstellungen">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-        <span class="ib-t">Allgemeine<br>Einstellungen</span>
-        </button>
-        <button type="button" id="btn-lay" class="icon-btn" aria-expanded="false" aria-controls="station" title="Einstellungen dieser Station" aria-label="Einstellungen dieser Station">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 4.5-9 4.5-9-4.5zM3 13l9 4.5 9-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="ib-t">Station<br>Einstellungen</span>
-        </button>
-      </div>
-      <div class="nav-buttons" role="group" aria-label="Station wechseln">
-        <button type="button" id="btn-out" class="nav-btn nav-btn--out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="nav-text"><span class="nav-cap">Hinaus</span><span class="nav-to" id="nav-out-to">–</span></span></button>
-        <button type="button" id="btn-prev" class="nav-btn nav-btn--prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="nav-text"><span class="nav-cap">Zurück</span><span class="nav-to" id="nav-prev-to">–</span></span></button>
-        <button type="button" id="btn-next" class="nav-btn nav-btn--next"><span class="nav-text"><span class="nav-cap" id="nav-next-cap">Weiter</span><span class="nav-to" id="nav-next-to">–</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
-      <div class="tl" id="timeline" hidden aria-label="Zeitleiste der Station"></div>
-      <dl class="measure">
-        <div><dt id="m-size-l">Größe</dt><dd id="m-size">–</dd></div>
-        <div><dt>Licht von Rand zu Rand</dt><dd id="m-light">–</dd></div>
-        <div><dt>Entfernung zur Erde</dt><dd id="m-dist">–</dd></div>
-        <div><dt>Alter des Lichts</dt><dd id="m-back">–</dd></div>
-      </dl>
+    
+    <footer class="bottombar" aria-label="Reise, Zeit und Fenster">
+      <button type="button" id="btn-out" class="bb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="bb-t"><small>Hinaus</small><b id="nav-out-to">–</b></span></button>
+      <button type="button" id="btn-prev" class="bb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="bb-t"><small>Zurück</small><b id="nav-prev-to">–</b></span></button>
+      <i class="bb-sep" aria-hidden="true"></i>
+      <div class="tl" id="timeline" hidden></div>
+      <button type="button" id="btn-cfg" class="bb" aria-expanded="false" aria-controls="cfg"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><b>Einstellungen</b></button>
+      <button type="button" id="btn-lay" class="bb" aria-expanded="false" aria-controls="station"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 4.5-9 4.5-9-4.5zM3 13l9 4.5 9-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Ebenen</b></button>
+      <i class="bb-sep" aria-hidden="true"></i>
+      <button type="button" id="btn-next" class="bb bb--next"><span class="bb-t"><small>Weiter</small><b id="nav-next-to">–</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </footer>
   </div>
 

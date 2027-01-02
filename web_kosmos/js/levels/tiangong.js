@@ -268,7 +268,7 @@ export function create(ctx) {
 
   const look = { exposure: 1.0, bloom: 0.07, sat: 1.05 };
   return {
-    scene, camera, home, unit: 1, hotspots, controls, look, orbit,
+    scene, camera, home, space: ov.space, unit: 1, hotspots, controls, look, orbit,
     ready: Promise.all([ov.ready, K.ready()]),
     update(dt, t, cam, flying) {
       ov.update(dt, t, cam, flying);

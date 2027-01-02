@@ -10,8 +10,8 @@
 // Tagseite über das Herz, danach durch Plutos Schatten).
 
 import * as THREE from 'three';
-import { PLUTO, julianDate, elementsAt, solveKepler, orbitToEcliptic, eclToScene, eclDir, laplacePos, laplaceAxes, hideBehind } from '../astro.js';
-import { createStarfield } from '../stars.js';
+import { PLUTO, julianDate, elementsAt, solveKepler, orbitToEcliptic, eclToScene, laplacePos, laplaceAxes, hideBehind } from '../astro.js';
+import { solarSky } from '../space.js';
 import { BODY_VERT, SHELL_VERT } from '../planetfx.js';
 import { registerLayers, refreshLayers } from '../layers.js';
 import { spinAxis } from '../axes.js';
@@ -135,7 +135,7 @@ function helio(jd, out = new THREE.Vector3()) {
 export function create(ctx) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 8000);
-  const stars = createStarfield({ ngp: new THREE.Vector3(...eclDir(180.02, 29.81)), gc: new THREE.Vector3(...eclDir(266.84, -5.54)), gain: 0.8, seed: 43, tex: ctx.tex });
+  const stars = solarSky(ctx);
   scene.add(stars);
   const glow = glowTexture();
 
@@ -232,15 +232,18 @@ export function create(ctx) {
   // in der freien Bildmitte liegt (rechts die Infotafel) ----------
   let nhOn = true;
   place();
-  const up = new THREE.Vector3(0, 1, 0).addScaledVector(cDir, -cDir.y).normalize();
-  const camDir = (phi) => cDir.clone().multiplyScalar(-Math.cos(28 * RAD)).addScaledVector(up.clone().applyAxisAngle(cDir, phi), Math.sin(28 * RAD)).normalize();
-  const dHome = [-35, 0, 35].map((a) => camDir(a * RAD)).reduce((b, d) => (d.dot(sunDir) > b.dot(sunDir) ? d : b));
-  const homePos = plutoPos.clone().addScaledVector(dHome, 5.2);
-  const fwd = dHome.clone().negate(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
-  const home = { pos: homePos, target: plutoPos.clone().addScaledVector(right, 0.57).addScaledVector(new THREE.Vector3().crossVectors(right, fwd), 0.43) };
+  function homePose() {
+    const up = new THREE.Vector3(0, 1, 0).addScaledVector(cDir, -cDir.y).normalize();
+    const camDir = (phi) => cDir.clone().multiplyScalar(-Math.cos(28 * RAD)).addScaledVector(up.clone().applyAxisAngle(cDir, phi), Math.sin(28 * RAD)).normalize();
+    const dHome = [-35, 0, 35].map((a) => camDir(a * RAD)).reduce((b, d) => (d.dot(sunDir) > b.dot(sunDir) ? d : b));
+    const fwd = dHome.clone().negate(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+    return { pos: plutoPos.clone().addScaledVector(dHome, 5.2), target: plutoPos.clone().addScaledVector(right, 0.57).addScaledVector(new THREE.Vector3().crossVectors(right, fwd), 0.43) };
+  }
+  const home = homePose();
 
   // ---------- Zeit, Ebenen, Infotafel ----------
   let spdIdx = 2, playing = !ctx.still, corot = true, turn = 0;
+  const space = { q: new THREE.Quaternion(), get: () => jd, rate: () => (playing ? SPEEDS[spdIdx][0] : 0), set(x) { jd = x; place(); Object.assign(home, homePose()); placeHotspots(camera); } };
   const setColor = (v) => { plutoU.uColor.value = charonU.uColor.value = v === 'model' ? 1 : 0; };
   function flyby() {
     jd = NH_T - 0.09;
@@ -301,7 +304,7 @@ export function create(ctx) {
   const look = { exposure: 1.05, bloom: 0.06 };
   const axis = pole.clone();
   return {
-    scene, camera, home, unit: R_P * 1e3, hotspots, controls, look,
+    scene, camera, home, ready: stars.userData.ready, unit: R_P * 1e3, hotspots, controls, look, space,
     body: { c: plutoPos, r: 1 },   // Körper der Station: Flüge zeigen ihn in beiden Stationen gleich groß (flightpath.js match)
     orbit: { minDistance: 0.4, maxDistance: 320, cineSpeed: 0.35 },
     update(dt, t, cam, flying) {
@@ -313,6 +316,7 @@ export function create(ctx) {
     },
     // „Kamera dreht mit“: Kamera und Blickziel drehen um die Polachse durch den Schwerpunkt mit Charon mit – Pluto und
     // Charon stehen dann still, Sterne und Sonne ziehen vorbei; außerdem bleibt die Kamera außerhalb beider Körper
+    letGo() { turn = 0; },   // Rundgang führt die Kamera (tour.js)
     orbitUpdate(c) {
       if (turn) { c.object.position.applyAxisAngle(axis, turn); c.target.applyAxisAngle(axis, turn); turn = 0; }
       for (const [p, r] of [[plutoPos, 1.03], [charonPos, (R_C / R_P) * 1.03]]) {

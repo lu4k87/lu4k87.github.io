@@ -121,8 +121,8 @@ export function create(ctx) {
 
   // Milchstraße: Bulge-Hof ≈ 5 kpc, diffuses Licht mit Skalenlänge 2,6 kpc wie die Punktwolke
   const mw = spiral({
-    n: Math.round(70000 * det), seed: 9, scale: 1, gain: 14, arms: ARMS, rot: ROT.mw, bulgeHof: [5, 0.55],
-    glow: { gain: 0.4, young: 0.6, dust: 0.65, bar: 0.55 }, sf: { n: Math.round(16000 * det), gain: 14 * 0.4 },
+    n: Math.round(70000 * det), seed: 9, scale: 1, gain: 9, arms: ARMS, rot: ROT.mw, bulgeHof: [5, 0.55],
+    glow: { gain: 0.5, young: 0.2, dust: 0.7, bar: 0.55 }, sf: { n: Math.round(16000 * det), gain: 14 * 0.1 },
   });
   scene.add(mw);
   const halo = keep(buildHalo(det * 0.6, mulberry32(17)));

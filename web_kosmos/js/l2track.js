@@ -25,3 +25,14 @@ export function trackAt(tr, jd, out = [0, 0, 0]) {
   for (let i = 0; i < 3; i++) out[i] = h00 * a[1 + i] + h10 * h * a[4 + i] + h01 * b[1 + i] + h11 * h * b[4 + i];
   return out;
 }
+
+// Ein Teleskop schwenkt auf ein neues Ziel: weich anlaufen und ausrollen statt sofort volles Tempo (im Rundgang sah man den Ruck).
+// s = { a: Winkel, v: Tempo } (rad, rad/s) · max = höchstes Tempo · volles Tempo nach RAMP Sekunden
+const RAMP = 1.5;
+export function slew(s, goal, max, dt) {
+  const acc = max / RAMP, rest = goal - s.a, want = Math.sign(rest) * Math.min(max, Math.sqrt(2 * acc * Math.abs(rest)) * 0.95);
+  s.v += Math.min(acc * dt, Math.max(-acc * dt, want - s.v));
+  const a = s.a + s.v * dt;
+  if ((goal - a) * rest <= 0) { s.a = goal; s.v = 0; } else s.a = a;
+  return s.a;
+}

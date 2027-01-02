@@ -10,11 +10,11 @@
 // Das Planetensystem steckt im Adapter cfg.sys (JUPITER_SYS, SATURN_SYS): Bahnzeilen, Zustand, Schattenlinie, Planet am Himmel.
 
 import * as THREE from 'three';
-import { julianDate, eclDir, equToScene, laplaceAxes, hideBehind } from './astro.js';
-import { createStarfield } from './stars.js';
+import { julianDate, equToScene, laplaceAxes, hideBehind } from './astro.js';
+import { solarSky } from './space.js';
 import { BODY_VERT, PLANET_FRAG, ATMOS } from './planetfx.js';
 import { NOISE } from './glsl.js';
-import { GALILEAN, JUPITER, jovianState, lineOfSun } from './jovian.js';
+import { GALILEAN, JUPITER, jovianState, lineOfSun, jupSpin } from './jovian.js';
 import { MOONS, SATURN, kronianState, lineOfSun as satLineOfSun } from './kronian.js';
 import { createSaturn } from './levels/saturn.js';
 import { registerLayers, refreshLayers } from './layers.js';
@@ -146,7 +146,7 @@ const JUPITER_SYS = {
       frame(pos, qToMoon, jd, t, sunAng) {
         group.position.copy(pos);
         group.quaternion.copy(qToMoon).multiply(qPole);
-        jup.quaternion.copy(qSpin.setFromAxisAngle(Y, 2 * Math.PI * (((jd * 24) / JUPITER.rot) % 1)));
+        jup.quaternion.copy(qSpin.setFromAxisAngle(Y, jupSpin(jd)));
         jupU.uSunAng.value = sunAng;
         jupU.uTime.value = t;
       },
@@ -229,16 +229,8 @@ export function createIcyMoon(ctx, cfg) {
   }
   solve(jd0);
 
-  // ---------- Sterne (Fernebene) drehen mit: skyPosition() kennt keine Modellmatrix → eigene Drehung im Vertex-Shader ----------
-  const stars = createStarfield({ ngp: new THREE.Vector3(...eclDir(180.02, 29.81)), gc: new THREE.Vector3(...eclDir(266.84, -5.54)), gain: 0.8, seed: cfg.seed, tex: ctx.tex });
-  const skyRot = { value: new THREE.Matrix3() };
-  stars.traverse((o) => {
-    const m = o.material;
-    if (!m || !m.vertexShader || !m.vertexShader.includes('= skyPosition(')) return;
-    m.vertexShader = m.vertexShader.replace(/= skyPosition\(/g, '= skyPosition(uSkyRot * ').replace('void main', 'uniform mat3 uSkyRot;\nvoid main');
-    m.uniforms.uSkyRot = skyRot;
-    m.needsUpdate = true;
-  });
+  // ---------- Himmel: dreht mit der Lage des Mondes ----------
+  const stars = solarSky(ctx);
   scene.add(stars);
 
   // ---------- Sonne: Glanz-Sprite in Sonnenrichtung (Scheibe von Jupiter aus 0,1°) ----------
@@ -268,12 +260,15 @@ export function createIcyMoon(ctx, cfg) {
   // ---------- Heimpose: hinter dem Mond (von Jupiter abgewandt) und darüber, Jupiter rechts über dem Rand (frei von der
   // Infotafel); das Licht kommt so, wie die Sonne zum Zeitpunkt steht, der Tageslauf zieht die Schattengrenze weiter;
   // läge so mehr als ein Drittel im Dunkeln, dreht litDir die Kamera zur Sonne (Jupiter rückt dann aus der Mitte) ----------
-  const J = jupL.clone().normalize(), right = new THREE.Vector3().crossVectors(J, Y).normalize();
-  const H = cfg.home;
-  const dCam = J.clone().multiplyScalar(-H.j).addScaledVector(right, H.s).addScaledVector(Y, H.y).normalize();
-  const turned = !frame.shadow && H.lit !== false && litDir(dCam, sunL);   // Ankunft auf der Tagseite; im Planetenschatten bleibt die Finsternis
-  const toJ = J.clone().addScaledVector(dCam, -J.dot(dCam)).normalize();
-  const home = { pos: dCam.clone().multiplyScalar(H.dist), target: toJ.clone().multiplyScalar(H.t * (turned ? 0.35 : 1)) };
+  const H = cfg.home, dCam = new THREE.Vector3();
+  function homePose() {
+    const J = jupL.clone().normalize(), right = new THREE.Vector3().crossVectors(J, Y).normalize();
+    dCam.copy(J).multiplyScalar(-H.j).addScaledVector(right, H.s).addScaledVector(Y, H.y).normalize();
+    const turned = !frame.shadow && H.lit !== false && litDir(dCam, sunL);   // Ankunft auf der Tagseite; im Planetenschatten bleibt die Finsternis
+    const toJ = J.addScaledVector(dCam, -J.dot(dCam)).normalize();
+    return { pos: dCam.clone().multiplyScalar(H.dist), target: toJ.multiplyScalar(H.t * (turned ? 0.35 : 1)) };
+  }
+  const home = homePose();
 
   // ---------- Schnitt: Viertelkeil schräg zur Heimpose, zwei Halbscheiben mit den Schichten ----------
   const w = dCam.clone().setY(0).normalize().applyAxisAngle(Y, 35 * RAD);   // etwas zur Seite: Schnitt und Oberfläche zugleich
@@ -290,9 +285,21 @@ export function createIcyMoon(ctx, cfg) {
   }
   cut.visible = false;
   scene.add(cut);
+  // Heimpose neu (andere Zeit): der Schnitt dreht sich mit, sonst zeigte er zur Seite
+  const wedgeAt = () => Math.atan2(-dCam.z, dCam.x);
+  let wedge = wedgeAt();
+  function turnCut() {
+    const a = wedgeAt() - wedge;
+    wedge += a;
+    cut.rotation.y += a;
+    for (const v of [cutA, cutB, oceanPos]) v.applyAxisAngle(Y, a);
+    moonU.uCutA.value.copy(cutA);
+    moonU.uCutB.value.copy(cutB);
+  }
   const inWedge = (p) => cut.visible && p.dot(cutA) > 0 && p.dot(cutB) > 0;
   // Ozean-Abzeichen auf der Schnittfläche, die zur Heimpose zeigt: [Normale, Richtung in der Fläche]
   const oceanFace = dCam.dot(cutA) > dCam.dot(cutB) ? [cutA, cutB] : [cutB, cutA];
+  const oceanPos = oceanFace[1].clone().multiplyScalar(Math.cos(20 * RAD)).addScaledVector(Y, Math.sin(20 * RAD)).multiplyScalar(cfg.oceanR);
 
   // ---------- Zeit, Ereignisse ----------
   let spdIdx = cfg.speed0 ?? 2, dayOn = !ctx.still, note = '', noteT = 0;
@@ -379,7 +386,7 @@ export function createIcyMoon(ctx, cfg) {
       return { id: f.id, kind: 'info', pos, focus: () => f.focus, visible: (cam) => (!f.when || f.when()) && facing(pos, cam) > 0.08 && !inWedge(pos) };
     }),
     ...hideBehind(ext.hotspots || [], [{ center: { x: 0, y: 0, z: 0 }, radius: 1 }]),   // Zusätze der Station (Ganymed: Polarlicht, Magnetfeld)
-    { id: 'ocean', kind: 'info', pos: oceanFace[1].clone().multiplyScalar(Math.cos(20 * RAD)).addScaledVector(Y, Math.sin(20 * RAD)).multiplyScalar(cfg.oceanR),
+    { id: 'ocean', kind: 'info', pos: oceanPos,
       focus: () => 0.8, visible: (cam) => cut.visible && tmp.copy(cam.position).dot(oceanFace[0]) > 0 },
     { id: sys.id, kind: 'info', pos: jupL.clone(), visible: (cam) => !hidden(jupL, cam) },
   ];
@@ -390,7 +397,7 @@ export function createIcyMoon(ctx, cfg) {
   function apply(t) {
     const jd = jdNow();
     solve(jd);
-    skyRot.value.setFromMatrix4(toMoon);
+    stars.quaternion.setFromRotationMatrix(toMoon);
     sunSpr.position.copy(sunL).multiplyScalar(SUN_D);
     planet.frame(jupL, qToMoon, jd, t, frame.sunAng, sunL);
     moonU.uSunAng.value = frame.sunAng;
@@ -400,10 +407,11 @@ export function createIcyMoon(ctx, cfg) {
     cut.children.forEach((m) => { m.material.uniforms.uTime.value = t; });
   }
   apply(0);
+  const space = { q: qToMoon, get: jdNow, rate: () => (dayOn ? SPD[spdIdx][0] : 0), dark: () => frame.shadow, set(x) { days = x - jd0; apply(0); Object.assign(home, homePose()); turnCut(); } };
 
   const look = { exposure: 1.0, bloom: 0.06 };
   return {
-    scene, camera, home, unit: R * 1e3, hotspots, controls, look,
+    scene, camera, home, ready: stars.userData.ready, unit: R * 1e3, hotspots, controls, look, space,
     body: { r: 1, host: jupL },   // Flüge zeigen den Mond in beiden Stationen gleich groß und den Planeten (host) an derselben Stelle (flightpath.js match)
     orbit: { minDistance: 0.05, maxDistance: 40, cineSpeed: 0.5 },
     update(dt, t, cam, flying) {

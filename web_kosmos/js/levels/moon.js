@@ -9,9 +9,9 @@
 // Mondbahn (113 km wie Apollo 8, im Zeitraffer).
 
 import * as THREE from 'three';
+import { glide, upright } from '../glide.js';
 import { PLANETS, julianDate, planetPosition, eclToScene, eclDir, moonPosition, moonLibration, MOON_I, gmst, OBLIQUITY, DAY, AU, R_SUN } from '../astro.js';
-import { createStarfield } from '../stars.js';
-import { createCatalogSky } from '../catalog.js';
+import { solarSky } from '../space.js';
 import { createFlare } from '../flare.js';
 import { settings } from '../settings.js';
 import { SKY_VERTEX } from '../glsl.js';
@@ -160,18 +160,8 @@ export function create(ctx) {
   const state = { dist: 384.4, lib: { l: 0, b: 0 }, illum: 0, earthLit: 0, umbra: 0 };
 
   // ---------- Himmel: Katalog (Yale BSC) + Milchstraßenband; drehen mit der Mondlage ----------
-  const ngp = new THREE.Vector3(...eclDir(180.02, 29.81)), gc = new THREE.Vector3(...eclDir(266.84, -5.54));
-  const sky = new THREE.Group();
+  const sky = solarSky(ctx), ready = sky.userData.ready;
   scene.add(sky);
-  let catalog = null, pr = 1;
-  const ready = createCatalogSky({ gain: 1.8, limit: 6.5 }).then((g) => { catalog = g; sky.add(g); g.userData.setPixelRatio(pr); })
-    .catch((err) => {
-      console.warn('[kosmos] Sternkatalog nicht geladen, statistischer Himmel:', err);
-      catalog = createStarfield({ ngp, gc, gain: 0.8, seed: 13 });
-      catalog.userData.setPixelRatio(pr);
-      sky.add(catalog);
-    });
-  sky.add(createStarfield({ count: 1, ngp, gc, gain: 0, band: 1, glint: false, tex: ctx.tex }));
   const sunSky = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.ShaderMaterial({ vertexShader: SUN_VERT, fragmentShader: SUN_FRAG,
     uniforms: { uSun: { value: sun } }, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending, transparent: true }));
   sunSky.frustumCulled = false;
@@ -241,6 +231,7 @@ export function create(ctx) {
     return { pos: c.multiplyScalar(R_M * 6.2), target: new THREE.Vector3(), up: Y };
   }
   const home = homePose();
+  const space = { q: qInv, get: () => jd, rate: () => rate || 1 / DAY, set(x) { jd = x; place(); Object.assign(home, homePose()); } };
   // Erdaufgang: Punkt am Rand (von der Erde aus) mit tiefer Sonne; die Kamera steht in 113 km Höhe so weit hinter dem Rand,
   // dass die Erde knapp über dem Horizont steht (Höhe δ − β über der Kimm, δ = Kimmtiefe)
   function riseSide() {
@@ -282,13 +273,7 @@ export function create(ctx) {
     if (view.t >= 1) view.rise = Math.min(1, view.rise + dt / (ctx.still ? 0.5 : 14));
     return risePose(view.k, (-1.2 + 4.7 * ease(view.rise)) * RAD);
   }
-  const qa = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3();
-  function blendPos(out, a, b, k) {
-    const ra = a.length(), rb = b.length();
-    va.copy(a).normalize(); vb.copy(b).normalize();
-    qa.setFromUnitVectors(va, vb);
-    out.copy(va).applyQuaternion(new THREE.Quaternion().slerp(qa, k)).multiplyScalar(Math.exp(Math.log(ra) + (Math.log(rb) - Math.log(ra)) * k));
-  }
+  const va = new THREE.Vector3(), vb = new THREE.Vector3();
 
   // ---------- Abzeichen (Gruppen über den Schalter „Abzeichen“) ----------
   let group = 'apollo', showEarth = true;
@@ -362,7 +347,7 @@ export function create(ctx) {
   return {
     // Station verlassen: gewählten Blick lösen, sonst springt die Kamera nach der nächsten Landung hart auf die alte Pose
     onActive(on) { if (!on) { releaseView(); controls[0].value = 'moon'; } },
-    scene, camera, home, unit: 1e6, hotspots, controls, ready,
+    scene, camera, home, space, unit: 1e6, hotspots, controls, ready,
     body: { r: R_M, host: earthPos },   // Flüge zeigen den Mond in beiden Stationen gleich groß und den Planeten (host) an derselben Stelle (flightpath.js match)
     orbit: { minDistance: 0.02, maxDistance: 120, cineSpeed: 0.5 },
     look: { exposure: 1.0, bloom: 0.05, sat: 1.04 },
@@ -381,20 +366,14 @@ export function create(ctx) {
       cam.updateMatrixWorld();
       flare.userData.update(sunFar, cam, occluders, settings.S.lens, dt);
     },
+    endFocus() { releaseView(); controls[0].value = 'moon'; },   // Rundgang verlässt einen eigenen Blick (tour.js)
     orbitUpdate(c, dt) {
       const o = c.object;
       let free;
       if (view.mode) {
-        if (!view.from) { view.from = { pos: o.position.clone(), target: c.target.clone(), up: o.up.clone() }; free = 'free'; }
-        const gl = goal(dt);
-        view.t = Math.min(1, view.t + dt / (ctx.still ? 0.5 : 2.2));
-        const k = ease(view.t);
-        blendPos(o.position, view.from.pos, gl.pos, k);
-        c.target.copy(view.from.target).lerp(gl.target, k);
-        o.up.copy(view.from.up).lerp(gl.up, k).normalize();
-        o.lookAt(c.target);
+        free = glide(c, view, goal(dt), dt, { still: ctx.still, T: 2.2 });
         if (view.mode === 'home' && view.t >= 1) releaseView();
-      } else if (o.up.distanceToSquared(Y) > 1e-8) o.up.lerp(Y, Math.min(1, dt * 1.5)).normalize();
+      } else upright(c, dt);
       // über der Oberfläche bleiben (≥ 20 km); Nahebene mit der Höhe
       const r = o.position.length();
       if (r < R_M * 1.012) o.position.multiplyScalar(R_M * 1.012 / r);
@@ -407,7 +386,7 @@ export function create(ctx) {
       return `${fmt.format(new Date((jd - 2440587.5) * 864e5))} UTC · ${Math.round(state.illum * 100)} % beleuchtet · Libration ${de1(L.l)} Länge, ${de1(L.b)} Breite · `
         + `Erde ${Math.round(state.dist * 1e3).toLocaleString('de-DE')} km${state.umbra === 2 ? ' · totale Mondfinsternis' : state.umbra === 1 ? ' · im Erdschatten' : ''}`;
     },
-    setPixelRatio: (p) => { pr = p; if (catalog) catalog.userData.setPixelRatio(p); },
+    setPixelRatio: (p) => sky.userData.setPixelRatio(p),
     dispose() {
       canvas.removeEventListener('pointerdown', releaseView);
       canvas.removeEventListener('wheel', releaseView);

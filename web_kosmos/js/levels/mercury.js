@@ -8,8 +8,8 @@
 // echter Winkelgröße (2,1- bis 3,2-mal so breit wie von der Erde). planetFrame, createSun, sunFixed und homePose nutzt auch levels/venus.js.
 
 import * as THREE from 'three';
-import { julianDate, eclDir, hideBehind } from '../astro.js';
-import { createStarfield } from '../stars.js';
+import { julianDate, hideBehind } from '../astro.js';
+import { solarSky } from '../space.js';
 import { BODY_VERT, PLANET_FRAG } from '../planetfx.js';
 import { NOISE } from '../glsl.js';
 import { registerLayers, refreshLayers } from '../layers.js';
@@ -80,25 +80,17 @@ export function createSun() {
 }
 
 // Bezugssystem mit fester Sonne: Planet und Sterne drehen um die Bahnachse, die Tagseite bleibt im Bild (die Kamera führt
-// die Leerlauf-Fahrt in main.js). Sterne über einen Einschub in skyPosition() wie in icymoon.js. rot(s) → Drehung, die die
+// die Leerlauf-Fahrt in main.js). rot(s) → Drehung, die die
 // echte Sonnenrichtung s auf die feste legt; zugleich Drehung des Sternhimmels.
 export function sunFixed(stars, id, jd0) {
   const s0 = new THREE.Vector3(...innerState(id, jd0).sun), n = s0.clone().cross(new THREE.Vector3(...innerState(id, jd0 + 1).sun)).normalize();
-  const skyRot = { value: new THREE.Matrix3() };
-  stars.traverse((o) => {
-    const m = o.material;
-    if (!m || !m.vertexShader || !m.vertexShader.includes('= skyPosition(')) return;
-    m.vertexShader = m.vertexShader.replace(/= skyPosition\(/g, '= skyPosition(uSkyRot * ').replace('void main', 'uniform mat3 uSkyRot;\nvoid main');
-    m.uniforms.uSkyRot = skyRot;
-    m.needsUpdate = true;
-  });
-  const q = new THREE.Quaternion(), m4 = new THREE.Matrix4(), v = new THREE.Vector3(), w = new THREE.Vector3();
+  const q = new THREE.Quaternion(), v = new THREE.Vector3(), w = new THREE.Vector3();
   return {
     sun: s0,
     rot(s) {
       v.copy(s).addScaledVector(n, -s.dot(n)).normalize();
       q.setFromAxisAngle(n, Math.atan2(n.dot(w.crossVectors(v, s0)), v.dot(s0)));
-      skyRot.value.setFromMatrix4(m4.makeRotationFromQuaternion(q));
+      stars.quaternion.copy(q);
       return q;
     },
   };
@@ -193,8 +185,8 @@ function fieldLines() {
 export function create(ctx) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.005, 6000);
-  scene.add(createStarfield({ ngp: new THREE.Vector3(...eclDir(180.02, 29.81)), gc: new THREE.Vector3(...eclDir(266.84, -5.54)), gain: 0.6, seed: 23, tex: ctx.tex }));
-  const stars = scene.children[0];
+  const stars = solarSky(ctx);
+  scene.add(stars);
   const jd0 = julianDate(ctx.date);
   let jdBase = jd0, days = 0, spdIdx = 3, playing = !ctx.still, viewH = 800, t = 0, temp = 0;
   const jd = () => jdBase + days;
@@ -300,9 +292,12 @@ export function create(ctx) {
   }
   place();
 
+  // die Sonne steht fest, die Sterne ziehen: Achsen und Heimpose bleiben, nur der Himmel dreht (sunFixed)
+  const space = { q: stars.quaternion, get: jd, rate: () => (playing ? SPEEDS[spdIdx][0] : 0), set(x) { jdBase = x; days = 0; place(); } };
+
   const look = { exposure: 1.0, bloom: 0.08 };
   return {
-    scene, camera, home, unit: INNER.mercury.r * 1e3, hotspots: hs, controls, look,
+    scene, camera, home, ready: stars.userData.ready, unit: INNER.mercury.r * 1e3, hotspots: hs, controls, look, space,
     body: { r: 1 },   // Körper der Station: Flüge zeigen ihn in beiden Stationen gleich groß (flightpath.js match)
     orbit: { minDistance: 0.003, maxDistance: 80, cineSpeed: 0.35 },
     update(dt, tt, cam, flying) {

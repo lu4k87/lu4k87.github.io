@@ -6,13 +6,13 @@
 // Bildrand angeschnitten, Licht von der Seite, möglichst viele innere Monde im Bild (aus den Orten zum Datum gewählt).
 
 import * as THREE from 'three';
-import { julianDate, equToScene, eclDir, laplaceAxes, laplaceLongitude, hideBehind } from '../astro.js';
-import { createStarfield } from '../stars.js';
+import { julianDate, equToScene, laplaceAxes, laplaceLongitude, hideBehind } from '../astro.js';
+import { solarSky, shrink } from '../space.js';
 import { BODY_VERT, SHELL_VERT, PLANET_FRAG, ATMO_FRAG, ATMOS } from '../planetfx.js';
 import { registerLayers, refreshLayers } from '../layers.js';
 import { jupiterAurora, auroraLayers } from '../jupiterfx.js';
 import { STATIONS } from '../content.js';
-import { JUPITER, GALILEAN, MOON_IDS, jovianState, laplaceAngle, nextShadowTransit } from '../jovian.js';
+import { JUPITER, GALILEAN, MOON_IDS, jovianState, laplaceAngle, nextShadowTransit, jupSpin, turnJupiter } from '../jovian.js';
 import { spinAxis } from '../axes.js';
 
 const RJ = JUPITER.r;                         // km je Szeneneinheit
@@ -82,8 +82,8 @@ const planetU = (map, o) => ({
 export function create(ctx) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 3000);
-  scene.add(createStarfield({ ngp: new THREE.Vector3(...eclDir(180.02, 29.81)), gc: new THREE.Vector3(...eclDir(266.84, -5.54)), gain: 0.75, seed: 41, tex: ctx.tex }));
-  const stars = scene.children[0];
+  const stars = solarSky(ctx);
+  scene.add(stars);
   const jd0 = julianDate(ctx.date);
   let jd = jd0;
   let st = jovianState(jd);
@@ -152,17 +152,15 @@ export function create(ctx) {
   // ---------- Zustand ----------
   let real = false, spdIdx = 1, playing = !ctx.still, shadowsOn = true;
   const basis = new THREE.Matrix4(), bx = new THREE.Vector3(), by = new THREE.Vector3(), bz = new THREE.Vector3();
-  function applySizes() { moons.forEach((x) => { x.r = (x.el.r / RJ) * (real ? 1 : VIS); x.holder.scale.setScalar(x.r); }); }
+  let into = null, near = 0;   // Anflug auf einen Mond (flight)
+  function applySizes() { moons.forEach((x) => { x.r = (x.el.r / RJ) * (real ? 1 : x.id === into ? shrink(VIS, near) : VIS); x.holder.scale.setScalar(x.r); }); }
   applySizes();
-  // Drehung: Phase so gewählt, dass der Große Rote Fleck zum Start auf der Tagseite zur Kamera steht (seine echte Länge driftet)
-  let rot0 = 0;
-  const rotAt = (t) => rot0 + ((t - jd0) * 24 / JUPITER.rot) * TAU;
   function place() {
     st = jovianState(jd);
     sunDir.set(...st.sun);
     sun.position.copy(sunDir).multiplyScalar(1500);
     jupU.uSunAng.value = st.sunAng;
-    jup.rotation.y = rotAt(jd) % TAU;
+    jup.rotation.y = jupSpin(jd);
     moons.forEach((x, i) => {
       const p = st.moons[x.id];
       x.pos.set(p[0] / RJ, p[1] / RJ, p[2] / RJ);
@@ -183,7 +181,6 @@ export function create(ctx) {
 
   // ---------- Heimpose: Jupiter am linken oder rechten Rand angeschnitten, Licht von der Seite, innere Monde im Bild ----------
   const DIST = 3.4, TURN = 11 * Math.PI / 180, EL = 9 * Math.PI / 180;
-  const e1 = new THREE.Vector3().crossVectors(pole, sunDir).normalize(), e2 = new THREE.Vector3().crossVectors(e1, pole);
   const tmp = new THREE.Vector3(), ray = new THREE.Vector3();
   const hidden = (C, p) => {
     // Strahl Kamera → Punkt trifft Jupiter vorher?
@@ -193,34 +190,41 @@ export function create(ctx) {
     const b = C.dot(ray), c = C.lengthSq() - 1, h = b * b - c;
     return h > 0 && -b - Math.sqrt(h) > 0 && -b - Math.sqrt(h) < L;
   };
-  let best = { s: -Infinity };
-  for (let k = 0; k < 72; k++) {
-    const az = (k / 72) * TAU;
-    const d = e2.clone().multiplyScalar(Math.cos(az)).addScaledVector(e1, Math.sin(az)).multiplyScalar(Math.cos(EL)).addScaledVector(pole, Math.sin(EL)).normalize();
-    const phase = Math.acos(THREE.MathUtils.clamp(d.dot(sunDir), -1, 1)) * 180 / Math.PI;
-    if (phase < 40 || phase > 105) continue;
-    const C = d.clone().multiplyScalar(DIST);
-    // Blick nach rechts gedreht: Jupiter am linken Rand (rechts liegt am Desktop die Infotafel)
-    const f = d.clone().negate().applyAxisAngle(pole, -TURN);
-    const right = new THREE.Vector3().crossVectors(f, pole).normalize();
-    // Licht von der offenen Bildseite (Tagseite zur Bildmitte, Nachtrand unter der Stationsliste)
-    if (sunDir.dot(right) < 0.2) continue;
-    let s = -Math.abs(phase - 70) / 60;
-    for (const x of moons) {
-      tmp.copy(x.pos).sub(C);
-      const along = tmp.dot(f), dist = tmp.length();
-      if (along < 0.6 || dist < 0.8 || hidden(C, x.pos)) continue;
-      if (Math.acos(along / dist) < 27 * Math.PI / 180) s += x.m.w;
+  const view = new THREE.Vector3();   // Blickrichtung der Heimpose
+  function homePose() {
+    const e1 = new THREE.Vector3().crossVectors(pole, sunDir).normalize(), e2 = new THREE.Vector3().crossVectors(e1, pole);
+    let best = { s: -Infinity };
+    for (let k = 0; k < 72; k++) {
+      const az = (k / 72) * TAU;
+      const d = e2.clone().multiplyScalar(Math.cos(az)).addScaledVector(e1, Math.sin(az)).multiplyScalar(Math.cos(EL)).addScaledVector(pole, Math.sin(EL)).normalize();
+      const phase = Math.acos(THREE.MathUtils.clamp(d.dot(sunDir), -1, 1)) * 180 / Math.PI;
+      if (phase < 40 || phase > 105) continue;
+      const C = d.clone().multiplyScalar(DIST);
+      // Blick nach rechts gedreht: Jupiter am linken Rand (rechts liegt am Desktop die Infotafel)
+      const f = d.clone().negate().applyAxisAngle(pole, -TURN);
+      const right = new THREE.Vector3().crossVectors(f, pole).normalize();
+      // Licht von der offenen Bildseite (Tagseite zur Bildmitte, Nachtrand unter der Stationsliste)
+      if (sunDir.dot(right) < 0.2) continue;
+      let s = -Math.abs(phase - 70) / 60;
+      for (const x of moons) {
+        tmp.copy(x.pos).sub(C);
+        const along = tmp.dot(f), dist = tmp.length();
+        if (along < 0.6 || dist < 0.8 || hidden(C, x.pos)) continue;
+        if (Math.acos(along / dist) < 27 * Math.PI / 180) s += x.m.w;
+      }
+      if (s > best.s) best = { s, C, f };
     }
-    if (s > best.s) best = { s, C, f };
+    view.copy(best.f);
+    return { pos: best.C.clone(), target: best.C.clone().addScaledVector(best.f, DIST) };
   }
-  const home = { pos: best.C.clone(), target: best.C.clone().addScaledVector(best.f, DIST) };
-  // Großer Roter Fleck zur Mitte zwischen Kamera und Sonne drehen
-  {
+  const home = homePose();
+  // Großen Roten Fleck zur Mitte zwischen Kamera und Sonne drehen (seine echte Länge driftet)
+  function turnSpot(force) {
     const want = home.pos.clone().normalize().add(sunDir).normalize().applyQuaternion(tilt.quaternion.clone().invert());
-    rot0 = azimuth(want) - azimuth(uvDir(...GRS_UV));
+    turnJupiter(jd, azimuth(want) - azimuth(uvDir(...GRS_UV)), force);
     place();
   }
+  turnSpot(false);
 
   // ---------- Abzeichen ----------
   const facing = (p, cam) => tmp.copy(cam.position).sub(p).normalize().dot(ray.copy(p).normalize());
@@ -240,7 +244,10 @@ export function create(ctx) {
   ];
   hideBehind(hotspots, [{ center: { x: 0, y: 0, z: 0 }, radius: 1 }]);   // Monde, Resonanz, Bänder nie hinter Jupiter
   // Fester Ort für das Resonanz-Abzeichen: Europabahn in Blickrichtung der Heimpose
-  resPos.copy(best.f).addScaledVector(pole, -best.f.dot(pole)).normalize().multiplyScalar(GALILEAN.europa.a / RJ).addScaledVector(pole, 0.6);
+  const placeRes = () => resPos.copy(view).addScaledVector(pole, -view.dot(pole)).normalize().multiplyScalar(GALILEAN.europa.a / RJ).addScaledVector(pole, 0.6);
+  placeRes();
+  // fit: Ankunft von außen, Jupiter ist noch klein – der Große Rote Fleck dreht sich zur Heimpose
+  const space = { q: new THREE.Quaternion(), get: () => jd, rate: () => (playing ? SPEEDS[spdIdx][0] : 0), set(x) { jd = x; place(); Object.assign(home, homePose()); placeRes(); placeHotspots(camera); }, fit: () => turnSpot(true) };
   const sideV = new THREE.Vector3();
   function placeHotspots(cam) {
     jup.updateMatrixWorld(true);
@@ -323,7 +330,8 @@ export function create(ctx) {
   }
 
   return {
-    scene, camera, home, unit: RJ * 1e3, hotspots, controls, widget, widgetTick,
+    scene, camera, home, ready: stars.userData.ready, unit: RJ * 1e3, hotspots, controls, widget, widgetTick, space,
+    flight(p, id) { into = id; near = p; applySizes(); },
     orbit: { minDistance: 0.05, maxDistance: 90, cineSpeed: 0.4 },
     body: { r: 1 },   // undurchsichtiger Körper in der Mitte: Flüge führen an ihm vorbei (flightpath.js clearFrame)
     look: { exposure: 1.0, bloom: 0.07 },

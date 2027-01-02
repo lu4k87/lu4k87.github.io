@@ -389,11 +389,11 @@ export function create(ctx) {
   periDot.material.depthTest = false;
   sgroup.add(periDot);
 
-  let eht = 0, ehtOn = false, simT = 0, lapseIdx = 2, lapseOn = true, view = 'cam', hot = 0, hotOn = false, wantDist = 0, hazeBase = 1;
+  let eht = 0, ehtOn = false, simT = 0, lapseIdx = 2, lapseOn = true, view = 'cam', hot = 0, hotOn = false, wantDist = 0, hazeBase = 1, soft = 0, zoomV = 0;   // soft, zoomV = Anlauf und Zoom-Tempo der geführten Kamera
   // Sternzerriss: Modell erst beim ersten Öffnen der Ansicht (≈ 0,1 s), Film über die Zeit des Ereignisses
   let tde = null, beta = 2, wScale = 3, rimOn = true, windOn = true, camOn = true, tdeAmt = 0, wantDir = null, tau = 0, tauOf = null, distOf = null;
   let sLen = 0, lumN = 0, mdotE = 0;
-  const film = { t: 0 };
+  const film = { t: 0, hold: false };   // hold = Rundgang (tour.js) hält den Film an der Stelle des Themas an
   const FILM = [0.5, 1, 1.5, 2];   // Tempo des Films je Stufe des Zeitraffer-Reglers
   const TDE_DUR = 78;
   const sDir = new THREE.Vector3(1, 0, 0);
@@ -447,6 +447,7 @@ export function create(ctx) {
     { id: 'tdisk', kind: 'info', pos: new THREE.Vector3(-7, 0, 6), visible: () => after(tde ? tde.tFirst + 8 * tde.day : 0) },
     { id: 'twind', kind: 'info', pos: new THREE.Vector3(0, 16, 0), visible: () => after(tde ? tde.tFirst + 2 * tde.day : 0) && windOn && u.uWind.value > 0.05 },
   ];
+  for (const h of hotspots) if (h.id[0] === 't') h.enter = () => { film.hold = true; };
   const HOME_D = 25.6, STARS_D = 52000;
   const orbitCenter = s2Point(0).add(s2Point(Math.PI)).multiplyScalar(0.5);   // Mitte der Ellipse (Peri- und Apozentrum)
   const wantTarget = new THREE.Vector3();
@@ -509,7 +510,7 @@ export function create(ctx) {
       u.uHazeH.value = 0.4; u.uHaze.value = hazeBase; u.uRim.value = 0;
       return;
     }
-    if (on && lapseOn) film.t = Math.min(TDE_DUR, film.t + dt * FILM[lapseIdx]);
+    if (on && lapseOn && !film.hold) film.t = Math.min(TDE_DUR, film.t + dt * FILM[lapseIdx]);
     tau = tauOf(film.t);
     const D = tde.day;
     if (tau < tde.tD) {
@@ -565,26 +566,33 @@ export function create(ctx) {
     look: { exposure: 1.0, bloom: 0.13, sat: 1.2, con: 0.16, sh: [0.99, 0.99, 1.03], hi: [1.05, 1.0, 0.93], vig: 0.46 },
     // Ansichtswechsel: Grenzen der Steuerung, Abstand (logarithmisch), Blickziel und – beim Sternzerriss – Blickrichtung weich
     // nachführen; im Film folgen Abstand und Ziel der Filmsekunde (abschaltbar)
+    endFocus() { film.hold = false; },
+    letGo() { wantDist = 0; wantDir = null; },   // der Rundgang führt die Kamera selbst
     orbitUpdate(c, dt) {
-      c.maxDistance = view === 'stars' ? 120000 : view === 'tde' ? 6000 : 140;
-      c.minDistance = view === 'stars' ? 2000 : 6;
+      const now = camera.position.distanceTo(c.target);   // unterwegs zwischen zwei Ansichten gelten die neuen Grenzen noch nicht
+      c.maxDistance = Math.max(view === 'stars' ? 120000 : view === 'tde' ? 6000 : 140, now);
+      c.minDistance = Math.min(view === 'stars' ? 2000 : 6, now);
       if (view === 'tde' && tde && camOn) {
         const want = distOf(film.t);
         wantTarget.set(1, 0, 0).lerp(sDir, 0.4).normalize().multiplyScalar((want > 400 ? 0.3 : 0.22) * want).lerp(center, followOf(film.t));
         wantDist = want;
       }
+      if (c.push) { zoomV = c.push.z; c.push = null; }   // Schwung der abgelösten Fahrt (tour.js)
+      soft = wantDist || wantDir ? Math.min(1, soft + dt / 1.2) : 0;
       if (wantDir) {
         const off = camera.position.clone().sub(c.target), d = off.length();
-        off.normalize().lerp(wantDir, Math.min(1, dt * 1.6)).normalize();
+        off.normalize().lerp(wantDir, Math.min(1, dt * 1.6 * soft)).normalize();
         camera.position.copy(c.target).addScaledVector(off, d);
         if (off.dot(wantDir) > 0.9995) wantDir = null;
       }
-      if (!wantDist) return;
-      const k = Math.min(1, dt * 2.2);
+      if (!wantDist) { zoomV = 0; return; }
+      const k = Math.min(1, dt * 2.2 * soft);
       const off = camera.position.clone().sub(c.target);
       c.target.lerp(wantTarget, k);
       const d = off.length();
-      const nd = Math.exp(Math.log(d) + (Math.log(wantDist) - Math.log(d)) * k);
+      // weite Wechsel (S-Sterne 52.000 → Sternzerriss 110 Rs) fahren weich an und höchstens 2,4 e-Stufen je s
+      zoomV += (THREE.MathUtils.clamp((Math.log(wantDist) - Math.log(d)) * 2.2, -2.4, 2.4) - zoomV) * Math.min(1, dt * 5);
+      const nd = d * Math.exp(zoomV * dt);
       camera.position.copy(c.target).addScaledVector(off.normalize(), nd);
       if (view !== 'tde' && Math.abs(Math.log(nd / wantDist)) < 0.01 && c.target.distanceTo(wantTarget) < wantDist * 0.01) wantDist = 0;
     },

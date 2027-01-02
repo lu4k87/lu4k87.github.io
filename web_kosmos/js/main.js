@@ -8,16 +8,18 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STATIONS, ROUTE, pathTo, routeStep, entry } from './content.js';
 import { createPost, LOOK } from './post.js';
 import { createHud } from './hud.js';
-import { settings, onSettings, globalGrade, barsPeek } from './settings.js';
+import { settings, DEFAULTS, onSettings, globalGrade, barsPeek } from './settings.js';
 import { createDeepSky } from './deepsky.js';
 import { attachSound, soundTo } from './sound.js';
 import { startQuality, createAuto, loadTexture, sceneTextures, releaseTextures } from './perf.js';
 import { ZOOM, FLYBY } from './flightplan.js';
 import { PATH, planPath, schedule, unwarp, qLook, qRot, smoother } from './flightpath.js';
+import { WORLD } from './worldpath.js';
 import { createBoot } from './boot.js';
 import { safeCompile } from './gpu.js';
 import { createOpener } from './opener.js';
 import { mountCursor } from './cursor.js';
+import { createTour } from './tour.js';
 
 // 2D-Canvas im Arbeitsspeicher statt auf der GPU: liegt der Tab länger im Hintergrund, verwirft Chrome GPU-Ressourcen
 // (WebGL-Kontext verloren → wiederhergestellt) und leert dabei GPU-gestützte Canvas. three.js lädt die Muster dann leer
@@ -167,10 +169,10 @@ function tex(name, srgb = true) {
 
 const state = {
   levels: new Map(), loading: new Map(), active: null, id: null, tr: null, chain: null, controls: null,
-  time: 0, intro: null, follow: null, poses: new Map(), cine: { idle: 0, w: 0, base: null }, offer: null, caption: 0,
+  time: 0, intro: null, poses: new Map(), cine: { idle: 0, w: 0, base: null }, offer: null, caption: 0,
   dragging: false, booted: false,
 };
-if (capture) window.__kosmos = { state, THREE };
+if (capture) window.__kosmos = { state, THREE, guide: () => guide };
 const dateP = new Date(params.get('date') || Date.now());
 const now = Number.isNaN(dateP.getTime()) ? new Date() : dateP;   // ?date=foo → heute statt NaN-Bahnen
 
@@ -200,28 +202,50 @@ function pixelRatio() {
   return Math.min(window.devicePixelRatio || 1, QUALITY[pickQuality()].pr) * (isAuto() ? autoQ.dyn : 1);
 }
 
-// ---------- Größen ----------
+// ---------- Bühne: Mitte der freien Fläche (hud.stageRect) ----------
+// Öffnet eine Karte oder ein Fenster, gleitet die Szene in die neue Mitte (kritisch gedämpfte Feder, OMEGA je s) statt zu springen;
+// alle geladenen Stationen rücken gleich mit, im Flug decken sich beide Bilder so weiter
+const stage = { x: 0, y: 0, vx: 0, vy: 0, to: null }, OMEGA = 5;
 function stageCenter() {
   const r = hud.stageRect();
   return { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 };
 }
+function offsetView(lv) {
+  const W = window.innerWidth, H = window.innerHeight;
+  lv.camera.setViewOffset(W, H, W / 2 - stage.x, H / 2 - stage.y, W, H);
+  lv.dirty = true;
+}
+function stepStage(dt) {
+  if (!stage.to) return;
+  let rest = 0;
+  for (const [k, v] of [['x', 'vx'], ['y', 'vy']]) {
+    const off = stage[k] - stage.to[k], j = stage[v] + OMEGA * off, f = Math.exp(-OMEGA * dt);
+    stage[k] = stage.to[k] + (off + j * dt) * f;
+    stage[v] = (stage[v] - OMEGA * j * dt) * f;
+    rest = Math.max(rest, Math.abs(stage[k] - stage.to[k]), Math.abs(stage[v]) / OMEGA);
+  }
+  if (rest < 0.2 || still()) Object.assign(stage, stage.to, { vx: 0, vy: 0, to: null });
+  for (const lv of state.levels.values()) offsetView(lv);
+}
+
+// ---------- Größen ----------
 function fit(lv) {
   const W = window.innerWidth, H = window.innerHeight;
-  const c = stageCenter(), r = hud.stageRect();
+  const r = hud.stageRect();
   const k = Math.max(1, STAGE_REF / Math.max(0.1, Math.min(r.x1 - r.x0, r.y1 - r.y0) / H));
   const fov = lv.baseFov * settings.S.fovK;   // Einstellung „Blickwinkel“
   lv.camera.fov = Math.min(FOV_MAX, 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(fov) / 2) * k)));
   lv.camera.aspect = W / H;
-  lv.camera.setViewOffset(W, H, W / 2 - c.x, H / 2 - c.y, W, H);
+  offsetView(lv);
   lv.camera.updateProjectionMatrix();
   const pr = renderer.getPixelRatio();
   const s = QUALITY[pickQuality()].scale * (lv.resScale || 1);
   lv.rt.setSize(Math.max(2, Math.round(W * pr * s)), Math.max(2, Math.round(H * pr * s)));
   if (lv.setPixelRatio) lv.setPixelRatio(pr * s, lv.rt.height);
   if (lv.deep) lv.deep.userData.setPixelRatio(pr * s);
-  lv.dirty = true;
 }
 function resize() {
+  Object.assign(stage, stageCenter(), { vx: 0, vy: 0, to: null });
   renderer.setPixelRatio(pixelRatio());
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   const pr = renderer.getPixelRatio();
@@ -399,7 +423,7 @@ function camTune(c) {
 function activate(lv) {
   if (state.active && state.active !== lv) { state.active.onActive?.(false); lv.onActive?.(true); }
   else if (!state.active) lv.onActive?.(true);
-  state.follow = null;
+  guide.stop();
   state.id = lv.id;
   state.active = lv;
   state.cine = { idle: 0, w: 0, base: null };
@@ -474,7 +498,8 @@ const nextOnRoute = (id, step = 1) => routeStep(id, step, true);
 
 // ---------- Flug ----------
 // Die ganze Reise plant flightpath.js in einem Stück (eine glatte Bahn je Station, Blickrichtung bleibt); hier stehen nur die
-// Übergabe der Stationen dorthin, die beiden Sonderfälle „gleicher Raum“ und „gleicher Körper“ und das Abspielen Bild für Bild.
+// Übergabe der Stationen dorthin, die Sonderfälle „gemeinsamer Raum“ (Sonnensystem), „gleicher Raum“ (Galaxien) und „gleicher
+// Körper“ und das Abspielen Bild für Bild.
 const pose = (pos, target) => ({ pos: pos.clone(), target: target.clone() });
 function poseAt(target, from, dist) {
   const dir = from.clone().sub(target).normalize();
@@ -485,13 +510,11 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 const hotOf = (lv, id) => lv.hotspots.find((x) => x.to === id);
 
 // Gleicher Raum (Hotspot same, z. B. Milchstraße in der Lokalen Gruppe → Station 3): beide Stationen zeigen denselben Ort im
-// selben Achsenkreuz, der Anker der äußeren liegt im Ursprung der inneren, Maßstab über unit. Iris und Zoom um je ZOOM passen
-// hier nicht: fliegt man aus der Nähe ab, zeigt die innere Kamera ihre Station winzig in der Mitte des schon großen äußeren
-// Bildes. Stattdessen sehen beide Kameras dasselbe und die Bilder blenden flächig über
-// veil = Anteil von Lichtschleier und Zoom-Unschärfe, fade = Überblendung über diesen Teil der Nähe p (die innere Station ist
-// für die Nähe gebaut: von weit draußen liegt ihr Halo als blauer Dunst über der Galaxie, deshalb übernimmt sie erst nah dran),
-// elev = höchster Blickwinkel über der Scheibe (User 11.11.2026: nie von oben herab)
-const SAME = { veil: 0.3, fade: [0.4, 0.92], elev: THREE.MathUtils.degToRad(25) };
+// selben Achsenkreuz, der Anker der äußeren liegt im Ursprung der inneren, Maßstab über unit: beide Kameras sehen dasselbe.
+// fade = Überblendung über diesen Teil der Nähe p (die innere Station ist für die Nähe gebaut: von weit draußen liegt ihr Halo
+// als blauer Dunst über der Galaxie, deshalb übernimmt sie erst nah dran), elev = höchster Blickwinkel über der Scheibe
+// (User 11.11.2026: nie von oben herab)
+const SAME = { fade: [0.4, 0.92], elev: THREE.MathUtils.degToRad(25) };
 // Richtung d (vom Anker zur Kamera) höchstens SAME.elev über bzw. unter der Scheibe mit Normale n, Seite und Himmelsrichtung bleiben
 function flatDir(d, n) {
   d = d.clone().normalize();
@@ -515,15 +538,50 @@ function sameCam(tr, ch, e, fx) {
 }
 
 // Gleicher Körper (Planet, Mond, Sonne): beide Stationen zeigen ihn – die äußere Kamera hält ihn genauso groß und an derselben
-// Stelle wie die innere (flightpath.js match), darum flächige Überblendung (fade, Anteil p) statt Iris. Vorher lagen beide
+// Stelle wie die innere (flightpath.js match), fade = Überblendung über diesen Teil der Nähe p. Vorher lagen beide
 // Kameras unabhängig: Titan erschien im Abflug doppelt, die nahe Sonne als Blase in der kleinen (User 09.11.2026)
 const MATCH = { fade: [0.48, 0.82] };
+const DIVE = { fade: [0.5, 0.92] };   // verschiedene Räume
+const BLUR = 0.025;   // Zoom-Unschärfe auf halbem Weg (Anteil der Strecke zum Ziel)
 const bodyOf = (lv) => (lv.body ? { c: lv.body.c ? lv.body.c.toArray() : [0, 0, 0], r: typeof lv.body.r === 'function' ? lv.body.r() : lv.body.r, host: lv.body.host ? lv.body.host.toArray() : null } : null);
 // Radius des Kindes in der äußeren Station (Hotspot radius) ÷ in der eigenen
 function matchOf(outer, inner) {
   const h = hotOf(outer, inner.id), b = bodyOf(inner);
   const m = h && h.radius && b ? h.radius() / b.r : 0;
   return m > 0 && Number.isFinite(m) ? m : null;
+}
+
+// ---------- Gemeinsamer Raum des Sonnensystems (space.js, worldpath.js) ----------
+// Alle Stationen mit lv.space zeigen denselben Raum zur selben Zeit, nur in eigenem Maßstab und Achsenkreuz. Die Fahrt ist EINE
+// Kamerafahrt, jede Station rechnet sie in ihr Maß um: Körper, Licht und Sterne decken sich, die Bilder blenden flächig über.
+// stop = so lange hält die Zeit beim Abflug weich an und läuft nach der Landung weich wieder los (s); im Flug steht sie, damit
+// das Ziel nicht wegzieht (die ISS fliegt 128 m je Bild)
+const SPACE = { stop: 0.8 };
+const _sq = new THREE.Quaternion();
+// Etappe: innen = r · (außen − a) · k + c. Das Sonnensystem zeichnet die Planeten vergrößert (space.big): dort zählt die Größe des
+// Körpers, sonst der echte Maßstab beider Stationen
+function worldOf({ outer: o, inner: i }) {
+  if (!o.space || !i.space) return null;
+  const h = hotOf(o, i.id), b = bodyOf(i);
+  return { k: o.space.big && h && h.radius && b ? b.r / h.radius() : o.unit / i.unit, a: placeOf(o, i).toArray(),
+    r: i.space.q.clone().multiply(_sq.copy(o.space.q).invert()).toArray(), c: b ? b.c : [0, 0, 0] };
+}
+// Ort der inneren Station in der äußeren: sie kennt ihn genau (space.at, Raumstationen), sonst ihr Abzeichen dort
+const placeOf = (o, i) => (o.space && i.space && i.space.at ? i.space.at().clone() : anchorOf(o, i.id));
+// Alle Stationen der Reise auf dieselbe Zeit stellen (die der Abflugstation, samt dem Weg, den sie beim Anhalten noch läuft; space.free:
+// Ziel im Schatten → die Zeit danach) und frei drehbare Stationen (Sonne, Asteroid, Miranda) passend zur Fahrt ausrichten
+// → Uhr der Abflugstation { jd0, v = Tempo beim Abflug, jd = Stand im Flug, stop = Dauer des Anhaltens }
+function joinSpace(lvs) {
+  const list = lvs.filter((lv) => lv.space), lead = list[0];
+  if (list.length < 2) return null;
+  const jd0 = lead.space.get(), v = lvs[0] === lead ? lead.space.rate() : 0, own = jd0 + v * SPACE.stop / 2, end = lvs[lvs.length - 1].space;
+  const jd = end && end.free ? end.free(own) : own;
+  for (const lv of list) lv.space.set(jd);
+  const look = lvs[0].space ? lvs[0].camera.quaternion : new THREE.Quaternion(...qLook(arrival(lead).pos.sub(arrival(lead).target).toArray()));
+  // Blick der Kamera in Ekliptik-Achsen, ohne Rollen (Abflug aus einer gekippten Station: die Fahrt richtet sich dabei auf)
+  const q = new THREE.Quaternion(...qLook(qRot(lead.space.q.clone().invert().multiply(look).toArray(), [0, 0, 1])));
+  lvs.forEach((lv, i) => { if (i && lv.space && lv.space.fit && lv.meta.parent === lvs[i - 1].id) lv.space.fit({ q, outer: lvs[i - 1], a: placeOf(lvs[i - 1], lv) }); });
+  return lvs[0] === lead ? { jd0, v, jd, stop: SPACE.stop * (jd === own ? 1 : 2) } : null;
 }
 
 // opt.dur = feste Dauer der ganzen Fahrt (s), opt.opener = Fahrt des Auftakt-Films (sonst ist Navigation im Film gesperrt),
@@ -533,20 +591,20 @@ async function goTo(targetId, opt = {}) {
   if (state.opener && !opt.opener) return;
   endIntro();
   const fromId = state.id, path = still() ? [targetId] : pathTo(fromId, targetId);
-  hud.setRouteTarget(targetId);
   // alle Etappen gleich laden, damit die Fahrt ohne Halt durchläuft
   const lvs = await Promise.all(path.map((id) => getLevel(id))).catch(() => null);
   if (!lvs) {
     // Nachladen gescheitert (Netz, Datei fehlt; buildLevel meldet den Grund): sagen statt still stehen, der nächste Klick baut neu
-    hud.setRouteTarget(null);
     hud.notice('Station konnte nicht geladen werden – bitte noch einmal versuchen.');
     state.wish = null;
     history.replaceState(null, '', `${location.search}#station=${state.id}`);   // Adresse zeigt wieder die stehende Station
+    guide.stop();
     return;
   }
   if (state.tr || state.chain || state.id !== fromId) return;
+  const before = guide.stop();
   state.controls.enabled = false;
-  state.chain = planChain([state.active, ...lvs], opt);
+  state.chain = planChain([state.active, ...lvs], { ...opt, before });
   state.cine.base = null;   // Leerlauf-Fahrt nicht zurücknehmen: der Flug startet in der sichtbaren Pose
   hud.hideMarkers(true);
   startLeg(0);
@@ -566,12 +624,22 @@ const arrival = (lv) => {
 };
 const stationOf = (lv, P, q = null) => ({
   T: P.target.toArray(), d: P.pos.distanceTo(P.target), q: q || qLook(P.pos.clone().sub(P.target).toArray()), body: bodyOf(lv),
+  ref: lv.home.pos.distanceTo(lv.home.target),
 });
+// Landung im Sonnensystem: Blick von dort, wo die Kamera herkommt, so hoch über der Ekliptik wie die Heimpose (kein Kreisen am Ziel)
+function landSide(lv) {
+  const h = lv.home.pos.clone().sub(lv.home.target).normalize();
+  return (q) => {
+    const v = new THREE.Vector3(...qRot(q, [0, 0, 1])).setY(0);
+    if (v.lengthSq() < 0.01) v.copy(h).setY(0);
+    return qLook(v.setLength(Math.hypot(h.x, h.z)).setY(h.y).toArray());
+  };
+}
 function planChain(lvs, opt) {
   const n = lvs.length - 1, last = lvs[n], c = state.controls, start = lvs[0];
   const cams = lvs.map((lv) => ({ lv, fov: lv.camera.fov }));   // Blickwinkel vor der Fahrt (Warp rechnet relativ dazu)
   for (const lv of lvs) lv.bank = null;
-  const cur = pose(start.camera.position, c.target);
+  const cur = pose(start.camera.position, c.target), clock = still() ? null : joinSpace(lvs);
   // Rückflug landet im Blick, aus dem der Besucher in das Kind geflogen ist
   const saved = state.poses.get(last.id), back = saved && saved.child === lvs[n - 1].id ? saved : null;
   const land = opt.home ? pose(last.home.pos, last.home.target) : back || arrival(last);
@@ -583,8 +651,9 @@ function planChain(lvs, opt) {
   const turnAt = legs.findIndex((l, i) => i > 0 && l.down && !legs[i - 1].down);
   legs.forEach((l, i) => {
     const h = hotOf(l.outer, l.inner.id), end = i === n - 1;
-    l.anchor = anchorOf(l.outer, l.inner.id);
+    l.anchor = placeOf(l.outer, l.inner);
     l.A = l.anchor.toArray();
+    if ((l.world = worldOf(l))) { l.turn = new THREE.Quaternion(...l.world.r); return; }
     // gleicher Raum: nicht an einer Wende – außer beim Sinken auf eine Scheibe (Andromeda → Milchstraße)
     const turning = turnAt > 0 && (i === turnAt || i === turnAt - 1);
     if (h && h.same && (!turning || (l.down && h.plane))) l.same = { k: l.outer.unit / l.inner.unit, a: l.anchor.clone() };
@@ -602,6 +671,7 @@ function planChain(lvs, opt) {
     else l.match = matchOf(l.outer, l.inner);
   });
   const stations = lvs.map((lv, i) => (i === 0 ? stationOf(lv, cur, start.camera.quaternion.toArray()) : stationOf(lv, i === n ? land : arrival(lv))));
+  if (last.space && last.space.big && !back && !opt.home) stations[n].land = landSide(last);
   // Bahnkurve nicht im gleichen Raum und nicht zur Sonne (User 09.11.2026: vom Universum bis zur Sonne eine gerade Fahrt)
   const arc = last.straight || legs.some((l) => l.same) ? 0 : PATH.arc * (calm() ? 0.5 : 1);
   const path = planPath(stations, legs.map((l) => ({ ...l, same: l.path })), { zoom: ZOOM, arc });
@@ -609,14 +679,16 @@ function planChain(lvs, opt) {
   // Vorbeiflug an Galaxien (pass der äußeren Station, nur hinein): eigenes Gewicht, die Fahrt wird um diesen Anteil länger
   let extra = 0;
   legs.forEach((l, i) => { if (l.down && l.outer.pass) { extra += l.outer.pass.w - ws[i]; ws[i] = l.outer.pass.w; } });
-  const plan = schedule(path, legs, ws, ZOOM);
-  const W = ws.reduce((s, w) => s + w, 0);
-  const T = opt.dur || plan.gain * settings.S.dive * (n === 1 ? (extra ? ws[0] : 1) : Math.min(CHAIN.cap + CHAIN.per * extra, CHAIN.base + CHAIN.per * W));
+  // Etappen im gemeinsamen Raum bekommen ihre Zeit aus der Bildbewegung (worldpath.js), die übrigen nach Gewicht
+  const W = ws.reduce((s, w, i) => s + (legs[i].world ? 0 : w), 0);
+  const secs = (gain) => gain * settings.S.dive * (n === 1 ? (extra ? ws[0] : 1) : Math.min(CHAIN.cap + CHAIN.per * extra, CHAIN.base + CHAIN.per * W));
+  const plan = schedule(path, legs, ws, ZOOM, secs, settings.S.dive / DEFAULTS.dive);
+  const T = opt.dur || plan.T + (path.run ? WORLD.ease : 0);
   // Abflugblick merken. Verschieben (rechte Maustaste) gilt nur bis zum Abflug: der Rückflug behält Drehung und Zoom, blickt aber
-  // wieder auf das Ziel der Station (User 28.10.2026); ein beim Folgen gewähltes Ziel bleibt
-  if (legs[0].down) state.poses.set(start.id, { ...(state.follow ? cur : pose(cur.pos.clone().sub(cur.target).add(start.target), start.target)), child: lvs[1].id });
+  // wieder auf das Ziel der Station (User 28.10.2026). Abflug aus einem Rundgang: zurück geht es in die Ansicht davor (opt.before)
+  if (legs[0].down) state.poses.set(start.id, { ...(opt.before || pose(cur.pos.clone().sub(cur.target).add(start.target), start.target)), child: lvs[1].id });
   // Anfahren und Abbremsen dauern etwa eine Etappe
-  return { lvs, cams, legs, path, T, t: 0, ramp: Math.min(0.5, 0.9 / n), cum: plan.cum, land: { pos: new THREE.Vector3(...path.end.pos), target: new THREE.Vector3(...path.end.F) } };
+  return { lvs, cams, legs, path, T, t: 0, clock, ramp: path.run ? Math.min(0.5, WORLD.ease / T) : Math.min(0.5, 0.9 / n), cum: plan.cum, land: { pos: new THREE.Vector3(...path.end.pos), target: new THREE.Vector3(...path.end.F) } };
 }
 // Tempo-Rampe (Weg bei Geschwindigkeit 0 → 1), an Start und Ziel weich
 const ramp = (x) => x * x * x - x * x * x * x / 2;
@@ -631,7 +703,7 @@ function chainPos(ch, u) {
   const n = ch.legs.length;
   if (u >= 1) return n;
   if (!ch.cum) return smoother(0, 1, u);
-  return unwarp(ch.cum, n === 1 ? smoother(0, 1, u) : runEase(u, ch.ramp)) * n;
+  return unwarp(ch.cum, n === 1 && !ch.path.run ? smoother(0, 1, u) : runEase(u, ch.ramp)) * n;
 }
 
 function startLeg(k) {
@@ -642,9 +714,9 @@ function startLeg(k) {
     to.camera.lookAt(ch.land.target);
   }
   state.tr = {
-    k, to, down: l.down, outer: l.outer || ch.lvs[0], inner: l.inner || to, anchor: l.anchor || state.controls.target.clone(), same: l.same || null, match: !!l.match,
-    still: !!l.still, drawn: 0, prog: 0, fade: null, maskR: 0, blur: 0, veil: 0, captioned: false, pass: null,
-    anchorUv: new THREE.Vector2(0.5, 0.5), innerUv: new THREE.Vector2(0.5, 0.5),
+    k, to, down: l.down, outer: l.outer || ch.lvs[0], inner: l.inner || to, anchor: l.anchor || state.controls.target.clone(), same: l.same || null, match: !!l.match, turn: l.turn || null,
+    still: !!l.still, drawn: 0, prog: 0, fade: 0, blur: 0, captioned: false, pass: null,
+    anchorUv: new THREE.Vector2(0.5, 0.5),
   };
   const tr = state.tr;
   // Vorbeiflug an Galaxien auf der Fahrt hinein (Station 05 → 04): Feld entlang der Zoom-Linie der äußeren Kamera
@@ -671,6 +743,17 @@ function bank(lv, dt, k) {
   b.roll += (want - b.roll) * (1 - Math.exp(-dt / FLYFX.tau));
   cam.rotateZ(b.roll * k);
 }
+// Gemeinsamer Raum: beide Kameras zeigen denselben Blick – Blickwinkel gleitet vom Grundwert der äußeren zu dem der inneren,
+// Rollen gilt für beide, umgerechnet in die Achsen der inneren Station
+function joinCams(tr, ch, p, fx, dt, k) {
+  const o = tr.outer, i = tr.inner, base = (lv) => ch.cams.find((c) => c.lv === lv).fov;
+  const fov = Math.pow(base(o), 1 - p) * Math.pow(base(i), p) * (1 + FLYFX.fov * fx);
+  for (const { camera: c } of [o, i]) if (Math.abs(c.fov - fov) > 1e-6) { c.fov = fov; c.updateProjectionMatrix(); }
+  if (!o.bank && i.bank) o.bank = { f: i.bank.f.clone().applyQuaternion(_sq.copy(tr.turn).invert()), roll: i.bank.roll };
+  bank(o, dt, k);
+  i.camera.rotateZ(o.bank.roll * k);
+  i.bank = { f: o.bank.f.clone().applyQuaternion(tr.turn), roll: o.bank.roll };
+}
 function warp(ch, fx) {
   for (const c of ch.cams) {
     const f = c.fov * (1 + FLYFX.fov * fx);
@@ -688,6 +771,11 @@ function setCam(lv, ch, i, s) {
 function stepTransition(dt) {
   const ch = state.chain;
   ch.t = freeze !== null ? freeze : Math.min(1, ch.t + dt / ch.T);
+  if (ch.clock) {   // die Zeit der Abflugstation hält weich an
+    const { jd0, v, jd, stop } = ch.clock, x = Math.min(1, ch.t * ch.T / stop), x2 = x * x, x3 = x2 * x;
+    ch.lvs[0].space.set(jd0 + v * stop * (x3 - 2 * x2 + x) + (jd - jd0) * (3 * x2 - 2 * x3));
+    if (x >= 1) ch.clock = null;
+  }
   const s = chainPos(ch, ch.t), n = ch.legs.length;
   // Station durchflogen: nächste Etappe im selben Bild, die Bahnen laufen glatt weiter
   while (s >= state.tr.k + 1 && state.tr.k + 1 < n) {
@@ -704,8 +792,11 @@ function stepTransition(dt) {
     // Rollen klingt zum Ende der Fahrt sicher auf null aus (danach dreht die Steuerung ohne Rollen weiter)
     const bk = 1 - smoother(0.8, 1, ch.t), io = tr.down ? tr.k : tr.k + 1, ii = tr.down ? tr.k + 1 : tr.k;
     tr.outerTgt = setCam(tr.outer, ch, io, s);
-    bank(tr.outer, dt, bk);
-    if (tr.same) {
+    if (!tr.turn) bank(tr.outer, dt, bk);
+    if (tr.turn) {
+      tr.innerTgt = setCam(tr.inner, ch, ii, s);
+      joinCams(tr, ch, p, fx, dt, bk);
+    } else if (tr.same) {
       sameCam(tr, ch, e, fx);
       tr.innerTgt = sameMap(tr.same, tr.outerTgt);
     } else {
@@ -716,41 +807,27 @@ function stepTransition(dt) {
     if (tr.pass) tr.pass.step(e);
     // Station blendet Dinge aus, an denen die Kamera auf dem Weg hinein dicht vorbeizöge (Zwerggalaxien): Anteil des inneren Bildes
     // zweites Argument: Station, in die die äußere gerade anfliegt (Sonnensystem hebt dann den Größen-Deckel der Sonne auf)
-    if (tr.outer.flight) tr.outer.flight(p, tr.match ? tr.inner.id : null);
+    if (tr.outer.flight) tr.outer.flight(p, tr.match || tr.turn ? tr.inner.id : null);
     if (tr.inner.flight) tr.inner.flight(0, null);
-    irisAt(tr, p, e);
+    blendAt(tr, p, e);
   }
   if (!tr.captioned && e > 0.62 && tr.k === n - 1) { tr.captioned = true; hud.caption(tr.to.meta); }
   if (s >= n) land(tr.to, ch);
 }
-// Iris am Ort der inneren Station im äußeren Bild, Lichtschleier und Zoom-Unschärfe
-function irisAt(tr, p, e) {
+// Überblendung der beiden Stationen: immer flächig. Im gemeinsamen Raum, im gleichen Raum und beim gleichen Körper decken sich
+// beide Bilder; sonst (Milchstraße → Schwarzes Loch, Kosmisches Netz → Hintergrundstrahlung) füllt das Ziel schon das äußere Bild.
+// Früher stanzte hier eine runde Blende ein Loch ins Bild, verdeckt von Lichtschleier und starker Unschärfe (User 01.01.2027)
+function blendAt(tr, p, e) {
   tr.outer.camera.updateMatrixWorld();
   tr.inner.camera.updateMatrixWorld();
-  const a = tr.anchor.clone().project(tr.outer.camera);
-  // Anker hinter der Kamera: Projektion ist gespiegelt → zurückspiegeln, damit die Iris am richtigen Rand bleibt
-  if (tr.anchor.clone().applyMatrix4(tr.outer.camera.matrixWorldInverse).z > 0) a.set(-a.x * 1e3, -a.y * 1e3, a.z);
-  const b = tr.innerTgt.clone().project(tr.inner.camera);
-  // Anker außerhalb des Bildes: Iris bleibt mit ihm draußen und gleitet erst mit ihm herein (statt in einer Ecke zu kleben)
-  const uv = (v) => Math.min(1.3, Math.max(-0.3, (v + 1) / 2));
+  if (tr.turn) { tr.fade = state.chain.path.run.fade(tr.k, tr.k + e); tr.blur = 0; return; }
+  const f = (tr.same ? SAME : tr.match ? MATCH : DIVE).fade;
+  tr.fade = smoother(f[0], f[1], p);
+  // Zoom-Unschärfe läuft auf das Ziel zu; liegt es hinter der Kamera, ist die Projektion gespiegelt
+  const a = tr.anchor.clone().project(tr.outer.camera), back = tr.anchor.clone().applyMatrix4(tr.outer.camera.matrixWorldInverse).z > 0 ? -1e3 : 1;
+  const uv = (v) => Math.min(1.3, Math.max(-0.3, (v * back + 1) / 2));
   tr.anchorUv.set(uv(a.x), uv(a.y));
-  tr.innerUv.set((b.x + 1) / 2, (b.y + 1) / 2);
-  tr.maskR = 0.05 * Math.pow(ZOOM, p) * smooth(0, 0.08, p);
-  tr.blur = 0.09 * Math.sin(Math.PI * p);
-  tr.veil = Math.pow(Math.sin(Math.PI * e), 1.6);
-  // gleicher Raum und gleicher Körper: Bilder decken sich (kein Versatz), flächige Überblendung statt Iris; Lichtschleier und Zoom-Unschärfe
-  // müssen keine Naht verdecken und bleiben nur angedeutet (voll verschmieren sie den hellen Kern als Dunst über die ganze Galaxie)
-  if (tr.same || tr.match) {
-    const f = (tr.same ? SAME : MATCH).fade;
-    tr.innerUv.copy(tr.anchorUv);
-    tr.fade = smoother(f[0], f[1], p);
-    tr.veil *= SAME.veil;
-    tr.blur *= SAME.veil;
-  }
-  if (tr.pass) tr.blur *= FLYBY.blur;
-  // Station dämpft Kino-Effekte ihrer Fahrten (Milchstraße: Sterne sollen Punkte bleiben, kein Warp)
-  const fl = tr.outer.flightLook;
-  if (fl) { tr.blur *= fl.blur; tr.veil *= fl.veil; }
+  tr.blur = BLUR * Math.sin(Math.PI * p) * (tr.pass ? FLYBY.blur : 1) * (tr.outer.flightLook ? tr.outer.flightLook.blur : 1);
 }
 function land(to, ch) {
   if (state.tr.pass) state.tr.pass.end();
@@ -761,6 +838,7 @@ function land(to, ch) {
   if (to.flight) to.flight(0, null);   // nichts bleibt vom letzten Anflug ausgeblendet
   state.tr = null;
   state.chain = null;
+  state.thaw = to.space ? SPACE.stop : 0;   // die Zeit läuft weich wieder los
   activate(to);
   // Leerlauf-Fahrt setzt bald nach der Landung weich ein
   state.cine.idle = settings.S.cineDelay - CINE.land;
@@ -785,7 +863,7 @@ let opener = null;   // einmal gebaut, beim Wiederholen neu gestartet
 async function startOpener(lv) {
   if (!OPENER.on || state.opener || state.tr || state.chain) return;
   endIntro();
-  state.follow = null;
+  guide.stop();
   // cmb wurde inzwischen freigegeben und neu gebaut: der Film hängt an den Uniforms der alten Instanz → neu bauen
   if (opener && opener.lv !== lv) { opener.dispose(); opener.rt.dispose(); opener = null; }
   if (!opener) {
@@ -852,43 +930,8 @@ function skipOpener() {
   if (state.opener && !state.opener.skip) state.opener.skip = 1e-6;
 }
 
-// ---------- Folgen: Blickziel gleitet zu einem Objekt und bleibt darauf (Planeten laufen im Zeitraffer weiter) ----------
-function startFollow(h) {
-  const c = state.controls, lv = state.active;
-  if (!c || state.tr || !h.focus) return;
-  cineUndo(lv);
-  // Schwung der laufenden Fahrt (oder des verfolgten Objekts) mitnehmen: Zielwechsel ohne Ruck
-  const prev = state.follow;
-  state.follow = {
-    h, t: 0, t0: c.target.clone(), d0: lv.camera.position.distanceTo(c.target), d1: h.focus(),
-    v0: prev ? prev.v.clone() : new THREE.Vector3(), lv0: prev ? prev.lv : 0, v: new THREE.Vector3(), lv: 0,
-  };
-  c.minDistance = Math.min((lv.orbit && lv.orbit.minDistance) || Infinity, h.focus() * 0.3);
-}
-function stepFollow(lv, dt) {
-  const f = state.follow, c = state.controls, cam = lv.camera;
-  const t0 = c.target.clone(), l0 = Math.log(cam.position.distanceTo(c.target));
-  if (f.t < 1) {
-    const T = still() ? 0.6 : 1.8;
-    f.t = Math.min(1, f.t + dt / T);
-    const e = smoother(0, 1, f.t);
-    // Start läuft mit dem mitgenommenen Schwung weiter und klingt ab (Zeitkonstante FOLLOW_KEEP s)
-    const keep = FOLLOW_KEEP * (1 - Math.exp(-f.t * T / FOLLOW_KEEP));
-    const dir = cam.position.clone().sub(c.target).normalize();
-    c.target.copy(f.t0).addScaledVector(f.v0, keep).lerp(f.h.pos, e);
-    const la = Math.log(f.d0) + f.lv0 * keep;
-    cam.position.copy(c.target).addScaledVector(dir, Math.exp(la + (Math.log(f.d1) - la) * e));
-  } else {
-    const delta = f.h.pos.clone().sub(c.target);
-    c.target.add(delta);
-    cam.position.add(delta);
-  }
-  if (dt > 0) {
-    f.v.copy(c.target).sub(t0).divideScalar(dt);
-    f.lv = (Math.log(cam.position.distanceTo(c.target)) - l0) / dt;
-  }
-}
-const FOLLOW_KEEP = 0.35;
+// ---------- Rundgang: Kamera zu den Themen einer Station (tour.js) ----------
+const guide = createTour({ still, onClock: () => { state.thaw = SPACE.stop; } });
 
 // ---------- Leerlauf-Fahrt ----------
 function cineUndo(lv) {
@@ -1050,22 +1093,20 @@ let bars = 0;
 const OPEN_BARS = 0.085; // Auftakt und Kranfahrt: Höhe je Balken als Anteil des Bildes (User 28.10.2026, vorher 0,11)
 
 // advanced: die Welt der Station (bewegte Objekte) wurde in diesem Bild schon vor der Kamera weitergerückt (frame)
-// show = false: Station läuft weiter (Zeit, Lage), wird aber nicht gezeichnet; clip = nur dieser Ausschnitt [Mitte uv, Radius in
-// Bildhöhen]
-function renderLevel(lv, dt, advanced = false, show = true, clip = null) {
+// show = false: Station läuft weiter (Zeit, Lage), wird aber nicht gezeichnet
+function renderLevel(lv, dt, advanced = false, show = true) {
   if (lv.advance && !advanced) lv.advance(dt, state.time, !!state.tr);
   if (lv.update) lv.update(dt, state.time, lv.camera, !!state.tr);
   if (!show) return;
-  const rt = lv.rt;
-  rt.scissorTest = !!clip;
-  if (clip) {
-    const r = clip.r * rt.height + 2, x = clip.uv.x * rt.width, y = clip.uv.y * rt.height;
-    const x0 = Math.max(0, Math.floor(x - r)), y0 = Math.max(0, Math.floor(y - r));
-    rt.scissor.set(x0, y0, Math.max(1, Math.min(rt.width, Math.ceil(x + r)) - x0), Math.max(1, Math.min(rt.height, Math.ceil(y + r)) - y0));
-  }
-  renderer.setRenderTarget(rt);
+  renderer.setRenderTarget(lv.rt);
   renderer.render(lv.scene, lv.camera);
-  rt.scissorTest = false;
+}
+
+// nach der Landung läuft die Zeit der Station weich an
+function thaw(dt) {
+  if (!(state.thaw > 0) || state.tr) return dt;
+  state.thaw -= dt;
+  return dt * (1 - Math.max(0, state.thaw) / SPACE.stop);
 }
 
 let last = performance.now();
@@ -1080,8 +1121,10 @@ function frame(nowMs) {
 }
 function draw(real) {
   state.time += real;
+  stepStage(real);
   let lv = state.active, advanced = false;
   if (!lv) return;
+  const step = thaw(real);
   if (state.tr) {
     stepTransition(real);
     lv = state.active;   // am Ende einer Etappe ist schon die Zielstation aktiv
@@ -1089,12 +1132,12 @@ function draw(real) {
   else if (state.intro) stepIntro(real);
   else {
     cineUndo(lv);
-    // Welt vor der Kamera: bewegte Objekte (Europa Clipper) stehen schon an der Lage dieses Bildes, bevor die Folgen-Kamera
+    // Welt vor der Kamera: bewegte Objekte (Europa Clipper) stehen schon an der Lage dieses Bildes, bevor die Kamera des Rundgangs
     // auf sie zielt – sonst hinkt die Kamera ein Bild hinterher und Objekt, Punkt und Abzeichen zittern bei ungleichen Bildzeiten
-    if (lv.advance) { lv.advance(real, state.time, false); advanced = true; }
-    if (state.follow) stepFollow(lv, real);
-    // Rückgabe 'free': die Station übernimmt die Kamera (z. B. Blick-Wechsel), Folgen endet
-    if (lv.orbitUpdate && lv.orbitUpdate(state.controls, real) === 'free') state.follow = null;
+    if (lv.advance) { lv.advance(step, state.time, false); advanced = true; }
+    guide.step(real);
+    // Rückgabe 'free': die Station übernimmt die Kamera (z. B. Blick-Wechsel), der Rundgang führt sie nicht weiter
+    if (lv.orbitUpdate && lv.orbitUpdate(state.controls, real) === 'free') guide.release();
     stepZoom(lv, real);
     state.controls.update();
     cineApply(lv, real);
@@ -1104,18 +1147,16 @@ function draw(real) {
     // nur zeichnen, was post.js in diesem Bild zeigt (Anteil des inneren Bildes w): spart bei Planeten und Monden gut die Hälfte
     // der Flugzeit eine ganze Station. Die ersten zwei Bilder einer Etappe immer beide: letztes Hochladen fällt so auf den
     // Anfang der Etappe statt mitten in die Überblendung
-    const w = tr.fade ?? (tr.prog < 0.012 ? 0 : tr.prog > 0.988 ? 1 : 0.5), first = tr.drawn < 2;
+    const w = tr.fade, first = tr.drawn < 2;
     tr.drawn++;
     renderLevel(tr.outer, real, false, first || w < 0.998);
-    // Iris: bis zum flächigen Aufblenden (post.js, ab 0,58) ist vom inneren Bild nur der Kreis um den Anker zu sehen
-    const clip = !first && tr.fade === null && tr.prog < 0.58 ? { uv: tr.innerUv, r: Math.max(0.08, tr.maskR * 1.25) } : null;
-    renderLevel(tr.inner, real, false, first || w > 0.002, clip);
+    renderLevel(tr.inner, real, false, first || w > 0.002);
   } else if (op) renderOpener(op, lv, real);
-  else renderLevel(lv, real, advanced);
+  else renderLevel(lv, step, advanced);
   if (camlog) logCams(real);
 
   // Grading: im Flug zwischen den Stationen überblenden
-  if (tr) blendLook(lookA, tr.outer.look || {}, tr.inner.look || {}, smooth(0.2, 0.8, tr.prog));
+  if (tr) blendLook(lookA, tr.outer.look || {}, tr.inner.look || {}, tr.fade);
   else { const la = op ? op.look : lv.look || {}; blendLook(lookA, la, la, 0); }   // Auftakt-Film: eigener Look, läuft auf den der Station zu
   // Farblook aus dem Zahnrad Global: Kontrast, Sättigung, Tönung, Vignette ersetzen den Look der Station, Belichtung und Bloom
   // wirken relativ (Station bleibt so hell, wie sie gebaut ist); „Station“ = null → Look der Station
@@ -1141,7 +1182,7 @@ function draw(real) {
   look.bars = bars;
   const mixed = op && op.out.mix > 0;
   post.render(op ? op.rt : tr ? tr.outer.rt : lv.rt, mixed ? lv.rt : tr ? tr.inner.rt : null,
-    mixed ? { mix: op.out.mix } : tr ? { prog: tr.prog, maskR: tr.maskR, blur: tr.blur, veil: tr.veil, anchor: tr.anchorUv, inner: tr.innerUv, fade: tr.fade } : null, look, state.time);
+    mixed ? { mix: op.out.mix } : tr ? { mix: tr.fade, blur: tr.blur, anchor: tr.anchorUv } : null, look, state.time);
 
   if (!tr) hud.update(lv.camera, lv, state.time);
   hud.hint(!tr && lv.hint ? lv.hint() : '');   // Hinweis-Zeile des Films (Station 07)
@@ -1154,13 +1195,13 @@ function draw(real) {
   }
 }
 
-// je Bild: Zeit, Bildzeit, Lage, Flugstand, Iris [x, y, Radius, Überblendung], Etappe, je Kamera Station, Ort, Blickpunkt
+// je Bild: Zeit, Bildzeit, Lage, Flugstand, Anteil des inneren Bildes, Etappe, je Kamera Station, Ort, Blickpunkt
 // (Abstand dorthin = Maß der Fahrt), Drehung (Quaternion), Blickwinkel
 function logCams(real) {
-  const tr = state.tr, mode = tr ? 'fly' : state.intro ? 'intro' : state.follow ? 'follow' : state.cine.w > 0 ? 'cine' : 'free';
+  const tr = state.tr, mode = tr ? 'fly' : state.intro ? 'intro' : guide.active() || guide.flying() ? 'follow' : state.cine.w > 0 ? 'cine' : 'free';
   const cams = tr ? [[tr.outer, tr.outerTgt || tr.anchor], [tr.inner, tr.innerTgt || state.chain.land.target]] : [[state.active, state.controls.target]];
   camlog.push({
-    t: state.time, dt: real, mode, prog: tr ? tr.prog : null, iris: tr ? [tr.anchorUv.x, tr.anchorUv.y, tr.maskR, tr.fade] : null, leg: tr ? tr.k : null,
+    t: state.time, dt: real, mode, prog: tr ? tr.prog : null, fade: tr ? tr.fade : null, leg: tr ? tr.k : null,
     cams: cams.map(([l, tg]) => [l.id, ...l.camera.position.toArray(), ...tg.toArray(), ...l.camera.quaternion.toArray(), l.camera.fov]),
   });
 }
@@ -1182,9 +1223,12 @@ const hud = createHud({
   onOut: () => state.active && state.active.meta.parent && goTo(state.active.meta.parent),
   onNext: (step = 1) => state.active && goTo(routeStep(state.id, step)),
   onDive: (h) => { if (h.to) goTo(h.to); },
-  onFocus: (h) => startFollow(h),
+  // Thema geöffnet: hinfliegen; Karte zu: zurück in die Ansicht davor; there = Kamera ist am Thema (Markierung zeigen)
+  onTopic: (h) => { if (state.controls && !state.tr && !state.chain) { cineUndo(state.active); guide.start(state.active, state.controls, h); } },
+  onTopicEnd: () => guide.end(),
+  there: () => guide.there(),
   onInput: () => userInput(),
-  onRelayout: () => requestAnimationFrame(resize),
+  onRelayout: () => requestAnimationFrame(() => { stage.to = stageCenter(); }),
   onOffer: () => { const o = state.offer; state.offer = null; if (o) goTo(o.to); },
 });
 mountCursor(canvas);   // eigener Mauszeiger über der Szene (Allgemeine Einstellungen → Oberfläche)
@@ -1225,8 +1269,9 @@ window.addEventListener('hashchange', () => {
 });
 canvas.addEventListener('pointerdown', (ev) => {
   if (state.opener) return skipOpener();
-  // Verschieben (rechts, wie in OrbitControls auch Strg/⇧ + links) beendet das Folgen – sonst zöge es das Ziel sofort zurück
-  if (ev.button === 2 || (ev.button === 0 && (ev.ctrlKey || ev.metaKey || ev.shiftKey))) state.follow = null;
+  // Ziehen während der Fahrt: die Kamera gehört sofort dem Besucher. Verschieben (rechts, wie in OrbitControls auch Strg/⇧ + links)
+  // beendet zusätzlich das Begleiten – sonst zöge es das Ziel sofort zurück
+  guide.release(!(ev.button === 2 || (ev.button === 0 && (ev.ctrlKey || ev.metaKey || ev.shiftKey))));
   userInput();
 });
 // Film erneut abspielen (Ereignis kosmos:auftakt): erst in Station 06, dann von vorn

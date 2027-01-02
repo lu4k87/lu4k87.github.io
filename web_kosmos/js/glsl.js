@@ -68,10 +68,11 @@ vec3 blackbodyRGB(float T) {
 }
 `;
 
-// Himmel bei unendlicher Entfernung: nur die Drehung der Kamera zählt, Tiefe = Fernebene
+// Himmel bei unendlicher Entfernung: nur die Drehung von Kamera und Himmel zählt (nicht der Ort), Tiefe = Fernebene.
+// Stationen mit eigenen Achsen drehen die Himmelsgruppe (space.js); ihre Drehung blieb vorher ohne Wirkung
 export const SKY_VERTEX = /* glsl */ `
 vec4 skyPosition(vec3 dir) {
-  vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * dir, 1.0);
+  vec4 p = projectionMatrix * vec4(mat3(modelViewMatrix) * dir, 1.0);
   return p.xyww;
 }
 `;

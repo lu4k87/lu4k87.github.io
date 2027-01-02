@@ -11,10 +11,10 @@
 // beleuchtetem Anteil (Näherung), Mondschatten auf Uranus mit dem mittleren Radius.
 
 import * as THREE from 'three';
-import { PLANETS, julianDate, planetPosition, eclToScene, eclDir, equToScene, laplacePos, laplaceAxes, DAY, AU, R_SUN } from './astro.js';
+import { glide, upright } from './glide.js';
+import { PLANETS, julianDate, planetPosition, eclToScene, equToScene, laplacePos, laplaceAxes, DAY, AU, R_SUN } from './astro.js';
 import { BODY_VERT, SHELL_VERT, PLANET_FRAG, ATMO_FRAG, RING_FRAG, ATMOS } from './planetfx.js';
-import { createStarfield } from './stars.js';
-import { createCatalogSky } from './catalog.js';
+import { solarSky } from './space.js';
 import { createFlare } from './flare.js';
 import { settings } from './settings.js';
 import { SKY_VERTEX } from './glsl.js';
@@ -30,7 +30,6 @@ const P_U = 0.488;                                     // geometrische Albedo de
 const VOYAGER = Date.UTC(1986, 0, 24, 17);             // Voyager 2 im Uranussystem, 24.01.1986 (Uhrzeit gerundet)
 // Zeitraffer [Tage je Sekunde]; Stufe 0 = Echtzeit
 const SPEEDS = [[0, 'Echtzeit'], [1 / 144, '10 min/s'], [1 / 24, '1 h/s'], [0.25, '6 h/s'], [1, '1 Tag/s']];
-const ease = (t) => t * t * (3 - 2 * t);
 const fmt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
 const dateOf = (jd) => new Date((jd - 2440587.5) * 864e5);
 
@@ -112,18 +111,8 @@ export function createUranusMoon(ctx, cfg) {
   const scenePos = (el, t, out) => laplaceToScene(laplacePos(el, t), AXES, cfg.km, out);
 
   // ---------- Himmel: Katalog (Yale BSC) + Milchstraßenband; drehen mit der Lage ----------
-  const ngp = new THREE.Vector3(...eclDir(180.02, 29.81)), gc = new THREE.Vector3(...eclDir(266.84, -5.54));
-  const sky = new THREE.Group();
+  const sky = solarSky(ctx), ready = sky.userData.ready;
   scene.add(sky);
-  let catalog = null, pr = 1;
-  const ready = createCatalogSky({ gain: 1.8, limit: 6.5 }).then((g) => { catalog = g; sky.add(g); g.userData.setPixelRatio(pr); })
-    .catch((err) => {
-      console.warn('[kosmos] Sternkatalog nicht geladen, statistischer Himmel:', err);
-      catalog = createStarfield({ ngp, gc, gain: 0.8, seed: 23 });
-      catalog.userData.setPixelRatio(pr);
-      sky.add(catalog);
-    });
-  sky.add(createStarfield({ count: 1, ngp, gc, gain: 0, band: 1, glint: false, tex: ctx.tex }));
   const sunSky = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.ShaderMaterial({ vertexShader: SUN_VERT, fragmentShader: SUN_FRAG,
     uniforms: { uSun: { value: sun } }, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending, transparent: true }));
   sunSky.frustumCulled = false;
@@ -180,20 +169,24 @@ export function createUranusMoon(ctx, cfg) {
   orbitLine.add(orbit.line);
   scene.add(orbitLine);
 
-  const tmp = new THREE.Vector3(), toU = new THREE.Vector3();
-  function place() {
-    sunE.set(...eclToScene(planetPosition(UA, jd)));
-    state.sunAU = sunE.length();
-    sunE.multiplyScalar(-1 / state.sunAU);                           // Sonne von Uranus (≈ vom Mond)
-    scenePos(self.el, jd, pM);
-    vM.copy(scenePos(self.el, jd + 0.001, vM)).sub(pM);
+  const tmp = new THREE.Vector3(), toU = new THREE.Vector3(), qSky = new THREE.Quaternion();
+  // Achsen des Mondes (q = Ekliptik → Mond) und Sonnenrichtung darin zur Zeit t → Sonnenabstand [AE]
+  function frameAt(t, q, s) {
+    sunE.set(...eclToScene(planetPosition(UA, t)));
+    const au = sunE.length();
+    scenePos(self.el, t, pM);
+    vM.copy(scenePos(self.el, t + 0.001, vM)).sub(pM);
     x0.copy(pM).multiplyScalar(-1).normalize();                      // Mond → Uranus = Längengrad 0
     P.crossVectors(pM, vM).multiplyScalar(-1);                       // Nordpol (IAU): gegen den Bahndrehimpuls
     P.addScaledVector(x0, -P.dot(x0)).normalize();
     z0.crossVectors(x0, P);
-    qInv.setFromRotationMatrix(mB.makeBasis(x0, P, z0)).invert();
-    sun.copy(sunE).applyQuaternion(qInv);
-    sky.quaternion.copy(qInv);
+    q.setFromRotationMatrix(mB.makeBasis(x0, P, z0)).invert();
+    s.copy(sunE).multiplyScalar(-1 / au).applyQuaternion(q);         // Sonne von Uranus (≈ vom Mond)
+    return au;
+  }
+  function place() {
+    state.sunAU = frameAt(jd, qInv, sun);
+    sky.quaternion.copy(qInv).multiply(qSky);
     state.dist = pM.length();
     uPos.set(state.dist, 0, 0);
     uPole.set(...equToScene(...NORTH)).applyQuaternion(qInv);
@@ -233,6 +226,42 @@ export function createUranusMoon(ctx, cfg) {
     return { pos, target: pos.clone().addScaledVector(dM.multiplyScalar(0.28).addScaledVector(dU, 0.72).normalize(), 5), up: Y };
   }
   const home = homePose();
+
+  // Gemeinsamer Raum (space.js): die Station zeigt den Vorbeiflug von 1986, Uranus die Zeit der Reise. Damals schien die Sonne auf
+  // den Süden, heute auf den Norden → fit stellt Norden nach unten (Uranus, Ringebene und Sonne stehen dann in beiden Stationen an
+  // derselben Stelle, die Sonne auf ≈ 15° genau) und wählt die passende Tageszeit von 1986. Der Himmel dreht mit (qSky): die Sterne
+  // springen beim Übergang nicht, stehen dafür gegen 1986 verdreht. side = −1: in den gespiegelten Achsen läuft die Zeit der Reise rückwärts
+  let now = false, side = 1, trip = julianDate(ctx.date), jdFit = jd;
+  const space = {
+    q: sky.quaternion, get: () => (now ? jd : trip + side * (jd - jdFit)), rate: () => (now ? 1 : side) * (rate || 1 / DAY),
+    set(x) {
+      const d = x - space.get();
+      if (now || Math.abs(d) < 30) jd += now ? d : side * d;         // weiter Sprung: fit stellt die Tageszeit ein
+      trip = x;
+      jdFit = jd;
+      place();
+      Object.assign(home, homePose());
+    },
+    fit() {
+      if (now) return;
+      const q = new THREE.Quaternion(), s = new THREE.Vector3(), q1 = new THREE.Quaternion(), s1 = new THREE.Vector3();
+      frameAt(trip, q, s);
+      side = s.y * sun.y < 0 ? -1 : 1;
+      if (side < 0) { q.premultiply(q1.set(1, 0, 0, 0)); s.set(s.x, -s.y, -s.z); }
+      let best = -2, t1 = jd;
+      for (let i = 0; i < 144; i++) {
+        const t = jd + self.el.P * i / 144;
+        frameAt(t, q1, s1);
+        if (s1.dot(s) > best) { best = s1.dot(s); t1 = t; }
+      }
+      jdFit = jd = t1;
+      frameAt(jd, q1, s1);
+      qSky.copy(q1.invert()).multiply(q);
+      place();
+      Object.assign(home, homePose());
+    },
+  };
+  space.fit();
   // Uranus am Horizont: 2,5 km über dem Standpunkt (die Kimm liegt auf dem kleinen Körper dort schon rund 8° tief), Blick
   // knapp unter die Planetenmitte, damit Boden und ganze Planetenscheibe ins Bild passen
   const horizonView = () => {
@@ -258,13 +287,7 @@ export function createUranusMoon(ctx, cfg) {
     if (view.mode === 'orbit') return orbitView();
     return homePose();
   }
-  const qa = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3();
-  function blendPos(out, a, b, k) {
-    const ra = a.length(), rb = b.length();
-    va.copy(a).normalize(); vb.copy(b).normalize();
-    qa.setFromUnitVectors(va, vb);
-    out.copy(va).applyQuaternion(new THREE.Quaternion().slerp(qa, k)).multiplyScalar(Math.exp(Math.log(ra) + (Math.log(rb) - Math.log(ra)) * k));
-  }
+  const va = new THREE.Vector3(), vb = new THREE.Vector3();
 
   // ---------- Abzeichen ----------
   let showU = true;
@@ -292,7 +315,9 @@ export function createUranusMoon(ctx, cfg) {
   const controls = [
     { id: 'view', label: 'Blick', value: 'home', options: [['home', cfg.name], ['uranus', 'Uranus am Horizont'], ['orbit', 'Bahn']], set: setView },
     { id: 'light', label: 'Licht', value: 'voyager', options: [['voyager', 'Voyager\u00a02 (1986)'], ['now', 'Heute']], set: (v) => {   // ohne „2 · 1986“: brach in der halben Spalte zwischen „2“ und „·“ um
-      jd = julianDate(v === 'now' ? ctx.date : new Date(VOYAGER));
+      now = v === 'now';
+      if (now) { jd = trip; qSky.identity(); } else { jd = jdFit = julianDate(new Date(VOYAGER)); space.fit(); }
+      place();
       setView('home');
       refreshLayers();
     } },
@@ -321,7 +346,7 @@ export function createUranusMoon(ctx, cfg) {
   const kMin = 1 + 2 / cfg.km;                                       // mindestens 2 km über dem Boden
 
   return {
-    scene, camera, home, unit: cfg.km * 1e3, hotspots, controls, ready,
+    scene, camera, home, unit: cfg.km * 1e3, hotspots, controls, ready, space,
     body: { r: 1, host: uPos },   // Flüge zeigen den Mond in beiden Stationen gleich groß und den Planeten (host) an derselben Stelle (flightpath.js match)
     orbit: { minDistance: 0.01, maxDistance: Math.ceil(state.dist * 4), cineSpeed: 0.5 },
     look: { exposure: 1.0, bloom: 0.06, sat: 1.02 },
@@ -334,20 +359,14 @@ export function createUranusMoon(ctx, cfg) {
       cam.updateMatrixWorld();
       flare.userData.update(sunFar, cam, occluders, settings.S.lens, dt);
     },
+    endFocus() { releaseView(); controls[0].value = 'home'; },   // Rundgang verlässt einen eigenen Blick (tour.js)
     orbitUpdate(c, dt) {
       const o = c.object;
       let free;
       if (view.mode) {
-        if (!view.from) { view.from = { pos: o.position.clone(), target: c.target.clone(), up: o.up.clone() }; free = 'free'; }
-        const gl = goal();
-        view.t = Math.min(1, view.t + dt / (ctx.still ? 0.5 : 2.4));
-        const k = ease(view.t);
-        blendPos(o.position, view.from.pos, gl.pos, k);
-        c.target.copy(view.from.target).lerp(gl.target, k);
-        o.up.copy(view.from.up).lerp(gl.up, k).normalize();
-        o.lookAt(c.target);
+        free = glide(c, view, goal(), dt, { still: ctx.still, T: 2.4 });
         if (view.mode === 'home' && view.t >= 1) releaseView();
-      } else if (o.up.distanceToSquared(Y) > 1e-8) o.up.lerp(Y, Math.min(1, dt * 1.5)).normalize();
+      } else upright(c, dt);
       // über der Oberfläche bleiben (Abstand im Maß des Ellipsoids); Nahebene mit der Höhe
       const k = tmp.copy(o.position).divide(ax).length();
       if (k < kMin) o.position.multiplyScalar(kMin / k);
@@ -359,7 +378,7 @@ export function createUranusMoon(ctx, cfg) {
       const lat = Math.round(Math.abs(state.lat));
       return `${fmt.format(dateOf(jd))} UTC · Sonne im Zenit über ${lat}° ${state.lat < 0 ? 'Süd' : 'Nord'} · Uranus ${Math.round(state.uLit * 100)} % beleuchtet`;
     },
-    setPixelRatio: (p) => { pr = p; if (catalog) catalog.userData.setPixelRatio(p); },
+    setPixelRatio: (p) => sky.userData.setPixelRatio(p),
     dispose() {
       canvas.removeEventListener('pointerdown', releaseView);
       canvas.removeEventListener('wheel', releaseView);

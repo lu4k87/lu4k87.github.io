@@ -8,8 +8,8 @@
 // createMars und moonShape nutzen auch die Mond-Stationen phobos (02E1) und deimos (02E2) (Mars am Himmel, Körper).
 
 import * as THREE from 'three';
-import { julianDate, eclDir, laplaceAxes, mulberry32, hideBehind } from '../astro.js';
-import { createStarfield } from '../stars.js';
+import { julianDate, laplaceAxes, mulberry32, hideBehind } from '../astro.js';
+import { solarSky, shrink } from '../space.js';
 import { BODY_VERT, SHELL_VERT, PLANET_FRAG, ATMO_FRAG, ATMOS } from '../planetfx.js';
 import { NOISE } from '../glsl.js';
 import { registerLayers, refreshLayers } from '../layers.js';
@@ -220,8 +220,8 @@ function glowTexture() {
 export function create(ctx) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.005, 1200);
-  scene.add(createStarfield({ ngp: new THREE.Vector3(...eclDir(180.02, 29.81)), gc: new THREE.Vector3(...eclDir(266.84, -5.54)), gain: 0.6, seed: 61, tex: ctx.tex }));
-  const stars = scene.children[0];
+  const stars = solarSky(ctx);
+  scene.add(stars);
   const P = new THREE.Vector3(...POLE);
   const jd0 = julianDate(ctx.date);
   let jdBase = jd0, days = 0, spdIdx = 3, playing = !ctx.still, real = false, viewH = 800, t = 0;
@@ -251,7 +251,8 @@ export function create(ctx) {
     return { id, m, mesh, u, map, orbit, pos: mesh.position, k: 1 };
   });
   const M = Object.fromEntries(moons.map((x) => [x.id, x]));
-  const applySizes = () => moons.forEach((x) => { x.k = (real ? 1 : VIS) / R; x.mesh.scale.setScalar(x.k); });
+  let into = null, near = 0;   // Anflug auf einen Mond (flight)
+  const applySizes = () => moons.forEach((x) => { x.k = (real ? 1 : x.id === into ? shrink(VIS, near) : VIS) / R; x.mesh.scale.setScalar(x.k); });
   applySizes();
   // Lichtpunkte der Monde (aus der Ferne sichtbar, verblassen, sobald der Körper einige Pixel groß ist)
   const dotG = new THREE.BufferGeometry();
@@ -263,11 +264,12 @@ export function create(ctx) {
   scene.add(dots);
 
   // ---------- Heimpose: Tagseite schräg von der Seite (Phase ≈ 55°), etwas über dem Äquator auf der Sommerseite ----------
-  const sp = sunDir.clone().addScaledVector(P, -sunDir.dot(P)).normalize();
-  const el = (st.subLat < 0 ? -1 : 1) * 16 * RAD;
-  const dir = sp.clone().applyAxisAngle(P, 55 * RAD).multiplyScalar(Math.cos(el)).addScaledVector(P, Math.sin(el)).normalize();
-  const side = new THREE.Vector3().crossVectors(P, dir).normalize();
-  const home = { pos: dir.clone().multiplyScalar(6.2), target: side.clone().multiplyScalar(0.7) };
+  function homePose() {
+    const el = (st.subLat < 0 ? -1 : 1) * 16 * RAD;
+    const dir = sunDir.clone().addScaledVector(P, -sunDir.dot(P)).normalize().applyAxisAngle(P, 55 * RAD).multiplyScalar(Math.cos(el)).addScaledVector(P, Math.sin(el)).normalize();
+    return { pos: dir.clone().multiplyScalar(6.2), target: new THREE.Vector3().crossVectors(P, dir).normalize().multiplyScalar(0.7) };
+  }
+  const home = homePose();
 
   // ---------- Jahreszeit, Staubsturm, Zeit ----------
   const fmtLs = (ls) => `Ls ${Math.round(ls)}° · ${seasonNorth(ls)} im Norden`;
@@ -351,10 +353,12 @@ export function create(ctx) {
     if (shadowOn) shadowPos.copy(p).addScaledVector(sunDir, -(b - Math.sqrt(disc))).multiplyScalar(1.01);
   }
   place({ position: home.pos });
+  const space = { q: new THREE.Quaternion(), get: jd, rate: () => (playing ? SPEEDS[spdIdx][0] : 0), set(x) { jdBase = x; days = 0; place(camera); Object.assign(home, homePose()); } };
 
   const look = { exposure: 1.05, bloom: 0.06 };
   return {
-    scene, camera, home, unit: R * 1e3, hotspots: hs, controls, look,
+    scene, camera, home, ready: stars.userData.ready, unit: R * 1e3, hotspots: hs, controls, look, space,
+    flight(p, id) { into = id; near = p; applySizes(); },
     orbit: { minDistance: 0.003, maxDistance: 60, cineSpeed: 0.35 },
     body: { r: 1 },   // undurchsichtiger Körper in der Mitte: Flüge führen an ihm vorbei (flightpath.js clearFrame)
     update(dt, tt, cam, flying) {

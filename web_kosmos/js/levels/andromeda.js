@@ -213,7 +213,7 @@ export function create(ctx) {
     { id: 'core', kind: 'info', pos: new THREE.Vector3(), focus: () => 0.012 },
     { id: 'bulge', kind: 'info', pos: inGal(new THREE.Vector3(1.6, 0.9, -1.2)) },
     { id: 'ring', kind: 'info', pos: inGal(new THREE.Vector3(-M31_RINGS[0].R * SCALE * 0.7, 0, M31_RINGS[0].R * SCALE * 0.71)) },
-    { id: 'inner', kind: 'info', pos: inGal(new THREE.Vector3(M31_RINGS[1].R * SCALE * 0.71, 0, M31_RINGS[1].R * SCALE * 0.7)), focus: () => 6 },
+    { id: 'inner', kind: 'info', pos: inGal(new THREE.Vector3(M31_RINGS[1].R * SCALE * 0.71, 0, M31_RINGS[1].R * SCALE * 0.7)), focus: () => 6, view: () => ({ pos: NORMAL.clone().multiplyScalar(9).addScaledVector(DISK, -3), target: new THREE.Vector3() }) },   // von oben: sonst steht der Ring auf der Kante
     { id: 'v1', kind: 'info', pos: V1, focus: () => 3 },
     { id: 'g1', kind: 'info', pos: G1, focus: () => 2, visible: () => haloCloud.visible },
     { id: 'gss', kind: 'info', pos: gssAt(30, 4, 30), visible: () => gss.visible },

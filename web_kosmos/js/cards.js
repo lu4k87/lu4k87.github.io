@@ -8,7 +8,6 @@
 import { SOURCES } from './content.js';
 import { PLANETS, planetPosition, moonPosition, julianDate, mulberry32 } from './astro.js';
 import { FIGS, figSvg, esc, nbsp, prose, de, f1 } from './figs.js';
-import { SHOTS } from './cardshots.js';
 
 const RAD = Math.PI / 180;
 // Punkt auf dem Kreis, Winkel in Grad mathematisch (0 = rechts, gegen den Uhrzeiger), SVG-y zeigt nach unten
@@ -339,27 +338,22 @@ const storedMotion = () => { try { return localStorage.getItem(FM_KEY); } catch 
 export const figMotion = (env, stored = storedMotion()) => (stored ? stored === 'on' : !(env.reduced || env.motion() === 'off'));
 
 // HTML unter dem Kopf der Karte; t = Hotspot-Text { t, x, s } aus content.js oder der Station
-// Szenenbild als Kopfkachel (Vorschau 28.10.2026 „Szenenbild in Info-Karten“ Bild:B, ohne Ring): Ausschnitt der Station um das
-// Abzeichen, aufgenommen von tools/card_shots.py; Liste der vorhandenen Bilder in cardshots.js
-const shotHtml = (key, t) => (SHOTS.has(key) ? `<figure class="hc-shot hc-in" style="--i:0"><img src="img/cards/${key}.webp" alt="${esc(`Blick in der Szene: ${t.t}`)}"`
-  + ' width="640" height="400" decoding="async"><figcaption>Blick in der Szene</figcaption></figure>' : '');
-
+// Aufbau: links Text, Kennzahlen, Regler und Quellen (.hc-main), rechts die Grafik (.hc-media; schmal darunter, kosmos.css). Kein
+// Szenenbild mehr: im Rundgang zeigt die Kamera die Stelle selbst
 export function cardHtml(sid, hid, t, env) {
-  const c = CARDS[`${sid}.${hid}`], notes = [];
-  const shot = shotHtml(`${sid}.${hid}`, t);
+  const c = CARDS[`${sid}.${hid}`], f = FIGS[`${sid}.${hid}`], notes = [];
   const fn = (s) => { if (!s) return ''; if (!notes.includes(s)) notes.push(s); return `<sup class="fn">${notes.indexOf(s) + 1}</sup>`; };
-  if (!c) {   // ohne Bento-Karte: feste Infografik (figs.js) über dem Text, sonst nur Text
-    const g = FIGS[`${sid}.${hid}`];
-    const fig = g ? `<figure class="hc-graph">${figSvg(g)}<figcaption class="hc-cap">${prose(g.cap)}${[].concat(g.s).map(fn).join('')}</figcaption></figure>` : '';
-    return `${shot}${fig}<p class="hs-card-text">${prose(t.x)}${fn(t.s)}</p>${notesHtml(notes)}`;
+  const text = `<p class="hs-card-text">${prose(t.x)}${fn(t.s)}</p>`;
+  const main = (html) => `<div class="hc-main">${html}</div>`, media = (svg, cap) => `<figure class="hc-media hc-graph">${svg}<figcaption class="hc-cap">${cap}</figcaption></figure>`;
+  if (!c) {   // ohne Kennzahlen: feste Infografik (figs.js), sonst nur Text
+    const fig = f ? media(figSvg(f), `${prose(f.cap)}${[].concat(f.s).map(fn).join('')}`) : '';
+    return main(text + notesHtml(notes)) + fig;
   }
   const g = GRAPHS[c.g], l = c.c ? env.getLayer(sid, c.c) : null, v = l ? l.value : undefined;
-  const fig = `${shot}<figure class="hc-graph hc-in" style="--i:0">${g.svg(v, c)}<figcaption class="hc-cap"><span class="hc-cap-t">${prose(g.cap(v, c))}</span>${fn(g.s || g.m)}</figcaption></figure>`;
-  const tiles = `<div class="hc-tiles">${c.f.map((f, i) => `<div class="hc-tile hc-in" style="--i:${i + 1}"><b${(f.v + f.u).length > 7 ? ' class="is-long"' : ''}>`
-    + `<span class="hc-num" data-v="${esc(f.v)}">${esc(f.v)}</span>${f.u ? `<i>${esc(f.u)}</i>` : ''}${fn(f.s)}</b><span>${prose(f.l)}</span></div>`).join('')}</div>`;
-  const ctl = l ? ctlHtml(l, env) : '';
-  const more = `<details class="hc-more hc-in" style="--i:5"><summary>Mehr dazu</summary><p class="hs-card-text">${prose(t.x)}${fn(t.s)}</p></details>`;
-  return fig + tiles + ctl + more + notesHtml(notes);
+  const fig = media(g.svg(v, c), `<span class="hc-cap-t">${prose(g.cap(v, c))}</span>${fn(g.s || g.m)}`);
+  const tiles = `<div class="hc-tiles">${c.f.map((k, i) => `<div class="hc-tile hc-in" style="--i:${i + 1}"><b${(k.v + k.u).length > 7 ? ' class="is-long"' : ''}>`
+    + `<span class="hc-num" data-v="${esc(k.v)}">${esc(k.v)}</span>${k.u ? `<i>${esc(k.u)}</i>` : ''}${fn(k.s)}</b><span>${prose(k.l)}</span></div>`).join('')}</div>`;
+  return main(text + tiles + (l ? ctlHtml(l, env) : '') + notesHtml(notes)) + fig;
 }
 
 // Zahlen zählen beim Öffnen hoch (1,1 s), danach steht der Text aus content.js unverändert da

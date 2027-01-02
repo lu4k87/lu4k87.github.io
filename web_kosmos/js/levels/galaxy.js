@@ -432,7 +432,7 @@ export function create(ctx) {
     orbit: { minDistance: 0.25, maxDistance: 80, cineSpeed: 0.5 },
     look: { exposure: 1.1, bloom: 0.09, sat: 1.1, con: 0.14 },
     // Fahrten hinein und hinaus: kaum Zoom-Unschärfe und Lichtschleier (main.js stepTransition) – die Sterne bleiben Punkte
-    flightLook: { blur: 0.25, veil: 0.5 },
+    flightLook: { blur: 0.25 },
     update(dt, t, cam, flying) {
       if (!flying && rate) { T += dt * rate; spinAll(); }
       // Schwelle für nahe Punkte gleitet in ≈ 0,3 s zwischen Station und Flug

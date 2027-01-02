@@ -7,9 +7,9 @@
 // Mars maßstäblich am Himmel mit Polkappen, Dunst und dem Schatten des Mondes. createMarsMoon nutzt auch deimos.js (02E2).
 
 import * as THREE from 'three';
+import { glide, upright } from '../glide.js';
 import { julianDate, laplaceAxes, DAY } from '../astro.js';
-import { createStarfield } from '../stars.js';
-import { createCatalogSky } from '../catalog.js';
+import { solarSky } from '../space.js';
 import { createFlare } from '../flare.js';
 import { settings } from '../settings.js';
 import { NOISE, SKY_VERTEX } from '../glsl.js';
@@ -18,11 +18,9 @@ import { moonOrbit, litDir } from '../moonsys.js';
 import { BUMP } from './asteroid.js';
 import { createMars, moonShape, dirLL, R } from './mars.js';
 import { MARS, MOONS, marsState, moonScene } from '../martian.js';
-import { eclDir } from '../astro.js';
 import { spinAxis } from '../axes.js';
 
 const RAD = Math.PI / 180, Y = new THREE.Vector3(0, 1, 0);
-const ease = (t) => t * t * (3 - 2 * t);
 const fmt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
 const dateOf = (jd) => new Date((jd - 2440587.5) * 864e5);
 const SUN_I = 5.5;   // Stärke des Sonnenlichts: Albedo 0,07 hell genug neben Mars (Darstellung)
@@ -142,18 +140,8 @@ export function createMarsMoon(ctx, cfg) {
   const state = { dist: m.a, lit: 0.5, vis: 1, ls: 0, sunAng: 0.003 };
 
   // ---------- Himmel: Katalog (Yale BSC) + Milchstraßenband; drehen mit der Lage ----------
-  const ngp = new THREE.Vector3(...eclDir(180.02, 29.81)), gc = new THREE.Vector3(...eclDir(266.84, -5.54));
-  const sky = new THREE.Group();
+  const sky = solarSky(ctx), ready = sky.userData.ready;
   scene.add(sky);
-  let catalog = null, pr = 1;
-  const ready = createCatalogSky({ gain: 1.6, limit: 6.5 }).then((g) => { catalog = g; sky.add(g); g.userData.setPixelRatio(pr); })
-    .catch((err) => {
-      console.warn('[kosmos] Sternkatalog nicht geladen, statistischer Himmel:', err);
-      catalog = createStarfield({ ngp, gc, gain: 0.8, seed: 41 });
-      catalog.userData.setPixelRatio(pr);
-      sky.add(catalog);
-    });
-  sky.add(createStarfield({ count: 1, ngp, gc, gain: 0, band: 1, glint: false, tex: ctx.tex }));
   const sunU = { uSun: { value: sun }, uAng: { value: 0.003 }, uVis: { value: 1 } };
   const sunSky = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.ShaderMaterial({ vertexShader: SUN_VERT, fragmentShader: SUN_FRAG,
     uniforms: sunU, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending, transparent: true }));
@@ -240,7 +228,8 @@ export function createMarsMoon(ctx, cfg) {
   place();
   // Ankunft mitten in einer Finsternis (Phobos fast jeder Umlauf, bis 54 min): der Mond stünde schwarz vor Schwarz → die
   // angezeigte Zeit beginnt am Ende der Finsternis; der Knopf „Nächste Finsternis“ zeigt sie
-  if (state.vis < 0.9) { for (let i = 0; i < 200 && state.vis < 0.98; i++) { jd += m.P / 400; place(); } jd += m.P / 100; place(); }
+  const pastEclipse = () => { if (state.vis < 0.9) { for (let i = 0; i < 200 && state.vis < 0.98; i++) { jd += m.P / 400; place(); } jd += m.P / 100; place(); } };
+  pastEclipse();
 
   // ---------- Posen ----------
   // Mond: von der Mars-abgewandten Seite, seitlich versetzt → der Körper links angeschnitten, Mars füllt rechts den Himmel;
@@ -259,6 +248,7 @@ export function createMarsMoon(ctx, cfg) {
     return { pos, target: pos.clone().addScaledVector(dM.multiplyScalar(mix).addScaledVector(dU, 1 - mix).normalize(), cfg.homeDist), up: Y };
   }
   const home = homePose();
+  const space = { q: qInv, get: () => jd, rate: () => rate || 1 / DAY, dark: () => state.vis < 0.9, set(x) { jd = x; place(); Object.assign(home, homePose()); }, free(x) { jd = x; place(); pastEclipse(); return jd; } };
   // Mars über dem Horizont: wenige Dutzend Meter über dem Standpunkt, Blick etwas unter die Marsmitte – Mars steht über dem
   // nahen Horizont (auf dem kleinen Körper liegt die Kimm schon aus 30 m Höhe 3–6° tief)
   const horizonView = () => {
@@ -278,13 +268,7 @@ export function createMarsMoon(ctx, cfg) {
   canvas.addEventListener('pointerdown', releaseView);
   canvas.addEventListener('wheel', releaseView, { passive: true });
   const goal = () => (view.mode === 'mars' ? horizonView() : view.mode === 'orbit' ? orbitView() : homePose());
-  const qa = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3();
-  function blendPos(out, a, b, k) {
-    const ra = a.length(), rb = b.length();
-    va.copy(a).normalize(); vb.copy(b).normalize();
-    qa.setFromUnitVectors(va, vb);
-    out.copy(va).applyQuaternion(new THREE.Quaternion().slerp(qa, k)).multiplyScalar(Math.exp(Math.log(ra) + (Math.log(rb) - Math.log(ra)) * k));
-  }
+  const va = new THREE.Vector3(), vb = new THREE.Vector3();
 
   // ---------- Abzeichen ----------
   let showMars = true;
@@ -356,7 +340,7 @@ export function createMarsMoon(ctx, cfg) {
   return {
     // Station verlassen: gewählten Blick lösen, sonst springt die Kamera nach der nächsten Landung hart auf die alte Pose
     onActive(on) { if (!on) { releaseView(); controls[0].value = 'home'; } },
-    scene, camera, home, unit: 1e3, hotspots, controls, ready,
+    scene, camera, home, unit: 1e3, hotspots, controls, ready, space,
     body: { r: m.r, host: uPos },   // Flüge zeigen den Mond in beiden Stationen gleich groß und den Planeten (host) an derselben Stelle (flightpath.js match)
     orbit: { minDistance: 0.02, maxDistance: Math.ceil(state.dist * 4), cineSpeed: 0.5 },
     look: { exposure: cfg.exposure, bloom: 0.06, sat: 1.02 },
@@ -372,20 +356,14 @@ export function createMarsMoon(ctx, cfg) {
       const s = tmp.copy(uPos).sub(cam.position).dot(d);
       body.visible = !(showMars && s > 0 && s < Ld && tmp.copy(cam.position).addScaledVector(d, s).sub(uPos).length() < R);
     },
+    endFocus() { releaseView(); controls[0].value = 'home'; },   // Rundgang verlässt einen eigenen Blick (tour.js)
     orbitUpdate(c, dt) {
       const o = c.object;
       let free;
       if (view.mode) {
-        if (!view.from) { view.from = { pos: o.position.clone(), target: c.target.clone(), up: o.up.clone() }; free = 'free'; }
-        const gl = goal();
-        view.t = Math.min(1, view.t + dt / (ctx.still ? 0.5 : 2.4));
-        const k = ease(view.t);
-        blendPos(o.position, view.from.pos, gl.pos, k);
-        c.target.copy(view.from.target).lerp(gl.target, k);
-        o.up.copy(view.from.up).lerp(gl.up, k).normalize();
-        o.lookAt(c.target);
+        free = glide(c, view, goal(), dt, { still: ctx.still, T: 2.4 });
         if (view.mode === 'home' && view.t >= 1) releaseView();
-      } else if (o.up.distanceToSquared(Y) > 1e-8) o.up.lerp(Y, Math.min(1, dt * 1.5)).normalize();
+      } else upright(c, dt);
       // über der Oberfläche bleiben (Abstand im Maß des Körpers); Nahebene mit der Höhe
       tmp.copy(o.position);
       const r = tmp.length(), g = shape.surf(Math.asin(THREE.MathUtils.clamp(tmp.y / r, -1, 1)) / RAD, Math.atan2(-tmp.z, tmp.x) / RAD, 0, tmp2).length();
@@ -395,7 +373,7 @@ export function createMarsMoon(ctx, cfg) {
       return free;
     },
     live: () => `${fmt.format(dateOf(jd))} UTC · Mars ${Math.round(state.lit * 100)} % beleuchtet${state.vis < 0.98 ? ` · Finsternis: Sonne zu ${Math.round((1 - state.vis) * 100)} % verdeckt` : ''}`,
-    setPixelRatio: (p) => { pr = p; if (catalog) catalog.userData.setPixelRatio(p); },
+    setPixelRatio: (p) => sky.userData.setPixelRatio(p),
     dispose() {
       canvas.removeEventListener('pointerdown', releaseView);
       canvas.removeEventListener('wheel', releaseView);

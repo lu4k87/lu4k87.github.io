@@ -4,8 +4,7 @@
 // Ohne Eintrag gilt der Name selbst (Test tests/tabs.test.js: jeder Name aus web/js passt in einen Reiter).
 
 export const TABS = {
-  'Linsenreflex & Optik': 'Optik', 'Rand und Korona': 'Korona', 'Farbe und Glut': 'Glut',
-  'Magnet­bögen': 'Bögen', 'Bewegung der Bögen': 'Bögen', 'Beben und Komet': 'Ausbrüche',
+  'Magnetfeld und Gas': 'Feld', 'Sonnenstürme': 'Ausbrüche', 'Linsenreflex': 'Optik',
   'Hintergrundstrahlung': 'Kugel', 'Hülle der Kugel': 'Kugel', 'Schnittkante': 'Kugel', 'Zeitschichten': 'Schichten',
   'Planeten und Kleinkörper': 'Planeten', 'Gezeitenströme (Modell)': 'Gezeiten', 'Strömung (Laniakea)': 'Strömung',
   'Netz der Galaxien': 'Netz', 'Dunkle Materie': 'Materie', 'Netz der Materie': 'Netz', 'Sterne und Galaxien': 'Sterne',
@@ -19,11 +18,11 @@ export const TABS = {
 export const tabOf = (group) => TABS[group] || group;
 // Icon je Kurzname für die Kacheln im Reiter Station (User 28.10.2026, Linien-Icons in layers.js ICONS); Test: jeder Kurzname hat eins
 const ICON_OF = {
-  time: ['Zeit', 'Ereignisse'], sound: ['Ton'], film: ['Film', 'Kino'], tune: ['Ansicht', 'Details'], perf: ['Qualität'],
+  time: ['Zeit', 'Ereignisse'], sound: ['Ton'], film: ['Film', 'Kino', 'Bild'], tune: ['Ansicht', 'Details'], perf: ['Qualität'],
   sun: ['Sonne', 'Licht'], flame: ['Glut'], corona: ['Korona'], fx: ['Optik', 'Pulsar', 'Blitz'],
   globe: ['Erde', 'Mars', 'Neptun', 'Triton', 'Planet', 'Oberfläche', 'Ozean', 'Lufthülle', 'Atmosphäre', 'Kugel'],
   planet: ['Planeten', 'Ringe', 'System'], moon: ['Monde'], orbit: ['Bahn', 'Achsen', 'Drehung'],
-  field: ['Feld', 'Bögen', 'Polarlicht'], burst: ['Ausbrüche', 'Fontänen', 'Vulkane', 'Strahlen', 'Keulen', 'Stoßfronten', 'Sternzerriss'],
+  field: ['Feld', 'Bögen', 'Polarlicht'], burst: ['Ausbrüche', 'Komet', 'Fontänen', 'Vulkane', 'Strahlen', 'Keulen', 'Stoßfronten', 'Sternzerriss'],
   wave: ['Ausfluss', 'Strömung', 'Wind', 'Plasma', 'Gezeiten', 'Bewegung'], layers: ['Aufbau', 'Schichten', 'Struktur', 'Kern', 'Allgemein', 'Modell', 'Schaubild'],
   cloud: ['Nebel', 'Gas', 'Gaswolke', 'Krebsnebel', 'Staub', 'Flügel', 'Umgebung', 'Wolken', 'Exosphäre'],
   sky: ['Himmel', 'Sternhimmel', 'Sterne', 'Stern', 'Funkeln', 'Hintergrund', 'Strahlung'],

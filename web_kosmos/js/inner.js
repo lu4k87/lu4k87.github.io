@@ -28,6 +28,11 @@ export const spinOf = (id, jd) => {
   return (((b.w0 + b.wRate * (jd - J2000)) % 360 + 360) % 360) * RAD;
 };
 
+// Wolkenschale der Venus: Drehwinkel [rad], rückläufig wie der Boden, eine Runde in 4 Tagen (Umlauf an der Wolkenobergrenze,
+// Horinouchi et al. 2020)
+const CLOUD_DAYS = 4;
+export const venusClouds = (jd) => (((-360 / CLOUD_DAYS) * (jd - J2000) % 360 + 360) % 360) * RAD;
+
 // Richtung (Szene) → Breite, Länge Ost [°] auf dem gedrehten Planeten
 export function toBody(id, v, jd) {
   const { P, N, Z } = AXES[id], w = spinOf(id, jd);

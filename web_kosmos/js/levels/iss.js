@@ -438,7 +438,7 @@ export function create(ctx) {
 
   const look = { exposure: 1.0, bloom: 0.07, sat: 1.05 };
   return {
-    scene, camera, home, unit: 1, hotspots, controls, look, orbit,
+    scene, camera, home, space: ov.space, unit: 1, hotspots, controls, look, orbit,
     // Station verlassen im Blick „Cupola“: zurück auf „Außen“ (Weitwinkel, Abzeichen, Bahnspur), sonst landet man außen damit
     onActive(on) {
       if (on || view.mode !== 'cupola') return;

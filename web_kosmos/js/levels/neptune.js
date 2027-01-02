@@ -8,8 +8,8 @@
 // zueinander und Form von Proteus gezeichnet, Zeitraffer.
 
 import * as THREE from 'three';
-import { PLANETS, AU, R_SUN, G, julianDate, planetPosition, eclToScene, eclDir, equToScene, laplaceAxes, mulberry32, num, hideBehind } from '../astro.js';
-import { createStarfield } from '../stars.js';
+import { PLANETS, AU, R_SUN, G, julianDate, planetPosition, eclToScene, equToScene, laplaceAxes, mulberry32, num, hideBehind } from '../astro.js';
+import { solarSky } from '../space.js';
 import { BODY_VERT, SHELL_VERT, PLANET_FRAG, ATMO_FRAG, RING_FRAG, ATMOS } from '../planetfx.js';
 import { ringTexture, ringMesh, moonOrbit, tidalQuat } from '../moonsys.js';
 import { registerLayers } from '../layers.js';
@@ -96,24 +96,27 @@ void main() { float a = smoothstep(0.5, 0.12, length(gl_PointCoord - 0.5)); gl_F
 export function create(ctx) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 5000);
-  scene.add(createStarfield({ ngp: new THREE.Vector3(...eclDir(180.02, 29.81)), gc: new THREE.Vector3(...eclDir(266.84, -5.54)), gain: 0.75, seed: 47, tex: ctx.tex }));
-  const stars = scene.children[0];
+  const stars = solarSky(ctx);
+  scene.add(stars);
   const rand = mulberry32(53);
   const jd0 = julianDate(ctx.date);
 
   // ---------- Sonne und Achse: Licht aus der wahren Richtung am Datum ----------
-  const nepAU = new THREE.Vector3(...eclToScene(planetPosition(PLANETS.find((p) => p.id === 'neptune'), jd0)));
-  const sunDir = nepAU.clone().normalize().negate();
+  const NEP = PLANETS.find((p) => p.id === 'neptune'), nepAU = new THREE.Vector3(), sunDir = new THREE.Vector3();
+  const sunAt = (jd) => sunDir.copy(nepAU.set(...eclToScene(planetPosition(NEP, jd)))).normalize().negate();
+  sunAt(jd0);
   const sunAng = R_SUN / (nepAU.length() * AU);
   const poleV = new THREE.Vector3(...equToScene(...POLE)).normalize();
 
   // ---------- Heimpose: 85° neben der Sonnenrichtung (Licht von der Seite), 16° über der Ringebene auf der Sonnenseite ----------
-  const sPerp = sunDir.clone().addScaledVector(poleV, -sunDir.dot(poleV)).normalize();
-  const side = Math.sign(sunDir.dot(poleV)) || 1;
-  const camDir = sPerp.clone().applyAxisAngle(poleV, -85 * RAD).multiplyScalar(Math.cos(16 * RAD)).addScaledVector(poleV, side * Math.sin(16 * RAD)).normalize();
-  // Blickziel zur beleuchteten Seite versetzt → Neptun links angeschnitten, Ringe und Bahnen im Bild
-  const sProj = sunDir.clone().addScaledVector(camDir, -sunDir.dot(camDir)).normalize();
-  const home = { pos: camDir.clone().multiplyScalar(6.2), target: sProj.clone().multiplyScalar(0.8) };
+  function homePose() {
+    const sPerp = sunDir.clone().addScaledVector(poleV, -sunDir.dot(poleV)).normalize(), side = Math.sign(sunDir.dot(poleV)) || 1;
+    const camDir = sPerp.applyAxisAngle(poleV, -85 * RAD).multiplyScalar(Math.cos(16 * RAD)).addScaledVector(poleV, side * Math.sin(16 * RAD)).normalize();
+    // Blickziel zur beleuchteten Seite versetzt → Neptun links angeschnitten, Ringe und Bahnen im Bild
+    const sProj = sunDir.clone().addScaledVector(camDir, -sunDir.dot(camDir)).normalize();
+    return { pos: camDir.multiplyScalar(6.2), target: sProj.multiplyScalar(0.8) };
+  }
+  const home = homePose();
 
   // ---------- Körper (Shader: planetfx.js) ----------
   const bodyU = (map, o = {}) => ({
@@ -177,7 +180,7 @@ export function create(ctx) {
   const toN = new THREE.Vector3();
   function place() {
     const jd = jd0 + days;
-    nep.rotation.y = (days * 24 / ROT_H) * Math.PI * 2;
+    nep.rotation.y = (((jd - J2000) * 24 / ROT_H) % 1) * Math.PI * 2;   // ab J2000 wie in den Stationen Triton und Sonnensystem
     ring.rotation.y = (days / P_ADAMS) * Math.PI * 2;
     moons.forEach((x, i) => {
       const p = x.orbit.update(jd - x.shift, x.pos);
@@ -192,6 +195,8 @@ export function create(ctx) {
     nepU.uOcc.value[1].set(M.proteus.pos.x, M.proteus.pos.y, M.proteus.pos.z, M.proteus.rMean);
   }
   place();
+
+  const space = { q: new THREE.Quaternion(), get: () => jd0 + days, rate: () => (rotOn ? SPEEDS[spdIdx][0] / 86400 : 0), set(x) { days = x - jd0; sunAt(x); place(); Object.assign(home, homePose()); placeHotspots(camera); } };
 
   const fmtSpan = (d) => (d < 2 ? `${num(d * 24, 1)} h` : `${num(d, 1)} Tage`);
   registerLayers('neptune', [
@@ -238,16 +243,23 @@ export function create(ctx) {
     const lon = Math.atan2(cl.z, cl.x) + dLon * RAD;
     return out.set(Math.cos(lat * RAD) * Math.cos(lon), Math.sin(lat * RAD), Math.cos(lat * RAD) * Math.sin(lon)).multiplyScalar(r).applyQuaternion(tq);
   };
+  // -1 … 1: Seite der Sonne, von der Kamera aus (Abzeichen am Rand und am Ring stehen auf der Tagseite)
+  const sunSide = (cam) => {
+    cl.copy(cam.position).applyQuaternion(tqi); const a = Math.atan2(cl.z, cl.x);
+    cl.copy(sunDir).applyQuaternion(tqi);
+    return Math.tanh(4 * Math.sin(Math.atan2(cl.z, cl.x) - a));
+  };
   const arcLocal = new THREE.Vector3(R_ADAMS / R_N, 0, 0);
   function placeHotspots(cam) {
     tq.copy(tilt.quaternion); tqi.copy(tq).invert();
     nep.updateMatrixWorld(true);
     hs.gds.pos.copy(gdsLocal).applyMatrix4(nep.matrixWorld);
     atCam(hs.winds.pos, cam, -42, -28, 1);
-    atCam(hs.atmo.pos, cam, 8, 74, 1.02);
+    const day = sunSide(cam);
+    atCam(hs.atmo.pos, cam, 8, 74 * day, 1.02);
     hs.pole.pos.copy(poleV).multiplyScalar(-1.08);
     hs.voyager.pos.copy(poleV).multiplyScalar(1 + 4800 / R_N);
-    atCam(hs.rings.pos, cam, 0, 55, 55200 / R_N);
+    atCam(hs.rings.pos, cam, 0, 55 * day, 55200 / R_N);
     ring.updateMatrixWorld(true);
     hs.arcs.pos.copy(arcLocal).applyAxisAngle(Y, 15 * RAD).applyMatrix4(ring.matrixWorld);
     for (const id of ['triton', 'proteus', 'nereid']) hs[id].pos.copy(M[id].pos);
@@ -257,7 +269,7 @@ export function create(ctx) {
   const look = { exposure: 1.1, bloom: 0.07 };
   const fmtDate = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
   return {
-    scene, camera, home, unit: R_N * 1e3, hotspots, controls: [], look,
+    scene, camera, home, ready: stars.userData.ready, unit: R_N * 1e3, hotspots, controls: [], look, space,
     orbit: { minDistance: 0.004, maxDistance: 700, cineSpeed: 0.5 },
     body: { r: 1 },   // undurchsichtiger Körper in der Mitte: Flüge führen an ihm vorbei (flightpath.js clearFrame)
     update(dt, t, cam, flying) {

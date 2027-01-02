@@ -11,9 +11,7 @@
 // Himmel: die Sternshader ignorieren die Modellmatrix (glsl.js skyPosition) → Richtungen werden auf der CPU gedreht.
 
 import * as THREE from 'three';
-import { PLANETS, julianDate, planetPosition, eclToScene, eclDir, moonPosition, gmst, OBLIQUITY } from './astro.js';
-import { createStarfield } from './stars.js';
-import { createCatalogSky } from './catalog.js';
+import { PLANETS, julianDate, planetPosition, eclToScene, moonPosition, gmst, OBLIQUITY } from './astro.js';
 import { createFlare } from './flare.js';
 import { settings } from './settings.js';
 import { loadSats, satPos, namedIndex } from './sats.js';
@@ -21,6 +19,7 @@ import { speedAt, periodMin, RE } from './orbit.js';
 import { SHELL_VERT, ATMO_FRAG, CLOUD_FRAG, rayleighUniform } from './planetfx.js';
 import { EARTH_VERT, EARTH_VERT_O, EARTH_FRAG, earthMaps, MOON_FRAG, SUN_VERT, SUN_FRAG, AURORA_VERT, AURORA_FRAG, AURORA_GLOW_VERT, AURORA_GLOW_FRAG, auroraGeometry } from './levels/earth.js';
 import { spinAxis } from './axes.js';
+import { solarSky } from './space.js';
 
 const R_E = 6.371, R_M = 1.7374;     // [1.000 km] NASA Fact Sheets
 const R_CLOUD = R_E + 0.012;         // Wolkenobergrenze ≈ 12 km
@@ -38,32 +37,6 @@ export const stationMat = (o) => new THREE.MeshStandardMaterial({ transparent: t
 // Wolken: die 8k-Karte (≈ 5 km je Bildpunkt) bekommt feine Ränder aus Rauschen bis ≈ 0,5 km (Modell)
 const CLOUD_FRAG_O = CLOUD_FRAG.replace('fbm(normalize(vO) * 70.0 + vec3(0.0, 0.0, uTime * 0.01), 3)', '(fbm(normalize(vO) * 70.0 + vec3(0.0, 0.0, uTime * 0.01), 3) * 0.6 + fbm(normalize(vO) * 1100.0, 4) * 0.8)')
   .replace('c + n * 0.22 *', 'c + n * 0.34 *');
-
-// Dreht die Richtungen eines Himmels (Sternpunkte, Milchstraßenband) mit dem Bahnsystem
-function skyRotator() {
-  const items = [], m3 = new THREE.Matrix3(), m4 = new THREE.Matrix4();
-  return {
-    add(obj) {
-      obj.traverse((o) => {
-        const u = o.material && o.material.uniforms;
-        if (u && u.uNgp) items.push({ u, ngp: u.uNgp.value.clone(), gc: u.uGc.value.clone() });
-        else if ((o.isPoints || o.isLine || o.isLineSegments) && o.geometry.attributes.position) items.push({ a: o.geometry.attributes.position, src: o.geometry.attributes.position.array.slice() });
-      });
-    },
-    set(q) {
-      const e = m3.setFromMatrix4(m4.makeRotationFromQuaternion(q)).elements;
-      for (const it of items) {
-        if (it.u) { it.u.uNgp.value.copy(it.ngp).applyQuaternion(q); it.u.uGc.value.copy(it.gc).applyQuaternion(q); continue; }
-        const s = it.src, d = it.a.array;
-        for (let i = 0; i < s.length; i += 3) {
-          const x = s[i], y = s[i + 1], z = s[i + 2];
-          d[i] = e[0] * x + e[3] * y + e[6] * z; d[i + 1] = e[1] * x + e[4] * y + e[7] * z; d[i + 2] = e[2] * x + e[5] * y + e[8] * z;
-        }
-        it.a.needsUpdate = true;
-      }
-    },
-  };
-}
 
 // opts: sat = Name in sats.json, fallback = Bahnelemente wie in sats.json (falls der Katalog fehlt), radius = halbe
 // Ausdehnung der Station [m] (Schattenkamera, Nahebene), color = Farbe von Bahn und Bahnspur
@@ -101,16 +74,8 @@ export function createOrbitView(ctx, { sat, fallback, radius = 60, color = 0xf3b
   const order = (o, r) => o.traverse((x) => { x.renderOrder = r; });
 
   // ---------- Himmel ----------
-  const sky = new THREE.Group();
+  const sky = solarSky(ctx, { gain: 2.1, band: 1.2 }), skyReady = sky.userData.ready.then(() => order(sky, ORDER.sky));
   scene.add(sky);
-  const rot = skyRotator();
-  let catalog = null, pr = 1;
-  const ngp = new THREE.Vector3(...eclDir(180.02, 29.81)), gc = new THREE.Vector3(...eclDir(266.84, -5.54));
-  const band = createStarfield({ count: 1, ngp, gc, gain: 0, band: 1.2, glint: false, tex: ctx.tex });
-  sky.add(band);
-  rot.add(band);
-  const skyReady = createCatalogSky({ gain: 2.1, limit: 6.5 }).then((g) => { catalog = g; g.userData.setPixelRatio(pr); order(g, ORDER.sky); sky.add(g); rot.add(g); })
-    .catch((err) => { console.warn('[kosmos] Sternkatalog nicht geladen, statistischer Himmel:', err); const f = createStarfield({ ngp, gc, gain: 0.9, seed: 11, band: 0 }); f.userData.setPixelRatio(pr); order(f, ORDER.sky); sky.add(f); rot.add(f); catalog = f; });
   const sunSky = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.ShaderMaterial({ vertexShader: SUN_VERT, fragmentShader: SUN_FRAG, uniforms: { uSun: { value: sun } }, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending, transparent: true }));
   sunSky.frustumCulled = false;
   scene.add(sunSky);
@@ -266,8 +231,10 @@ void main() {
   const occluders = [{ center: new THREE.Vector3(), radius: 1 }];
   const sunFarPt = new THREE.Vector3();
 
+  const space = { q: qT, at: () => P, get: () => jd, rate: () => (playing ? SPEEDS[spd][0] : 1) / 86400, set(x) { jd = x; placeFrame(); } };
+
   return {
-    scene, camera, far, sun, spots, info, SPEEDS,
+    scene, camera, far, sun, spots, info, space, SPEEDS,
     get lit() { return lit; },
     get jd() { return jd; },
     ready,
@@ -290,7 +257,7 @@ void main() {
     setTrack(v) { track.visible = v; },
     setBoost(v) { boost = v; },
     update(dt, t, cam, flying) {
-      jd += (playing && !flying ? SPEEDS[spd][0] : 1) * dt / 86400;
+      if (!flying) jd += space.rate() * dt;
       placeFrame();
       const days = jd - satJd;
       // Nahebene mit dem Abstand zur Station; die ferne Welt um die Kamera auf k = near/500 verkleinert
@@ -313,7 +280,7 @@ void main() {
       cloudU.uTime.value = auroraU.uTime.value = t * (ctx.still ? 0.2 : 1);
       spin.getWorldQuaternion(tmpQ);
       sunL.copy(sun).applyQuaternion(tmpQ.invert());
-      rot.set(qT);
+      sky.quaternion.copy(qT);
       if (t - trackT > 0.5 || spd >= 3) { trackT = t; updateTrack(days); }
       // Licht: Tag/Nacht weich nachgeführt, Abend- und Morgenrot an der Schattengrenze, Erdschein nach der Tagseite unter uns
       const st = sunState();
@@ -351,7 +318,7 @@ void main() {
         <tr class="${lit > 0.5 ? '' : 'is-hi'}"><td>${lit > 0.5 ? 'Tag' : 'Nacht (Erdschatten)'}</td><td class="num">${n ? `${n.rise ? 'Sonnenaufgang' : 'Sonnenuntergang'} in ${Math.max(1, Math.round(n.min))} min` : '–'}</td></tr>
         ${rows ? rows() : ''}`;
     },
-    setPixelRatio(p) { pr = p; band.userData.setPixelRatio(p); if (catalog) catalog.userData.setPixelRatio(p); },
+    setPixelRatio(p) { sky.userData.setPixelRatio(p); },
     dispose() {
       scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => m.dispose()); });
       if (sunLight.shadow.map) sunLight.shadow.map.dispose();
