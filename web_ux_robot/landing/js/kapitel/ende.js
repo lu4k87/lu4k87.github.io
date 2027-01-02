@@ -69,6 +69,26 @@ const nutbild = () => {
   };
   return t;
 };
+/** Wann entsteht die Nut? Je Bildpunkt der Anteil des nächstgelegenen Strichs: Sie erscheint erst, wenn der Arm dort geschweißt hat (User 2027-01-02) */
+const wannbild = () => {
+  const n = 1360, h = 340, m = n / FELD.b, R = 5, D = new Float32Array(n * h), nah = new Float32Array(n * h), t = new THREE.DataTexture(D, n, h, THREE.RedFormat, THREE.FloatType);
+  t.male = (Z) => {
+    D.fill(2); // hier schweißt niemand
+    nah.fill(R * R);
+    const stempel = (x, y, s) => {
+      for (let j = Math.max(0, Math.ceil(y - R)); j <= Math.min(h - 1, y + R); j++) for (let i = Math.max(0, Math.ceil(x - R)); i <= Math.min(n - 1, x + R); i++) {
+        const q = (i - x) ** 2 + (j - y) ** 2, k = j * n + i;
+        if (q < nah[k]) [nah[k], D[k]] = [q, s];
+      }
+    };
+    for (const { P, s } of Z) P.forEach((p, i) => {
+      const v = P[i - 1] ?? p, teile = Math.ceil(p.distanceTo(v) * m) || 1;
+      for (let k = 1; k <= teile; k++) stempel(n / 2 + misch(v.x, p.x, k / teile) * m - 0.5, h / 2 - (misch(v.y, p.y, k / teile) - FELD.y) * m - 0.5, misch(s[i - 1] ?? s[i], s[i], k / teile));
+    });
+    t.needsUpdate = true;
+  };
+  return t;
+};
 /** Weg der Spitze samt Uhrzeit: Züge auf dem Tisch, dazwischen kurz angehoben, an Ecken langsamer */
 const spitzenweg = (Z) => {
   const W = [], a = new V(), b = new V();
@@ -105,7 +125,7 @@ const lichtschein = (r, ort) => {
   m.position.copy(ort);
   return m;
 };
-/** Nach dem letzten Tastendruck: nach NEU Sekunden steht der neue Text als Nut im Tisch, nach LOS Sekunden setzt der Arm an */
+/** Nach dem letzten Tastendruck: nach NEU Sekunden ist der alte Text weg und der neue geladen, nach LOS Sekunden setzt der Arm an */
 const NEU = 0.25, LOS = 1.1;
 const SEITE = new V(0.24, 0.32, 0.10);
 const MELDUNG = {
@@ -132,20 +152,21 @@ export const ende = {
       felder = [...form.querySelectorAll('input')],
       meldung = k.el.querySelector('.schreibstand'),
       bild = nutbild(),
+      wann = wannbild(),
       logo = await gravur(),
-      // dunkle Nut mit feiner Kante: steht von Anfang an da
+      // dunkle Nut mit feiner Kante: das Logo steht von Anfang an da, Name und Adresse erst, wo der Arm geschweißt hat
       tNut = { value: bild },
-      nute = (b, h, tNut) => schein(
+      nute = (b, h, tNut, { kopf = '', erst = '', u = {} } = {}) => schein(
         new THREE.PlaneGeometry(b, h),
         `vec2 m=texture2D(tNut,u).rg; float kante=max(0.,m.r-m.g),tief=mix(.86,.42,uHell);
-        a=m.g*tief+kante*.62; c=mix(vec3(.0012,.0033,.0039),uKante,kante*.62/max(a,1e-3));`,
-        { k: 0, u: { tNut, uKante: { value: farbe('gravur') } }, kopf: 'uniform sampler2D tNut; uniform vec3 uKante;' }
+        a=m.g*tief+kante*.62; c=mix(vec3(.0012,.0033,.0039),uKante,kante*.62/max(a,1e-3));${erst}`,
+        { k: 0, u: { tNut, uKante: { value: farbe('gravur') }, ...u }, kopf: `uniform sampler2D tNut; uniform vec3 uKante;${kopf}` }
       ),
-      nut = nute(FELD.b, FELD.h, tNut),
+      U = { uBis: { value: 0 }, uHeiss: { value: 0 }, tNut },
+      nut = nute(FELD.b, FELD.h, tNut, { kopf: 'uniform sampler2D tWann; uniform float uBis;', erst: 'if(texture2D(tWann,u).r>uBis) discard;', u: { tWann: { value: wann }, uBis: U.uBis } }),
       logoB = LOGO.b * (1 + 2 * logo.rand),
       zeichen = nute(logoB, logoB / logo.format, { value: logo.bild }),
       // Licht darin
-      U = { uBis: { value: 0 }, uHeiss: { value: 0 }, tNut },
       licht = schein(
         new THREE.BufferGeometry(),
         LICHT,
@@ -177,6 +198,7 @@ export const ende = {
       weg = spitzenweg(Z);
       name = Z.findLast((z) => !z.nr).s.at(-1);
       bild.male(Z);
+      wann.male(Z);
       licht.geometry.dispose();
       licht.geometry = schriftflaeche(Z, 0.0022);
     };
@@ -187,7 +209,7 @@ export const ende = {
       zeige();
     };
     beiSprache(zeige);
-    /** Text geändert: Arm hält an, das alte Licht erlischt, danach schreibt er neu */
+    /** Text geändert: Arm hält an, die alte Schrift erlischt, danach schreibt er neu */
     const neuerText = (sofort) => {
       lebt++;
       F.abbruch();
@@ -306,7 +328,8 @@ export const ende = {
         }
         const schreibt = st === 1 && l > 0 && l < 0.999,
           q = staerke(licht).value = nach(staerke(licht).value, da * e, da ? 12 : neu > 0 ? 9 : 2.2, d);
-        staerke(nut).value = staerke(zeichen).value = e;
+        staerke(nut).value = q;
+        staerke(zeichen).value = e;
         U.uBis.value = l;
         U.uHeiss.value = nach(U.uHeiss.value, +schreibt, schreibt ? 10 : 0.9, d);
         staerke(hof[0]).value = q * klemm(l / name) * 0.7;
