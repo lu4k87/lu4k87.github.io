@@ -1,5 +1,9 @@
 /* Deckblatt, Titelblätter vor jedem Teil und die Einführung Warum, Was, Wie, Wo (User 2026-12-27, Vorschau „Neues Deckblatt“, Deck:A + Inhalt:A).
-   Szenen: js/kapitel/titel.js. Der Schatten hinter der Schrift gehört zum Text und blendet mit ihm ein und aus */
+   Szenen: js/kapitel/titel.js. Der Schatten hinter der Schrift (.blattgrund) blendet mit dem Text ein und aus (app.js), liegt aber außerhalb von .halt:
+   Ein zu hoher Text wird dort unter der Kopfzeile abgeschnitten, der Schatten nie, sonst stehen oben und unten graue Balken (User 2027-01-02) */
+.blattgrund {
+  display: none;
+}
 .kap[data-form="titel"] .text {
   display: grid;
   justify-items: start;
@@ -354,9 +358,6 @@
 /* ---------- Mit 3D neben dem Bild: große Schrift über einem weichen Schatten statt auf einer Fläche ---------- */
 @media (min-width: 900px) and (min-aspect-ratio: 1/1), (min-width: 640px) and (max-height: 559px) and (min-aspect-ratio: 1/1) {
   .live .kap[data-form="titel"] .text.text {
-    --bis: 34%;
-    --dicht: 80%;
-    --aus-bei: 56%;
     width: min(38vw, 56rem);
     margin-left: 0;
     padding: 0;
@@ -365,24 +366,28 @@
     backdrop-filter: none;
     transform: none;
     visibility: visible;
-    &::before {
-      content: "";
-      position: absolute;
-      z-index: -1;
-      inset: -100svh auto -100svh calc(-1 * var(--rand));
-      width: 100vw;
-      background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 96%, transparent), color-mix(in srgb, var(--bg) var(--dicht), transparent) var(--bis), transparent var(--aus-bei));
-      pointer-events: none;
-    }
     h2 {
       margin-left: -.045em; /* der erste Buchstabe beginnt optisch an der Textkante */
       font-size: min(4.5vw, 12svh, 7.4rem);
     }
   }
-  .live #deckblatt .text.text {
+  .live .blattgrund {
+    --bis: 34%;
+    --dicht: 80%;
+    --aus-bei: 56%;
+    display: block;
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 96%, transparent), color-mix(in srgb, var(--bg) var(--dicht), transparent) var(--bis), transparent var(--aus-bei));
+    pointer-events: none;
+  }
+  .live #deckblatt .blattgrund {
     --bis: 26%;
     --dicht: 86%;
     --aus-bei: 52%;
+  }
+  .live #deckblatt .text.text {
     .namenszug {
       font-size: min(6.2vw, 17svh, 10.5rem);
     }
@@ -409,7 +414,7 @@
     }
     :is(.blattweg, .blattklammer) {
       width: min(33vw, 58rem); /* endet vor dem Tisch */
-      font-size: clamp(1rem, .92vw, 1.45rem);
+      font-size: clamp(1rem, min(.92vw, 2.25svh), 1.45rem); /* svh: niedriges 21:9-Fenster, sonst wenige Pixel zu hoch */
     }
     .blattweg {
       margin-top: min(2.8rem, 4svh) !important;

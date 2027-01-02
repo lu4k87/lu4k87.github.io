@@ -970,7 +970,7 @@ function schritt(dt, zeichne = true) {
       t.style.opacity = k.tt.toFixed(3);
       t.style.translate = `0 ${-p.toFixed(2)}px`;
       t.classList.toggle('da', k.greifbar);
-      if (k.leiste ??= $('.wegband', k.el)) {
+      if (k.leiste ??= $('.wegband, .blattgrund', k.el)) {
         k.leiste.style.opacity = t.style.opacity;
         k.leiste.style.visibility = k.tt > 0.01 ? '' : 'hidden';
       }
