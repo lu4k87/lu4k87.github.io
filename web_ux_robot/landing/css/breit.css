@@ -508,12 +508,6 @@
     top: 41svh;
   }
 }
-/* Schlusskapitel: Ring so groß, dass die Frage in der Mitte lesbar bleibt */
-@media (min-width: 1400px) and (max-width: 2300px) and (min-height: 860px) and (min-aspect-ratio: 1/1) {
-  html.live #ende .rad-e {
-    --ring: 19rem;
-  }
-}
 /* sehr niedrige Fenster: kleiner Ring, die Fahrtasten zeigen nur noch Pfeile (Namen bleiben für Vorleseprogramme) */
 @media (min-width: 900px) and (min-height: 560px) and (max-height: 760px) and (min-aspect-ratio: 1/1) {
   html.live .eng2 .b-geraet .inst.gang.gang {

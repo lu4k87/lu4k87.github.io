@@ -182,5 +182,5 @@ export const teil_ende = blatt({ c: [1.42, -1.20, 0.72], t: [0.10, -0.02, 0.17],
   };
 });
 
-/** 2 Womit steuerst du? Alle Geräte auf dem Ring */
+/** 2 Womit wird gesteuert? Alle Geräte auf dem Ring */
 export const teil_steuer = { ...angeschlossen(uebersicht), kamera: [{ c: [2.1, 1.25, 1.5], t: [0, 0, 0.02], f: 32 }], ring: -0.6, dauer: 5 };

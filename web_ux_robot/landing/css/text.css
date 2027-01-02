@@ -1259,7 +1259,7 @@ html.ruht .bau * {
   color: var(--akzent);
 }
 .frage-m {
-  font-size: calc(var(--ring) * .0445); /* wächst mit dem Ring: Der Text bleibt immer innerhalb */
+  font-size: calc(var(--ring) * .05); /* wächst mit dem Ring: Der Text bleibt immer innerhalb */
   font-weight: var(--g-kern);
   line-height: 1.35;
   text-wrap: balance;
@@ -1391,6 +1391,9 @@ html.ruht .bau * {
   }
   .inst.gross {
     --ring: min(46cqw, 16.9rem);
+  }
+  .rad-e {
+    --ring: min(56cqw, 21rem);
   }
 }
 /* sehr niedrig (kleines Notebook-Fenster): Kennzahl neben ihrem Zeichen, Fakten in einer Zeile mit ihrem Namen */

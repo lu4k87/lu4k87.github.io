@@ -248,7 +248,7 @@ export const sz_labor = {
       }),
       ss = sch.el.lastElementChild;
     ss.removeAttribute('data-en');
-    for (const [t, deg] of [[['Eingang', 'Inbox'], 52], [['In Ordnung', 'Good'], -42], [['Defekt', 'Defective'], -84]]) {
+    for (const [t, deg] of [[['Eingang', 'Incoming'], 52], [['In Ordnung', 'Good'], -42], [['Defekt', 'Defective'], -84]]) {
       const [x, y] = toWorld(deg, 0.10);
       A.schilder.neu({ kap: k, text: t, still: true, seite: 'u', ort: () => pv2.set(x, y, 0.0), da: () => k.te });
     }
