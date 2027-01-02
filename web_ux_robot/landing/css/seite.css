@@ -243,6 +243,25 @@ h1:focus, h2:focus {
   letter-spacing: -.015em;
   white-space: nowrap;
 }
+/* Logo links neben dem Namen, in jedem Kapitel (User 2027-01-02). Fassung mit weniger Rillen für unter 64 px (docs/brand/brand.yaml) */
+.marke::before {
+  content: "";
+  flex: none;
+  width: 1.5em;
+  height: 1.5em;
+  margin-left: -.1em; /* leerer Rand der Datei: Das Zeichen beginnt an der Textkante */
+  background: url("../../brand/logo/mark-small-dark.svg") center / contain no-repeat;
+}
+[data-theme="light"] .marke::before {
+  background-image: url("../../brand/logo/mark-small-light.svg");
+}
+/* schmale Handys: Name und Logo etwas kleiner, sonst stoßen sie an die Tasten */
+@media (max-width: 389.98px) {
+  .marke {
+    gap: .3rem;
+    font-size: 1.15rem;
+  }
+}
 .marke b {
   font-weight: var(--g-kern);
 }
