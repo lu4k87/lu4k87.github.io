@@ -247,9 +247,9 @@ export function createHud(h) {
   const ruler = document.createElement('canvas').getContext('2d');
   function fitTitle() {
     const el = panel.querySelector('.t-title');
-    if (!el || !panel.clientWidth) return;
+    if (!el || !panelBox.clientWidth) return;
     el.style.fontSize = '';
-    const cs = getComputedStyle(el), base = parseFloat(cs.fontSize), W = parseFloat(getComputedStyle(panel).getPropertyValue('--t-in')) || panel.clientWidth;
+    const cs = getComputedStyle(el), base = parseFloat(cs.fontSize), W = parseFloat(getComputedStyle(panel).getPropertyValue('--t-in')) || panelBox.clientWidth;
     ruler.font = `${cs.fontWeight} 100px ${cs.fontFamily}`;
     const w = (s) => ruler.measureText(s).width / 100, words = meta.title.split(' ');
     let fs = Math.min(base, W / w(meta.title));

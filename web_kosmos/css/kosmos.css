@@ -315,12 +315,16 @@ body.is-opener .skip-cue { opacity: 0.75; transition: opacity 1.2s var(--ease-ou
 /* ---------- Titelblock (Vorschau 01.01.2027 Tafel:C): groß in der Szene, ohne Kasten ----------
    Ein weicher dunkler Verlauf trägt die Schrift; Maße wachsen mit dem Fenster (1920 → 3440 px). Reihenfolge: Platz in der Reise, Name,
    ein Satz, Zahlen, Themen in Gruppen, Knöpfe, Stand. Passt er nicht in die Höhe, scrollt er in sich. */
-.panel { grid-area: stage; justify-self: start; align-self: start; position: relative; z-index: 2; width: var(--t-w); max-height: 100%; margin: 0 0 0 var(--edge); padding-top: clamp(20px, 3.2vh, 46px); display: flex; flex-direction: column; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.7); }
+.panel { --t-o: clamp(14px, 0.8vw, 26px); --t-pv: clamp(10px, 0.62vw, 20px); grid-area: stage; justify-self: start; align-self: start; position: relative; z-index: 2; width: var(--t-w); max-height: 100%; margin: 0 0 0 var(--edge); padding-top: clamp(20px, 3.2vh, 46px); display: flex; flex-direction: column; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.7); }
 .panel::before { content: ""; position: absolute; z-index: -1; inset: -90px -34% -70px calc(-1 * var(--edge)); pointer-events: none;
   background: radial-gradient(farthest-side at 30% 46%, rgba(2, 3, 7, 0.86), rgba(2, 3, 7, 0.68) 46%, rgba(2, 3, 7, 0.24) 78%, transparent); }
 body.panel-off .panel { display: none; }
-.panel-body { flex: 0 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: flex-start; padding: 4px 4px 6px; margin-left: -4px; }
+.panel-body { flex: 0 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: flex-start; padding: 4px var(--t-o) 6px; margin-inline: calc(-1 * var(--t-o)); }
 .panel-body > * { max-width: 100%; }
+/* Kennzahlen und Themen je in einem dezenten Feld (Vorschau 02.01.2027 Feld:A): etwas hellerer Grund, feiner Rahmen; die Felder ragen um
+   --t-o nach außen, ihr Inhalt bleibt auf der Kante von Name und Einleitung. Knöpfe stehen frei darunter */
+.panel-body > :is(.t-facts, .t-groups) { width: calc(100% + 2 * var(--t-o)); max-width: none; margin-inline: calc(-1 * var(--t-o)); padding: var(--t-pv) calc(var(--t-o) - 1px);
+  border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(rgba(238, 242, 248, 0.05), rgba(238, 242, 248, 0.05)), rgba(7, 9, 14, 0.5); }
 /* die Tafel selbst fängt nichts ab: Abzeichen in ihren Lücken bleiben anklickbar, die Szene dahinter drehbar */
 .hud > .panel, .panel-body { pointer-events: none; }
 .panel-body > *, .panel-foot { pointer-events: auto; }
@@ -329,13 +333,14 @@ body.panel-off .panel { display: none; }
 .t-seat i, .t-act i { font-style: normal; }
 .t-title { margin: clamp(8px, 0.5vw, 16px) 0 clamp(12px, 0.8vw, 22px) -0.04em; font: 300 clamp(60px, calc(3.16vw + 23px), 132px)/0.98 var(--display); letter-spacing: -0.01em; white-space: pre-line; text-wrap: balance; overflow-wrap: normal; }
 .t-intro { font-size: clamp(16px, calc(0.33vw + 10.7px), 22px); line-height: 1.45; text-wrap: pretty; max-width: 34em; }
-.t-facts { display: flex; flex-wrap: wrap; gap: clamp(10px, 0.7vw, 20px) clamp(28px, 1.5vw, 30px); margin: clamp(20px, 1.2vw, 36px) 0 0; }   /* vier Zahlen immer in einer Zeile, auch bei 3440 px (längste: cmb) */
+.t-facts { display: flex; flex-wrap: wrap; --t-gap: clamp(13px, 0.72vw, 14px); gap: clamp(10px, 0.7vw, 20px) 0; margin-top: clamp(16px, 1vw, 30px); }   /* vier Zahlen immer in einer Zeile, auch bei 3440 px (längste: cmb) */
 .t-facts dd { margin: 0; font: 300 clamp(26px, calc(1.18vw + 5.3px), 41px)/1.12 var(--display); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .t-facts small { font-size: max(15px, 0.52em); font-weight: 400; line-height: 1; }
 .t-facts .is-long { font-size: clamp(22px, calc(0.85vw + 6px), 32px); line-height: 1; }   /* kleiner in der Zeile der anderen: gleiche Grundlinie */
 .t-facts dt { margin-top: 2px; font-size: clamp(14px, calc(0.13vw + 11.5px), 16px); line-height: 1.35; }
-.t-facts > div { display: flex; flex-direction: column; }
-.t-groups { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: clamp(8px, 0.45vw, 14px) clamp(16px, 0.9vw, 28px); align-items: start; margin-top: clamp(22px, 1.3vw, 40px); }
+.t-facts > div { flex: 1 1 auto; display: flex; flex-direction: column; }
+.t-facts > div + div { margin-left: var(--t-gap); padding-left: var(--t-gap); border-left: 1px solid var(--line); }
+.t-groups { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: clamp(8px, 0.45vw, 14px) clamp(16px, 0.9vw, 28px); align-items: start; margin-top: clamp(8px, 0.5vw, 16px); }
 .t-g { font: 600 clamp(14px, calc(0.13vw + 11.5px), 16px)/1.35 var(--font); padding-top: 6px; }
 .t-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .tn { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border: 1px solid rgba(238, 242, 248, 0.6); border-radius: 50%; font: 600 13px/1 var(--mono); }
@@ -345,8 +350,8 @@ body.panel-off .panel { display: none; }
 .chip:hover { border-color: var(--accent); background: rgba(var(--accent-rgb), 0.14); }
 .chip--go { color: var(--accent); border-color: rgba(var(--accent-rgb), 0.55); }
 .chip.is-seen .tn { background: rgba(238, 242, 248, 0.9); color: #0a0d14; text-shadow: none; }
-.t-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: clamp(20px, 1.2vw, 34px); }
-@media (max-height: 1000px) { .t-acts { margin-top: 12px; } }   /* 16:9 mit Browserleiste: die vollste Tafel (Milchstraße) passt ohne Scrollen */
+.t-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: clamp(12px, 0.8vw, 24px); }
+@media (max-height: 1000px) { .panel { --t-pv: 6px; } .t-facts { margin-top: 9px; } .t-groups { margin-top: 6px; } .t-acts { margin-top: 8px; } }   /* 16:9 mit Browserleiste: die vollste Tafel (Milchstraße) passt ohne Scrollen */
 .t-act { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 11px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: rgba(7, 9, 14, 0.72); color: var(--ink); font-size: 15px; line-height: 1.2; white-space: nowrap; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; }
 .t-act svg { width: 18px; height: 18px; flex: none; }
 .t-act:hover, .t-act[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
@@ -800,7 +805,7 @@ body.fatal-webgl .fatal-webgl, body.fatal-start .fatal-start { display: block; }
 @media (max-width: 760px) {
   .hud { grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: "top acts" "band band" "stage stage" "panel panel" "foot foot"; }
   .top-actions { flex-direction: row; align-self: center; padding: 4px 12px 0 0; }
-  .panel { grid-area: panel; width: auto; max-height: 40vh; margin: 0 12px; padding-top: 0; }
+  .panel { grid-area: panel; width: auto; max-height: 40vh; margin: 0 12px; padding-top: 0; --t-o: 10px; }
   .panel::before { inset: -60px -12px -140px; background: linear-gradient(transparent, rgba(2, 3, 7, 0.8) 60px); }
   .t-title { font-size: 40px; }
   .t-groups { grid-template-columns: minmax(0, 1fr); gap: 4px; }
