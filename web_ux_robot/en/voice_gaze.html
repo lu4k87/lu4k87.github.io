@@ -77,8 +77,8 @@ summary:hover { background: var(--hauch); }
 <section class="ab" id="whisper-ai-voice-command-pipeline"><h2 data-ico="stapel">Whisper AI Voice Command Pipeline</h2>
 <p><img loading="lazy" src="../img/diagrams/voice_pipeline.svg" width="100%" alt="Whisper voice command pipeline"></p>
 <p><em>Whisper voice command pipeline · source: <code>tools/make_diagrams.py</code></em></p>
-<img loading="lazy" src="../img/rcu_speech.png" width="420" alt="Voice commands in the UX | Control Interface">
-<p class="spalten"><em><span class="nw">UX | Control</span> Interface (formerly Robot Control UI), area <strong>Assistant (VLA-M) › Speech</strong>: <strong>Start Listening</strong> (click the microphone or press X on the gamepad → <code>/ui/voice_listen_trigger</code>), the recognized command (<code>/ui/voice_status</code>) and the list of the last voice commands.</em></p>
+<img loading="lazy" src="../img/rcu_conversation.png" width="640" alt="Conversation in the UX | Control Interface">
+<p class="spalten"><em><span class="nw">UX | Control</span> Interface (formerly Robot Control UI): you speak in the dialog in the footer (microphone, key T, X on the gamepad), without these nodes. The pipeline above stays for commands from outside: what the voice command listener recognizes (<code>/ui/voice_feedback</code>) is still carried out by the interface, and dictation in the VLA-M chat uses it (<code>/ui/voice_listen_trigger</code>).</em></p>
 </section>
 <section class="ab" id="tobii-gaze-control-pipeline"><h2 data-ico="stapel">Tobii Gaze Control Pipeline</h2>
 <p><img loading="lazy" src="../img/diagrams/gaze_pipeline.svg" width="100%" alt="Tobii gaze control pipeline"></p>

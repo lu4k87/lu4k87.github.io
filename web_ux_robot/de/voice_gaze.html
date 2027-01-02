@@ -77,8 +77,8 @@ summary:hover { background: var(--hauch); }
 <section class="ab" id="whisper-ai-sprachbefehl-pipeline"><h2 data-ico="stapel">Whisper AI Sprachbefehl-Pipeline</h2>
 <p><img loading="lazy" src="../img/diagrams/voice_pipeline.svg" width="100%" alt="Whisper-Sprachbefehl-Pipeline"></p>
 <p><em>Whisper-Sprachbefehl-Pipeline · Quelle: <code>tools/make_diagrams.py</code></em></p>
-<img loading="lazy" src="../img/rcu_speech.png" width="420" alt="Sprachbefehle im UX | Control Interface">
-<p class="spalten"><em><span class="nw">UX | Control</span> Interface (früher „Robot Control UI“), Bereich <strong>Assistant (VLA-M) › Speech</strong>: <strong>Start Listening</strong> (Mikrofon anklicken oder X am Gamepad → <code>/ui/voice_listen_trigger</code>), der erkannte Befehl (<code>/ui/voice_status</code>) und die Liste der letzten Sprachbefehle.</em></p>
+<img loading="lazy" src="../img/rcu_conversation.png" width="640" alt="Gespräch im UX | Control Interface">
+<p class="spalten"><em><span class="nw">UX | Control</span> Interface (früher „Robot Control UI“): Gesprochen wird im Dialog in der Fußleiste (Mikrofon, Taste T, X am Gamepad), ohne diese Nodes. Die Pipeline oben bleibt für Befehle von außen: Was der Voice Command Listener erkennt (<code>/ui/voice_feedback</code>), führt die Oberfläche weiter aus, und das Diktieren im VLA-M-Chat nutzt sie (<code>/ui/voice_listen_trigger</code>).</em></p>
 </section>
 <section class="ab" id="tobii-blicksteuerungs-pipeline"><h2 data-ico="stapel">Tobii-Blicksteuerungs-Pipeline</h2>
 <p><img loading="lazy" src="../img/diagrams/gaze_pipeline.svg" width="100%" alt="Tobii-Blicksteuerungs-Pipeline"></p>
