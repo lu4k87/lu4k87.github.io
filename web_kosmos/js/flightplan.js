@@ -50,14 +50,17 @@ export const ZOOM = 22;
 // kaum zieht – nah schnell, fern langsam gibt der Fahrt Tiefe; die Punkte des Netzes blenden früher aus (web, levels/web.js).
 // w = Gewicht der Etappe (≈ 7 s bei Flugdauer 3,6 s, User 08.11.2026: 15 s zu lang), z = Bereich der Abstände (unten in Vielfachen von 1/ZOOM: die
 // letzten sind vor der Ankunft vorbei), side/size = seitlicher Abstand und Durchmesser je Abstand, pw = Steilheit der
-// Größenverteilung (wie eine Leuchtkraftfunktion: viele kleine, wenige große), fade = Ein-/Ausblenden, blur = Anteil der
+// Größenverteilung (wie eine Leuchtkraftfunktion: viele kleine, wenige große), fade = [fertig eingeblendet, Beginn des Ausblendens], blur = Anteil der
 // Zoom-Unschärfe auf dieser Fahrt (main.js; voll zieht sie Punkte zu Warp-Streifen), web = Ausblenden der Netz-Punkte
 // [Beginn, Ende als Anteil der Fahrt, Stärke], deep = ferner Hintergrund (z = Tiefe hinter dem Anker, side/size je Abstand
-// zur Startpose)
+// zur Startpose), near = Mitglieder des Netzes, die aus der Nähe als Galaxien erscheinen (levels/web.js resolved): r = Umkreis der Lokalen
+// Gruppe (Mpc), n = Höchstzahl, out = Ausblenden [Beginn, Ende]
 // 02.01.2027: Die Fahrt läuft im echten Maßstab (main.js MERGE), die Kamera kommt rund 1000-mal näher statt 22-mal. Die Galaxien reichen bis zum
-// Rand der Lokalen Gruppe (zoom: 1,8/150 des Startabstands ≈ 4 Mpc), danach ist der Raum frei. n so, dass je Sekunde nicht mehr vorbeiziehen
-export const FLYBY = { w: 1.95, zoom: 150, n: 120, z: [1.8, 0.9], side: [0.3, 1.8], size: [0.025, 0.15], pw: 1.9, fade: [0.1, 0.72], blur: 0.15,
-  web: [0.02, 0.3, 0.97], deep: { n: 600, z: [0.05, 3.5], side: [0.1, 0.8], size: [0.003, 0.013] } };
+// Rand der Lokalen Gruppe (zoom: 1,8/150 des Startabstands ≈ 4 Mpc), danach ist der Raum frei.
+// web: das Netz verlischt erst hinter dem Virgo-Haufen (16,5 Mpc = 43 % der Etappe); vorher war es schon bei 40 Mpc dunkel und die Kamera flog
+// sekundenlang durch leeres Schwarz (User 02.01.2027: „Überblendeffekt realistischer“)
+export const FLYBY = { w: 1.95, zoom: 150, n: 120, z: [1.8, 0.9], side: [0.3, 1.8], size: [0.025, 0.15], pw: 1.9, fade: [0.36, 0.7], blur: 0.15,
+  web: [0.02, 0.74, 1], near: { r: 46, n: 1100, out: [0.56, 1] }, deep: { n: 600, z: [0.05, 3.5], side: [0.1, 0.8], size: [0.003, 0.013] } };
 export function flybyField(rand, zoom = FLYBY.zoom, n = FLYBY.n) {
   const lo = Math.log(FLYBY.z[0] / zoom), hi = Math.log(FLYBY.z[1]), [s0, s1] = FLYBY.side, [d0, d1] = FLYBY.size;
   return Array.from({ length: n }, (_, i) => {

@@ -108,10 +108,10 @@ const ARRIVE = 1.25;
 // der Bildbewegung folgt (s) (User 02.01.2027: „smoother und noch etwas weicher“, vorher 1× und 1,5 s)
 const CALM = { long: 1.2, ease: 2.4 };
 // Universum → Kosmisches Netz → Lokale Gruppe (Hotspot merge): eine Fahrt im echten Maßstab, speed = Tempo (e-fache je s). Von 173 Mrd. Lj bis
-// 365 kpc sind es e^11,9; einzeln ≈ 8 und 10 s, zusammen ≈ 14 s (User 02.01.2027: „etwas länger und immersiver“; 08.11.2026: 15 s für das
-// zweite Stück allein waren zu lang)
+// 365 kpc sind es e^11,9; einzeln ≈ 13 und 17 s, zusammen ≈ 27 s (User 02.01.2027: „dauert zu kurz, das sind doch so viele Lichtjahre“,
+// davor 1,15 = 8, 10 und 14 s)
 // far = Tempo auf langen Reisen (mehr als zwei Etappen, z. B. Erde → Universum), dort für alle Etappen außerhalb des Sonnensystems: eine Fahrt, ein Tempo
-const MERGE = { speed: 1.15, far: 1.75, blur: 0.5 };
+const MERGE = { speed: 0.5, far: 1.1, blur: 0.5 };
 const CHAIN = { base: 0.35, per: 0.55, cap: 2.8, w0: 0.6, perDecade: 0.09, lo: 0.7, hi: 1.5 };
 // Leerlauf-Fahrt: nach „Start nach“ (Einstellung cineDelay) ohne Eingabe weich einblenden; Bogen (× cineK), Kran und Atmen des
 // Abstands; nach einem Flug schon `land` s nach der Landung (die Kamera kommt nie ganz zur Ruhe)
@@ -845,14 +845,16 @@ function stepTransition(dt) {
 // beide Bilder; sonst (Milchstraße → Schwarzes Loch, Kosmisches Netz → Hintergrundstrahlung) füllt das Ziel schon das äußere Bild.
 // Früher stanzte hier eine runde Blende ein Loch ins Bild, verdeckt von Lichtschleier und starker Unschärfe (User 01.01.2027)
 // Echter Maßstab (merge): beide Bilder zeigen denselben Ort mit derselben Kamera, auf Schwarz und nur aus Licht – sie werden addiert statt
-// ausgetauscht: das Ziel kommt dazu (in), die alte Umgebung verlischt erst, wenn sie weit draußen liegt (out)
+// ausgetauscht: das Ziel kommt dazu (in), die alte Umgebung verlischt erst, wenn sie weit draußen liegt (out). Die Stärke läuft für das Auge
+// gleichmäßig (eye: Lichtmenge = Helligkeitseindruck hoch 2,2); linear blieb das Bild lange stehen und erlosch am Ende in einer Viertelsekunde
+const eye = (x) => Math.pow(x, 2.2);
 function blendAt(tr, p, e, dt) {
   tr.outer.camera.updateMatrixWorld();
   tr.inner.camera.updateMatrixWorld();
   if (tr.turn) { tr.fade = state.chain.path.run.fade(tr.k, tr.k + e); tr.blur = 0; return; }
   const f = (tr.same ? SAME : tr.match ? MATCH : DIVE).fade, m = tr.merge;
   tr.fade = m ? smoother(m.in[0], m.out[1], p) : smoother(f[0], f[1], p);
-  tr.sum = m ? [1 - smoother(m.out[0], m.out[1], p), smoother(m.in[0], m.in[1], p)] : null;
+  tr.sum = m ? [eye(1 - smoother(m.out[0], m.out[1], p)), eye(smoother(m.in[0], m.in[1], p))] : null;
   // Zoom-Unschärfe läuft auf das Ziel zu; liegt es hinter der Kamera, ist die Projektion gespiegelt
   const a = tr.anchor.clone().project(tr.outer.camera), back = tr.anchor.clone().applyMatrix4(tr.outer.camera.matrixWorldInverse).z > 0 ? -1e3 : 1;
   const uv = (v) => Math.min(1.3, Math.max(-0.3, (v * back + 1) / 2));

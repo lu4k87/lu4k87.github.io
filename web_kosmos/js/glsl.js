@@ -118,3 +118,20 @@ vec3 cmbColor(float x) {
   return mix(c3, c4, (x - 0.75) / 0.25);
 }
 `;
+
+// Lichtpunkt einer fernen Galaxie aus der Nähe (nur im Flug, levels/web.js und levels/cmb.js): kein runder Ball, sondern Kern und Hof einer
+// geneigten Galaxie, Lage und Neigung fest je Punkt. Vertex: speck(Ort, Anteil) → vec4, Fragment: speck(Bildpunkt − 0,5, vec4, Ball bisher)
+export const SPECK_VERT = /* glsl */ `
+float h1(float n) { return fract(sin(n) * 43758.5453); }
+vec4 speck(vec3 p, float k) {
+  float a = 6.2832 * h1(dot(p, vec3(12.99, 78.23, 37.72)));
+  return vec4(cos(a), sin(a), mix(0.28, 1.0, h1(dot(p, vec3(39.35, 11.14, 83.16)))), k);
+}
+`;
+export const SPECK_FRAG = /* glsl */ `
+float speck(vec2 d, vec4 f, float ball) {
+  if (f.w <= 0.0) return ball;
+  float r = length(vec2(dot(d, f.xy), dot(d, vec2(-f.y, f.x)) / f.z));
+  return mix(ball, (0.55 * exp(-r * 9.0) + 1.1 * exp(-r * r * 160.0)) * (1.0 - smoothstep(0.36, 0.5, length(d))), f.w);
+}
+`;

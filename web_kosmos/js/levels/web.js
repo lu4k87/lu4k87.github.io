@@ -12,8 +12,9 @@
 import * as THREE from 'three';
 import { registerLayers } from '../layers.js';
 import { pointCloud, disposeScene, volume, bakeField, offscreen } from '../vol.js';
+import { SPECK_VERT, SPECK_FRAG } from '../glsl.js';
 import { galToScene, mulberry32, gauss, blackbody, MPC } from '../astro.js';
-import { createFlyby } from '../galaxyflight.js';
+import { createFlyby, galaxyField, randGalaxy } from '../galaxyflight.js';
 import { sstep, FLYBY } from '../flightplan.js';
 
 const R = 250;
@@ -118,32 +119,77 @@ void sampleVol(vec3 p, out vec3 e, out float s) {
 // nächste hineinpasst. So zieht die Kamera auf der ganzen Strecke an Fäden und Knoten vorbei, und aus einem feinen Gewebe treten immer
 // neue Fäden hervor. Darstellung: in Wirklichkeit sind die Maschen überall ≈ 50 Mpc weit und aus der Ferne nicht mehr zu trennen
 const OUTER = { k: [3.5, 12.5, 42], every: 2, gain: [2.1, 1.5, 0.9], fade: 5 };
+const SOFT = 5;   // im Flug wechselt ein Punkt zur Galaxie, während er von uFade auf SOFT × uFade Pixel wächst (≈ 3 s; User 02.01.2027: „noch weicher“)
 const WEB_VERT = /* glsl */ `
+${SPECK_VERT}
 attribute vec3 color;
 attribute float size;
-uniform float uPx, uScale, uMin, uMax, uFade, uGain, uS, uSoft;
+uniform float uPx, uScale, uMin, uMax, uFade, uGain, uS, uSoft, uForm, uKeep;
 varying vec3 vCol;
+varying vec4 vForm;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
   float px = size * uS * uScale / max(-mv.z, 1e-6), d = clamp(px, uMin * uPx, uMax * uPx);
   gl_PointSize = d;
-  float near = 1.0 - smoothstep(uFade * uPx, uFade * 3.0 * uPx, px), r = length(position) / ${R.toFixed(1)};
+  // im Flug (uForm) über den Logarithmus der Größe: der Zoom läuft logarithmisch, so dauert der Wechsel zur Galaxie (resolved) gleichmäßig lange
+  float near = 1.0 - mix(smoothstep(uFade * uPx, uFade * 3.0 * uPx, px), smoothstep(0.0, 1.0, log(px / (uFade * uPx)) / log(${SOFT.toFixed(1)})), uForm), r = length(position) / ${R.toFixed(1)};
   // Stufen: innen hohl · die Station selbst (uS = 1): Rand läuft aus der Ferne weich aus (uSoft), sonst stünde sie als Kugel im Bild
-  float form = uS > 1.0 ? smoothstep(0.08, 0.34, r) : mix(1.0, pow(1.0 - smoothstep(0.1, 0.95, r), 1.5), uSoft);
-  vCol = color * uGain * min(1.0, (px * px) / (d * d) * 4.0) * near * form;
+  float form = uS > 1.0 ? smoothstep(0.08, 0.34, r) : mix(1.0, 1.0 - smoothstep(0.3, 0.98, r), uSoft);
+  // aus der Ferne sieht man nur die hellsten Galaxien, beim Näherkommen tauchen die schwächeren auf (uKeep: Anteil, über 1 = alle); Haufen (size 0,26)
+  // leuchten am weitesten, sie zeigen schon früh, wohin die Fahrt geht
+  form *= clamp((uKeep - h1(dot(position, vec3(7.13, 157.1, 113.5))) * (size > 0.255 ? 0.45 : 1.0)) * 3.0, 0.0, 1.0);
+  // Rotverschiebung wie in Station 06 (levels/cmb.js): je weiter von uns, desto röter – die Farbe wandert mit der Fahrt, statt an der
+  // Überblendung von Orange auf Weiß zu springen
+  vec3 red = mix(mix(vec3(1.0), vec3(1.05, 0.84, 0.62), smoothstep(600.0, 3200.0, r * uS * ${R.toFixed(1)})), vec3(1.1, 0.55, 0.2), smoothstep(3000.0, 9500.0, r * uS * ${R.toFixed(1)}));
+  vCol = color * red * uGain * min(1.0, (px * px) / (d * d) * 4.0) * near * form;
+  vForm = speck(position, uForm * smoothstep(2.0 * uPx, 5.0 * uPx, px));
 }
 `;
-function outerWeb(pos, col, size) {
+const WEB_FRAG = /* glsl */ `
+${SPECK_FRAG}
+varying vec3 vCol;
+varying vec4 vForm;
+void main() { vec2 d = gl_PointCoord - 0.5; gl_FragColor = vec4(vCol * speck(d, vForm, exp(-dot(d, d) * 12.8)), 1.0); }
+`;
+// Lichtpunkt → Galaxie (User 02.01.2027: „Überblendeffekt realistischer“): Mitglieder des Netzes rund um die Lokale Gruppe noch einmal als
+// ausgeformte Galaxien, jede genau an der Stelle ihres Punkts. Der Punkt verlischt, sobald er größer als uFade wird, im selben Maß tritt die
+// Galaxie hervor – wie im Fernrohr wird aus einem Lichtpunkt beim Näherkommen eine Galaxie. In Haufen überwiegen Ellipsen und Linsen, in Fäden
+// Spiralen (Morphologie-Dichte-Beziehung, Dressler 1980)
+const GROW = 1.3;   // Durchmesser der Galaxie gegen den ihres Punkts
+function resolved(pos, size, detail) {
+  const N = FLYBY.near, rand = mulberry32(21), pick = [], group = new THREE.Group();
+  for (let i = 0; i < size.length; i++) { const r = Math.hypot(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); if (r < N.r && r > 3 && size[i] > 0.2) pick.push(i); }
+  const every = Math.max(1, pick.length / (N.n * detail));
+  const list = [];
+  for (let j = 0; j < pick.length; j += every) {
+    const i = pick[Math.floor(j)], dense = size[i] > 0.24;
+    let g = randGalaxy(rand);
+    for (let t = 0; dense && t < 6 && g.p0[1] !== 1 && g.p0[1] !== 3; t++) g = randGalaxy(rand);
+    list.push({ ...g, pos: new THREE.Vector3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]), size: size[i] * GROW * (0.7 + 0.6 * rand()), gain: 0.6 + 1.2 * rand() ** 2 });
+  }
+  const mesh = galaxyField(list), u = mesh.material.uniforms;
+  u.uNear.value.set(3.5, 14);   // die Kamera fliegt mitten durch: sehr nahe gehen früh weg, statt als Klecks das Bild zu füllen
+  group.add(mesh);
+  group.visible = false;
+  return {
+    group, count: list.length,
+    step(e) { u.uGain.value = Math.pow(sstep(0, 0.12, e) * (1 - sstep(N.out[0], N.out[1], e)), 2.2); group.visible = u.uGain.value > 0.001; },
+    // Abstand in Durchmessern, bei dem der Punkt fade bzw. SOFT × fade Pixel groß ist (Gegenstück zu near in WEB_VERT)
+    setFade(fade, pr, scale) { u.uFar.value.set(scale / (SOFT * fade * pr * GROW), scale / (fade * pr * GROW)); },
+  };
+}
+// n = Zahl der Punkte des Netzes selbst; echte Haufen und Ketten gibt es nur einmal, sie gehören nicht in die Stufen
+function outerWeb(pos, col, size, n0) {
   const P = [], C = [], S = [], group = new THREE.Group(), rand = mulberry32(5);
-  for (let i = 0, n = 0; i < size.length; i++) {
+  for (let i = 0, n = 0; i < n0; i++) {
     if (size[i] < 0.2 || Math.hypot(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]) < 0.08 * R || n++ % OUTER.every) continue;   // nur Fäden, Knoten, Haufen
     P.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); C.push(col[i * 3], col[i * 3 + 1], col[i * 3 + 2]); S.push(size[i]);
   }
-  const first = pointCloud(P, C, S, { min: 1.15, fade: OUTER.fade, vert: WEB_VERT });
+  const first = pointCloud(P, C, S, { min: 1.15, fade: OUTER.fade, vert: WEB_VERT, frag: WEB_FRAG });
   const shells = OUTER.k.map((k, i) => {
     const m = i ? new THREE.Points(first.geometry, first.material.clone()) : first;
-    Object.assign(m.material.uniforms, { uS: { value: k }, uSoft: { value: 0 } });
+    Object.assign(m.material.uniforms, { uS: { value: k }, uSoft: { value: 0 }, uForm: { value: 1 }, uKeep: { value: 2 } });
     m.scale.setScalar(k);
     m.quaternion.set(gauss(rand), gauss(rand), gauss(rand), gauss(rand)).normalize();
     m.frustumCulled = false;
@@ -156,7 +202,7 @@ function outerWeb(pos, col, size) {
     group, way: () => way,
     // x = −1 am Beobachtbaren Universum, 0 hier, 1 an der Lokalen Gruppe; thru = ohne Halt weiter
     travel(x, thru) {
-      way = !thru && x >= 0 ? 0 : sstep(-1, -0.72, x) * (1 - (thru ? sstep(0.12, 0.5, x) : sstep(-0.3, 0, x)));
+      way = !thru && x >= 0 ? 0 : sstep(-1, -0.72, x) * (1 - (thru ? sstep(0.08, 0.62, x) : sstep(-0.2, 0, x)));
       group.visible = way > 0.002;
     },
     update(far) { if (group.visible) shells.forEach((m, i) => { const r = OUTER.k[i] * R; m.material.uniforms.uGain.value = way * OUTER.gain[i] * (1 - sstep(Math.log(2.2 * r), Math.log(7 * r), far)); }); },
@@ -228,23 +274,32 @@ export function create(ctx) {
     const T = [8200 + rand() * 3200, 7000 + rand() * 3000, 5200 + rand() * 2600, 3900 + rand() * 800][kind];
     push(p, T, [0.14, 0.9, 2.6, 4.2][kind] * (0.4 + rand() * 1.2), [0.15, 0.17, 0.21, 0.25][kind]);
   }
+  const netN = size.length;
   // echte Haufen + Lokale Gruppe mit Faden zum Virgo-Haufen, Perseus-Pisces-Kette
-  const cluster = (c, m, s, k) => { for (let i = 0; i < m; i++) push(c.clone().add(new THREE.Vector3(gauss(rand), gauss(rand), gauss(rand)).multiplyScalar(s * Math.abs(gauss(rand)))), 4000 + rand() * 900, k * 3 * (0.5 + rand()), 0.25); };
+  const cluster = (c, m, s, k) => { for (let i = 0; i < m; i++) push(c.clone().add(new THREE.Vector3(gauss(rand), gauss(rand), gauss(rand)).multiplyScalar(s * Math.abs(gauss(rand)))), 4000 + rand() * 900, k * 3 * (0.5 + rand()), 0.26); };
   for (const c of CLUSTERS) cluster(c.p, Math.round(c.n * (0.4 + 0.6 * ctx.detail)), c.s, 1.0);
   cluster(new THREE.Vector3(), 60, 0.6, 0.9);
   const virgo = CLUSTERS.find((c) => c.id === 'virgo').p, ga = CLUSTERS.find((c) => c.id === 'ga').p, perseus = CLUSTERS.find((c) => c.id === 'perseus').p;
-  for (let i = 0; i < 900; i++) {
-    const t = rand() * 1.6 - 0.3;
-    push(virgo.clone().multiplyScalar(t).add(new THREE.Vector3(gauss(rand), gauss(rand), gauss(rand)).multiplyScalar(1.6)), 5600 + rand() * 2000, 2 * (0.5 + rand()), 0.22);
-  }
-  for (let i = 0; i < 1800; i++) {
-    const t = rand();
-    push(perseus.clone().lerp(PP_END, t).add(new THREE.Vector3(gauss(rand), gauss(rand), gauss(rand)).multiplyScalar(2.2)), 4800 + rand() * 2000, 2.4 * (0.5 + rand()), 0.22);
-  }
-  const web = pointCloud(pos, col, size, { min: 1.15, vert: WEB_VERT });
-  Object.assign(web.material.uniforms, { uS: { value: 1 }, uSoft: { value: 0 } });
+  // Kette von a nach b: leicht gebogen, in Gruppen verdichtet, an den Enden dünner und lichter – gerade und gleich dick sah sie aus der Ferne wie
+  // ein Stab aus (User 02.01.2027: realistischer)
+  const chain = (a, b, n, w, [T0, dT], k) => {
+    const d = b.clone().sub(a), L = d.length(), u = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0.3, 1, 0.2)).normalize(), v = new THREE.Vector3().crossVectors(d, u).normalize();
+    const knots = Array.from({ length: 7 }, (_, i) => [(i + 0.2 + 0.6 * rand()) / 7, 0.5 + rand()]), f = [rand() * 6.3, rand() * 6.3];
+    for (let i = 0; i < n; i++) {
+      const [c, m] = knots[Math.floor(rand() * 7)], lump = rand() < 0.45;
+      const t = lump ? c + gauss(rand) * 0.025 : rand(), end = 4 * Math.max(0, t) * Math.max(0, 1 - t), s = w * (lump ? 0.5 * m : 0.45 + 1.1 * Math.sqrt(end));
+      const p = a.clone().addScaledVector(d, t).addScaledVector(u, 0.055 * L * Math.sin(5.2 * t + f[0])).addScaledVector(v, 0.045 * L * Math.sin(7.4 * t + f[1]));
+      push(p.add(new THREE.Vector3(gauss(rand), gauss(rand), gauss(rand)).multiplyScalar(s)), T0 + rand() * dT, k * (0.35 + 0.65 * end) * (0.5 + rand()), 0.22);
+    }
+  };
+  chain(virgo.clone().multiplyScalar(-0.3), virgo.clone().multiplyScalar(1.3), 900, 1.6, [5600, 2000], 2);
+  chain(perseus, PP_END, 1800, 2.2, [4800, 2000], 2.4);
+  const web = pointCloud(pos, col, size, { min: 1.15, vert: WEB_VERT, frag: WEB_FRAG });
+  Object.assign(web.material.uniforms, { uS: { value: 1 }, uSoft: { value: 0 }, uForm: { value: 0 }, uKeep: { value: 2 } });
   scene.add(web);
-  const outer = outerWeb(pos, col, size);
+  const members = resolved(pos, size, ctx.detail);
+  scene.add(members.group);
+  const outer = outerWeb(pos, col, size, netN);
   scene.add(outer.group);
 
   // Strömung (Laniakea): Teilchen treiben im Feld der Attraktoren (Punktmassen, geglättet) – Punkte + kurze Spuren
@@ -326,7 +381,7 @@ ${GAS_FIELD}` });
   const hd = home.pos.clone().normalize();
   const voidC = nuc.filter((p) => p.length() > 45 && p.length() < 90).sort((a, b) => b.clone().normalize().dot(hd) - a.clone().normalize().dot(hd))[0] || nuc[0];
   const hotspots = [
-    { id: 'lg', kind: 'dive', to: 'local', pos: new THREE.Vector3(), same: true, merge: { in: [0.4, 0.72], out: [0.7, 0.98] } },   // echter Maßstab wie cmb.js 'we'
+    { id: 'lg', kind: 'dive', to: 'local', pos: new THREE.Vector3(), same: true, merge: { in: [0.12, 0.68], out: [0.5, 1] } },   // echter Maßstab wie cmb.js 'we'
     // Dunkle Materie (Station 05A): eigener Modellwürfel, Abzeichen über der Lokalen Gruppe zwischen Virgo und Großem Attraktor
     { id: 'dm', kind: 'dive', to: 'darkmatter', pos: virgo.clone().add(ga).multiplyScalar(0.3).add(new THREE.Vector3(0, -22, 0)) },
     { id: 'virgo', kind: 'info', pos: virgo },
@@ -364,11 +419,16 @@ ${GAS_FIELD}` });
   // Klecks vorbei) und das ganze Netz blendet mit der Fahrt aus – die Galaxien des Vorbeiflugs sind dieselben Objekte,
   // aufgelöst statt als Punkt (User 04.11.2026: Punktstrom wirkte wie Warp-Streifen); in Ruhe bleibt die Station unverändert
   const wu = web.material.uniforms, FADE = wu.uFade.value;
-  const warm = (on) => { flyby.group.visible = outer.group.visible = on; };
+  const warm = (on) => { flyby.group.visible = outer.group.visible = members.group.visible = on; };
   const pass = { ...flyby,
     begin(from, anchor) { flyby.begin(from, anchor); wu.uFade.value = FADE; },
-    step(e) { flyby.step(e); wu.uFade.value = FADE + (2.5 - FADE) * sstep(0, 0.3, e); passK = 1 - FLYBY.web[2] * sstep(FLYBY.web[0], FLYBY.web[1], e); },
-    end() { flyby.end(); wu.uFade.value = FADE; passK = 1; } };
+    step(e) {
+      flyby.step(e); members.step(e);
+      wu.uFade.value = FADE + (2 - FADE) * sstep(0, 0.2, e); wu.uForm.value = sstep(0, 0.12, e);
+      members.setFade(wu.uFade.value, wu.uPx.value, wu.uScale.value);
+      passK = Math.pow(1 - FLYBY.web[2] * sstep(FLYBY.web[0], FLYBY.web[1], e), 2.2);
+    },
+    end() { flyby.end(); members.group.visible = false; wu.uFade.value = FADE; wu.uForm.value = 0; passK = 1; } };
   const controls = [{ id: 'flow', label: 'Strömung', value: 'off', options: [['off', 'Aus'], ['on', 'Laniakea']], set: (v) => { flow.visible = v === 'on'; } },
     // Gas: Temperatur = Farben wie in IllustrisTNG, Röntgengas = nur heißes Haufengas (User 28.10.2026, Vorschau Gas:B + Gas:C)
     // Dichte (blau-weiß-rot) + Leuchtnetz (cyanblau) = Vorlagen 1 + 2 (User 28.10.2026, Vorschau „Gas über das ganze Netz“ Gas:B + Gas:C)
@@ -390,7 +450,8 @@ ${GAS_FIELD}` });
     update(dt, t, cam) {
       const far = Math.log(cam.position.length());
       wu.uGain.value = netK * passK * (1 - sstep(Math.log(3.6 * R), Math.log(11 * R), far));   // aus der Ferne löst sich das Netz erst nach und nach auf
-      wu.uSoft.value = sstep(Math.log(2 * R), Math.log(4.5 * R), far) * outer.way();   // in Ruhe bleibt die Station, wie sie ist
+      const soft = sstep(Math.log(1.5 * R), Math.log(4.5 * R), far) * outer.way();   // in Ruhe bleibt die Station, wie sie ist
+      wu.uSoft.value = soft; wu.uKeep.value = soft ? 1.4 - 1.2 * soft : 2;
       outer.update(far);
       if (flow.visible) for (let i = 0, n = Math.ceil(flowK); i < n; i++) stepFlow(dt * flowK / n);
       gasT += dt * gasK;

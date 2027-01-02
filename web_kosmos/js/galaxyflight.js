@@ -230,7 +230,7 @@ export function galaxySprites(list, tex) {
 // Staub, Flockigkeit), alles in Einheiten des Scheibenhalbmessers; aSize = Durchmesser, Tönung = Planck-Farbe der Sterne
 const PROC_VERT = /* glsl */ `
 attribute vec4 aP0, aP1; attribute vec3 aN, aE1, aTint; attribute float aSize, aGain;
-uniform float uS; uniform vec2 uNear;
+uniform float uS; uniform vec2 uNear, uFar;
 varying vec2 vXY; varying vec3 vC, vN, vE1, vE2, vTint; varying vec4 vP0, vP1; varying float vA, vR;
 void main() {
   vec3 c = (modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -241,7 +241,7 @@ void main() {
   vC = c; vR = R; vP0 = aP0; vP1 = aP1; vTint = aTint;
   // nah an der Kamera weich aus: uNear = Abstand in Durchmessern (vorbeiziehende Galaxien füllen nie das ganze Bild)
   float near = smoothstep(uNear.x, uNear.y, -c.z / (2.0 * R));
-  vA = aGain * near;
+  vA = aGain * near * (1.0 - smoothstep(log(uFar.x), log(uFar.y), log(max(-c.z, 1e-6) / (2.0 * R))));   // uFar: von weitem noch Lichtpunkt eines anderen Modells (levels/web.js)
   gl_Position = projectionMatrix * vec4(c + vec3(vXY, 0.0), 1.0);
 }`;
 const PROC_FRAG = /* glsl */ `
@@ -274,7 +274,8 @@ void main() {
   if (ell) {
     // Ellipse: glattes Sphäroid (abgeplattet entlang aN), warm, ohne Struktur
     float rr = sqrt(u * u + w * w + h * h / (hz * hz)) / max(bulge, 0.05);
-    light = cBulge * (pow(1.0 + rr * rr, -1.25) * (1.0 - smoothstep(1.4, 2.6, rr)) + 0.8 * exp(-rr * rr * 20.0));
+    // steiler heller Kern, lang auslaufender Hof, innen blass und außen wärmer (flach und einfarbig wirkte sie nah wie eine orange Scheibe)
+    light = mix(tint * vec3(1.1, 0.92, 0.7), cBulge, smoothstep(0.1, 1.5, rr)) * (1.1 * pow(1.0 + 7.0 * rr * rr, -1.2) * (1.0 - smoothstep(1.2, 2.6, rr)) + 0.9 * exp(-rr * rr * 45.0));
   } else {
     float disc = exp(-r / 0.3) * (1.0 - smoothstep(0.85, 1.1, r));
     float tex = 1.0, armP = 0.0, gate = 0.0, hii = 0.0, lane = 0.0, dn = 0.0;
@@ -314,7 +315,7 @@ export function galaxyField(list) {
   const n = list.length;
   const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     vertexShader: PROC_VERT, fragmentShader: PROC_FRAG,
-    uniforms: { uS: { value: 1 }, uGain: { value: 1 }, uNear: { value: new THREE.Vector2(0.3, 1.2) }, uArmBlue: { value: 1 }, uFib: { value: 1 } },
+    uniforms: { uS: { value: 1 }, uGain: { value: 1 }, uNear: { value: new THREE.Vector2(0.3, 1.2) }, uFar: { value: new THREE.Vector2(1e8, 1e9) }, uArmBlue: { value: 1 }, uFib: { value: 1 } },
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
   }), n);
   const p0 = new Float32Array(n * 4), p1 = new Float32Array(n * 4), nn = new Float32Array(n * 3), e1 = new Float32Array(n * 3);
@@ -433,7 +434,7 @@ export function createFlyby() {
       group.visible = true;
     },
     step(e) {
-      u.uGain.value = sstep(0, FLYBY.fade[0], e) * (1 - sstep(FLYBY.fade[1], 1, e));
+      u.uGain.value = Math.pow(sstep(0, FLYBY.fade[0], e) * (1 - sstep(FLYBY.fade[1], 1, e)), 2.2);   // für das Auge gleichmäßig (main.js eye)
     },
     end() { group.visible = false; },
   };

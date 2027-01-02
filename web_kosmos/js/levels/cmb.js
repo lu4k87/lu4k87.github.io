@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { registerLayers } from '../layers.js';
-import { NOISE, CMB } from '../glsl.js';
+import { NOISE, CMB, SPECK_VERT, SPECK_FRAG } from '../glsl.js';
 import { pointCloud, disposeScene } from '../vol.js';
 import { galToScene, mulberry32, gauss, blackbody, GLY, YEAR, cosmo, cosmoAge, zAtLookback } from '../astro.js';
 
@@ -58,10 +58,12 @@ void main() {
 // Punkte werden breiter gezeichnet, der Kern bleibt gleich groß (vK), der Rest ist ein schwacher Hof. uTw, uHaze, uHalo
 // sind außerhalb der Wolke 0
 const GAL_VERT = /* glsl */ `
+${SPECK_VERT}
 attribute vec3 color;
 attribute float size, phase;
-uniform float uPx, uScale, uMin, uMax, uFade, uGain, uTime, uTw, uHaze, uHalo;
+uniform float uPx, uScale, uMin, uMax, uFade, uGain, uTime, uTw, uHaze, uHalo, uForm;
 varying vec3 vCol;
+varying vec4 vForm;
 varying float vK, vHalo;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
@@ -76,15 +78,18 @@ void main() {
   vHalo = uHalo * smoothstep(0.065, 0.1, size);
   vK = 1.0 + 1.5 * min(vHalo, 1.0);
   gl_PointSize = d * vK;
+  vForm = speck(position, uForm * smoothstep(2.0 * uPx, 5.0 * uPx, px));
 }
 `;
 const GAL_FRAG = /* glsl */ `
+${SPECK_FRAG}
 varying vec3 vCol;
+varying vec4 vForm;
 varying float vK, vHalo;
 void main() {
   vec2 d = gl_PointCoord - 0.5;
   float q = dot(d, d);
-  gl_FragColor = vec4(vCol * (exp(-q * 12.8 * vK * vK) + 0.22 * vHalo * exp(-q * 14.0)), 1.0);
+  gl_FragColor = vec4(vCol * (speck(d * vK, vForm, exp(-q * 12.8 * vK * vK)) + 0.22 * vHalo * exp(-q * 14.0)), 1.0);
 }
 `;
 // Gasschleier: große, zur Kamera gedrehte Scheiben mit langsam ziehendem Rauschen; nah an einer Scheibe blendet sie aus,
@@ -191,7 +196,7 @@ export function create(ctx) {
   }
   const gal = pointCloud(pos, col, size, { min: 1.05, fade: 9, vert: GAL_VERT, frag: GAL_FRAG });   // nahe Punkte früh aus, sonst weiche Flecken
   gal.geometry.setAttribute('phase', new THREE.Float32BufferAttribute(phase, 1));
-  Object.assign(gal.material.uniforms, { uTime: { value: 0 }, uTw: { value: 0 }, uHaze: { value: 0 }, uHalo: { value: 0 } });
+  Object.assign(gal.material.uniforms, { uTime: { value: 0 }, uTw: { value: 0 }, uHaze: { value: 0 }, uHalo: { value: 0 }, uForm: { value: 0 } });
   scene.add(gal);
   // Gasschleier: 7 Scheiben im inneren Teil der Wolke, gedämpfte Farben (Türkis, Altrosa, Violett, Bernstein)
   const veils = new THREE.Group();
@@ -216,8 +221,14 @@ export function create(ctx) {
   // Auftakt (opener.js): Galaxien und „Wir“ blenden beim Rückzug aus der Kugel ein (rise 0 … 1), Regler bleibt Grundwert
   let galBase = 1, rise = 1, near = 1;
   const gains = () => { gal.material.uniforms.uGain.value = galBase * rise; we.material.uniforms.uGain.value = rise * near; };
-  // Fahrt ins Kosmische Netz: der Punkt „Wir“ löst sich auf, sobald dort das Netz selbst zu sehen ist
-  const travel = (x) => { near = 1 - THREE.MathUtils.smoothstep(x, 0.45, 0.8); gains(); };
+  // Fahrt ins Kosmische Netz: der Punkt „Wir“ löst sich auf, sobald dort das Netz selbst zu sehen ist; nahe Galaxien bekommen Form und gehen
+  // früher weg als in Ruhe (fade), sonst ziehen sie als weiche weiße Bälle vorbei
+  const fade = gal.material.uniforms.uFade.value;
+  const travel = (x) => {
+    near = 1 - THREE.MathUtils.smoothstep(x, 0.45, 0.8); gains();
+    const k = THREE.MathUtils.smoothstep(x, 0.02, 0.2), u = gal.material.uniforms;
+    u.uForm.value = k; u.uFade.value = fade + (4 - fade) * k;
+  };
 
   // Kamera in der Wolke (inside 0 … 1 zwischen ihrem Rand und gut halbem Radius): Schale dunkler, Galaxien funkeln
   let dimMax = 0.9, twBase = 1, hazeBase = 1, haloBase = 1, driftBase = 1, veilBase = 1;
@@ -229,7 +240,7 @@ export function create(ctx) {
   const hotspots = [
     // gleicher Ort, gleiche Achsen, echter Maßstab: eine Fahrt bis ins Kosmische Netz (main.js MERGE); in = das Netz kommt dazu, out = diese
     // Station verlischt (Anteil der Etappe)
-    { id: 'we', kind: 'dive', to: 'web', pos: new THREE.Vector3(), same: true, merge: { in: [0.04, 0.3], out: [0.66, 0.97] } },
+    { id: 'we', kind: 'dive', to: 'web', pos: new THREE.Vector3(), same: true, merge: { in: [0, 0.48], out: [0.42, 1] } },
     { id: 'cmb', kind: 'info', pos: back.clone().addScaledVector(sideV, 0.45).normalize().multiplyScalar(R_LSS),
       // von außen nur auf der zugewandten Seite der Schale (sonst liegt der Punkt hinter ihr)
       visible: (cam) => cam.position.length() < R_LSS || hs0.copy(cam.position).sub(cmbPos()).normalize().dot(hs1.copy(cmbPos()).normalize()) > 0.15 },
